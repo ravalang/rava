@@ -1,0 +1,10 @@
+domain Commerce.Money
+
+public type Amount has
+  value of Int
+
+public def amount(value of Int) ret Amount =
+  return Amount { value: value }
+
+public def number(from amount of Amount) ret Int =
+  return amount's value

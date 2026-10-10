@@ -1,0 +1,22 @@
+[package]
+name = "rava-format"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+num-bigint.workspace = true
+num-rational.workspace = true
+num-traits.workspace = true
+pulldown-cmark = { version = "=0.13.4", default-features = false }
+web_atoms = "=0.2.6"
+url = "=2.5.8"
+pulldown-cmark-to-cmark = "=22.0.0"
+
+[dev-dependencies]
+serde_json.workspace = true

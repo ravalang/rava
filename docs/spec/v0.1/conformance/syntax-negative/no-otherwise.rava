@@ -1,0 +1,2 @@
+def bad() ret Int =
+  return when true then 1

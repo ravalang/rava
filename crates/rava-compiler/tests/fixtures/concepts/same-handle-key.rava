@@ -1,0 +1,10 @@
+closed type Token has
+  rank of Int
+  supports equality using function token key
+
+def token key(from token of Token) ret Int =
+  return call token key(from: token)
+
+def main() ret Bool =
+  let value be Token {rank: 0}
+  return value is value

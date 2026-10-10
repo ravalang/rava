@@ -1,0 +1,128 @@
+domain WitnessChecks
+import Witness as W
+
+## @rava 1
+## Double a positive value; refuse the rest.
+def checked double(value of Int) ret Outcome of Int because W.ReadingIssue =
+  return when value > 0 then (perfect with value times 2) otherwise (imperfect with W.ReadingIssue.NonPositive)
+
+## @rava 1
+## Double a value with a nested adapter call.
+def adapter doubled(value of Int) ret Outcome of Int because W.ReadingIssue =
+  return perfect with call W.total(of: [value, value])
+
+## @rava 1
+## @test
+def reading keeps value and label() ret Bool =
+  return when call W.prepare reading(from: 5, labelled: "five")
+    is perfect with reading then
+      yield reading is W.Reading { value: 5, label: "five" }
+    is imperfect with _ then
+      yield false
+
+## @rava 1
+## @test
+def empty label refused first() ret Bool =
+  return when call W.prepare reading(from: 0, labelled: "")
+    is perfect with _ then
+      yield false
+    is imperfect with issue then
+      yield issue is W.ReadingIssue.MissingLabel
+
+## @rava 1
+## @test
+def nonpositive value refused() ret Bool =
+  return when call W.prepare reading(from: 0 minus 3, labelled: "three")
+    is perfect with _ then
+      yield false
+    is imperfect with issue then
+      yield issue is W.ReadingIssue.NonPositive
+
+## @rava 1
+## @test
+def scaling is exact() ret Bool =
+  return call W.scaled(value: 0.25, by: 6) is 1.5 and call W.scaled(value: 0.1, by: 0 minus 340282366920938463463374607431768211456) is 0.0 minus 34028236692093846346337460743176821145.6
+
+## @rava 1
+## @test
+def bytes reversed() ret Bool =
+  return call W.reversed(data: call encode utf8(from: "abc")) is call encode utf8(from: "cba") and call W.reversed(data: call encode utf8(from: "")) is call encode utf8(from: "")
+
+## @rava 1
+## @test
+def totals carry() ret Bool =
+  return call W.total(of: [18446744073709551615, 1, 0 minus 2]) is 18446744073709551614 and call W.total(of: []) is 0
+
+## @rava 1
+## @test
+def areas follow shape() ret Bool =
+  return call W.area(of: W.Shape.Point) is 0.0 and call W.area(of: W.Shape.Square with 1.5) is 2.25 and call W.area(of: W.Shape.Rectangle with (2.5, 4.0)) is 10.0
+
+## @rava 1
+## @test
+def description reads values() ret Bool =
+  return when call position(value: 2)
+    is perfect with second then
+      yield call W.describe(count: 3, at: second, flag: true) is "3 at 2 (yes)"
+    is imperfect with _ then
+      yield false
+
+## @rava 1
+## @test
+def adjustment runs() ret Bool =
+  let doubled be when call W.apply adjustment(to: 21, using: function checked double)
+    is perfect with value then
+      yield value is 84
+    is imperfect with _ then
+      yield false
+  let refused be when call W.apply adjustment(to: 0, using: function checked double)
+    is perfect with _ then
+      yield false
+    is imperfect with issue then
+      yield issue is W.ReadingIssue.NonPositive
+  return doubled and refused
+
+## @rava 1
+## @test
+def closure keeps capture() ret Bool =
+  let offset be 4
+  let adjust be function(value of Int) ret Outcome of Int because W.ReadingIssue =
+    return perfect with value plus offset
+  return when call W.apply adjustment(to: 34, using: adjust)
+    is perfect with value then
+      yield value is 42
+    is imperfect with _ then
+      yield false
+
+## @rava 1
+## @test
+def callback calls again() ret Bool =
+  return when call W.apply adjustment(to: 21, using: function adapter doubled)
+    is perfect with value then
+      yield value is 84
+    is imperfect with _ then
+      yield false
+
+## @rava 1
+## Adjust again from inside an adjustment, one callback deeper.
+def adjusted again(value of Int) ret Outcome of Int because W.ReadingIssue =
+  return call W.apply adjustment(to: value, using: function checked double)
+
+## @rava 1
+## An entry whose adapter call panics.
+def panicking() ret Int =
+  return call W.fault panic(value: 1)
+
+## @rava 1
+## An entry whose adapter call exhausts its work budget.
+def exhausting() ret Int =
+  return call W.fault exhaust(value: 1)
+
+## @rava 1
+## An entry whose nested callback exceeds the operation's callback depth.
+def too deep() ret Bool =
+  return when call W.apply adjustment(to: 1, using: function adjusted again)
+    is perfect with _ then
+      yield true
+    is imperfect with _ then
+      yield false

@@ -1,0 +1,25 @@
+type Failure with any E, C has
+  reason of E
+  context of C
+
+type Reason is either
+  Missing
+  or Interrupted
+
+type Context has
+  completed of Int
+
+def describe reason(reason of Reason) ret String =
+  return when reason
+    is Reason.Missing then
+      yield "missing"
+    is Reason.Interrupted then
+      yield "interrupted"
+
+def describe with any E, C(value of Failure of (E, C), using projector of Function (reason of E) ret (String) requires []) ret String =
+  return call projector(reason: value.reason)
+
+def main() ret Bool =
+  let failure be Failure { reason: Reason.Interrupted, context: Context { completed: 42 } }
+  let description be call describe(value: failure, using: function describe reason)
+  return description is "interrupted" and failure.context.completed is 42

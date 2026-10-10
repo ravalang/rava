@@ -1,0 +1,38 @@
+[
+  {
+    "label": "Rava: run program",
+    "command": "file=\"$RAVA_TASK_FILE\"; dir=$(dirname \"$file\"); while :; do if [ -f \"$dir/rava.toml\" ]; then exec \"$RAVA_TASK_BINARY\" run --manifest \"$dir/rava.toml\"; fi; [ \"$dir\" = / ] && break; dir=$(dirname \"$dir\"); done; exec \"$RAVA_TASK_BINARY\" run \"$file\"",
+    "env": {
+      "RAVA_TASK_FILE": "$ZED_FILE",
+      "RAVA_TASK_BINARY": "rava"
+    },
+    "shell": {"program": "/bin/sh"},
+    "tags": [
+      "rava-run"
+    ]
+  },
+  {
+    "label": "Rava: check program",
+    "command": "file=\"$RAVA_TASK_FILE\"; dir=$(dirname \"$file\"); while :; do if [ -f \"$dir/rava.toml\" ]; then exec \"$RAVA_TASK_BINARY\" check --manifest \"$dir/rava.toml\"; fi; [ \"$dir\" = / ] && break; dir=$(dirname \"$dir\"); done; exec \"$RAVA_TASK_BINARY\" check \"$file\"",
+    "env": {
+      "RAVA_TASK_FILE": "$ZED_FILE",
+      "RAVA_TASK_BINARY": "rava"
+    },
+    "shell": {"program": "/bin/sh"},
+    "tags": [
+      "rava-check"
+    ]
+  },
+  {
+    "label": "Rava: format file",
+    "command": "exec \"$RAVA_TASK_BINARY\" format \"$RAVA_TASK_FILE\"",
+    "env": {
+      "RAVA_TASK_FILE": "$ZED_FILE",
+      "RAVA_TASK_BINARY": "rava"
+    },
+    "shell": {"program": "/bin/sh"},
+    "tags": [
+      "rava-format"
+    ]
+  }
+]

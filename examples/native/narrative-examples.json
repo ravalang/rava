@@ -1,0 +1,104 @@
+[
+  {
+    "path": "examples/native/narrative-team.rava",
+    "case": "canonical_team_three",
+    "output": "true\n",
+    "rules": [
+      "R033",
+      "R034",
+      "R040"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-validation.rava",
+    "case": "validation_exposes_checked_value",
+    "output": "42\n",
+    "rules": [
+      "R031",
+      "R032",
+      "R039",
+      "R040"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-assessments.rava",
+    "case": "assessments_duplicate_concerns_retained",
+    "output": "2\n",
+    "rules": [
+      "R031",
+      "R032",
+      "R039",
+      "R040"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-report.rava",
+    "case": "canonical_grouped_report",
+    "output": "[RegionalReport { region: \"East\", total: 3 }, RegionalReport { region: \"West\", total: 12 }]\n",
+    "rules": [
+      "R031",
+      "R032",
+      "R039",
+      "R040"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-join.rava",
+    "case": "canonical_left_join",
+    "output": "[(Customer { id: 1, name: \"Lina\" }, present(Order { customer_id: 1, amount: 10 })), (Customer { id: 1, name: \"Lina\" }, present(Order { customer_id: 1, amount: 20 })), (Customer { id: 2, name: \"Ada\" }, absent)]\n",
+    "rules": [
+      "R042"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-dictionary.rava",
+    "case": "dictionary_last_duplicate_value",
+    "output": "[(1, \"new\"), (2, \"kept\")]\n",
+    "rules": [
+      "R031",
+      "R032",
+      "R039",
+      "R040"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-path.rava",
+    "case": "canonical_path_present",
+    "output": "present(\"1000\")\n",
+    "rules": [
+      "R045"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-selector.rava",
+    "case": "selector_all_list_order",
+    "output": "[\"Lina\", \"Ada\"]\n",
+    "rules": [
+      "R046"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-replacement.rava",
+    "case": "selector_replacement_keeps_original",
+    "output": "false\n",
+    "rules": [
+      "R046"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-codec.rava",
+    "case": "codec_string",
+    "output": "decoded\n",
+    "rules": [
+      "R046"
+    ]
+  },
+  {
+    "path": "examples/native/narrative-tree-validation.rava",
+    "case": "tree_validation_records_schema_identity",
+    "output": "(\"users\", \"1\")\n",
+    "rules": [
+      "R046"
+    ]
+  }
+]

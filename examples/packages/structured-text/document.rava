@@ -1,0 +1,3 @@
+domain Document
+public def greeting() ret Text =
+  return call make plain text(from: "Hello from a module")

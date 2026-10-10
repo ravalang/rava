@@ -1,0 +1,1 @@
+{"aliases":[],"files":[{"digest":"ec562b0a52e15b9b6a4048706684fee106449825e12990d9e6363293456c915c","executable":false,"length":30,"path":"lib/loader"}],"role":"loader","schema":"rava.tool-data-inventory","searches":[],"target":"aarch64-unknown-linux-gnu","version":1}

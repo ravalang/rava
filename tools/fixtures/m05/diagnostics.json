@@ -1,0 +1,26 @@
+{
+  "type": "E_TYPE",
+  "effect": "E_EFFECT",
+  "resource": "E_RESOURCE",
+  "serialization": "E_TYPE",
+  "grant_absent": {
+    "code": "E_GRANT",
+    "status": 1
+  },
+  "grant_mismatched": {
+    "code": "E_GRANT",
+    "status": 1
+  },
+  "grant_duplicate": {
+    "code": "E_GRANT",
+    "status": 1
+  },
+  "grant_unknown": {
+    "code": "E_GRANT",
+    "status": 1
+  },
+  "grant_no_manifest": {
+    "code": "E_GRANT",
+    "status": 1
+  }
+}

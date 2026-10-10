@@ -1,0 +1,47 @@
+[
+  {
+    "name": "concat_retains.rava",
+    "source": "def combine(first of List of (Stream of (Int, StreamIssue)), second of List of (Stream of (Int, StreamIssue))) ret List of (Stream of (Int, StreamIssue)) =\n  return call concatenate lists(left: first, right: second)\n",
+    "valid": true
+  },
+  {
+    "name": "dictionary_duplicate_discards.rava",
+    "source": "def discard(first of Stream of (Int, StreamIssue), second of Stream of (Int, StreamIssue)) ret Dictionary of Int to (Stream of (Int, StreamIssue)) =\n  return a dictionary of Int to (Stream of (Int, StreamIssue)) with {1: first, 1: second}\n",
+    "valid": false
+  },
+  {
+    "name": "query_filter_discards.rava",
+    "source": "def discard(in owners of List of (Stream of (Int, StreamIssue))) ret List of (Stream of (Int, StreamIssue)) =\n  return from owners as owner\n    keep those where false\n",
+    "valid": false
+  },
+  {
+    "name": "query_map_discards.rava",
+    "source": "def discard(in owners of List of (Stream of (Int, StreamIssue))) ret List of Int =\n  return from owners as owner\n    then transform each to 42 as value\n",
+    "valid": false
+  },
+  {
+    "name": "query_take_discards.rava",
+    "source": "def discard(in owners of List of (Stream of (Int, StreamIssue))) ret List of (Stream of (Int, StreamIssue)) =\n  return from owners as owner\n    then take first 0\n",
+    "valid": false
+  },
+  {
+    "name": "size_leaves_unclosed.rava",
+    "source": "def main() ret Nat requires [State] =\n  let stream be when call open stream(using: SourceAdapter { items: [10] })\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return 0\n  let owners be [stream]\n  return call size(of: owners)\n",
+    "valid": false
+  },
+  {
+    "name": "size_owner_only.rava",
+    "source": "def count(in owners of List of (Stream of (Int, StreamIssue))) ret Nat =\n  return call size(of: owners)\n",
+    "valid": true
+  },
+  {
+    "name": "size_then_valid_cleanup.rava",
+    "source": "def main() ret Bool requires [FileRead, State] =\n  let stream be when call open stream(using: SourceAdapter { items: [10] })\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return false\n  let owners be [stream]\n  let count be call size(of: owners)\n  for each owner in owners\n    when call close stream(stream: owner)\n      is perfect with done then\n        yield ()\n      is imperfect with reason then\n        yield ()\n  return count is 1\n",
+    "valid": true
+  },
+  {
+    "name": "take_returns_subset.rava",
+    "source": "def prefix(in owners of List of (Stream of (Int, StreamIssue))) ret List of (Stream of (Int, StreamIssue)) =\n  return from owners as owner\n    then take first 1\n",
+    "valid": false
+  }
+]

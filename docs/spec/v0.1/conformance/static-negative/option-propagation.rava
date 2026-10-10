@@ -1,0 +1,3 @@
+def bad(value of Option of Int) ret Outcome of Int because String =
+  let number be value?
+  return perfect with number

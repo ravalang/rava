@@ -1,0 +1,20 @@
+def main() ret Bool =
+  let large be when call approximate(value: 1.0e308)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let negative be when call approximate(value: -1.0e308)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let positive_inf be call approximate add(left: large, right: large)
+  let negative_inf be call approximate add(left: negative, right: negative)
+  let nan be call approximate add(left: positive_inf, right: negative_inf)
+  let zero be when call approximate(value: 0.0)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  return not call approximately equal(left: nan, right: nan, tolerance: zero)

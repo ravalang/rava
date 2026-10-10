@@ -1,0 +1,16 @@
+[project]
+name = "runtime-files"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.reader]
+kind = "file-read"
+root = "data"
+maximum_bytes = 1048576
+[grants.writer]
+kind = "file-write"
+root = "data"
+maximum_bytes = 2097152
+persistence = "durable"
+[modules]
+"RuntimeFiles" = "files.rava"

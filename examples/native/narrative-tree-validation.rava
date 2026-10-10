@@ -1,0 +1,10 @@
+def accept tree(tree of DataTree) ret Outcome of Unit because SchemaIssue =
+  return perfect with ()
+def main() ret Pair of String and String =
+  let input be DataTree { root: DataNode.ObjectNode with (a dictionary of String to DataNode with {"users": (DataNode.ListNode with [DataNode.ObjectNode with (a dictionary of String to DataNode with {"name": (DataNode.StringNode with "Lina"), "active": (DataNode.BoolNode with true)}), DataNode.ObjectNode with (a dictionary of String to DataNode with {"name": (DataNode.StringNode with "Ada"), "active": (DataNode.BoolNode with false)})]), "metadata": (DataNode.ObjectNode with (a dictionary of String to DataNode with {"status": (DataNode.StringNode with "ready")}))}) }
+  let schema be TreeSchema { name: "users", version: "1", check: function accept tree }
+  return when call validate tree(value: input, against: schema)
+    is perfect with checked then
+      yield (checked.schema_name, checked.schema_version)
+    is imperfect with reason then
+      yield ("invalid", "0")

@@ -1,0 +1,4 @@
+domain App
+import Cards as Cards
+def main() ret String =
+  return call render ui(value: jsx"""<Cards.Card title="Package"><p>Ready</p></Cards.Card>""")

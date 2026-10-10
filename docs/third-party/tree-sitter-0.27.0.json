@@ -1,0 +1,38 @@
+{
+  "component": "Tree-sitter generated parser headers",
+  "version": "0.27.0",
+  "license": "MIT",
+  "bundled_license": "editors/tree-sitter-rava/src/tree_sitter/LICENSE",
+  "license_sha256": "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
+  "evidence": "M07 qualification records Tree-sitter 0.27.0; parser.h matches the tagged upstream file. alloc.h and array.h are generator forms.",
+  "downloads": [
+    {
+      "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter/v0.27.0/LICENSE",
+      "path": "target/m08/tree-sitter-notice/LICENSE",
+      "bytes": 1080,
+      "sha256": "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter/v0.27.0/lib/src/parser.h",
+      "path": "target/m08/tree-sitter-notice/parser.h",
+      "bytes": 7624,
+      "sha256": "180b893c8734778fd32f372dfbc27bd6ad1cd2221f26150b31256ff6716320d2",
+      "bundled_match": true
+    },
+    {
+      "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter/v0.27.0/lib/src/alloc.h",
+      "path": "target/m08/tree-sitter-notice/alloc.h",
+      "bytes": 917,
+      "sha256": "6a59c4997fe6df7fa2c00fcaff9cf0882e26309d1743bea05983ea56e0ca0c91",
+      "bundled_match": false
+    },
+    {
+      "url": "https://raw.githubusercontent.com/tree-sitter/tree-sitter/v0.27.0/lib/src/array.h",
+      "path": "target/m08/tree-sitter-notice/array.h",
+      "bytes": 13467,
+      "sha256": "3a66fd611d88de00207bf40466b2393170c2110b17ce0d16e3716ef3a00e3d8e",
+      "bundled_match": false
+    }
+  ],
+  "downloaded_bytes": 23088
+}

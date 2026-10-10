@@ -1,0 +1,15 @@
+[project]
+name = "E02 configuration application"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[standard]
+modules = ["Rava.Arguments", "Rava.Codec", "Rava.Failure", "Rava.Json", "Rava.String"]
+
+[modules]
+App = "app.rava"
+Configuration = "configuration.rava"
+Checks = "checks.rava"

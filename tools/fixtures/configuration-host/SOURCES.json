@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "file": "macos-libiconv.tbd",
+      "source": "/Applications/Xcode-beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libiconv.tbd",
+      "bytes": 3703,
+      "sha256": "b257056db07bac43cd4d2f6fd806605ad3462fa0bb99918dc43c64176a018cea"
+    },
+    {
+      "file": "linux-libc.ld",
+      "source": "/usr/lib/aarch64-linux-gnu/libc.so",
+      "container_image": "rava-m05-linux:rust-1.96-clang19",
+      "runner_source_commit": "ce4fd79ac6f8631366b1e2fad92ec1a9e70a0898",
+      "bytes": 291,
+      "sha256": "cf5d6c74565de8a3e39b94ca1da75acedbb1f0d44dfc1633969477ae058badc3"
+    }
+  ]
+}

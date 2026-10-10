@@ -1,0 +1,62 @@
+domain Example4
+import Rava.Http as Http
+import Rava.String as Strings
+
+type SessionIssue is either
+  InvalidCookie with Http.CookieIssue
+  or UnreadableHeader with Http.CookieHeaderIssue
+
+def session header(id of String) ret Outcome of Http.HeaderValue because SessionIssue =
+  when call Http.cookie(name: "session", value: id)
+    is imperfect with issue then
+      return imperfect with InvalidCookie with issue
+    is perfect with session then
+      when call Http.cookie(name: "theme", value: "dark")
+        is imperfect with issue then
+          return imperfect with InvalidCookie with issue
+        is perfect with theme then
+          return perfect with call Http.cookie header(from: [session, theme])
+
+def cookie names(in header of Http.HeaderValue) ret Outcome of String because SessionIssue =
+  when call Http.parse cookie header(from: header)
+    is imperfect with issue then
+      return imperfect with UnreadableHeader with issue
+    is perfect with cookies then
+      let names be from cookies as cookie
+        then transform each to call Http.cookie name(of: cookie) as name
+      return perfect with call Strings.join strings(in: names, separator: ", ")
+
+def position(of detail of Strings.UnexpectedScalar) ret String =
+  return call Strings.render natural(value: detail's at's value, base: Strings.NumberBase.Decimal)
+
+def check value(text of String) ret String =
+  when call Http.cookie(name: "session", value: text)
+    is perfect with cookie then
+      return "valid value"
+    is imperfect with issue then
+      when issue
+        is Http.CookieIssue.InvalidName with detail then
+          return call concatenate(left: "name invalid at ", right: call position(of: detail))
+        is Http.CookieIssue.InvalidValue with detail then
+          return call concatenate(left: "value invalid at ", right: call position(of: detail))
+
+def check name(text of String) ret String =
+  when call Http.header name(from: text)
+    is perfect with name then
+      return call Http.header name text(value: name)
+    is imperfect with issue then
+      when issue
+        is Http.HeaderNameIssue.InvalidScalar with detail then
+          return call concatenate(left: "name invalid at ", right: call position(of: detail))
+
+def main() ret String =
+  when call session header(id: "abc123")
+    is imperfect with issue then
+      return "invalid session cookie"
+    is perfect with header then
+      when call cookie names(in: header)
+        is imperfect with issue then
+          return "unreadable cookie header"
+        is perfect with names then
+          let parts be [call Http.header value text(value: header), names, call check value(text: "a b"), call check name(text: "Content-Type"), call check name(text: "Content Type")]
+          return call Strings.join strings(in: parts, separator: " | ")

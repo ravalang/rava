@@ -1,0 +1,6 @@
+def main() ret Bool =
+  return when call civil time(value: "2024-02-29T23:59:59.999999999")
+    is perfect with value then
+      yield true
+    is imperfect with reason then
+      yield false

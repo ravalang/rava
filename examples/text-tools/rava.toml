@@ -1,0 +1,17 @@
+[project]
+name = "text-tools"
+language = "0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[modules]
+"Rava.String" = "rava-string.rava"
+"Rava.Bytes" = "rava-bytes.rava"
+"Rava.Text" = "rava-text.rava"
+Workaround = "workaround.rava"
+Example1 = "example1.rava"
+Example2 = "example2.rava"
+Example3 = "example3.rava"
+Example4 = "example4.rava"

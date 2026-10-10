@@ -1,0 +1,582 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "case0",
+      "operation": "parse url",
+      "body": "when call Urls.parse url(from: \"https://A:443/x\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.render url(value: url)) == \"https://a/x\""
+    },
+    {
+      "name": "case1",
+      "operation": "parse url",
+      "body": "when call Urls.parse url(from: \"http://例え.jp/\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.render url(value: url)) == \"http://xn--r8jz45g.jp/\""
+    },
+    {
+      "name": "case2",
+      "operation": "parse url",
+      "body": "when call Urls.parse url(from: \"https://0x7f.1/\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.render url(value: url)) == \"https://127.0.0.1/\""
+    },
+    {
+      "name": "case3",
+      "operation": "parse url",
+      "body": "when call Urls.parse url(from: \"https://[::ffff:1.2.3.4]/\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.render url(value: url)) == \"https://[::ffff:102:304]/\""
+    },
+    {
+      "name": "case4",
+      "operation": "parse url",
+      "body": "when call Urls.parse url(from: \"foo://Ex%41mple/\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.render url(value: url)) == \"foo://Ex%41mple/\""
+    },
+    {
+      "name": "case5",
+      "operation": "parse url",
+      "body": "when call Urls.parse url(from: \"foo:/.//host/path\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.render url(value: url)) == \"foo:/.//host/path\""
+    },
+    {
+      "name": "case6",
+      "operation": "parse url",
+      "body": "when call Urls.parse url(from: \"mailto:team@example.com\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.render url(value: url)) == \"mailto:team@example.com\""
+    },
+    {
+      "name": "case7",
+      "operation": "parse url",
+      "body": "when call Urls.parse url(from: \"https://a/%c3%a9\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.render url(value: url)) == \"https://a/%c3%a9\""
+    },
+    {
+      "name": "case8",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https:///a\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.ExpectedAuthority)"
+    },
+    {
+      "name": "case9",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https:a\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.ExpectedAuthority)"
+    },
+    {
+      "name": "case10",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.EmptyHost)"
+    },
+    {
+      "name": "case11",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://u:p@a/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.EmbeddedCredentials)"
+    },
+    {
+      "name": "case12",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://@a/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.EmbeddedCredentials)"
+    },
+    {
+      "name": "case13",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"file:///a\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.UnsupportedScheme)"
+    },
+    {
+      "name": "case14",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://256.1.1.1/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidIpv4)"
+    },
+    {
+      "name": "case15",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://[:::]/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidIpv6)"
+    },
+    {
+      "name": "case16",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://a:99999\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidPort)"
+    },
+    {
+      "name": "case17",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com:99999\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidHost)"
+    },
+    {
+      "name": "case18",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://a^b/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidHost)"
+    },
+    {
+      "name": "case19",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://𲎰.jp/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidHost)"
+    },
+    {
+      "name": "case20",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://xn--031o.jp/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidHost)"
+    },
+    {
+      "name": "case21",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@x\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.HostTooLong)"
+    },
+    {
+      "name": "case22",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"foo://ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.HostTooLong)"
+    },
+    {
+      "name": "case23",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://a/é x\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 11) })"
+    },
+    {
+      "name": "case24",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://a/é%zz\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.MalformedEscape with Strings.UnexpectedScalar { at: call index(value: 11) })"
+    },
+    {
+      "name": "case25",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"https://a/\\\\\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 10) })"
+    },
+    {
+      "name": "case26",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"\")) == (imperfect with Urls.ParseUrlIssue.RelativeReference)"
+    },
+    {
+      "name": "case27",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"../a\")) == (imperfect with Urls.ParseUrlIssue.RelativeReference)"
+    },
+    {
+      "name": "case28",
+      "operation": "parse url",
+      "body": "return (call Urls.parse url(from: \"1:a\")) == (imperfect with Urls.ParseUrlIssue.RelativeReference)"
+    },
+    {
+      "name": "case29",
+      "operation": "render url",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.render url(value: url)) == \"https://example.com/a/b?x=1#f\""
+    },
+    {
+      "name": "case30",
+      "operation": "scheme",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.scheme(of: url)) == \"https\""
+    },
+    {
+      "name": "case31",
+      "operation": "host",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.host(of: url)) == (present with Urls.Host.Domain with \"example.com\")"
+    },
+    {
+      "name": "case32",
+      "operation": "port",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.port(of: url)) == absent"
+    },
+    {
+      "name": "case33",
+      "operation": "effective port",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.effective port(of: url)) == (present with 443)"
+    },
+    {
+      "name": "case34",
+      "operation": "path",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.path(of: url)) == \"/a/b\""
+    },
+    {
+      "name": "case35",
+      "operation": "path segments",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.path segments(of: url)) == (present with [\"a\", \"b\"])"
+    },
+    {
+      "name": "case36",
+      "operation": "query",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.query(of: url)) == (present with \"x=1\")"
+    },
+    {
+      "name": "case37",
+      "operation": "fragment",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.fragment(of: url)) == (present with \"f\")"
+    },
+    {
+      "name": "case38",
+      "operation": "origin",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.origin(of: url)) == (present with \"https://example.com\")"
+    },
+    {
+      "name": "case39",
+      "operation": "components",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.components(of: url)) == Urls.UrlComponents { scheme: \"https\", host: present with Urls.Host.Domain with \"example.com\", port: absent, path: \"/a/b\", segments: present with [\"a\", \"b\"], query: present with \"x=1\", fragment: present with \"f\" }"
+    },
+    {
+      "name": "case40",
+      "operation": "host text",
+      "body": "return (call Urls.host text(of: Urls.Host.Domain with \"abc\")) == \"abc\""
+    },
+    {
+      "name": "case41",
+      "operation": "host text",
+      "body": "return (call Urls.host text(of: Urls.Host.Ipv4 with \"127.0.0.1\")) == \"127.0.0.1\""
+    },
+    {
+      "name": "case42",
+      "operation": "host text",
+      "body": "return (call Urls.host text(of: Urls.Host.Ipv6 with \"::1\")) == \"[::1]\""
+    },
+    {
+      "name": "case43",
+      "operation": "host text",
+      "body": "return (call Urls.host text(of: Urls.Host.Opaque with \"Ex%41\")) == \"Ex%41\""
+    },
+    {
+      "name": "case44",
+      "operation": "resolve url",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    when call Urls.resolve url(reference: \"../c\", against: url)\n      is imperfect with issue then\n        return false\n      is perfect with result then\n        return (call Urls.render url(value: result)) == \"https://example.com/c\""
+    },
+    {
+      "name": "case45",
+      "operation": "resolve url",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    when call Urls.resolve url(reference: \"https:page\", against: url)\n      is imperfect with issue then\n        return false\n      is perfect with result then\n        return (call Urls.render url(value: result)) == \"https://example.com/a/page\""
+    },
+    {
+      "name": "case46",
+      "operation": "resolve url",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    when call Urls.resolve url(reference: \"\", against: url)\n      is imperfect with issue then\n        return false\n      is perfect with result then\n        return (call Urls.render url(value: result)) == \"https://example.com/a/b?x=1\""
+    },
+    {
+      "name": "case47",
+      "operation": "resolve url",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    when call Urls.resolve url(reference: \"#g\", against: url)\n      is imperfect with issue then\n        return false\n      is perfect with result then\n        return (call Urls.render url(value: result)) == \"https://example.com/a/b?x=1#g\""
+    },
+    {
+      "name": "case48",
+      "operation": "resolve url",
+      "body": "when call Urls.parse url(from: \"mailto:x#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.resolve url(reference: \"\", against: url)) == (imperfect with Urls.ResolveUrlIssue.OpaqueBase)"
+    },
+    {
+      "name": "case49",
+      "operation": "resolve url",
+      "body": "when call Urls.parse url(from: \"mailto:x#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    when call Urls.resolve url(reference: \"#g\", against: url)\n      is imperfect with issue then\n        return false\n      is perfect with result then\n        return (call Urls.render url(value: result)) == \"mailto:x#g\""
+    },
+    {
+      "name": "case50",
+      "operation": "append path segment",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    when call Urls.append path segment(to: url, segment: \"x /%\\\\\")\n      is imperfect with issue then\n        return false\n      is perfect with result then\n        return (call Urls.render url(value: result)) == \"https://example.com/a/b/x%20%2F%25%5C?x=1#f\""
+    },
+    {
+      "name": "case51",
+      "operation": "append path segment",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.append path segment(to: url, segment: \".\")) == (imperfect with Urls.SegmentIssue.DotSegment)"
+    },
+    {
+      "name": "case52",
+      "operation": "append path segment",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.append path segment(to: url, segment: \"..\")) == (imperfect with Urls.SegmentIssue.DotSegment)"
+    },
+    {
+      "name": "case53",
+      "operation": "append path segment",
+      "body": "when call Urls.parse url(from: \"mailto:x\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.append path segment(to: url, segment: \"x\")) == (imperfect with Urls.SegmentIssue.OpaquePath)"
+    },
+    {
+      "name": "case54",
+      "operation": "append query parameter",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    let result be call Urls.append query parameter(to: url, name: \"q\", value: \"café &\")\n    return (call Urls.render url(value: result)) == \"https://example.com/a/b?x=1&q=caf%C3%A9+%26#f\""
+    },
+    {
+      "name": "case55",
+      "operation": "replace query parameters",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    let result be call Urls.replace query parameters(in: url, with: [(\"a\", \"1\"), (\"a\", \"2\")])\n    return (call Urls.render url(value: result)) == \"https://example.com/a/b?a=1&a=2#f\""
+    },
+    {
+      "name": "case56",
+      "operation": "replace fragment",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    let result be call Urls.replace fragment(in: url, with: present with \"é %\\\\\")\n    return (call Urls.fragment(of: result)) == (present with \"%C3%A9%20%25%5C\")"
+    },
+    {
+      "name": "case57",
+      "operation": "replace fragment",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    let result be call Urls.replace fragment(in: url, with: absent)\n    return (call Urls.fragment(of: result)) == absent"
+    },
+    {
+      "name": "case58",
+      "operation": "normalized url",
+      "body": "when call Urls.parse url(from: \"https://a/%7e/%2f?x=%41#%62\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    let result be call Urls.normalized url(of: url)\n    return (call Urls.render url(value: result)) == \"https://a/~/%2F?x=A#b\" and (call Urls.normalized url(of: result)) == result and (call Urls.parse url(from: call Urls.render url(value: result))) == (perfect with result)"
+    },
+    {
+      "name": "case59",
+      "operation": "normalized url",
+      "body": "when call Urls.parse url(from: \"foo://Ex%41mple/\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    let result be call Urls.normalized url(of: url)\n    return (call Urls.render url(value: result)) == \"foo://ExAmple/\" and (call Urls.normalized url(of: result)) == result and (call Urls.parse url(from: call Urls.render url(value: result))) == (perfect with result)"
+    },
+    {
+      "name": "case60",
+      "operation": "normalized url",
+      "body": "when call Urls.parse url(from: \"foo:/.//host/path\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    let result be call Urls.normalized url(of: url)\n    return (call Urls.render url(value: result)) == \"foo:/.//host/path\" and (call Urls.normalized url(of: result)) == result and (call Urls.parse url(from: call Urls.render url(value: result))) == (perfect with result)"
+    },
+    {
+      "name": "case61",
+      "operation": "percent encode",
+      "body": "return (call Urls.percent encode(from: call encode utf8(from: \"é /?#%\\\\'~\"), set: Urls.EncodeSet.Component)) == \"%C3%A9%20%2F%3F%23%25%5C%27~\""
+    },
+    {
+      "name": "case62",
+      "operation": "percent encode string",
+      "body": "return (call Urls.percent encode string(from: \"é /?#%\\\\'~\", set: Urls.EncodeSet.Component)) == \"%C3%A9%20%2F%3F%23%25%5C%27~\""
+    },
+    {
+      "name": "case63",
+      "operation": "percent encode",
+      "body": "return (call Urls.percent encode(from: call encode utf8(from: \"é /?#%\\\\'~\"), set: Urls.EncodeSet.Path)) == \"%C3%A9%20%2F%3F%23%25%5C'~\""
+    },
+    {
+      "name": "case64",
+      "operation": "percent encode string",
+      "body": "return (call Urls.percent encode string(from: \"é /?#%\\\\'~\", set: Urls.EncodeSet.Path)) == \"%C3%A9%20%2F%3F%23%25%5C'~\""
+    },
+    {
+      "name": "case65",
+      "operation": "percent encode",
+      "body": "return (call Urls.percent encode(from: call encode utf8(from: \"é /?#%\\\\'~\"), set: Urls.EncodeSet.Query)) == \"%C3%A9%20/?%23%25%5C%27~\""
+    },
+    {
+      "name": "case66",
+      "operation": "percent encode string",
+      "body": "return (call Urls.percent encode string(from: \"é /?#%\\\\'~\", set: Urls.EncodeSet.Query)) == \"%C3%A9%20/?%23%25%5C%27~\""
+    },
+    {
+      "name": "case67",
+      "operation": "percent encode",
+      "body": "return (call Urls.percent encode(from: call encode utf8(from: \"é /?#%\\\\'~\"), set: Urls.EncodeSet.Fragment)) == \"%C3%A9%20/?#%25%5C'~\""
+    },
+    {
+      "name": "case68",
+      "operation": "percent encode string",
+      "body": "return (call Urls.percent encode string(from: \"é /?#%\\\\'~\", set: Urls.EncodeSet.Fragment)) == \"%C3%A9%20/?#%25%5C'~\""
+    },
+    {
+      "name": "case69",
+      "operation": "percent decode",
+      "body": "when call Urls.percent decode(from: \"%00%ff+\")\n  is imperfect with issue then\n    return false\n  is perfect with value then\n    return (call Bytes.byte list(of: value)) == [0, 255, 43]"
+    },
+    {
+      "name": "case70",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"%C3%A9+\")) == (perfect with \"é+\")"
+    },
+    {
+      "name": "case71",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"é%20\")) == (perfect with \"é \")"
+    },
+    {
+      "name": "case72",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"\")) == (perfect with \"\")"
+    },
+    {
+      "name": "case73",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"%C3%zz\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case74",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"%41%zz\")) == (imperfect with Urls.EscapedTextIssue.MalformedEscape with Strings.UnexpectedScalar { at: call index(value: 3) })"
+    },
+    {
+      "name": "case75",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"é%ED%A0%80\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 1) })"
+    },
+    {
+      "name": "case76",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"%F4%90%80%80\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case77",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"%C0%80\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case78",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"%E2%82\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case79",
+      "operation": "percent decode string",
+      "body": "return (call Urls.percent decode string(from: \"%80\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case80",
+      "operation": "percent decode",
+      "body": "return (call Urls.percent decode(from: \"é%zz\")) == (imperfect with Urls.PercentIssue.MalformedEscape with Strings.UnexpectedScalar { at: call index(value: 1) })"
+    },
+    {
+      "name": "case81",
+      "operation": "encode form",
+      "body": "return (call Urls.encode form(from: [(\"a\", \"1\"), (\"a\", \"2\")])) == \"a=1&a=2\""
+    },
+    {
+      "name": "case82",
+      "operation": "decode form",
+      "body": "return (call Urls.decode form(from: \"&a=1&&a=2&\")) == (perfect with [(\"a\", \"1\"), (\"a\", \"2\")])"
+    },
+    {
+      "name": "case83",
+      "operation": "decode form",
+      "body": "return (call Urls.decode form(from: \"é=%C3%zz\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 2) })"
+    },
+    {
+      "name": "case84",
+      "operation": "decode form",
+      "body": "return (call Urls.decode form(from: \"%C3=%A9\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case85",
+      "operation": "query parameters",
+      "body": "when call Urls.parse url(from: \"https://a/?a=1&a=2\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.query parameters(of: url)) == (perfect with [(\"a\", \"1\"), (\"a\", \"2\")])"
+    },
+    {
+      "name": "case86",
+      "operation": "query parameters",
+      "body": "when call Urls.parse url(from: \"https://a/?a=%ff\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.query parameters(of: url)) == (imperfect with Urls.QueryIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 2) })"
+    },
+    {
+      "name": "case87",
+      "operation": "header name",
+      "body": "when call Http.header name(from: \"Content-Type\")\n  is imperfect with issue then\n    return false\n  is perfect with value then\n    return (call Http.header name text(value: value)) == \"content-type\""
+    },
+    {
+      "name": "case88",
+      "operation": "header name text",
+      "body": "when call Http.header name(from: \"X-Token\")\n  is imperfect with issue then\n    return false\n  is perfect with value then\n    return (call Http.header name text(value: value)) == \"x-token\""
+    },
+    {
+      "name": "case89",
+      "operation": "header value",
+      "body": "when call Http.header value(from: \"\")\n  is imperfect with issue then\n    return false\n  is perfect with value then\n    return (call Http.header value text(value: value)) == \"\""
+    },
+    {
+      "name": "case90",
+      "operation": "header value text",
+      "body": "when call Http.header value(from: \"x\\ty\")\n  is imperfect with issue then\n    return false\n  is perfect with value then\n    return (call Http.header value text(value: value)) == \"x\\ty\""
+    },
+    {
+      "name": "case91",
+      "operation": "header name",
+      "body": "return (call Http.header name(from: \"\")) == (imperfect with Http.HeaderNameIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case92",
+      "operation": "header name",
+      "body": "return (call Http.header name(from: \"bad name\")) == (imperfect with Http.HeaderNameIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 3) })"
+    },
+    {
+      "name": "case93",
+      "operation": "header name",
+      "body": "return (call Http.header name(from: \"é\")) == (imperfect with Http.HeaderNameIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case94",
+      "operation": "header value",
+      "body": "return (call Http.header value(from: \" x\")) == (imperfect with Http.HeaderValueIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case95",
+      "operation": "header value",
+      "body": "return (call Http.header value(from: \"x \")) == (imperfect with Http.HeaderValueIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 1) })"
+    },
+    {
+      "name": "case96",
+      "operation": "header value",
+      "body": "return (call Http.header value(from: \"x\\ny\")) == (imperfect with Http.HeaderValueIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 1) })"
+    },
+    {
+      "name": "case97",
+      "operation": "header value",
+      "body": "return (call Http.header value(from: \"é\")) == (imperfect with Http.HeaderValueIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case98",
+      "operation": "cookie",
+      "body": "when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n  is imperfect with issue then\n    return false\n  is perfect with cookie then\n    return true"
+    },
+    {
+      "name": "case99",
+      "operation": "cookie name",
+      "body": "when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n  is imperfect with issue then\n    return false\n  is perfect with cookie then\n    return (call Http.cookie name(of: cookie)) == \"Session\""
+    },
+    {
+      "name": "case100",
+      "operation": "cookie value",
+      "body": "when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n  is imperfect with issue then\n    return false\n  is perfect with cookie then\n    return (call Http.cookie value(of: cookie)) == \"\\\"abc\\\"\""
+    },
+    {
+      "name": "case101",
+      "operation": "cookie header",
+      "body": "when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n  is imperfect with issue then\n    return false\n  is perfect with cookie then\n    return (call Http.header value text(value: call Http.cookie header(from: [cookie, cookie]))) == \"Session=\\\"abc\\\"; Session=\\\"abc\\\"\""
+    },
+    {
+      "name": "case102",
+      "operation": "parse cookie header",
+      "body": "when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n  is imperfect with issue then\n    return false\n  is perfect with cookie then\n    return (call Http.parse cookie header(from: call Http.cookie header(from: [cookie, cookie]))) == (perfect with [cookie, cookie])"
+    },
+    {
+      "name": "case103",
+      "operation": "cookie",
+      "body": "return (call Http.cookie(name: \"\", value: \"x\")) == (imperfect with Http.CookieIssue.InvalidName with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case104",
+      "operation": "cookie",
+      "body": "return (call Http.cookie(name: \"a\", value: \"x y\")) == (imperfect with Http.CookieIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 1) })"
+    },
+    {
+      "name": "case105",
+      "operation": "cookie",
+      "body": "return (call Http.cookie(name: \"a\", value: \"\\\"x\")) == (imperfect with Http.CookieIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 2) })"
+    },
+    {
+      "name": "case106",
+      "operation": "cookie",
+      "body": "return (call Http.cookie(name: \"a\", value: \"\\\"\")) == (imperfect with Http.CookieIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 1) })"
+    },
+    {
+      "name": "case107",
+      "operation": "cookie",
+      "body": "return (call Http.cookie(name: \"a\", value: \"é\")) == (imperfect with Http.CookieIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 0) })"
+    },
+    {
+      "name": "case108",
+      "operation": "parse cookie header",
+      "body": "when call Http.header value(from: \"a=1; bad\")\n  is imperfect with issue then\n    return false\n  is perfect with header then\n    return (call Http.parse cookie header(from: header)) == (imperfect with Http.CookieHeaderIssue.MissingEquals with Strings.UnexpectedScalar { at: call index(value: 5) })"
+    },
+    {
+      "name": "case109",
+      "operation": "parse cookie header",
+      "body": "when call Http.header value(from: \"a=1; =b\")\n  is imperfect with issue then\n    return false\n  is perfect with header then\n    return (call Http.parse cookie header(from: header)) == (imperfect with Http.CookieHeaderIssue.InvalidName with Strings.UnexpectedScalar { at: call index(value: 5) })"
+    },
+    {
+      "name": "case110",
+      "operation": "parse cookie header",
+      "body": "when call Http.header value(from: \"a=1; b=x y\")\n  is imperfect with issue then\n    return false\n  is perfect with header then\n    return (call Http.parse cookie header(from: header)) == (imperfect with Http.CookieHeaderIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 8) })"
+    },
+    {
+      "name": "case111",
+      "operation": "replace query parameters",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    let result be call Urls.replace query parameters(in: url, with: [])\n    return (call Urls.render url(value: result)) == \"https://example.com/a/b#f\" and (call Urls.query(of: result)) == absent"
+    },
+    {
+      "name": "case112",
+      "operation": "resolve url",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.resolve url(reference: \"https:///x\", against: url)) == (imperfect with Urls.ResolveUrlIssue.Invalid with Urls.UrlIssue.ExpectedAuthority)"
+    },
+    {
+      "name": "case113",
+      "operation": "resolve url",
+      "body": "when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n  is imperfect with issue then\n    return false\n  is perfect with url then\n    return (call Urls.resolve url(reference: \"///x\", against: url)) == (imperfect with Urls.ResolveUrlIssue.Invalid with Urls.UrlIssue.ExpectedAuthority)"
+    },
+    {
+      "name": "case114",
+      "operation": "parse cookie header",
+      "body": "when call Http.header value(from: \"a=\\\"x \\t; b=y\")\n  is imperfect with issue then\n    return false\n  is perfect with header then\n    return (call Http.parse cookie header(from: header)) == (imperfect with Http.CookieHeaderIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 6) })"
+    }
+  ],
+  "source": "domain ProtocolChecks\nimport Rava.Url as Urls\nimport Rava.Http as Http\nimport Rava.String as Strings\nimport Rava.Bytes as Bytes\n\ndef case0() ret Bool =\n  when call Urls.parse url(from: \"https://A:443/x\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.render url(value: url)) == \"https://a/x\"\n\ndef case1() ret Bool =\n  when call Urls.parse url(from: \"http://例え.jp/\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.render url(value: url)) == \"http://xn--r8jz45g.jp/\"\n\ndef case2() ret Bool =\n  when call Urls.parse url(from: \"https://0x7f.1/\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.render url(value: url)) == \"https://127.0.0.1/\"\n\ndef case3() ret Bool =\n  when call Urls.parse url(from: \"https://[::ffff:1.2.3.4]/\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.render url(value: url)) == \"https://[::ffff:102:304]/\"\n\ndef case4() ret Bool =\n  when call Urls.parse url(from: \"foo://Ex%41mple/\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.render url(value: url)) == \"foo://Ex%41mple/\"\n\ndef case5() ret Bool =\n  when call Urls.parse url(from: \"foo:/.//host/path\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.render url(value: url)) == \"foo:/.//host/path\"\n\ndef case6() ret Bool =\n  when call Urls.parse url(from: \"mailto:team@example.com\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.render url(value: url)) == \"mailto:team@example.com\"\n\ndef case7() ret Bool =\n  when call Urls.parse url(from: \"https://a/%c3%a9\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.render url(value: url)) == \"https://a/%c3%a9\"\n\ndef case8() ret Bool =\n  return (call Urls.parse url(from: \"https:///a\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.ExpectedAuthority)\n\ndef case9() ret Bool =\n  return (call Urls.parse url(from: \"https:a\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.ExpectedAuthority)\n\ndef case10() ret Bool =\n  return (call Urls.parse url(from: \"https://\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.EmptyHost)\n\ndef case11() ret Bool =\n  return (call Urls.parse url(from: \"https://u:p@a/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.EmbeddedCredentials)\n\ndef case12() ret Bool =\n  return (call Urls.parse url(from: \"https://@a/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.EmbeddedCredentials)\n\ndef case13() ret Bool =\n  return (call Urls.parse url(from: \"file:///a\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.UnsupportedScheme)\n\ndef case14() ret Bool =\n  return (call Urls.parse url(from: \"https://256.1.1.1/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidIpv4)\n\ndef case15() ret Bool =\n  return (call Urls.parse url(from: \"https://[:::]/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidIpv6)\n\ndef case16() ret Bool =\n  return (call Urls.parse url(from: \"https://a:99999\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidPort)\n\ndef case17() ret Bool =\n  return (call Urls.parse url(from: \"https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com:99999\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidHost)\n\ndef case18() ret Bool =\n  return (call Urls.parse url(from: \"https://a^b/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidHost)\n\ndef case19() ret Bool =\n  return (call Urls.parse url(from: \"https://𲎰.jp/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidHost)\n\ndef case20() ret Bool =\n  return (call Urls.parse url(from: \"https://xn--031o.jp/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidHost)\n\ndef case21() ret Bool =\n  return (call Urls.parse url(from: \"https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@x\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.HostTooLong)\n\ndef case22() ret Bool =\n  return (call Urls.parse url(from: \"foo://ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé/\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.HostTooLong)\n\ndef case23() ret Bool =\n  return (call Urls.parse url(from: \"https://a/é x\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 11) })\n\ndef case24() ret Bool =\n  return (call Urls.parse url(from: \"https://a/é%zz\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.MalformedEscape with Strings.UnexpectedScalar { at: call index(value: 11) })\n\ndef case25() ret Bool =\n  return (call Urls.parse url(from: \"https://a/\\\\\")) == (imperfect with Urls.ParseUrlIssue.Invalid with Urls.UrlIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 10) })\n\ndef case26() ret Bool =\n  return (call Urls.parse url(from: \"\")) == (imperfect with Urls.ParseUrlIssue.RelativeReference)\n\ndef case27() ret Bool =\n  return (call Urls.parse url(from: \"../a\")) == (imperfect with Urls.ParseUrlIssue.RelativeReference)\n\ndef case28() ret Bool =\n  return (call Urls.parse url(from: \"1:a\")) == (imperfect with Urls.ParseUrlIssue.RelativeReference)\n\ndef case29() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.render url(value: url)) == \"https://example.com/a/b?x=1#f\"\n\ndef case30() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.scheme(of: url)) == \"https\"\n\ndef case31() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.host(of: url)) == (present with Urls.Host.Domain with \"example.com\")\n\ndef case32() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.port(of: url)) == absent\n\ndef case33() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.effective port(of: url)) == (present with 443)\n\ndef case34() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.path(of: url)) == \"/a/b\"\n\ndef case35() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.path segments(of: url)) == (present with [\"a\", \"b\"])\n\ndef case36() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.query(of: url)) == (present with \"x=1\")\n\ndef case37() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.fragment(of: url)) == (present with \"f\")\n\ndef case38() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.origin(of: url)) == (present with \"https://example.com\")\n\ndef case39() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.components(of: url)) == Urls.UrlComponents { scheme: \"https\", host: present with Urls.Host.Domain with \"example.com\", port: absent, path: \"/a/b\", segments: present with [\"a\", \"b\"], query: present with \"x=1\", fragment: present with \"f\" }\n\ndef case40() ret Bool =\n  return (call Urls.host text(of: Urls.Host.Domain with \"abc\")) == \"abc\"\n\ndef case41() ret Bool =\n  return (call Urls.host text(of: Urls.Host.Ipv4 with \"127.0.0.1\")) == \"127.0.0.1\"\n\ndef case42() ret Bool =\n  return (call Urls.host text(of: Urls.Host.Ipv6 with \"::1\")) == \"[::1]\"\n\ndef case43() ret Bool =\n  return (call Urls.host text(of: Urls.Host.Opaque with \"Ex%41\")) == \"Ex%41\"\n\ndef case44() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      when call Urls.resolve url(reference: \"../c\", against: url)\n        is imperfect with issue then\n          return false\n        is perfect with result then\n          return (call Urls.render url(value: result)) == \"https://example.com/c\"\n\ndef case45() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      when call Urls.resolve url(reference: \"https:page\", against: url)\n        is imperfect with issue then\n          return false\n        is perfect with result then\n          return (call Urls.render url(value: result)) == \"https://example.com/a/page\"\n\ndef case46() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      when call Urls.resolve url(reference: \"\", against: url)\n        is imperfect with issue then\n          return false\n        is perfect with result then\n          return (call Urls.render url(value: result)) == \"https://example.com/a/b?x=1\"\n\ndef case47() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      when call Urls.resolve url(reference: \"#g\", against: url)\n        is imperfect with issue then\n          return false\n        is perfect with result then\n          return (call Urls.render url(value: result)) == \"https://example.com/a/b?x=1#g\"\n\ndef case48() ret Bool =\n  when call Urls.parse url(from: \"mailto:x#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.resolve url(reference: \"\", against: url)) == (imperfect with Urls.ResolveUrlIssue.OpaqueBase)\n\ndef case49() ret Bool =\n  when call Urls.parse url(from: \"mailto:x#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      when call Urls.resolve url(reference: \"#g\", against: url)\n        is imperfect with issue then\n          return false\n        is perfect with result then\n          return (call Urls.render url(value: result)) == \"mailto:x#g\"\n\ndef case50() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      when call Urls.append path segment(to: url, segment: \"x /%\\\\\")\n        is imperfect with issue then\n          return false\n        is perfect with result then\n          return (call Urls.render url(value: result)) == \"https://example.com/a/b/x%20%2F%25%5C?x=1#f\"\n\ndef case51() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.append path segment(to: url, segment: \".\")) == (imperfect with Urls.SegmentIssue.DotSegment)\n\ndef case52() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.append path segment(to: url, segment: \"..\")) == (imperfect with Urls.SegmentIssue.DotSegment)\n\ndef case53() ret Bool =\n  when call Urls.parse url(from: \"mailto:x\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.append path segment(to: url, segment: \"x\")) == (imperfect with Urls.SegmentIssue.OpaquePath)\n\ndef case54() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      let result be call Urls.append query parameter(to: url, name: \"q\", value: \"café &\")\n      return (call Urls.render url(value: result)) == \"https://example.com/a/b?x=1&q=caf%C3%A9+%26#f\"\n\ndef case55() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      let result be call Urls.replace query parameters(in: url, with: [(\"a\", \"1\"), (\"a\", \"2\")])\n      return (call Urls.render url(value: result)) == \"https://example.com/a/b?a=1&a=2#f\"\n\ndef case56() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      let result be call Urls.replace fragment(in: url, with: present with \"é %\\\\\")\n      return (call Urls.fragment(of: result)) == (present with \"%C3%A9%20%25%5C\")\n\ndef case57() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      let result be call Urls.replace fragment(in: url, with: absent)\n      return (call Urls.fragment(of: result)) == absent\n\ndef case58() ret Bool =\n  when call Urls.parse url(from: \"https://a/%7e/%2f?x=%41#%62\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      let result be call Urls.normalized url(of: url)\n      return (call Urls.render url(value: result)) == \"https://a/~/%2F?x=A#b\" and (call Urls.normalized url(of: result)) == result and (call Urls.parse url(from: call Urls.render url(value: result))) == (perfect with result)\n\ndef case59() ret Bool =\n  when call Urls.parse url(from: \"foo://Ex%41mple/\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      let result be call Urls.normalized url(of: url)\n      return (call Urls.render url(value: result)) == \"foo://ExAmple/\" and (call Urls.normalized url(of: result)) == result and (call Urls.parse url(from: call Urls.render url(value: result))) == (perfect with result)\n\ndef case60() ret Bool =\n  when call Urls.parse url(from: \"foo:/.//host/path\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      let result be call Urls.normalized url(of: url)\n      return (call Urls.render url(value: result)) == \"foo:/.//host/path\" and (call Urls.normalized url(of: result)) == result and (call Urls.parse url(from: call Urls.render url(value: result))) == (perfect with result)\n\ndef case61() ret Bool =\n  return (call Urls.percent encode(from: call encode utf8(from: \"é /?#%\\\\'~\"), set: Urls.EncodeSet.Component)) == \"%C3%A9%20%2F%3F%23%25%5C%27~\"\n\ndef case62() ret Bool =\n  return (call Urls.percent encode string(from: \"é /?#%\\\\'~\", set: Urls.EncodeSet.Component)) == \"%C3%A9%20%2F%3F%23%25%5C%27~\"\n\ndef case63() ret Bool =\n  return (call Urls.percent encode(from: call encode utf8(from: \"é /?#%\\\\'~\"), set: Urls.EncodeSet.Path)) == \"%C3%A9%20%2F%3F%23%25%5C'~\"\n\ndef case64() ret Bool =\n  return (call Urls.percent encode string(from: \"é /?#%\\\\'~\", set: Urls.EncodeSet.Path)) == \"%C3%A9%20%2F%3F%23%25%5C'~\"\n\ndef case65() ret Bool =\n  return (call Urls.percent encode(from: call encode utf8(from: \"é /?#%\\\\'~\"), set: Urls.EncodeSet.Query)) == \"%C3%A9%20/?%23%25%5C%27~\"\n\ndef case66() ret Bool =\n  return (call Urls.percent encode string(from: \"é /?#%\\\\'~\", set: Urls.EncodeSet.Query)) == \"%C3%A9%20/?%23%25%5C%27~\"\n\ndef case67() ret Bool =\n  return (call Urls.percent encode(from: call encode utf8(from: \"é /?#%\\\\'~\"), set: Urls.EncodeSet.Fragment)) == \"%C3%A9%20/?#%25%5C'~\"\n\ndef case68() ret Bool =\n  return (call Urls.percent encode string(from: \"é /?#%\\\\'~\", set: Urls.EncodeSet.Fragment)) == \"%C3%A9%20/?#%25%5C'~\"\n\ndef case69() ret Bool =\n  when call Urls.percent decode(from: \"%00%ff+\")\n    is imperfect with issue then\n      return false\n    is perfect with value then\n      return (call Bytes.byte list(of: value)) == [0, 255, 43]\n\ndef case70() ret Bool =\n  return (call Urls.percent decode string(from: \"%C3%A9+\")) == (perfect with \"é+\")\n\ndef case71() ret Bool =\n  return (call Urls.percent decode string(from: \"é%20\")) == (perfect with \"é \")\n\ndef case72() ret Bool =\n  return (call Urls.percent decode string(from: \"\")) == (perfect with \"\")\n\ndef case73() ret Bool =\n  return (call Urls.percent decode string(from: \"%C3%zz\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case74() ret Bool =\n  return (call Urls.percent decode string(from: \"%41%zz\")) == (imperfect with Urls.EscapedTextIssue.MalformedEscape with Strings.UnexpectedScalar { at: call index(value: 3) })\n\ndef case75() ret Bool =\n  return (call Urls.percent decode string(from: \"é%ED%A0%80\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 1) })\n\ndef case76() ret Bool =\n  return (call Urls.percent decode string(from: \"%F4%90%80%80\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case77() ret Bool =\n  return (call Urls.percent decode string(from: \"%C0%80\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case78() ret Bool =\n  return (call Urls.percent decode string(from: \"%E2%82\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case79() ret Bool =\n  return (call Urls.percent decode string(from: \"%80\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case80() ret Bool =\n  return (call Urls.percent decode(from: \"é%zz\")) == (imperfect with Urls.PercentIssue.MalformedEscape with Strings.UnexpectedScalar { at: call index(value: 1) })\n\ndef case81() ret Bool =\n  return (call Urls.encode form(from: [(\"a\", \"1\"), (\"a\", \"2\")])) == \"a=1&a=2\"\n\ndef case82() ret Bool =\n  return (call Urls.decode form(from: \"&a=1&&a=2&\")) == (perfect with [(\"a\", \"1\"), (\"a\", \"2\")])\n\ndef case83() ret Bool =\n  return (call Urls.decode form(from: \"é=%C3%zz\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 2) })\n\ndef case84() ret Bool =\n  return (call Urls.decode form(from: \"%C3=%A9\")) == (imperfect with Urls.EscapedTextIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case85() ret Bool =\n  when call Urls.parse url(from: \"https://a/?a=1&a=2\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.query parameters(of: url)) == (perfect with [(\"a\", \"1\"), (\"a\", \"2\")])\n\ndef case86() ret Bool =\n  when call Urls.parse url(from: \"https://a/?a=%ff\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.query parameters(of: url)) == (imperfect with Urls.QueryIssue.MalformedUtf8 with Strings.UnexpectedScalar { at: call index(value: 2) })\n\ndef case87() ret Bool =\n  when call Http.header name(from: \"Content-Type\")\n    is imperfect with issue then\n      return false\n    is perfect with value then\n      return (call Http.header name text(value: value)) == \"content-type\"\n\ndef case88() ret Bool =\n  when call Http.header name(from: \"X-Token\")\n    is imperfect with issue then\n      return false\n    is perfect with value then\n      return (call Http.header name text(value: value)) == \"x-token\"\n\ndef case89() ret Bool =\n  when call Http.header value(from: \"\")\n    is imperfect with issue then\n      return false\n    is perfect with value then\n      return (call Http.header value text(value: value)) == \"\"\n\ndef case90() ret Bool =\n  when call Http.header value(from: \"x\\ty\")\n    is imperfect with issue then\n      return false\n    is perfect with value then\n      return (call Http.header value text(value: value)) == \"x\\ty\"\n\ndef case91() ret Bool =\n  return (call Http.header name(from: \"\")) == (imperfect with Http.HeaderNameIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case92() ret Bool =\n  return (call Http.header name(from: \"bad name\")) == (imperfect with Http.HeaderNameIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 3) })\n\ndef case93() ret Bool =\n  return (call Http.header name(from: \"é\")) == (imperfect with Http.HeaderNameIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case94() ret Bool =\n  return (call Http.header value(from: \" x\")) == (imperfect with Http.HeaderValueIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case95() ret Bool =\n  return (call Http.header value(from: \"x \")) == (imperfect with Http.HeaderValueIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 1) })\n\ndef case96() ret Bool =\n  return (call Http.header value(from: \"x\\ny\")) == (imperfect with Http.HeaderValueIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 1) })\n\ndef case97() ret Bool =\n  return (call Http.header value(from: \"é\")) == (imperfect with Http.HeaderValueIssue.InvalidScalar with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case98() ret Bool =\n  when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n    is imperfect with issue then\n      return false\n    is perfect with cookie then\n      return true\n\ndef case99() ret Bool =\n  when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n    is imperfect with issue then\n      return false\n    is perfect with cookie then\n      return (call Http.cookie name(of: cookie)) == \"Session\"\n\ndef case100() ret Bool =\n  when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n    is imperfect with issue then\n      return false\n    is perfect with cookie then\n      return (call Http.cookie value(of: cookie)) == \"\\\"abc\\\"\"\n\ndef case101() ret Bool =\n  when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n    is imperfect with issue then\n      return false\n    is perfect with cookie then\n      return (call Http.header value text(value: call Http.cookie header(from: [cookie, cookie]))) == \"Session=\\\"abc\\\"; Session=\\\"abc\\\"\"\n\ndef case102() ret Bool =\n  when call Http.cookie(name: \"Session\", value: \"\\\"abc\\\"\")\n    is imperfect with issue then\n      return false\n    is perfect with cookie then\n      return (call Http.parse cookie header(from: call Http.cookie header(from: [cookie, cookie]))) == (perfect with [cookie, cookie])\n\ndef case103() ret Bool =\n  return (call Http.cookie(name: \"\", value: \"x\")) == (imperfect with Http.CookieIssue.InvalidName with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case104() ret Bool =\n  return (call Http.cookie(name: \"a\", value: \"x y\")) == (imperfect with Http.CookieIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 1) })\n\ndef case105() ret Bool =\n  return (call Http.cookie(name: \"a\", value: \"\\\"x\")) == (imperfect with Http.CookieIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 2) })\n\ndef case106() ret Bool =\n  return (call Http.cookie(name: \"a\", value: \"\\\"\")) == (imperfect with Http.CookieIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 1) })\n\ndef case107() ret Bool =\n  return (call Http.cookie(name: \"a\", value: \"é\")) == (imperfect with Http.CookieIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 0) })\n\ndef case108() ret Bool =\n  when call Http.header value(from: \"a=1; bad\")\n    is imperfect with issue then\n      return false\n    is perfect with header then\n      return (call Http.parse cookie header(from: header)) == (imperfect with Http.CookieHeaderIssue.MissingEquals with Strings.UnexpectedScalar { at: call index(value: 5) })\n\ndef case109() ret Bool =\n  when call Http.header value(from: \"a=1; =b\")\n    is imperfect with issue then\n      return false\n    is perfect with header then\n      return (call Http.parse cookie header(from: header)) == (imperfect with Http.CookieHeaderIssue.InvalidName with Strings.UnexpectedScalar { at: call index(value: 5) })\n\ndef case110() ret Bool =\n  when call Http.header value(from: \"a=1; b=x y\")\n    is imperfect with issue then\n      return false\n    is perfect with header then\n      return (call Http.parse cookie header(from: header)) == (imperfect with Http.CookieHeaderIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 8) })\n\ndef case111() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      let result be call Urls.replace query parameters(in: url, with: [])\n      return (call Urls.render url(value: result)) == \"https://example.com/a/b#f\" and (call Urls.query(of: result)) == absent\n\ndef case112() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.resolve url(reference: \"https:///x\", against: url)) == (imperfect with Urls.ResolveUrlIssue.Invalid with Urls.UrlIssue.ExpectedAuthority)\n\ndef case113() ret Bool =\n  when call Urls.parse url(from: \"HTTPS://Example.com:443/a/b?x=1#f\")\n    is imperfect with issue then\n      return false\n    is perfect with url then\n      return (call Urls.resolve url(reference: \"///x\", against: url)) == (imperfect with Urls.ResolveUrlIssue.Invalid with Urls.UrlIssue.ExpectedAuthority)\n\ndef case114() ret Bool =\n  when call Http.header value(from: \"a=\\\"x \\t; b=y\")\n    is imperfect with issue then\n      return false\n    is perfect with header then\n      return (call Http.parse cookie header(from: header)) == (imperfect with Http.CookieHeaderIssue.InvalidValue with Strings.UnexpectedScalar { at: call index(value: 6) })\n\ndef main() ret List of Bool =\n  return [call case0(), call case1(), call case2(), call case3(), call case4(), call case5(), call case6(), call case7(), call case8(), call case9(), call case10(), call case11(), call case12(), call case13(), call case14(), call case15(), call case16(), call case17(), call case18(), call case19(), call case20(), call case21(), call case22(), call case23(), call case24(), call case25(), call case26(), call case27(), call case28(), call case29(), call case30(), call case31(), call case32(), call case33(), call case34(), call case35(), call case36(), call case37(), call case38(), call case39(), call case40(), call case41(), call case42(), call case43(), call case44(), call case45(), call case46(), call case47(), call case48(), call case49(), call case50(), call case51(), call case52(), call case53(), call case54(), call case55(), call case56(), call case57(), call case58(), call case59(), call case60(), call case61(), call case62(), call case63(), call case64(), call case65(), call case66(), call case67(), call case68(), call case69(), call case70(), call case71(), call case72(), call case73(), call case74(), call case75(), call case76(), call case77(), call case78(), call case79(), call case80(), call case81(), call case82(), call case83(), call case84(), call case85(), call case86(), call case87(), call case88(), call case89(), call case90(), call case91(), call case92(), call case93(), call case94(), call case95(), call case96(), call case97(), call case98(), call case99(), call case100(), call case101(), call case102(), call case103(), call case104(), call case105(), call case106(), call case107(), call case108(), call case109(), call case110(), call case111(), call case112(), call case113(), call case114()]\n",
+  "output": "[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]\n"
+}

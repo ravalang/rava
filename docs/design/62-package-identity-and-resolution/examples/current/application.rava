@@ -1,0 +1,7 @@
+domain Application
+import Commerce.Money as Money
+import Commerce.Money as Prices
+
+def main() ret Int =
+  let amount be call Money.amount(value: 42)
+  return call Prices.number(from: amount)

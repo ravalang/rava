@@ -1,0 +1,19 @@
+domain AudioExample
+
+def main(input reader of FileRead) ret String requires [FileRead] =
+  let path be when call path(value: "tone.wav")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return "invalid path"
+  let bytes be when call read file(from: path, using: reader)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return "read failed"
+  return when call decode audio(from: bytes)
+    is perfect with audio then
+      let info be call audio info(from: audio)
+      yield info.encoded_identity
+    is imperfect with reason then
+      yield "invalid audio"

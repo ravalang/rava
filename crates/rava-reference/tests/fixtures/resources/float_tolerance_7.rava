@@ -1,0 +1,17 @@
+def main() ret Bool =
+  let left be when call approximate(value: 0.0)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let right be when call approximate(value: 0.0)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let tolerance be when call approximate(value: -0.5)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  return not call approximately equal(left: left, right: right, tolerance: tolerance)

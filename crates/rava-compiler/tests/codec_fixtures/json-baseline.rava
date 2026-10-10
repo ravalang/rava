@@ -1,0 +1,30 @@
+domain Application
+
+def main() ret Bool =
+  let original be json"""{"z":123456789012345678901234567890.125,"a":null}"""
+  let ordinary be call render json(value: original)
+  let canonical be call render canonical json(value: original)
+  let duplicate be call parse json(from: "{\"a\":1,\"\\u0061\":2}")
+  let duplicate_rejected be when duplicate
+    is perfect with _ then
+      yield false
+    is imperfect with reason then
+      yield reason is JsonIssue.DuplicateKey
+  let malformed be call parse json(from: "{\"a\":}")
+  let malformed_rejected be when malformed
+    is perfect with _ then
+      yield false
+    is imperfect with reason then
+      yield reason is JsonIssue.MalformedSyntax
+  let third be when 1 divided by 3
+    is perfect with value then
+      yield value
+    is imperfect with _ then
+      return false
+  let nonterminating be call finite decimal(value: third)
+  let exact_rejected be when nonterminating
+    is perfect with _ then
+      yield false
+    is imperfect with reason then
+      yield reason is JsonIssue.NonTerminatingNumber
+  return ordinary is "{\"z\":123456789012345678901234567890.125,\"a\":null}" and canonical is "{\"a\":null,\"z\":123456789012345678901234567890.125}" and duplicate_rejected and malformed_rejected and exact_rejected

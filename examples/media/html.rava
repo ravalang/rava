@@ -1,0 +1,5 @@
+def main() ret String =
+  let name be "Lina"
+  let status be text"Ready & checked."
+  let document be html"""<section><h1>Olá, ${name}!</h1><p>${status}</p></section>"""
+  return call render html(value: document)

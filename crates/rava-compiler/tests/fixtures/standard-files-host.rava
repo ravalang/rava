@@ -1,0 +1,71 @@
+domain FilesHost
+import Rava.Files as Files
+import Rava.IO as IO
+
+def io exercise(at target of RelativePath, using writes of FileWrite, reading reads of FileRead) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+  return when call Files.open file writer(to: target, using: writes)
+    is perfect with writer then
+      let wrote be call IO.write bytes(content: call encode utf8(from: "hello"), to: writer, wait: IO.Wait.Unbounded)
+      let wrote_ok be wrote == (perfect with IO.WriteProgress {accepted: 5, uncertain: 0})
+      let flushed be call IO.flush writer(writer: writer, wait: IO.Wait.Unbounded)
+      let flush_ok be when flushed
+        is perfect with receipt then
+          yield receipt.byte_count == 5 and receipt.path == target and receipt.atomic
+        is anything then
+          yield false
+      let closed be call IO.close writer(writer: writer)
+      let closed_ok be closed == (perfect with ())
+      yield when call Files.open file reader(from: target, using: reads)
+        is perfect with reader then
+          let content be call IO.read bytes(from: reader, maximum: 5, wait: IO.Wait.Unbounded)
+          let content_ok be content == (perfect with (present with call encode utf8(from: "hello")))
+          let ended be call IO.read bytes(from: reader, maximum: 5, wait: IO.Wait.Unbounded)
+          let ended_ok be ended == (perfect with absent)
+          let read_closed be call IO.close reader(reader: reader)
+          let read_closed_ok be read_closed == (perfect with ())
+          yield flush_ok and wrote_ok and content_ok and ended_ok and closed_ok and read_closed_ok
+        is anything then
+          yield false
+    is anything then
+      yield false
+
+def exercise(reading reads of FileRead, using writes of FileWrite, folder of RelativePath, nested of RelativePath, file of RelativePath, moved of RelativePath) ret Outcome of Bool because Files.FilesIssue requires [FileRead, FileWrite, Network, Console, State] =
+  let created be call Files.create directory(at: folder, using: writes)?
+  let parents be call Files.create directories(at: nested, using: writes)?
+  let bounded_read be call Files.narrow file read(to: folder, from: reads)?
+  let bounded_write be call Files.narrow file write(to: folder, from: writes)?
+  let initial be call Files.directory snapshot(at: folder, depth: 8, using: reads)?
+  let io be call io exercise(at: file, using: writes, reading: reads)
+  let metadata be call Files.file info(at: file, using: reads)?
+  let walked be call Files.walk directory(at: folder, depth: 8, using: reads)?
+  let children be call Files.list directory(at: call Files.root path(), using: bounded_read)?
+  let later be call Files.directory snapshot(at: folder, depth: 8, using: reads)?
+  let changes be call Files.snapshot changes(from: initial, to: later)?
+  let relocated be call Files.move path(from: file, to: moved, using: writes)?
+  let removed be call Files.remove file(at: moved, using: writes)?
+  let emptied be call Files.remove empty directory(at: nested, using: writes)?
+  let temp be call Files.make temporary directory(inside: call Files.root path(), using: bounded_write)?
+  let temp_path be call Files.temporary path(of: temp)
+  let temp_name be call Files.file name(of: temp_path)
+  let finished be call Files.finish temporary directory(directory: temp, using: bounded_write)?
+  let erased be call Files.remove directory tree(at: folder, using: writes)?
+  return perfect with (io and metadata.kind == Files.EntryKind.File and metadata.size == 5 and created.entries == 1 and parents.entries == 2 and relocated.entries == 1 and removed.entries == 1 and emptied.entries == 1 and finished.entries == 1 and erased.entries == 2 and temp_name != absent and changes == [Files.Change {kind: Files.ChangeKind.Added, parent: [], name: Files.EntryName.Text with "file"}] and children == [Files.DirectoryEntry {name: Files.EntryName.Text with "a", kind: Files.EntryKind.Directory}, Files.DirectoryEntry {name: Files.EntryName.Text with "file", kind: Files.EntryKind.File}] and walked == [Files.WalkEntry {parent: [], name: Files.EntryName.Text with "a", kind: Files.EntryKind.Directory, depth: 1}, Files.WalkEntry {parent: [Files.EntryName.Text with "a"], name: Files.EntryName.Text with "b", kind: Files.EntryKind.Directory, depth: 2}, Files.WalkEntry {parent: [], name: Files.EntryName.Text with "file", kind: Files.EntryKind.File, depth: 1}])
+
+def main(reading reads of FileRead, using writes of FileWrite) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+  return when call path(value: "folder")
+    is perfect with folder then
+      yield when call path(value: "folder/a/b")
+        is perfect with nested then
+          yield when call path(value: "folder/file")
+            is perfect with file then
+              yield when call path(value: "folder/moved")
+                is perfect with moved then
+                  yield (call exercise(reading: reads, using: writes, folder: folder, nested: nested, file: file, moved: moved)) == (perfect with true)
+                is anything then
+                  yield false
+            is anything then
+              yield false
+        is anything then
+          yield false
+    is anything then
+      yield false

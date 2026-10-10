@@ -1,0 +1,13 @@
+type Customer has
+  name of String
+  age of Int
+
+def describe(for customer of Customer) ret String =
+  return when customer
+    has fields (name as name, age as age) where age >= 18 then
+      yield call concatenate(left: name, right: " is an adult")
+    otherwise
+      yield customer's name
+
+def main() ret String =
+  return call describe(for: Customer { age: 42, name: "Lina" })

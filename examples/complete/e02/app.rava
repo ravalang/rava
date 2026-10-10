@@ -1,0 +1,90 @@
+domain App
+import Rava.Arguments as Args
+import Rava.Codec as Codecs
+import Rava.Json as Jsons
+import Rava.String as Strings
+import Configuration as Config
+
+public type Issue is either
+  Arguments with Args.ArgumentIssue
+  or ArgumentCount
+  or Json with JsonIssue
+  or Configuration with Config.Issue
+  or RoundTrip
+
+## @rava 1
+## Decode and re-encode one configuration document, retaining typed outcomes.
+public def consume(from arguments of Args.Arguments) ret Outcome of Int because Issue =
+  let values be when call Args.argument strings(from: arguments)
+    is perfect with values then
+      yield values
+    is imperfect with reason then
+      return imperfect with Issue.Arguments with reason
+  let source be when values
+    is empty then
+      return imperfect with Issue.ArgumentCount
+    has first as source and rest as tail then
+      yield when tail
+        is empty then
+          yield source
+        otherwise
+          return imperfect with Issue.ArgumentCount
+  let document be when call parse json(from: source)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with Issue.Json with reason
+  let tree be call Jsons.json tree(from: document)
+  let codec be call Config.settings codec()
+  let settings be when call Codecs.decode value(from: tree.root, using: codec)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with Issue.Configuration with reason
+  let encoded be when call Codecs.encode value(value: settings, using: codec)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with Issue.Configuration with reason
+  let rebuilt be call Jsons.make json(from: DataTree {root: encoded})
+  let rendered be call render canonical json(value: rebuilt)
+  let text_length be call Strings.grapheme count(of: rendered)
+  let decoded_again be when call Codecs.decode value(from: (call Jsons.json tree(from: rebuilt)).root, using: codec)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with Issue.Configuration with reason
+  return when decoded_again is settings and text_length > (call Strings.grapheme count(of: "")) then (perfect with settings.limit) otherwise (imperfect with Issue.RoundTrip)
+
+def status(of issue of Issue) ret Int =
+  return when issue
+    is Issue.Arguments with _ then
+      yield -1
+    is Issue.ArgumentCount then
+      yield -7
+    is Issue.Json with _ then
+      yield -2
+    is Issue.Configuration with reason then
+      yield when reason
+        is Config.Issue.NonPositive then
+          yield -6
+        is Config.Issue.Encoding with _ then
+          yield -8
+        is Config.Issue.Field with failure then
+          let retained be call Config.retained field(failure: failure)
+          yield when retained.reason
+            is Codecs.FieldIssue.Required then
+              yield -3
+            is Codecs.FieldIssue.UnknownField then
+              yield -4
+            otherwise
+              yield -5
+    is Issue.RoundTrip then
+      yield -8
+
+def main(received of Args.Arguments) ret Int =
+  return when call consume(from: received)
+    is perfect with limit then
+      yield limit
+    is imperfect with issue then
+      yield call status(of: issue)

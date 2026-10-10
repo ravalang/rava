@@ -1,0 +1,17 @@
+def exact tenth() ret Number =
+  return 0.1
+
+def quotient() ret Outcome of Number because ArithmeticIssue =
+  return 1 / 3
+
+def delay() ret Duration =
+  return 2 hours
+
+def roles() ret Set of String =
+  return a set of String with ["editor", "editor", "reader"]
+
+def ages() ret Dictionary of String to Int =
+  return a dictionary of String to Int with {"Ana": 25, "Ana": 26}
+
+def greeting() ret Text =
+  return text"Olá, Rava!"

@@ -1,0 +1,68 @@
+domain ConsoleHost
+import Rava.Console as Terminal
+import Rava.IO as IO
+
+def read input(using console of Console) ret Bytes requires [FileRead, FileWrite, Network, Console, State] =
+  return when call Terminal.standard input(using: console)
+    is perfect with reader then
+      let result be call IO.read bytes(from: reader, maximum: 4, wait: IO.Wait.Unbounded)
+      let closed be call IO.close reader(reader: reader)
+      let closed_ok be when closed
+        is anything then
+          yield true
+      yield when result
+        is perfect with chunk then
+          yield when chunk
+            is present with content then
+              yield content
+            is absent then
+              yield call encode utf8(from: "")
+        is anything then
+          yield call encode utf8(from: "")
+    is anything then
+      yield call encode utf8(from: "")
+
+def write content(content of Bytes, errors of Bool, using console of Console) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+  let acquired be when errors
+    is true then
+      yield call Terminal.standard error(using: console)
+    is false then
+      yield call Terminal.standard output(using: console)
+  return when acquired
+    is perfect with writer then
+      let wrote be call IO.write bytes(content: content, to: writer, wait: IO.Wait.Unbounded)
+      let flushed be call IO.flush writer(writer: writer, wait: IO.Wait.Unbounded)
+      let closed be call IO.close writer(writer: writer)
+      let flush_ok be when flushed
+        is perfect with receipt then
+          yield receipt.accepted == 4
+        is anything then
+          yield false
+      let close_ok be when closed
+        is perfect with _ then
+          yield true
+        is anything then
+          yield false
+      yield when wrote
+        is perfect with progress then
+          yield progress.accepted == 4 and progress.uncertain == 0 and flush_ok and close_ok
+        is anything then
+          yield false
+    is anything then
+      yield false
+
+def main(using console of Console) ret Terminal.ExitStatus requires [FileRead, FileWrite, Network, Console, State] =
+  let info be call Terminal.terminal info(channel: Terminal.Channel.Output, using: console)
+  let info_ok be when info
+    is perfect with _ then
+      yield true
+    is anything then
+      yield false
+  let bytes be call read input(using: console)
+  let output_ok be call write content(content: bytes, errors: false, using: console)
+  let error_ok be call write content(content: bytes, errors: true, using: console)
+  return when output_ok and error_ok and info_ok
+    is true then
+      yield call Terminal.success()
+    is false then
+      yield call Terminal.failure()

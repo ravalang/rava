@@ -1,0 +1,339 @@
+domain Rava.IO
+
+public alias Deadline to KernelDeadline
+
+public type DeadlineIssue is either
+  Denied
+  or Unavailable
+  or OutOfRange
+
+public type Wait is either
+  Immediate
+  or For with Duration
+  or Until with Deadline
+  or Unbounded
+
+## @rava 1
+## A task-local source of bytes from an adapter; closed by close reader or close connection.
+public closed type Reader with any ReadIssue, CloseIssue has
+  handle of Int
+
+## @rava 1
+## A task-local sink of bytes from an adapter; closed by close writer or close connection.
+public closed type Writer with any WriteIssue, Receipt, CloseIssue has
+  handle of Int
+
+## @rava 1
+## Two independently owned directions; close connection closes both.
+public type Connection with any ReadIssue, WriteIssue, Receipt, CloseIssue has
+  input of Reader of (ReadIssue, CloseIssue)
+  output of Writer of (WriteIssue, Receipt, CloseIssue)
+
+## @rava 1
+## Why a byte operation stopped: the adapter's own reason or a common stop.
+public type IOStop with any Issue is either
+  Domain with Issue
+  or WouldBlock
+  or DeadlineExceeded
+  or Cancelled
+  or Denied
+  or Closed
+  or InvalidLimit
+  or UnsupportedWait
+
+## @rava 1
+## A read that stopped, with the bytes it obtained first.
+public type ReadFailure with any Issue has
+  reason of IOStop of (Issue)
+  content of Bytes
+
+## @rava 1
+## A write's accepted prefix and the bytes after it whose acceptance is unknown.
+public type WriteProgress has
+  accepted of Nat
+  uncertain of Nat
+
+## @rava 1
+## A write that stopped, with its exact progress.
+public type WriteFailure with any Issue has
+  reason of IOStop of (Issue)
+  progress of WriteProgress
+
+## @rava 1
+## A flush that stopped, with the receipt it established, if any.
+public type FlushFailure with any Issue, Receipt has
+  reason of IOStop of (Issue)
+  completed of Option of Receipt
+
+## @rava 1
+## The adapter's reason a close failed; the resource is released either way.
+public type CloseFailure with any Issue has
+  reason of Issue
+
+## @rava 1
+## Both outcomes of closing a connection: its output first, then its input.
+public type ConnectionClose with any Issue has
+  input of Outcome of Unit because CloseFailure of (Issue)
+  output of Outcome of Unit because CloseFailure of (Issue)
+
+## @rava 1
+## Make a Deadline the given duration after the host's monotonic clock reading.
+## @capabilities ["CON-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Read the issuing host's monotonic clock once and return the instant `duration` later in that
+## clock's domain. A Deadline bounds waits through `Until`; it is not a calendar time.
+## @origin
+## The reading comes from the host's monotonic clock, through the Clock grant, when the call runs.
+## @absence
+## A zero duration gives a deadline at the reading itself, which a wait observes as expired.
+## @failure
+## A revoked, foreign or wrong-kind Clock grant gives Denied before the clock is read; a host
+## without a qualified monotonic clock gives Unavailable; a deadline beyond the host's timer range
+## gives OutOfRange.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires the Clock effect and a Clock grant; the Deadline carries no permission to read a clock.
+## @lifecycle
+## A Deadline keeps its host's clock domain when copied or sent to a task; revoking the Clock grant
+## later does not change a Deadline already made.
+## @cancellation inapplicable
+## The call reads one clock value and starts no external work.
+## @cost
+## Constant.
+## @interoperability
+## Deadlines cannot be serialized, compared, constructed or projected; another host's Deadline is
+## foreign to waits on this host.
+## @compatibility
+## The duration and using labels, the issue cases and their order are public.
+## @verification
+## The example makes a deadline; runtime and host tests check every issue and the clock domain.
+## @example deadline check
+## ```rava
+## domain Timing
+## import Rava.IO as IO
+## def main(clock of Clock) ret Bool requires [Clock] =
+##   return when call IO.deadline after(duration: call duration(nanoseconds: 1000), using: clock)
+##     is perfect with _ then
+##       yield true
+##     is imperfect with _ then
+##       yield false
+## ```
+public def deadline after(duration of Duration, using clock of Clock) ret Outcome of Deadline because DeadlineIssue requires [Clock] =
+  return call _rava_io_deadline_after(duration: duration, using: clock)
+
+## @rava 1
+## Read up to `maximum` bytes from a reader.
+## @capabilities ["SYS-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return 1 to `maximum` bytes in source order, or absent at a clean end of input. Once the end is
+## known, later reads stay absent until the reader is closed.
+## @origin
+## The bytes come from the reader's adapter; the maximum and the wait come from the arguments.
+## @absence
+## Absent proves a clean end of input. Immediate with no byte available is WouldBlock, never
+## absent or an empty chunk.
+## @failure
+## A revoked grant gives Denied, a maximum of zero or above the adapter's per-call bound
+## InvalidLimit, an out-of-range wait InvalidLimit, a foreign deadline UnsupportedWait,
+## cancellation Cancelled and an expired wait DeadlineExceeded, in that order; the adapter's own
+## reasons are Domain. A failure carries the bytes this call obtained, which are never read again.
+## @faults
+## A forged, consumed or another task's handle is an execution fault. Managed allocation limits
+## produce R011 runtime faults.
+## @authority
+## Requires the read effects and borrows the reader for the call; the reader carries its grant.
+## @lifecycle
+## The reader stays with the caller; its cursor moves past every byte returned.
+## @cancellation
+## Cancellation or an expired wait stops the read and returns the bytes it already obtained.
+## @cost
+## Linear in the bytes returned, at most `maximum`.
+## @interoperability
+## Bytes are ordinary immutable values; no borrowed buffer escapes the call.
+## @compatibility
+## The labels, the failure record and the stop cases and their order are public.
+## @verification
+## Runtime and host tests check limits, the end of input, partial failures, waits and revocation.
+public def read bytes with any ReadIssue, CloseIssue(from reader of Reader of (ReadIssue, CloseIssue), maximum of Nat, wait of Wait) ret Outcome of (Option of Bytes) because ReadFailure of (ReadIssue) requires [FileRead, Network, Console, State] =
+  return call _rava_io_read_bytes(from: reader, maximum: maximum, wait: wait)
+
+## @rava 1
+## Write bytes to a writer.
+## @capabilities ["SYS-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Accept the whole content into the writer's documented sink boundary and report it as
+## accepted. Acceptance is not delivery: a peer or storage may not have received the bytes yet.
+## @origin
+## The content and the wait come from the arguments; the sink belongs to the writer's adapter.
+## @absence
+## Empty content succeeds with no progress before any wait, cancellation or external work.
+## @failure
+## A revoked grant gives Denied, an out-of-range wait InvalidLimit, a foreign deadline
+## UnsupportedWait, cancellation Cancelled and an expired wait DeadlineExceeded, in that order; the
+## adapter's own reasons are Domain. A failure reports the accepted prefix and how many bytes
+## after it have unknown acceptance; the rest is untouched.
+## @faults
+## A forged, consumed or another task's handle is an execution fault. Managed allocation limits
+## produce R011 runtime faults.
+## @authority
+## Requires the write effects and borrows the writer for the call; the writer carries its grant.
+## @lifecycle
+## The writer stays with the caller; accepted and uncertain bytes are never written again
+## automatically.
+## @cancellation
+## Cancellation or an expired wait stops the write and reports the progress it made.
+## @cost
+## Linear in the bytes accepted.
+## @interoperability
+## Content is an ordinary immutable value; the writer copies what it accepts.
+## @compatibility
+## The labels, the progress and failure records and the stop cases and their order are public.
+## @verification
+## Runtime and host tests check exact progress, empty writes, waits, closing and revocation.
+public def write bytes with any WriteIssue, Receipt, CloseIssue(content of Bytes, to writer of Writer of (WriteIssue, Receipt, CloseIssue), wait of Wait) ret Outcome of WriteProgress because WriteFailure of (WriteIssue) requires [FileWrite, Network, Console, State] =
+  return call _rava_io_write_bytes(content: content, to: writer, wait: wait)
+
+## @rava 1
+## Flush a writer's staged bytes across its underlying boundary.
+## @capabilities ["SYS-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the adapter's receipt for the bytes the writer accepted before this call. Durability
+## or a protocol commit holds only where the receipt type documents it.
+## @origin
+## The receipt comes from the writer's adapter; the wait comes from the argument.
+## @absence
+## A writer with nothing staged still returns its adapter's receipt.
+## @failure
+## A revoked grant gives Denied, an out-of-range wait InvalidLimit, a foreign deadline
+## UnsupportedWait, cancellation Cancelled and an expired wait DeadlineExceeded, in that order; the
+## adapter's own reasons are Domain. A failure carries a receipt only when this flush established
+## one.
+## @faults
+## A forged, consumed or another task's handle is an execution fault. Managed allocation limits
+## produce R011 runtime faults.
+## @authority
+## Requires the write effects and borrows the writer for the call.
+## @lifecycle
+## The writer stays with the caller; flushing never closes it.
+## @cancellation
+## Cancellation or an expired wait stops the flush without inventing a receipt.
+## @cost
+## Linear in the staged bytes.
+## @interoperability
+## Receipts are the adapter's own values; one domain's receipt never stands for another's.
+## @compatibility
+## The labels, the failure record and the stop cases and their order are public.
+## @verification
+## Runtime and host tests check receipts, waits and revocation.
+public def flush writer with any WriteIssue, Receipt, CloseIssue(writer of Writer of (WriteIssue, Receipt, CloseIssue), wait of Wait) ret Outcome of Receipt because FlushFailure of (WriteIssue, Receipt) requires [FileWrite, Network, Console, State] =
+  return call _rava_io_flush_writer(writer: writer, wait: wait)
+
+## @rava 1
+## Close a reader and release its resource.
+## @capabilities ["SYS-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Run the adapter's close and release the reader on both branches.
+## @origin
+## The reader comes from the argument.
+## @absence
+## A reader at the end of its input closes like any other.
+## @failure
+## The adapter's close reason is the failure; the resource is released either way.
+## @faults
+## A forged, consumed or another task's handle is an execution fault. Managed allocation limits
+## produce R011 runtime faults; a resource that cannot be released safely is a process fault.
+## @authority
+## Requires the read effects and consumes the reader.
+## @lifecycle
+## The reader cannot be used again; closing is admitted after revocation and cancellation.
+## @cancellation inapplicable
+## Closing does not wait for new input and is admitted during cancellation.
+## @cost
+## Constant, apart from the adapter's close.
+## @interoperability
+## A pipe's writer observes Closed once its reader is closed.
+## @compatibility
+## The label and the failure record are public.
+## @verification
+## Runtime and host tests check release after revocation and the writer's view of a closed pipe.
+public def close reader with any ReadIssue, CloseIssue(reader of Reader of (ReadIssue, CloseIssue)) ret Outcome of Unit because CloseFailure of (CloseIssue) requires [FileRead, Network, Console, State] =
+  return call _rava_io_close_reader(reader: reader)
+
+## @rava 1
+## Close a writer and release its resource, without flushing.
+## @capabilities ["SYS-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Run the adapter's close and release the writer on both branches. Bytes staged and not
+## flushed are discarded and reported through the adapter's close reason.
+## @origin
+## The writer comes from the argument.
+## @absence
+## A writer with nothing staged closes without a failure from staging.
+## @failure
+## The adapter's close reason is the failure; the resource is released either way.
+## @faults
+## A forged, consumed or another task's handle is an execution fault. Managed allocation limits
+## produce R011 runtime faults; a resource that cannot be released safely is a process fault.
+## @authority
+## Requires the write effects and consumes the writer.
+## @lifecycle
+## The writer cannot be used again; closing is admitted after revocation and cancellation.
+## @cancellation inapplicable
+## Closing starts no new external write and is admitted during cancellation.
+## @cost
+## Constant, apart from the adapter's close.
+## @interoperability
+## A pipe's reader sees the end of input once its writer is closed and the queue is drained.
+## @compatibility
+## The label and the failure record are public.
+## @verification
+## Runtime and host tests check release after revocation and the end of a pipe.
+public def close writer with any WriteIssue, Receipt, CloseIssue(writer of Writer of (WriteIssue, Receipt, CloseIssue)) ret Outcome of Unit because CloseFailure of (CloseIssue) requires [FileWrite, Network, Console, State] =
+  return call _rava_io_close_writer(writer: writer)
+
+## @rava 1
+## Close both directions of a connection: its output, then its input.
+## @capabilities ["SYS-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Close the output and then the input, keeping both outcomes; a failure of the first never skips
+## the second.
+## @origin
+## The connection comes from the argument.
+## @absence
+## Both directions are always present; each outcome reports its own direction.
+## @failure
+## Each direction's close reason is its own failure; both resources are released either way.
+## @faults
+## A forged, consumed or another task's handle is an execution fault. Managed allocation limits
+## produce R011 runtime faults; a resource that cannot be released safely is a process fault.
+## @authority
+## Requires the read and write effects and consumes both directions.
+## @lifecycle
+## Neither direction can be used again; closing is admitted after revocation and cancellation.
+## @cancellation inapplicable
+## Closing starts no new external work and is admitted during cancellation.
+## @cost
+## Constant, apart from the adapters' closes.
+## @interoperability
+## Directions from different resources close independently; neither closes the other implicitly.
+## @compatibility
+## The label, the record's fields and their order are public.
+## @verification
+## Runtime tests check the closing order and that both outcomes are kept.
+public def close connection with any ReadIssue, WriteIssue, Receipt, CloseIssue(connection of Connection of (ReadIssue, WriteIssue, Receipt, CloseIssue)) ret ConnectionClose of (CloseIssue) requires [FileRead, FileWrite, Network, Console, State] =
+  return call _rava_io_close_connection(connection: connection)

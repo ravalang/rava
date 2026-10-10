@@ -1,0 +1,5 @@
+def main() ret Outcome of String because FormatIssue =
+  let destination be call safe url(from: "https://example.com/reports")?
+  let label be "Open report"
+  let document be html"""<a href="${destination}">${label}</a>"""
+  return perfect with call render html(value: document)

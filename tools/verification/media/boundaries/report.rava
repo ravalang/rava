@@ -1,0 +1,37 @@
+domain Report
+
+type ReportProperties has
+  title of String
+
+public def report(properties of ReportProperties, children of List of Ui) ret Ui =
+  let title be properties.title
+  let body be call ui fragment(children: children)
+  return jsx"""<section><h1>${title}</h1>${body}</section>"""
+
+def main(routes of ApplicationUrls, output writer of FileWrite) ret Outcome of WriteReceipt because FileWriteIssue requires [FileWrite] =
+  let link be when call safe application url(from: "/reports/42", using: routes)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with FileWriteIssue.Other with SafeDiagnostic { code: "invalid-report-url" }
+  let introduction be html"""<a href="${link}">Open report</a>"""
+  let name be "Lina"
+  let notes be markdown"""## Notes
+
+Prepared for ${name}.
+"""
+  let content be when call markdown to html(value: notes)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with FileWriteIssue.Other with SafeDiagnostic { code: "invalid-report-content" }
+  let top be call ui from html(value: introduction)
+  let body be call ui from html(value: content)
+  let page be jsx"""<article><Report title="Review">${top}${body}</Report></article>"""
+  let destination be when call path(value: "report.html")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with FileWriteIssue.Other with SafeDiagnostic { code: "invalid-output-path" }
+  let bytes be call encode utf8(from: call render ui(value: page))
+  return call save file(content: bytes, to: destination, using: writer)

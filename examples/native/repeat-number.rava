@@ -1,0 +1,7 @@
+def main() ret Number =
+  return repeat with total be 0.0
+    when total >= 1000.0
+      is true then
+        finish with total
+      is false then
+        next with total plus 0.1

@@ -1,0 +1,88 @@
+domain Rava.Bytes
+
+public type ByteRange has
+  start of Index
+  until of Index
+
+public type ReversedByteRange has
+  start of Index
+  until of Index
+
+public type OutsideByteRange has
+  start of Index
+  until of Index
+  length of Nat
+
+public type ByteRangeIssue is either
+  ReversedRange with ReversedByteRange
+  or OutsideBytes with OutsideByteRange
+
+public type OutsideByteSearch has
+  start of Index
+  length of Nat
+
+public type ByteSearchIssue is either
+  SearchStartOutsideBytes with OutsideByteSearch
+
+public type InvalidByteValue has
+  at of Index
+  value of Nat
+
+public type ByteValueIssue is either
+  OutOfRange with InvalidByteValue
+
+public type Utf8Decoder has
+  pending of Bytes
+
+public type DecodedChunk has
+  decoded of String
+  decoder of Utf8Decoder
+
+public type MalformedUtf8Chunk has
+  decoded of String
+  at of Index
+  invalid of Nat
+  pending of Nat
+
+public type Utf8ChunkIssue is either
+  MalformedUtf8 with MalformedUtf8Chunk
+
+public type TruncatedUtf8 has
+  pending of Nat
+
+public type Utf8EndIssue is either
+  Truncated with TruncatedUtf8
+
+public def byte count(of value of Bytes) ret Nat =
+  return 0
+
+public def byte at(in value of Bytes, at index of Index) ret Option of Nat =
+  return absent
+
+public def slice bytes(from value of Bytes, range of ByteRange) ret Outcome of Bytes because ByteRangeIssue =
+  return perfect with value
+
+public def bytes(from items of List of Nat) ret Outcome of Bytes because ByteValueIssue =
+  return perfect with call encode utf8(from: "")
+
+public def byte list(of value of Bytes) ret List of Nat =
+  return []
+
+public def concatenate bytes(left of Bytes, right of Bytes) ret Bytes =
+  return left
+
+public def find bytes(in value of Bytes, matching needle of Bytes, starting index of Index) ret Outcome of (Option of ByteRange) because ByteSearchIssue =
+  return perfect with absent
+
+public def decode utf8 lossy(from value of Bytes) ret String =
+  return ""
+
+public def new utf8 decoder() ret Utf8Decoder =
+  return Utf8Decoder { pending: call encode utf8(from: "") }
+
+public def decode utf8 chunk(from chunk of Bytes, using decoder of Utf8Decoder) ret Outcome of DecodedChunk because Utf8ChunkIssue =
+  return perfect with DecodedChunk { decoded: "", decoder: decoder }
+
+public def end utf8 decoding(using decoder of Utf8Decoder) ret Outcome of Unit because Utf8EndIssue =
+  let pending be call byte count(of: decoder's pending)
+  return when pending is 0 then (perfect with ()) otherwise (imperfect with Truncated with TruncatedUtf8 { pending: pending })

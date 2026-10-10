@@ -1,0 +1,1 @@
+{"aliases":[],"files":[{"digest":"8eeaf53b5bd20fc0001f4e4ef9dc4ad6286efbc381780ba025586113172771d5","executable":false,"length":31,"path":"lib/startup"}],"role":"startup","schema":"rava.tool-data-inventory","searches":[],"target":"aarch64-unknown-linux-gnu","version":1}

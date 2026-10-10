@@ -1,0 +1,2 @@
+def main() ret Bool =
+  return 0.1 plus 0.2 is 0.3

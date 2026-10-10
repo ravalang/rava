@@ -1,0 +1,7 @@
+def bad(value of Bool) ret Int =
+  let number be when value
+    is true where false then
+      yield 1
+    is false then
+      yield 0
+  return number

@@ -1,0 +1,24 @@
+[package]
+name = "rava-codegen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rava-compiler.workspace = true
+rava-host.workspace = true
+rava-stdlib.workspace = true
+rava-core.workspace = true
+rava-source.workspace = true
+rava-diagnostics.workspace = true
+serde_json.workspace = true
+sha2 = "=0.10.9"
+
+[dev-dependencies]
+rava-reference = { path = "../rava-reference" }
+rava-source = { path = "../rava-source" }

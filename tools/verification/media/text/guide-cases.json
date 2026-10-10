@@ -1,0 +1,17 @@
+[
+  {
+    "name": "guide_1",
+    "source": "def main() ret String =\n  let message be call make plain text(from: \"Olá, Lina!\")\n  return call plain text(from: message)\n",
+    "expected": "Olá, Lina!\n"
+  },
+  {
+    "name": "guide_2",
+    "source": "def main() ret Outcome of String because TextIssue =\n  let emphasis be TextInline.Span with TextSpan {\n    children: [TextInline.Literal with \"ready\"],\n    annotations: [TextAnnotation { name: \"emphasis\", value: \"true\" }]\n  }\n  let document be call make text(\n    content: [\n      TextBlock.Paragraph with [TextInline.Literal with \"Your report is \", emphasis],\n      TextBlock.Paragraph with [TextInline.Literal with \"Three sections checked.\"]\n    ],\n    language: \"EN\",\n    annotations: [TextAnnotation { name: \"purpose\", value: \"review\" }],\n    provenance: [TextProvenance {\n      source: \"meeting-notes\",\n      operation: \"compose\",\n      reference: present with \"report-42\"\n    }]\n  )?\n  return perfect with call plain text(from: document)\n",
+    "expected": "perfect(\"Your report is ready\\n\\nThree sections checked.\")\n"
+  },
+  {
+    "name": "guide_3",
+    "source": "def main() ret Outcome of String because TextIssue =\n  let left be call make text(\n    content: [TextBlock.Paragraph with [TextInline.Literal with \"Olá\"]],\n    language: \"pt-AO\", annotations: [], provenance: []\n  )?\n  let right be call make text(\n    content: [TextBlock.Paragraph with [TextInline.Literal with \"Hello\"]],\n    language: \"en\", annotations: [], provenance: []\n  )?\n  let combined be call compose text(\n    first: left, second: right,\n    policy: TextLanguagePolicy.PreserveEach\n  )?\n  return perfect with call plain text(from: combined)\n",
+    "expected": "perfect(\"Olá\\n\\nHello\")\n"
+  }
+]

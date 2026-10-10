@@ -1,0 +1,47 @@
+[
+  {
+    "name": "html_constant_only_in_hole",
+    "source": "let label be \"constant\"\ndef make() ret Html =\n  return html\"\"\"<p>${label}</p>\"\"\"\n\ndef main() ret Bool =\n  let document be call make()\n  let again be call make()\n  return (call render html(value: document)) is call render html(value: again)\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "html_closure_only_in_hole",
+    "source": "def main() ret Bool =\n  let label be \"captured\"\n  let make be function() ret Html =\n    return html\"\"\"<p>${label}</p>\"\"\"\n  let first be call make()\n  return first is call make()\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "markdown_constant_only_in_hole",
+    "source": "let label be \"constant\"\ndef make() ret Markdown =\n  return markdown\"\"\"*${label}*\"\"\"\n\ndef main() ret Bool =\n  let document be call make()\n  let again be call make()\n  return (call render markdown(value: document)) is call render markdown(value: again)\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "markdown_closure_only_in_hole",
+    "source": "def main() ret Bool =\n  let label be \"captured\"\n  let make be function() ret Markdown =\n    return markdown\"\"\"*${label}*\"\"\"\n  let first be call make()\n  return first is call make()\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "jsx_constant_only_in_hole",
+    "source": "let label be \"constant\"\ndef make() ret Ui =\n  return jsx\"\"\"<p>${label}</p>\"\"\"\n\ndef main() ret Bool =\n  let document be call make()\n  let again be call make()\n  return (call render ui(value: document)) is call render ui(value: again)\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "jsx_closure_only_in_hole",
+    "source": "def main() ret Bool =\n  let label be \"captured\"\n  let make be function() ret Ui =\n    return jsx\"\"\"<p>${label}</p>\"\"\"\n  let first be call make()\n  return first is call make()\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "component_children_and_property",
+    "source": "type CardProperties has\n  title of String\n\npublic def card(properties of CardProperties, children of List of Ui) ret Ui =\n  let title be properties.title\n  let body be call ui fragment(children: children)\n  return jsx\"\"\"<section><h2>${title}</h2>${body}</section>\"\"\"\n\ndef main() ret Bool =\n  let heading be \"Report\"\n  let view be jsx\"\"\"<Card title=\"${heading}\"><p>one</p><p>two</p></Card>\"\"\"\n  return (call render ui(value: view)) is \"<section><h2>Report</h2><p>one</p><p>two</p></section>\"\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "component_nested_and_fragment",
+    "source": "type CardProperties has\n  title of String\n\npublic def card(properties of CardProperties, children of List of Ui) ret Ui =\n  let title be properties.title\n  let body be call ui fragment(children: children)\n  return jsx\"\"\"<section><h2>${title}</h2>${body}</section>\"\"\"\n\ndef main() ret Bool =\n  let view be jsx\"\"\"<><Card title=\"outer\"><Card title=\"inner\" /></Card><p>end</p></>\"\"\"\n  return (call render ui(value: view)) is \"<section><h2>outer</h2><section><h2>inner</h2></section></section><p>end</p>\"\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "generic_property_inference",
+    "source": "type Properties with any T has\n  value of T\n\npublic def keep with any T(properties of Properties of (T), children of List of Ui) ret Ui =\n  return call ui fragment(children: children)\n\ndef main() ret Bool =\n  let number be 42\n  let view be jsx\"\"\"<Keep value=\"${number}\"><p>int</p></Keep>\"\"\"\n  return (call render ui(value: view)) is \"<p>int</p>\"\n",
+    "expected": "true\n"
+  }
+]

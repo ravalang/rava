@@ -1,0 +1,1 @@
+{"schema":"rava.package-instance","value":{"dependencies":[{"alias":"Library","instance":"ff7f5244907bd0d942f7302214c900b6059dbb272ec89c1c4747ffdec5b5915b"}],"kind":"local","local_content_digest":"52a8b4e85840467debd18b16c46ec577f6e07ad128dfda43583e47cc4e06cc47","semantic_context":{"language_profile":"0.1/M06-04-tasks","standard_bundle_digest":null}},"version":1}

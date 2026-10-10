@@ -1,0 +1,1341 @@
+==================
+Narrative predicate 1
+==================
+rule accepted for Int =
+  it > 0 and is equal to 7
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (shared_comparison
+              (shared_compare_operator)
+              (sum_expression
+                (product_expression
+                  (unary_expression
+                    (postfix_expression
+                      (atom
+                        (literal
+                          (integer))))))))))))))
+
+==================
+Narrative predicate 2
+==================
+rule accepted for Int =
+  it > 0 and is not equal to 8
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (shared_comparison
+              (shared_compare_operator)
+              (sum_expression
+                (product_expression
+                  (unary_expression
+                    (postfix_expression
+                      (atom
+                        (literal
+                          (integer))))))))))))))
+
+==================
+Narrative predicate 3
+==================
+rule accepted for Int =
+  it > 0 and is 7
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (shared_comparison
+              (shared_compare_operator)
+              (unsigned_sum_expression
+                (unsigned_product_expression
+                  (postfix_expression
+                    (atom
+                      (literal
+                        (integer)))))))))))))
+
+==================
+Narrative predicate 4
+==================
+rule accepted for Int =
+  it > 0 and is (-1)
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (shared_comparison
+              (shared_compare_operator)
+              (unsigned_sum_expression
+                (unsigned_product_expression
+                  (postfix_expression
+                    (atom
+                      (expression
+                        (or_expression
+                          (and_expression
+                            (not_expression
+                              (comparison_expression
+                                (sum_expression
+                                  (product_expression
+                                    (unary_expression
+                                      (unary_expression
+                                        (postfix_expression
+                                          (atom
+                                            (literal
+                                              (integer))))))))))))))))))))))))
+
+==================
+Narrative predicate 5
+==================
+rule accepted for Int =
+  it > (0 + 1) and is not 8
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (expression
+                            (or_expression
+                              (and_expression
+                                (not_expression
+                                  (comparison_expression
+                                    (sum_expression
+                                      (product_expression
+                                        (unary_expression
+                                          (postfix_expression
+                                            (atom
+                                              (literal
+                                                (integer))))))
+                                      (product_expression
+                                        (unary_expression
+                                          (postfix_expression
+                                            (atom
+                                              (literal
+                                                (integer)))))))))))))))))))
+            (shared_comparison
+              (shared_compare_operator)
+              (sum_expression
+                (product_expression
+                  (unary_expression
+                    (postfix_expression
+                      (atom
+                        (literal
+                          (integer))))))))))))))
+
+==================
+Narrative predicate 6
+==================
+rule accepted for Int =
+  it > call threshold(value: (0)) and is not 8
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (call_expression
+                            (qualified_call_name
+                              (call_phrase
+                                (name_word
+                                  (identifier))))
+                            (arguments
+                              (argument
+                                (label
+                                  (identifier))
+                                (expression
+                                  (or_expression
+                                    (and_expression
+                                      (not_expression
+                                        (comparison_expression
+                                          (sum_expression
+                                            (product_expression
+                                              (unary_expression
+                                                (postfix_expression
+                                                  (atom
+                                                    (expression
+                                                      (or_expression
+                                                        (and_expression
+                                                          (not_expression
+                                                            (comparison_expression
+                                                              (sum_expression
+                                                                (product_expression
+                                                                  (unary_expression
+                                                                    (postfix_expression
+                                                                      (atom
+                                                                        (literal
+                                                                          (integer))))))))))))))))))))))))))))))))
+            (shared_comparison
+              (shared_compare_operator)
+              (sum_expression
+                (product_expression
+                  (unary_expression
+                    (postfix_expression
+                      (atom
+                        (literal
+                          (integer))))))))))))))
+
+==================
+Narrative predicate 7
+==================
+rule accepted for Int =
+  (it > 0 and is not 8)
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (expression
+                            (or_expression
+                              (and_expression
+                                (not_expression
+                                  (comparison_expression
+                                    (sum_expression
+                                      (product_expression
+                                        (unary_expression
+                                          (postfix_expression
+                                            (atom)))))
+                                    (compare_operator)
+                                    (sum_expression
+                                      (product_expression
+                                        (unary_expression
+                                          (postfix_expression
+                                            (atom
+                                              (literal
+                                                (integer)))))))))
+                                (shared_comparison
+                                  (shared_compare_operator)
+                                  (sum_expression
+                                    (product_expression
+                                      (unary_expression
+                                        (postfix_expression
+                                          (atom
+                                            (literal
+                                              (integer))))))))))))))))))))))))
+
+==================
+Narrative predicate 8
+==================
+rule accepted for Int =
+  it > 0 or it < 0 and is not 8
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer))))))))))
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (shared_comparison
+              (shared_compare_operator)
+              (sum_expression
+                (product_expression
+                  (unary_expression
+                    (postfix_expression
+                      (atom
+                        (literal
+                          (integer))))))))))))))
+
+==================
+Narrative predicate 9
+==================
+rule accepted for Int =
+  it > 0 and true and it < 10 and is not 8
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (shared_comparison
+              (shared_compare_operator)
+              (sum_expression
+                (product_expression
+                  (unary_expression
+                    (postfix_expression
+                      (atom
+                        (literal
+                          (integer))))))))))))))
+
+==================
+Narrative predicate 10
+==================
+rule accepted for Int =
+  it is equal
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier))))))))))))))
+
+==================
+Narrative predicate 11
+==================
+rule accepted for Int =
+  it is not equal
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier))))))))))))))
+
+==================
+Narrative predicate 12
+==================
+rule accepted for Int =
+  it > 0 and is
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier))))))))))))))
+
+==================
+Narrative predicate 13
+==================
+rule accepted for Int =
+  it > 0 and is == true
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier))))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal))))))))))))))
+
+==================
+Narrative predicate 14
+==================
+rule accepted for Int =
+  it > 0 and is is true
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier))))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal))))))))))))))
+
+==================
+Narrative predicate 15
+==================
+rule accepted for Int =
+  it > 0 and is - 1 == 0
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier)))))
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))))))))
+
+==================
+Narrative predicate 16
+==================
+rule accepted for Int =
+  it > 0 and is plus 1 == 2
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier)))))
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))))))))
+
+==================
+Narrative predicate 17
+==================
+rule accepted for Int =
+  it > 0 and is.value
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier))
+                        (projection
+                          (identifier))))))))))))))
+
+==================
+Narrative predicate 18
+==================
+rule accepted for Int =
+  it > 0 and is?
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier))))))))))))))
+
+==================
+Narrative predicate 28
+==================
+def main() ret Bool =
+  return 7 is equal to 7 and 8 is not equal to 7
+
+---
+
+(source_file
+  (declaration
+    (function_definition
+      (definition_phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (suite
+        (statement
+          (return_statement
+            (rhs
+              (expression
+                (or_expression
+                  (and_expression
+                    (not_expression
+                      (comparison_expression
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (literal
+                                    (integer)))))))
+                        (compare_operator)
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (literal
+                                    (integer)))))))))
+                    (not_expression
+                      (comparison_expression
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (literal
+                                    (integer)))))))
+                        (compare_operator)
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (literal
+                                    (integer)))))))))))))))))))
+
+==================
+Narrative predicate 30
+==================
+let is be true
+rule valid for Int =
+  it > 0 and is
+def main() ret Bool =
+  return 7 satisfies valid
+
+---
+
+(source_file
+  (declaration
+    (constant_declaration
+      (identifier)
+      (rhs
+        (expression
+          (or_expression
+            (and_expression
+              (not_expression
+                (comparison_expression
+                  (sum_expression
+                    (product_expression
+                      (unary_expression
+                        (postfix_expression
+                          (atom
+                            (literal))))))))))))))
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier)))))))))))))
+  (declaration
+    (function_definition
+      (definition_phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (suite
+        (statement
+          (return_statement
+            (rhs
+              (expression
+                (or_expression
+                  (and_expression
+                    (not_expression
+                      (comparison_expression
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (literal
+                                    (integer)))))))
+                        (qualified_name
+                          (phrase
+                            (name_word
+                              (identifier))))))))))))))))
+
+==================
+Narrative predicate 31
+==================
+let is be true
+rule valid for Int =
+  it > 0 and is # binding at the end of a line
+def main() ret Bool =
+  return 7 satisfies valid
+
+---
+
+(source_file
+  (declaration
+    (constant_declaration
+      (identifier)
+      (rhs
+        (expression
+          (or_expression
+            (and_expression
+              (not_expression
+                (comparison_expression
+                  (sum_expression
+                    (product_expression
+                      (unary_expression
+                        (postfix_expression
+                          (atom
+                            (literal))))))))))))))
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (identifier)))))))))))
+      (comment)))
+  (declaration
+    (function_definition
+      (definition_phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (suite
+        (statement
+          (return_statement
+            (rhs
+              (expression
+                (or_expression
+                  (and_expression
+                    (not_expression
+                      (comparison_expression
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (literal
+                                    (integer)))))))
+                        (qualified_name
+                          (phrase
+                            (name_word
+                              (identifier))))))))))))))))
+
+==================
+Narrative predicate 32
+==================
+rule valid for Int =
+  it is equal to -1 and is not equal to +1
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom)))))
+                (compare_operator)
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (unary_expression
+                        (postfix_expression
+                          (atom
+                            (literal
+                              (integer))))))))))
+            (shared_comparison
+              (shared_compare_operator)
+              (sum_expression
+                (product_expression
+                  (unary_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (literal
+                            (integer)))))))))))))))
+
+==================
+Multiline narrative predicate 1
+==================
+rule accepted for Int =
+  (it > 0 and is
+    equal to 7)
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (expression
+                            (or_expression
+                              (and_expression
+                                (not_expression
+                                  (comparison_expression
+                                    (sum_expression
+                                      (product_expression
+                                        (unary_expression
+                                          (postfix_expression
+                                            (atom)))))
+                                    (compare_operator)
+                                    (sum_expression
+                                      (product_expression
+                                        (unary_expression
+                                          (postfix_expression
+                                            (atom
+                                              (literal
+                                                (integer)))))))))
+                                (shared_comparison
+                                  (shared_compare_operator)
+                                  (sum_expression
+                                    (product_expression
+                                      (unary_expression
+                                        (postfix_expression
+                                          (atom
+                                            (literal
+                                              (integer))))))))))))))))))))))))
+
+==================
+Multiline narrative predicate 2
+==================
+rule accepted for Int =
+  (it is not # comment
+    equal # comment
+    to 8 and is
+    (7))
+
+---
+
+(source_file
+  (declaration
+    (rule_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (expression
+        (or_expression
+          (and_expression
+            (not_expression
+              (comparison_expression
+                (sum_expression
+                  (product_expression
+                    (unary_expression
+                      (postfix_expression
+                        (atom
+                          (expression
+                            (or_expression
+                              (and_expression
+                                (not_expression
+                                  (comparison_expression
+                                    (sum_expression
+                                      (product_expression
+                                        (unary_expression
+                                          (postfix_expression
+                                            (atom)))))
+                                    (compare_operator
+                                      (comment)
+                                      (comment))
+                                    (sum_expression
+                                      (product_expression
+                                        (unary_expression
+                                          (postfix_expression
+                                            (atom
+                                              (literal
+                                                (integer)))))))))
+                                (shared_comparison
+                                  (shared_compare_operator)
+                                  (unsigned_sum_expression
+                                    (unsigned_product_expression
+                                      (postfix_expression
+                                        (atom
+                                          (expression
+                                            (or_expression
+                                              (and_expression
+                                                (not_expression
+                                                  (comparison_expression
+                                                    (sum_expression
+                                                      (product_expression
+                                                        (unary_expression
+                                                          (postfix_expression
+                                                            (atom
+                                                              (literal
+                                                                (integer)))))))))))))))))))))))))))))))))

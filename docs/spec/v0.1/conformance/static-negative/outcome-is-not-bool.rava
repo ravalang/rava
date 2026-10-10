@@ -1,0 +1,2 @@
+def bad(value of Outcome of Int because String) ret Bool =
+  return when value then true otherwise false

@@ -1,0 +1,38 @@
+{
+  "tree_sitter": {
+    "version": "0.25.10",
+    "assets": {
+      "tree-sitter-linux-arm64.gz": {
+        "url": "https://github.com/tree-sitter/tree-sitter/releases/download/v0.25.10/tree-sitter-linux-arm64.gz",
+        "bytes": 3653734,
+        "sha256": "07fbff8ae0eeb0d3e496e14fc1a30dcc730cc2c97d70e601e5357f2e51958af5"
+      },
+      "tree-sitter-linux-x64.gz": {
+        "url": "https://github.com/tree-sitter/tree-sitter/releases/download/v0.25.10/tree-sitter-linux-x64.gz",
+        "bytes": 6521182,
+        "sha256": "8283ddba69253c698f6e987ba0e2f9285e079c8db4d36ebe1394b5bb3a0ebdfd"
+      },
+      "tree-sitter-macos-arm64.gz": {
+        "url": "https://github.com/tree-sitter/tree-sitter/releases/download/v0.25.10/tree-sitter-macos-arm64.gz",
+        "bytes": 5938770,
+        "sha256": "a6295d469669f6e901b6029ae6c129bd094df582d278c237fada413505cb9c42"
+      },
+      "tree-sitter-macos-x64.gz": {
+        "url": "https://github.com/tree-sitter/tree-sitter/releases/download/v0.25.10/tree-sitter-macos-x64.gz",
+        "bytes": 6276847,
+        "sha256": "c7a962bdc850dccb184afdb73853754767304d725b545362352d1838c9a18d7e"
+      }
+    }
+  },
+  "nightly": "nightly-2026-07-27",
+  "libfuzzer_sys": "0.4.13",
+  "cargo_fuzz": {
+    "version": "0.13.2",
+    "source_sha256": "5acfd01930e49823e58c30dd8012d3338a620377d7c7d4cc140ca4b2169400e2"
+  },
+  "cargo_audit": {
+    "version": "0.22.2",
+    "source_sha256": "700c2b240f7fd330c24b675fe429f73a5b676531fcc6300400b2b67f155ba12a"
+  },
+  "nightly_commit": "dc3f85158a955a87a6e4363af1fbe9cf2d063cce"
+}

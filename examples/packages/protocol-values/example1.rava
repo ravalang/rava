@@ -1,0 +1,32 @@
+domain Example1
+import Rava.Url as Urls
+import Rava.String as Strings
+
+type SearchIssue is either
+  InvalidBase with Urls.ParseUrlIssue
+  or UnusableSegment with Urls.SegmentIssue
+
+def search url(base of String, term of String, page of Nat) ret Outcome of Urls.Url because SearchIssue =
+  when call Urls.parse url(from: base)
+    is imperfect with issue then
+      return imperfect with InvalidBase with issue
+    is perfect with root then
+      when call Urls.append path segment(to: root, segment: "search results")
+        is imperfect with issue then
+          return imperfect with UnusableSegment with issue
+        is perfect with located then
+          let searched be call Urls.append query parameter(to: located, name: "q", value: term)
+          let spelling be call Strings.render natural(value: page, base: Strings.NumberBase.Decimal)
+          return perfect with call Urls.append query parameter(to: searched, name: "page", value: spelling)
+
+def main() ret String =
+  when call search url(base: "HTTPS://Api.Example.COM:443/v1/", term: "café & crème", page: 2)
+    is imperfect with issue then
+      return "no search url"
+    is perfect with located then
+      let text be call Urls.render url(value: located)
+      when call Urls.origin(of: located)
+        is absent then
+          return text
+        is present with origin then
+          return call Strings.join strings(in: [text, origin], separator: " from ")

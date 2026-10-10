@@ -1,0 +1,9 @@
+domain Models
+
+let answer be 40 + 2
+
+public type Item has
+  value of Int
+
+public def item() ret Item =
+  return Item { value: answer }

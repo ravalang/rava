@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Reproduce String property tables from the retained, hashed Unicode 16 UCD."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def fields(path):
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line:
+            yield [part.strip() for part in line.split(";")]
+
+
+def bounds(raw):
+    values = raw.split("..")
+    return int(values[0], 16), int(values[-1], 16)
+
+
+def merged(ranges):
+    result = []
+    for start, end in sorted(ranges):
+        if result and start <= result[-1][1]:
+            raise ValueError("overlapping Unicode property ranges")
+        if result and start == result[-1][1] + 1:
+            result[-1] = (result[-1][0], end)
+        else:
+            result.append((start, end))
+    return result
+
+
+def generate():
+    manifest = json.loads((ROOT / "stdlib/unicode/inputs.json").read_text())
+    if manifest["version"] != "16.0.0":
+        raise ValueError("String tables require Unicode 16.0.0")
+    for item in manifest["inputs"]:
+        data = (ROOT / item["path"]).read_bytes()
+        if len(data) != item["bytes"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+            raise ValueError(f"Unicode input differs: {item['path']}")
+    base = ROOT / "stdlib/unicode/16.0.0"
+    properties = {name: [] for name in (
+        "Alphabetic", "Cased", "Case_Ignorable", "Decimal_Number",
+        "Extended_Pictographic", "Incb_Consonant", "Incb_Extend", "Incb_Linker", "White_Space",
+    )}
+    for row in fields(base / "DerivedCoreProperties.txt"):
+        name = row[1] if row[1] != "InCB" else "Incb_" + row[2]
+        if name in properties:
+            properties[name].append(bounds(row[0]))
+    for row in fields(base / "UnicodeData.txt"):
+        if row[2] == "Nd":
+            properties["Decimal_Number"].append(bounds(row[0]))
+    # Trimming removes White_Space (Design 72 decision 3).
+    for row in fields(base / "PropList.txt"):
+        if row[1] == "White_Space":
+            properties["White_Space"].append(bounds(row[0]))
+    for row in fields(base / "emoji/emoji-data.txt"):
+        if row[1] == "Extended_Pictographic":
+            properties[row[1]].append(bounds(row[0]))
+    text = """// Unicode 16.0.0 property data. Reproduce with tools/generate_string_unicode.py.
+// Unicode License v3: stdlib/unicode/LICENSE.txt.
+pub const VERSION: (u64, u64, u64) = (16, 0, 0);
+fn contains(c: char, ranges: &[(u32, u32)]) -> bool {
+    ranges.binary_search_by(|&(start, end)| {
+        if end < c as u32 { std::cmp::Ordering::Less }
+        else if start > c as u32 { std::cmp::Ordering::Greater }
+        else { std::cmp::Ordering::Equal }
+    }).is_ok()
+}
+"""
+    for name, ranges in properties.items():
+        text += f"pub fn {name.lower()}(c: char) -> bool {{ contains(c, &["
+        text += ",".join(f"(0x{start:x},0x{end:x})" for start, end in merged(ranges))
+        text += "]) }\n"
+    for name, source in [("Grapheme", "GraphemeBreakProperty"), ("Word", "WordBreakProperty")]:
+        categories = {}
+        for row in fields(base / f"auxiliary/{source}.txt"):
+            category = {"CR": "Cr", "LF": "Lf", "ZWJ": "Zwj", "LV": "Lv", "LVT": "Lvt"}.get(
+                row[1], row[1].replace("_", "")
+            )
+            categories.setdefault(category, []).append(bounds(row[0]))
+        text += "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n"
+        text += f"pub enum {name} {{ Other," + ",".join(sorted(categories)) + " }\n"
+        ranges = sorted((start, end, category) for category, values in categories.items()
+                        for start, end in merged(values))
+        if any(a[1] >= b[0] for a, b in zip(ranges, ranges[1:])):
+            raise ValueError(f"overlapping {name} categories")
+        text += f"pub fn {name.lower()}(c: char) -> {name} {{\n"
+        text += f"const RANGES: &[(u32, u32, {name})] = &["
+        text += ",".join(f"(0x{start:x},0x{end:x},{name}::{category})"
+                         for start, end, category in ranges)
+        text += "];\n"
+        text += """let found = RANGES.binary_search_by(|&(start, end, _)| {
+            if end < c as u32 { std::cmp::Ordering::Less }
+            else if start > c as u32 { std::cmp::Ordering::Greater }
+            else { std::cmp::Ordering::Equal }
+        });
+"""
+        text += f"found.map_or({name}::Other, |i| RANGES[i].2)\n}}\n"
+    # Use the workspace's pinned formatter so regeneration matches cargo fmt.
+    return subprocess.run(
+        ["rustfmt", "--edition", "2024", "--emit", "stdout"],
+        input=text, text=True, check=True, capture_output=True, cwd=ROOT,
+    ).stdout
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="check retained generated bytes")
+    args = parser.parse_args()
+    text = generate()
+    output = ROOT / "crates/rava-runtime/src/string_data.rs"
+    if args.check:
+        if output.read_text() != text:
+            raise SystemExit("String Unicode tables differ; run tools/generate_string_unicode.py")
+    else:
+        output.write_text(text)
+    print(f"{len(text.encode())} bytes: {output.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

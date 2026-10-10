@@ -1,0 +1,33 @@
+type UnsavedReport has
+  transcript of Transcript
+  summary of Summary
+  issue of FileWriteIssue
+
+type MeetingIssue is either
+  TranscriptionProblem with SpeechIssue
+  or SummaryProblem with TextServiceIssue
+  or NotSaved with UnsavedReport
+
+type MeetingReport has
+  transcript of Transcript
+  summary of Summary
+  saved of WriteReceipt
+
+def prepare meeting report(from audio of Audio, using speech of SpeechProvider, through language of TextProvider, to destination of RelativePath, via files of FileWrite) ret Outcome of MeetingReport because MeetingIssue requires [Network, FileWrite] =
+  let transcript be when call transcribe audio(from: audio, using: speech)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with TranscriptionProblem with reason
+  let summary be when call summarize text(from: transcript.content, using: language)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with SummaryProblem with reason
+  let content be call encode utf8(from: call plain text(from: summary.content))
+  let receipt be when call save file(content: content, to: destination, using: files)
+    is perfect with saved then
+      yield saved
+    is imperfect with reason then
+      return imperfect with NotSaved with UnsavedReport { transcript: transcript, summary: summary, issue: reason }
+  return perfect with MeetingReport { transcript: transcript, summary: summary, saved: receipt }

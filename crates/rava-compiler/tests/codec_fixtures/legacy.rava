@@ -1,0 +1,44 @@
+domain Application
+import Rava.Codec as Codecs
+
+type NameIssue is either
+  ExpectedString
+
+def read name(from node of DataNode) ret Outcome of String because NameIssue =
+  return when node
+    is DataNode.StringNode with value then
+      yield perfect with value
+    otherwise
+      yield imperfect with NameIssue.ExpectedString
+
+def write name(value of String) ret Outcome of DataNode because NameIssue =
+  return perfect with DataNode.StringNode with value
+
+def legacy decoder(node of DataNode) ret Outcome of String because SchemaIssue =
+  let codec be Codecs.ValueCodec {decode: function read name, encode: function write name}
+  let decode be codec.decode
+  return when call decode(from: node)
+    is perfect with value then
+      yield perfect with value
+    is imperfect with reason then
+      yield when reason
+        is NameIssue.ExpectedString then
+          yield imperfect with SchemaIssue.Mismatch with SchemaDiagnostic {location: "$", expected: "String", actual: "other node kind"}
+
+def check name tree(tree of DataTree) ret Outcome of Unit because SchemaIssue =
+  let codec be Codec {decode: function legacy decoder}
+  return when call decode node(as: codec, from: tree.root)
+    is perfect with _ then
+      yield perfect with ()
+    is imperfect with reason then
+      yield imperfect with reason
+
+def main() ret Bool =
+  let input be DataTree {root: DataNode.StringNode with "Lina"}
+  let schema be TreeSchema {name: "profile-name", version: "1", check: function check name tree}
+  let checked be call validate tree(value: input, against: schema)
+  return when checked
+    is perfect with value then
+      yield value.schema_name is "profile-name" and value.schema_version is "1" and value.value is input
+    is imperfect with _ then
+      yield false

@@ -1,0 +1,617 @@
+domain Rava.Bytes
+
+public type ByteRange has
+  start of Index
+  until of Index
+
+public type ReversedByteRange has
+  start of Index
+  until of Index
+
+public type OutsideByteRange has
+  start of Index
+  until of Index
+  length of Nat
+
+public type ByteRangeIssue is either
+  ReversedRange with ReversedByteRange
+  or OutsideBytes with OutsideByteRange
+
+public type OutsideByteSearch has
+  start of Index
+  length of Nat
+
+public type ByteSearchIssue is either
+  SearchStartOutsideBytes with OutsideByteSearch
+
+public type InvalidByteValue has
+  at of Index
+  value of Nat
+
+public type ByteValueIssue is either
+  OutOfRange with InvalidByteValue
+
+public type Utf8Decoder has
+  pending of Bytes
+
+public type DecodedChunk has
+  decoded of String
+  decoder of Utf8Decoder
+
+public type MalformedUtf8Chunk has
+  decoded of String
+  at of Index
+  invalid of Nat
+  pending of Nat
+
+public type Utf8ChunkIssue is either
+  MalformedUtf8 with MalformedUtf8Chunk
+
+public type TruncatedUtf8 has
+  pending of Nat
+
+public type Utf8EndIssue is either
+  Truncated with TruncatedUtf8
+
+## @rava 1
+## Count the octets of a Bytes value.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the number of octets.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## Empty Bytes have zero octets.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Constant: the octets are not read.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels and the result are stable.
+## @verification
+## Both-engine tests check counts, including a value larger than the String ceiling.
+## @example byte-count test
+## ```rava
+## domain BytesByteCountExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return (call Bytes.byte count(of: call encode utf8(from: "héllo"))) == (6)
+## ```
+public def byte count(of value of Bytes) ret Nat =
+  return call _rava_bytes_byte_count(of: value)
+
+## @rava 1
+## Select the octet at a byte index.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the octet at the zero-based byte index, a Nat from 0 to 255.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## An index at or beyond the byte count gives absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Constant after comparing the index with the count.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels and the Option result are stable.
+## @verification
+## Both-engine tests check selection at, before and past the end.
+## @example byte-at test
+## ```rava
+## domain BytesByteAtExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return (call Bytes.byte at(in: call encode utf8(from: "A"), at: call index(value: 0))) == (present with 65)
+## ```
+public def byte at(in value of Bytes, at index of Index) ret Option of Nat =
+  return call _rava_bytes_byte_at(in: value, at: index)
+
+## @rava 1
+## Copy a half-open range of octets.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the octets from `start` up to, not including, `until` as new Bytes that own their storage.
+## Equal bounds, including the byte count, give empty Bytes.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## Not applicable: every range either selects octets or is refused.
+## @failure
+## ReversedRange reports `start` above `until` and is checked first; otherwise OutsideBytes reports a
+## bound beyond the byte count, with both bounds and the count.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear in the selected octets, which are charged before they are copied.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels, the range record and the failure precedence are stable.
+## @verification
+## Both-engine tests check reversed and outside ranges with their coordinates.
+## @example slice-bytes test
+## ```rava
+## domain BytesSliceBytesExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return when call Bytes.slice bytes(from: call encode utf8(from: "hello"), range: Bytes.ByteRange {start: call index(value: 1), until: call index(value: 3)})
+##     is perfect with part then
+##       yield part == call encode utf8(from: "el")
+##     is imperfect with _ then
+##       yield false
+## ```
+public def slice bytes(
+  from value of Bytes,
+  range of ByteRange
+) ret Outcome of Bytes because ByteRangeIssue =
+  return call _rava_bytes_slice_bytes(from: value, range: range)
+
+## @rava 1
+## Build Bytes from a list of octet values.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return one octet per element in list order. The list is read once to check every value and count
+## the octets, storage is reserved, then the octets are copied.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## An empty list gives empty Bytes.
+## @failure
+## OutOfRange reports the index and value of the first element above 255; no Bytes value is made.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear in the list, whose nodes are read once.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels, the failure and its evidence are stable.
+## @verification
+## Both-engine tests check 255, 256 and a very large Nat, with the index of the first refused
+## element.
+## @example bytes test
+## ```rava
+## domain BytesBytesExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return when call Bytes.bytes(from: [104, 105])
+##     is perfect with value then
+##       yield value == call encode utf8(from: "hi")
+##     is imperfect with _ then
+##       yield false
+## ```
+public def bytes(from values of List of Nat) ret Outcome of Bytes because ByteValueIssue =
+  return call _rava_bytes_bytes(from: values)
+
+## @rava 1
+## List the octets of a Bytes value.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the octets as Nat values in order; bytes of the result gives the value back.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## Empty Bytes give the empty list.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear; one managed Nat and one list node per octet, checked against the value budgets before the
+## list is built, so a large value faults rather than building part of a list.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels and the result are stable.
+## @verification
+## Both-engine tests check the round trip with bytes.
+## @example byte-list test
+## ```rava
+## domain BytesByteListExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return (call Bytes.byte list(of: call encode utf8(from: "hi"))) == ([104, 105])
+## ```
+public def byte list(of value of Bytes) ret List of Nat =
+  return call _rava_bytes_byte_list(of: value)
+
+## @rava 1
+## Join two Bytes values.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the octets of `left` followed by those of `right` in new storage.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## Empty operands contribute nothing.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear in both operands; the storage is charged before copying.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels and the result are stable.
+## @verification
+## Both-engine tests check concatenation with empty operands.
+## @example concatenate-bytes test
+## ```rava
+## domain BytesConcatenateBytesExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return (call Bytes.concatenate bytes(left: call encode utf8(from: "ab"), right: call encode utf8(from: "c"))) == (call encode utf8(from: "abc"))
+## ```
+public def concatenate bytes(left of Bytes, right of Bytes) ret Bytes =
+  return call _rava_bytes_concatenate_bytes(left: left, right: right)
+
+## @rava 1
+## Find an octet sequence in a Bytes value.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the half-open byte range of the first occurrence of `matching` at or after the byte index
+## `starting`. Matches are exact octet sequences, leftmost first; an empty needle matches at the
+## start position. Slicing the range reproduces the needle.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## No occurrence gives absent; an empty needle gives an empty range at `starting`.
+## @failure
+## SearchStartOutsideBytes reports a start beyond the byte count, with the start and the count; a
+## start equal to the count is valid.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear in the searched octets and the needle; scratch is linear in the needle.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels, the matching rule, the range record and the failure are stable.
+## @verification
+## Both-engine tests check the matching rule's cases and a value larger than the String ceiling.
+## @example find-bytes test
+## ```rava
+## domain BytesFindBytesExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return (call Bytes.find bytes(in: call encode utf8(from: "banana"), matching: call encode utf8(from: "ana"), starting: call index(value: 0))) == (perfect with present with Bytes.ByteRange {start: call index(value: 1), until: call index(value: 4)})
+## ```
+public def find bytes(
+  in value of Bytes,
+  matching needle of Bytes,
+  starting start of Index
+) ret Outcome of (Option of ByteRange) because ByteSearchIssue =
+  return call _rava_bytes_find_bytes(in: value, matching: needle, starting: start)
+
+## @rava 1
+## Decode UTF-8, replacing malformed input.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Decode the octets as UTF-8 where they are valid and replace each maximal invalid subpart with one
+## U+FFFD. Malformed input follows Unicode 16 §3.9's maximal subparts: overlong forms, surrogate
+## encodings and values above U+10FFFF are malformed. A valid input gives the same String as decode
+## utf8.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## Empty Bytes give the empty String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Every octet yields at least one output byte, so an input above the String ceiling faults before
+## any pass. Otherwise one pass validates and sizes the result, which is checked against the ceiling,
+## and a second copies it.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels and the replacement policy are stable.
+## @verification
+## Both-engine tests check maximal-subpart replacement and the ceiling.
+## @example decode-utf8-lossy test
+## ```rava
+## domain BytesDecodeUtf8LossyExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return when call Bytes.bytes(from: [104, 255, 105])
+##     is perfect with value then
+##       yield call Bytes.decode utf8 lossy(from: value) == "h\u{fffd}i"
+##     is imperfect with _ then
+##       yield false
+## ```
+public def decode utf8 lossy(from value of Bytes) ret String =
+  return call _rava_bytes_decode_utf8_lossy(from: value)
+
+## @rava 1
+## Start incremental UTF-8 decoding.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return a decoder with no pending octets.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## Not applicable: the decoder is always empty.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Constant: one empty Bytes and one record.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The label-free signature and the result are stable.
+## @verification
+## Both-engine tests decode chunks starting from it.
+## @example new-utf8-decoder test
+## ```rava
+## domain BytesNewUtf8DecoderExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   let decoder be call Bytes.new utf8 decoder()
+##   return (call Bytes.byte count(of: decoder's pending)) == (0)
+## ```
+public def new utf8 decoder() ret Utf8Decoder =
+  return Utf8Decoder {pending: call encode utf8(from: "")}
+
+## @rava 1
+## Decode the next chunk of a UTF-8 stream.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Decode the decoder's pending octets followed by the chunk. Complete sequences become text; an
+## incomplete but so far valid sequence at the end becomes the next decoder's pending octets, at most
+## three. Malformed input follows Unicode 16 §3.9's maximal subparts: overlong forms, surrogate
+## encodings and values above U+10FFFF are malformed. A decoder whose pending octets are not a valid
+## incomplete prefix is malformed, whatever the chunk.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## An empty chunk gives empty text and a decoder equal to the one given.
+## @failure
+## MalformedUtf8 reports the text decoded before the malformed subpart, the byte index in the chunk
+## of the first octet not consumed, and how many of the chunk's and the decoder's octets belong to
+## the subpart. Decoding resumes with a new decoder after the subpart.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One pass validates and one copies; the pending and chunk octets together are checked against the
+## String ceiling before decoding, so chunks of at most 1,048,573 octets never fault.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels, the decoder record and the failure fields are stable.
+## @verification
+## Both-engine tests split scalars at every boundary and check each malformed position.
+## @example decode-utf8-chunk test
+## ```rava
+## domain BytesDecodeUtf8ChunkExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return when call Bytes.bytes(from: [99, 97, 102, 195])
+##     is perfect with first then
+##       yield when call Bytes.decode utf8 chunk(from: first, using: call Bytes.new utf8 decoder())
+##         is perfect with piece then
+##           yield piece's decoded == "caf"
+##         is imperfect with _ then
+##           yield false
+##     is imperfect with _ then
+##       yield false
+## ```
+public def decode utf8 chunk(
+  from chunk of Bytes,
+  using decoder of Utf8Decoder
+) ret Outcome of DecodedChunk because Utf8ChunkIssue =
+  return call _rava_bytes_decode_utf8_chunk(from: chunk, using: decoder)
+
+## @rava 1
+## Finish incremental UTF-8 decoding.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Succeed when the decoder holds no pending octets: the stream ended on a scalar boundary.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## Not applicable: the decoder either is empty or holds pending octets.
+## @failure
+## Truncated reports the number of pending octets the stream ended with.
+## @faults
+## Bytes storage and managed values are charged before any octet is copied; exhausting them
+## produces R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Bytes and Lists own their storage and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Constant.
+## @interoperability
+## Reference and native execution use the same kernel. A Bytes value is bounded by the
+## managed heap budget, not by the String ceiling.
+## @compatibility
+## The labels and the failure are stable.
+## @verification
+## Both-engine tests check zero to three pending octets.
+## @example end-utf8-decoding test
+## ```rava
+## domain BytesEndUtf8DecodingExample
+## import Rava.Bytes as Bytes
+##
+## def main() ret Bool =
+##   return (call Bytes.end utf8 decoding(using: call Bytes.new utf8 decoder())) == (perfect with ())
+## ```
+public def end utf8 decoding(
+  using decoder of Utf8Decoder
+) ret Outcome of Unit because Utf8EndIssue =
+  let pending be call byte count(of: decoder's pending)
+  return when pending is 0 then (
+    perfect with (
+    )
+  ) otherwise (imperfect with Utf8EndIssue.Truncated with TruncatedUtf8 {pending: pending})

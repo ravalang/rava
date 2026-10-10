@@ -1,0 +1,17 @@
+def main() ret Bool =
+  let actual be when call approximate(value: 1.00000000000000011102230246251565404236316680908203125)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let expected be when call approximate(value: 1.0)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let zero be when call approximate(value: 0.0)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  return call approximately equal(left: actual, right: expected, tolerance: zero)

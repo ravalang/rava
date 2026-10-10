@@ -1,0 +1,16 @@
+[project]
+name = "markup-report"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.routes]
+kind = "application_urls"
+root = "/reports/"
+maximum_bytes = 4096
+[grants.writer]
+kind = "file-write"
+root = "data"
+maximum_bytes = 1048576
+persistence = "durable"
+[modules]
+Report = "report.rava"

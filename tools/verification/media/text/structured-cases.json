@@ -1,0 +1,1438 @@
+[
+  {
+    "name": "generated_tree_0",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\" and doc0.language is \"und\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "und",
+      "blocks": []
+    }
+  },
+  {
+    "name": "generated_tree_1",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with []], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\" and doc0.language is \"und\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "und",
+      "blocks": [
+        [
+          "paragraph",
+          []
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_2",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [], language: \"en\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc1 be call make text(content: [TextBlock.Paragraph with [], TextBlock.Section with doc0, TextBlock.Paragraph with []], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc1)) is \"\\n\\n\" and doc1.language is \"pt\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "pt",
+      "blocks": [
+        [
+          "paragraph",
+          []
+        ],
+        [
+          "section",
+          {
+            "language": "en",
+            "blocks": []
+          }
+        ],
+        [
+          "paragraph",
+          []
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_3",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.LineBreak, TextInline.LineBreak, TextInline.LineBreak]], language: \"EN\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc1 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }], TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }], TextBlock.Section with doc0, TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }]], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc1)) is \"\\nz\\n\\n😀\\nz\\n\\n\\nz\\n\\n\\n\\n\\n\\nz\" and doc1.language is \"pt\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "pt",
+      "blocks": [
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  ""
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "😀"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "section",
+          {
+            "language": "EN",
+            "blocks": [
+              [
+                "paragraph",
+                [
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        ""
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "break"
+                  ],
+                  [
+                    "break"
+                  ],
+                  [
+                    "break"
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  ""
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_4",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"<tag>\", TextInline.Literal with \"漢字\"], TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \" a \"], TextBlock.Paragraph with [], TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"é\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \"${content}\"]], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"<tag>漢字\\n\\nação\\nz a \\n\\n\\n\\né\\nz${content}\" and doc0.language is \"und\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "und",
+      "blocks": [
+        [
+          "paragraph",
+          [
+            [
+              "literal",
+              "<tag>"
+            ],
+            [
+              "literal",
+              "漢字"
+            ]
+          ]
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "ação"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "literal",
+              " a "
+            ]
+          ]
+        ],
+        [
+          "paragraph",
+          []
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "é"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "literal",
+              "${content}"
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_5",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.LineBreak], TextBlock.Paragraph with [TextInline.LineBreak, TextInline.Literal with \"\"]], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\\n\\n\\n\\n\" and doc0.language is \"und\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "und",
+      "blocks": [
+        [
+          "paragraph",
+          [
+            [
+              "break"
+            ]
+          ]
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "break"
+            ],
+            [
+              "literal",
+              ""
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_6",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with []], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\" and doc0.language is \"und\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "und",
+      "blocks": [
+        [
+          "paragraph",
+          []
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_7",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"x\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \"<tag>\", TextInline.Span with TextSpan { children: [TextInline.Literal with \"é\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }], TextBlock.Paragraph with [TextInline.Literal with \"${content}\", TextInline.LineBreak], TextBlock.Paragraph with []], language: \"EN\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc1 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }]], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc2 be call make text(content: [], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc3 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }]], language: \"EN\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc4 be call make text(content: [TextBlock.Paragraph with [TextInline.LineBreak, TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \"\\n\"], TextBlock.Section with doc2, TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"x\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \"漢字\"], TextBlock.Section with doc3], language: \"PT-ao\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc5 be call make text(content: [TextBlock.Section with doc0, TextBlock.Section with doc1, TextBlock.Section with doc4], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc5)) is \"x\\nz<tag>é\\nz\\n\\n${content}\\n\\n\\n\\n\\n😀\\nz\\n\\n\\nação\\nz\\n\\n\\nx\\nz漢字\\n\\n😀\\nz\" and doc5.language is \"und\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "und",
+      "blocks": [
+        [
+          "section",
+          {
+            "language": "EN",
+            "blocks": [
+              [
+                "paragraph",
+                [
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "x"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "literal",
+                    "<tag>"
+                  ],
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "é"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "paragraph",
+                [
+                  [
+                    "literal",
+                    "${content}"
+                  ],
+                  [
+                    "break"
+                  ]
+                ]
+              ],
+              [
+                "paragraph",
+                []
+              ]
+            ]
+          }
+        ],
+        [
+          "section",
+          {
+            "language": "pt",
+            "blocks": [
+              [
+                "paragraph",
+                [
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "😀"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        [
+          "section",
+          {
+            "language": "PT-ao",
+            "blocks": [
+              [
+                "paragraph",
+                [
+                  [
+                    "break"
+                  ],
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "ação"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "literal",
+                    "\n"
+                  ]
+                ]
+              ],
+              [
+                "section",
+                {
+                  "language": "pt",
+                  "blocks": []
+                }
+              ],
+              [
+                "paragraph",
+                [
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "x"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "literal",
+                    "漢字"
+                  ]
+                ]
+              ],
+              [
+                "section",
+                {
+                  "language": "EN",
+                  "blocks": [
+                    [
+                      "paragraph",
+                      [
+                        [
+                          "span",
+                          [
+                            [
+                              "literal",
+                              "😀"
+                            ],
+                            [
+                              "break"
+                            ],
+                            [
+                              "literal",
+                              "z"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_8",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc1 be call make text(content: [TextBlock.Paragraph with [TextInline.LineBreak, TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }], TextBlock.Paragraph with [TextInline.LineBreak, TextInline.LineBreak, TextInline.Literal with \"漢字\"], TextBlock.Paragraph with [TextInline.Literal with \"text\", TextInline.Literal with \" a \"], TextBlock.Paragraph with [TextInline.Literal with \"text\", TextInline.LineBreak, TextInline.Literal with \"<tag>\"]], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc2 be call make text(content: [TextBlock.Section with doc0, TextBlock.Section with doc1], language: \"EN\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc3 be call make text(content: [TextBlock.Paragraph with [], TextBlock.Section with doc2, TextBlock.Paragraph with [TextInline.Literal with \"${content}\", TextInline.LineBreak, TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.LineBreak, TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \"漢字\", TextInline.LineBreak]], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc4 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"x\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }], TextBlock.Section with doc3, TextBlock.Paragraph with [TextInline.Literal with \"${content}\", TextInline.Literal with \"text\"]], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc4)) is \"x\\nz😀\\nz\\n\\n\\n\\n\\n😀\\nz\\n\\n\\n\\n漢字\\n\\ntext a \\n\\ntext\\n<tag>\\n\\n${content}\\nação\\nz\\n\\n\\n😀\\nz漢字\\n\\n\\n${content}text\" and doc4.language is \"pt\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "pt",
+      "blocks": [
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "x"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "😀"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "section",
+          {
+            "language": "und",
+            "blocks": [
+              [
+                "paragraph",
+                []
+              ],
+              [
+                "section",
+                {
+                  "language": "EN",
+                  "blocks": [
+                    [
+                      "section",
+                      {
+                        "language": "und",
+                        "blocks": []
+                      }
+                    ],
+                    [
+                      "section",
+                      {
+                        "language": "und",
+                        "blocks": [
+                          [
+                            "paragraph",
+                            [
+                              [
+                                "break"
+                              ],
+                              [
+                                "span",
+                                [
+                                  [
+                                    "literal",
+                                    "😀"
+                                  ],
+                                  [
+                                    "break"
+                                  ],
+                                  [
+                                    "literal",
+                                    "z"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "paragraph",
+                            [
+                              [
+                                "break"
+                              ],
+                              [
+                                "break"
+                              ],
+                              [
+                                "literal",
+                                "漢字"
+                              ]
+                            ]
+                          ],
+                          [
+                            "paragraph",
+                            [
+                              [
+                                "literal",
+                                "text"
+                              ],
+                              [
+                                "literal",
+                                " a "
+                              ]
+                            ]
+                          ],
+                          [
+                            "paragraph",
+                            [
+                              [
+                                "literal",
+                                "text"
+                              ],
+                              [
+                                "break"
+                              ],
+                              [
+                                "literal",
+                                "<tag>"
+                              ]
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                }
+              ],
+              [
+                "paragraph",
+                [
+                  [
+                    "literal",
+                    "${content}"
+                  ],
+                  [
+                    "break"
+                  ],
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "ação"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "literal",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "paragraph",
+                [
+                  [
+                    "break"
+                  ],
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "😀"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "literal",
+                    "漢字"
+                  ],
+                  [
+                    "break"
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "literal",
+              "${content}"
+            ],
+            [
+              "literal",
+              "text"
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_9",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \" a \", TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }], TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.LineBreak], TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"é\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \"\\n\"], TextBlock.Paragraph with [TextInline.Literal with \"<tag>\"]], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc1 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Span with TextSpan { children: [TextInline.Literal with \"x\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Span with TextSpan { children: [TextInline.Literal with \"x\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }], TextBlock.Section with doc0], language: \"PT-ao\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc1)) is \"ação\\nzx\\nzação\\nzx\\nz\\n\\nação\\nz a 😀\\nz\\n\\n\\nz\\n\\n\\né\\nz\\n\\n\\n<tag>\" and doc1.language is \"pt-ao\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "PT-ao",
+      "blocks": [
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "ação"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "x"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "ação"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "x"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "section",
+          {
+            "language": "pt",
+            "blocks": [
+              [
+                "paragraph",
+                [
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "ação"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "literal",
+                    " a "
+                  ],
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "😀"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "paragraph",
+                [
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        ""
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "break"
+                  ]
+                ]
+              ],
+              [
+                "paragraph",
+                [
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "é"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "literal",
+                    "\n"
+                  ]
+                ]
+              ],
+              [
+                "paragraph",
+                [
+                  [
+                    "literal",
+                    "<tag>"
+                  ]
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_10",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.LineBreak, TextInline.LineBreak], TextBlock.Paragraph with [], TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \" a \", TextInline.LineBreak, TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }]], language: \"PT-ao\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\\n\\n\\n\\n\\n\\n\\nz a \\nação\\nz\" and doc0.language is \"pt-ao\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "PT-ao",
+      "blocks": [
+        [
+          "paragraph",
+          [
+            [
+              "break"
+            ],
+            [
+              "break"
+            ]
+          ]
+        ],
+        [
+          "paragraph",
+          []
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  ""
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "literal",
+              " a "
+            ],
+            [
+              "break"
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "ação"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_11",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [], TextBlock.Paragraph with [TextInline.Literal with \"${content}\", TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \"text\", TextInline.LineBreak]], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\\n\\n${content}😀\\nztext\\n\" and doc0.language is \"pt\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "pt",
+      "blocks": [
+        [
+          "paragraph",
+          []
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "literal",
+              "${content}"
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "😀"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "literal",
+              "text"
+            ],
+            [
+              "break"
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_12",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.LineBreak], TextBlock.Paragraph with [TextInline.Literal with \"text\", TextInline.LineBreak, TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.LineBreak]], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"ação\\nz\\n\\n\\ntext\\n\\n\\n\\n\" and doc0.language is \"pt\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "pt",
+      "blocks": [
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "ação"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "break"
+            ]
+          ]
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "literal",
+              "text"
+            ],
+            [
+              "break"
+            ],
+            [
+              "literal",
+              ""
+            ]
+          ]
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "break"
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_13",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [], language: \"EN\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc1 be call make text(content: [TextBlock.Section with doc0], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc1)) is \"\" and doc1.language is \"und\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "und",
+      "blocks": [
+        [
+          "section",
+          {
+            "language": "EN",
+            "blocks": []
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_14",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [], language: \"PT-ao\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc1 be call make text(content: [TextBlock.Section with doc0], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc2 be call make text(content: [TextBlock.Paragraph with [], TextBlock.Paragraph with [], TextBlock.Paragraph with [], TextBlock.Section with doc1], language: \"PT-ao\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc2)) is \"\\n\\n\\n\\n\" and doc2.language is \"pt-ao\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "PT-ao",
+      "blocks": [
+        [
+          "paragraph",
+          []
+        ],
+        [
+          "paragraph",
+          []
+        ],
+        [
+          "paragraph",
+          []
+        ],
+        [
+          "section",
+          {
+            "language": "und",
+            "blocks": [
+              [
+                "section",
+                {
+                  "language": "PT-ao",
+                  "blocks": []
+                }
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_15",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [], language: \"PT-ao\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\" and doc0.language is \"pt-ao\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "PT-ao",
+      "blocks": []
+    }
+  },
+  {
+    "name": "generated_tree_16",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Span with TextSpan { children: [TextInline.Literal with \"ação\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.LineBreak, TextInline.Literal with \"\\n\"], TextBlock.Paragraph with [TextInline.LineBreak, TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Literal with \"\"]], language: \"EN\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"ação\\nzação\\nz\\n\\n\\n\\n\\n😀\\nz\" and doc0.language is \"en\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "EN",
+      "blocks": [
+        [
+          "paragraph",
+          [
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "ação"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "ação"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "break"
+            ],
+            [
+              "literal",
+              "\n"
+            ]
+          ]
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "break"
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "😀"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "literal",
+              ""
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_17",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [], language: \"PT-ao\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\" and doc0.language is \"pt-ao\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "PT-ao",
+      "blocks": []
+    }
+  },
+  {
+    "name": "generated_tree_18",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \" a \"]], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc1 be call make text(content: [TextBlock.Section with doc0], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc1)) is \" a \" and doc1.language is \"pt\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "pt",
+      "blocks": [
+        [
+          "section",
+          {
+            "language": "pt",
+            "blocks": [
+              [
+                "paragraph",
+                [
+                  [
+                    "literal",
+                    " a "
+                  ]
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_19",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \" a \"], TextBlock.Paragraph with [TextInline.LineBreak, TextInline.LineBreak, TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }, TextInline.Span with TextSpan { children: [TextInline.Literal with \"😀\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }]], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc1 be call make text(content: [], language: \"PT-ao\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc2 be call make text(content: [], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  let doc3 be call make text(content: [TextBlock.Section with doc0, TextBlock.Section with doc1, TextBlock.Paragraph with [TextInline.Literal with \" a \", TextInline.Span with TextSpan { children: [TextInline.Literal with \"é\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }], TextBlock.Section with doc2], language: \"und\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc3)) is \" a \\n\\n\\n\\n😀\\nz😀\\nz\\n\\n a é\\nz\" and doc3.language is \"und\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "und",
+      "blocks": [
+        [
+          "section",
+          {
+            "language": "und",
+            "blocks": [
+              [
+                "paragraph",
+                [
+                  [
+                    "literal",
+                    " a "
+                  ]
+                ]
+              ],
+              [
+                "paragraph",
+                [
+                  [
+                    "break"
+                  ],
+                  [
+                    "break"
+                  ],
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "😀"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ],
+                  [
+                    "span",
+                    [
+                      [
+                        "literal",
+                        "😀"
+                      ],
+                      [
+                        "break"
+                      ],
+                      [
+                        "literal",
+                        "z"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        [
+          "section",
+          {
+            "language": "PT-ao",
+            "blocks": []
+          }
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "literal",
+              " a "
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  "é"
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "section",
+          {
+            "language": "und",
+            "blocks": []
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_20",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [], TextBlock.Paragraph with [TextInline.LineBreak, TextInline.Span with TextSpan { children: [TextInline.Literal with \"\", TextInline.LineBreak, TextInline.Literal with \"z\"], annotations: [TextAnnotation { name: \"style\", value: \"emphasis\" }] }]], language: \"EN\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\\n\\n\\n\\nz\" and doc0.language is \"en\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "EN",
+      "blocks": [
+        [
+          "paragraph",
+          []
+        ],
+        [
+          "paragraph",
+          [
+            [
+              "break"
+            ],
+            [
+              "span",
+              [
+                [
+                  "literal",
+                  ""
+                ],
+                [
+                  "break"
+                ],
+                [
+                  "literal",
+                  "z"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_21",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [TextBlock.Paragraph with [TextInline.LineBreak]], language: \"pt\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\\n\" and doc0.language is \"pt\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "pt",
+      "blocks": [
+        [
+          "paragraph",
+          [
+            [
+              "break"
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "generated_tree_22",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let doc0 be call make text(content: [], language: \"EN\", annotations: [TextAnnotation { name: \"review\", value: \"first\" }, TextAnnotation { name: \"review\", value: \"second\" }], provenance: [TextProvenance { source: \"fixture\", operation: \"construct\", reference: absent }])?\n  return perfect with ((call plain text(from: doc0)) is \"\" and doc0.language is \"en\")\n",
+    "expected": "perfect(true)\n",
+    "model": {
+      "language": "EN",
+      "blocks": []
+    }
+  },
+  {
+    "name": "equal_plain_different_shape",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let first be text\"ab\"\n  let second be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"a\", TextInline.Literal with \"b\"]], language: \"und\", annotations: [], provenance: [])?\n  return perfect with ((call plain text(from: first)) is (call plain text(from: second)) and first is not second)\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "composed_sections_RequireSame",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let first be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"left\"]], language: \"PT\", annotations: [TextAnnotation { name: \"source\", value: \"left\" }], provenance: [])?\n  let second be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"right\"]], language: \"pt\", annotations: [TextAnnotation { name: \"source\", value: \"right\" }], provenance: [])?\n  let combined be call compose text(first: first, second: second, policy: TextLanguagePolicy.RequireSame)?\n  return perfect with (combined.language is \"pt\" and combined.annotations is [] and combined.provenance is [] and (call plain text(from: combined)) is \"left\\n\\nright\" and combined.content is [TextBlock.Section with first, TextBlock.Section with second])\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "composed_sections_PreserveEach",
+    "source": "def main() ret Outcome of Bool because TextIssue =\n  let first be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"left\"]], language: \"PT\", annotations: [TextAnnotation { name: \"source\", value: \"left\" }], provenance: [])?\n  let second be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"right\"]], language: \"pt\", annotations: [TextAnnotation { name: \"source\", value: \"right\" }], provenance: [])?\n  let combined be call compose text(first: first, second: second, policy: TextLanguagePolicy.PreserveEach)?\n  return perfect with (combined.language is \"pt\" and combined.annotations is [] and combined.provenance is [] and (call plain text(from: combined)) is \"left\\n\\nright\" and combined.content is [TextBlock.Section with first, TextBlock.Section with second])\n",
+    "expected": "perfect(true)\n"
+  }
+]

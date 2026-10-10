@@ -1,0 +1,2 @@
+def main() ret Int =
+  return 6 times 7

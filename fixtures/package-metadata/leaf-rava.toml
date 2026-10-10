@@ -1,0 +1,15 @@
+[project]
+name = "My library"
+language = "0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[package]
+name = "values"
+version = "1.0.0"
+exports = ["Values"]
+
+[grants]
+
+[modules]
+Values = "src/café.rava"

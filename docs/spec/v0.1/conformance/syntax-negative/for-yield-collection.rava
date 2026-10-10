@@ -1,0 +1,3 @@
+def bad() ret List of Int =
+  return for each item in [1, 2]
+    yield item

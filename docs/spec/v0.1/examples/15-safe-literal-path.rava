@@ -1,0 +1,8 @@
+type Address has
+  postcode of String
+
+type Person has
+  address of Option of Address
+
+def postcode(for person of Person) ret Option of String =
+  return extract path "address.postcode" from person

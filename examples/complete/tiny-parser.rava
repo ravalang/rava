@@ -1,0 +1,185 @@
+# A character-list lexer and precedence parser for integers, +, * and parentheses.
+type Character is either
+  Digit with Int
+  or AddMark
+  or MultiplyMark
+  or OpenMark
+  or CloseMark
+  or Space
+
+type Token is either
+  Integer with Int
+  or Plus
+  or Times
+  or Open
+  or Close
+
+type Expression is either
+  Literal with Int
+  or Sum with Pair of Expression and Expression
+  or Product with Pair of Expression and Expression
+
+type ParseIssue is either
+  Empty
+  or Unexpected
+  or MissingClose
+  or Trailing
+  or BadDigit
+
+type Digits has
+  value of Int
+  rest of List of Character
+
+type Parsed has
+  expression of Expression
+  rest of List of Token
+
+type ParserReport has
+  value of Int
+  malformed_rejected of Bool
+
+def digits(
+  in characters of List of Character,
+  value accumulated of Int
+) ret Outcome of Digits because ParseIssue =
+  when characters
+    is empty then
+      return perfect with Digits {value: accumulated, rest: []}
+    has first as character and rest as rest then
+      when character
+        is Digit with digit then
+          return when digit < 0 or digit > 9 then (
+            imperfect with ParseIssue.BadDigit
+          ) otherwise (call digits(in: rest, value: accumulated * 10 + digit))
+        otherwise
+          return perfect with Digits {value: accumulated, rest: characters}
+
+def lex(in characters of List of Character) ret Outcome of (List of Token) because ParseIssue =
+  when characters
+    is empty then
+      return perfect with []
+    has first as character and rest as rest then
+      when character
+        is Space then
+          return call lex(in: rest)
+        is Digit with digit then
+          let number be call digits(in: characters, value: 0)?
+          let suffix be call lex(in: number.rest)?
+          return perfect with call concatenate lists(
+            left: [Token.Integer with number.value],
+            right: suffix
+          )
+        otherwise
+          let token be when character
+            is AddMark then
+              yield Token.Plus
+            is MultiplyMark then
+              yield Token.Times
+            is OpenMark then
+              yield Token.Open
+            is CloseMark then
+              yield Token.Close
+            otherwise
+              return imperfect with ParseIssue.Unexpected
+          let suffix be call lex(in: rest)?
+          return perfect with call concatenate lists(left: [token], right: suffix)
+
+def atom(in tokens of List of Token) ret Outcome of Parsed because ParseIssue =
+  when tokens
+    is empty then
+      return imperfect with ParseIssue.Empty
+    has first as token and rest as rest then
+      when token
+        is Token.Integer with number then
+          return perfect with Parsed {expression: Expression.Literal with number, rest: rest}
+        is Token.Open then
+          let inside be call sum(in: rest)?
+          when inside.rest
+            has first as closing and rest as after then
+              return when closing is Token.Close then (
+                perfect with Parsed {
+                  expression: inside.expression,
+                  rest: after
+                }
+              ) otherwise (imperfect with ParseIssue.MissingClose)
+            is empty then
+              return imperfect with ParseIssue.MissingClose
+        otherwise
+          return imperfect with ParseIssue.Unexpected
+
+def more product(
+  left of Expression,
+  in tokens of List of Token
+) ret Outcome of Parsed because ParseIssue =
+  when tokens
+    has first as token and rest as rest where token is Token.Times then
+      let right be call atom(in: rest)?
+      return call more product(
+        left: Expression.Product with (left, right.expression),
+        in: right.rest
+      )
+    otherwise
+      return perfect with Parsed {expression: left, rest: tokens}
+
+def product(in tokens of List of Token) ret Outcome of Parsed because ParseIssue =
+  let first be call atom(in: tokens)?
+  return call more product(left: first.expression, in: first.rest)
+
+def more sum(
+  left of Expression,
+  in tokens of List of Token
+) ret Outcome of Parsed because ParseIssue =
+  when tokens
+    has first as token and rest as rest where token is Token.Plus then
+      let right be call product(in: rest)?
+      return call more sum(left: Expression.Sum with (left, right.expression), in: right.rest)
+    otherwise
+      return perfect with Parsed {expression: left, rest: tokens}
+
+def sum(in tokens of List of Token) ret Outcome of Parsed because ParseIssue =
+  let first be call product(in: tokens)?
+  return call more sum(left: first.expression, in: first.rest)
+
+def parse(in characters of List of Character) ret Outcome of Expression because ParseIssue =
+  let tokens be call lex(in: characters)?
+  let parsed be call sum(in: tokens)?
+  return when parsed.rest
+    is empty then
+      yield perfect with parsed.expression
+    otherwise
+      yield imperfect with ParseIssue.Trailing
+
+def evaluate(expression of Expression) ret Int =
+  when expression
+    is Expression.Literal with value then
+      return value
+    is Expression.Sum with operands then
+      return call evaluate(expression: operands.left) + call evaluate(expression: operands.right)
+    is Expression.Product with operands then
+      return call evaluate(expression: operands.left) * call evaluate(expression: operands.right)
+
+def main() ret Outcome of ParserReport because ParseIssue =
+# (2 + 3) * 12 + 4 = 64
+  let input be [
+    OpenMark,
+    Digit with 2,
+    AddMark,
+    Digit with 3,
+    CloseMark,
+    Space,
+    MultiplyMark,
+    Digit with 1,
+    Digit with 2,
+    AddMark,
+    Digit with 4
+  ]
+  let tree be call parse(in: input)?
+  let rejected be when call parse(in: [Digit with 1, AddMark, CloseMark])
+    is perfect with unexpected then
+      yield false
+    is imperfect with reason then
+      yield true
+  return perfect with ParserReport {
+    value: call evaluate(expression: tree),
+    malformed_rejected: rejected
+  }

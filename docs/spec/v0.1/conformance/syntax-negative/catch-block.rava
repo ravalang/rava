@@ -1,0 +1,5 @@
+def bad() ret Int =
+  try
+    return 1
+  catch
+    return 2

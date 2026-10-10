@@ -1,0 +1,26 @@
+domain LoopTransferReview
+alias JobResult to Outcome of Int because String
+alias Job to Function () ret (JobResult) requires [State]
+type Rotating has
+  first of Job
+  second of Job
+  third of Job
+  step of Int
+
+def main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =
+  let cell be call new cell(value:42, using:authority)
+  let safe be function() ret JobResult requires [State] =
+    return perfect with 7
+  let local be function() ret JobResult requires [State] =
+    return perfect with call read cell(from:cell)
+  let selected be repeat with state be Rotating {first:safe,second:safe,third:local,step:0}
+    when state.step
+      is 2 then
+        finish with state.first
+      otherwise
+        next with Rotating {first:state.second,second:state.third,third:state.third,step:state.step+1}
+  return when call run tasks(in:[selected], maximum:1, using:workers)
+    is perfect with values then
+      yield true
+    is imperfect with issue then
+      yield false

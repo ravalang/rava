@@ -1,0 +1,14 @@
+def main() ret Bool requires [FileRead, State] =
+  let stream be when call open stream(using: SourceAdapter { items: [10, 20] })
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let owners be [stream]
+  for each owner in owners
+    when call close stream(stream: owner)
+      is perfect with done then
+        yield ()
+      is imperfect with reason then
+        yield ()
+  return true

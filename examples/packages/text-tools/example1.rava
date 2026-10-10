@@ -1,0 +1,35 @@
+domain Example1
+import Rava.String as Strings
+
+type Setting has
+  name of String
+  value of Int
+
+type SettingIssue is either
+  MissingSeparator
+  or InvalidValue with Strings.IntegerParseIssue
+
+def parse setting(item line of String) ret Outcome of Setting because SettingIssue =
+  when call Strings.split string once(of: line, separator: "=")
+    is absent then
+      return imperfect with MissingSeparator
+    is present with parts then
+      let name be call Strings.trim whitespace(from: parts.left)
+      let spelling be call Strings.trim whitespace(from: parts.right)
+      when call Strings.parse integer(from: spelling)
+        is perfect with value then
+          return perfect with Setting { name: name, value: value }
+        is imperfect with issue then
+          return imperfect with InvalidValue with issue
+
+def main() ret String =
+  let source be "retries = 3\r\nlimit = 1_000\ntimeout = -5\n"
+  let lines be call Strings.split lines(of: source)
+  let parsed be call map outcomes(in: lines, using: function parse setting)
+  when call collect perfect(in: parsed)
+    is perfect with settings then
+      let total be from settings as setting
+        then calculate sum of setting's value
+      return call Strings.render integer(value: total, base: Strings.NumberBase.Decimal)
+    is imperfect with issues then
+      return "invalid configuration"

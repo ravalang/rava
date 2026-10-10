@@ -1,0 +1,11 @@
+def describe(value of Int) ret String =
+  return when value
+    is 0 then
+      yield "zero"
+    is anything where value < 0 then
+      yield "negative"
+    otherwise
+      yield "positive"
+
+def main() ret String =
+  return call describe(value: 42)

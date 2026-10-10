@@ -1,0 +1,3 @@
+def main() ret Number =
+  let receipt be call round with receipt(value: 12.345, places: 2, mode: RoundingMode.NearestTiesEven)
+  return receipt's rounded

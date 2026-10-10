@@ -1,0 +1,1239 @@
+domain Rava.Url
+import Rava.String as Strings
+
+public type Host is either
+  Domain with String
+  or Ipv4 with String
+  or Ipv6 with String
+  or Opaque with String
+
+public type UrlComponents has
+  scheme of String
+  host of Option of Host
+  port of Option of Nat
+  path of String
+  segments of Option of (List of String)
+  query of Option of String
+  fragment of Option of String
+
+public type UrlIssue is either
+  InvalidScalar with Strings.UnexpectedScalar
+  or MalformedEscape with Strings.UnexpectedScalar
+  or ExpectedAuthority
+  or EmptyHost
+  or HostTooLong
+  or InvalidHost
+  or InvalidIpv4
+  or InvalidIpv6
+  or InvalidPort
+  or EmbeddedCredentials
+  or UnsupportedScheme
+
+public type ParseUrlIssue is either
+  Invalid with UrlIssue
+  or RelativeReference
+
+public type ResolveUrlIssue is either
+  Invalid with UrlIssue
+  or OpaqueBase
+
+public type SegmentIssue is either
+  DotSegment
+  or OpaquePath
+
+public type EncodeSet is either
+  Component
+  or Path
+  or Query
+  or Fragment
+
+public type PercentIssue is either
+  MalformedEscape with Strings.UnexpectedScalar
+
+public type EscapedTextIssue is either
+  MalformedEscape with Strings.UnexpectedScalar
+  or MalformedUtf8 with Strings.UnexpectedScalar
+
+public type QueryIssue is either
+  MalformedUtf8 with Strings.UnexpectedScalar
+
+public alias Url to KernelUrl
+
+## @rava 1
+## Parse url.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Parse an absolute URL under the strict WHATWG profile and Unicode 16 host rules.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example parse-url check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "https://A:443/x")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.render url(value: url)) == "https://a/x"
+## ```
+public def parse url(from value of String) ret Outcome of Url because ParseUrlIssue =
+  return call _rava_url_parse_url(from: value)
+
+## @rava 1
+## Resolve url.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Resolve a strict reference against a canonical URL. Opaque bases accept fragment references.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example resolve-url check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       when call Urls.resolve url(reference: "../c", against: url)
+##         is imperfect with issue then
+##           return false
+##         is perfect with result then
+##           return (call Urls.render url(value: result)) == "https://example.com/c"
+## ```
+public def resolve url(reference of String, against base of Url) ret Outcome of Url because ResolveUrlIssue =
+  return call _rava_url_resolve_url(reference: reference, against: base)
+
+## @rava 1
+## Render url.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Copy the canonical URL serialization, retaining existing percent-escape spelling.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example render-url check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.render url(value: url)) == "https://example.com/a/b?x=1#f"
+## ```
+public def render url(value of Url) ret String =
+  return call _rava_url_render_url(value: value)
+
+## @rava 1
+## Components.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return encoded URL components with explicit absence and typed hosts.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example components check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.components(of: url)) == Urls.UrlComponents { scheme: "https", host: present with Urls.Host.Domain with "example.com", port: absent, path: "/a/b", segments: present with ["a", "b"], query: present with "x=1", fragment: present with "f" }
+## ```
+public def components(of value of Url) ret UrlComponents =
+  return call _rava_url_components(of: value)
+
+## @rava 1
+## Scheme.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project scheme from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example scheme check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.scheme(of: url)) == "https"
+## ```
+public def scheme(of value of Url) ret String =
+  let parts be call components(of: value)
+  return parts's scheme
+
+## @rava 1
+## Host.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project host from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example host check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.host(of: url)) == (present with Urls.Host.Domain with "example.com")
+## ```
+public def host(of value of Url) ret Option of Host =
+  let parts be call components(of: value)
+  return parts's host
+
+## @rava 1
+## Host text.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project host text from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example host-text check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   return (call Urls.host text(of: Urls.Host.Domain with "abc")) == "abc"
+## ```
+public def host text(of value of Host) ret String =
+  when value
+    is Host.Domain with text then
+      return text
+    is Host.Ipv4 with text then
+      return text
+    is Host.Ipv6 with text then
+      return call concatenate(left: call concatenate(left: "[", right: text), right: "]")
+    is Host.Opaque with text then
+      return text
+
+## @rava 1
+## Port.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project port from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example port check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.port(of: url)) == absent
+## ```
+public def port(of value of Url) ret Option of Nat =
+  let parts be call components(of: value)
+  return parts's port
+
+## @rava 1
+## Effective port.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project effective port from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example effective-port check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.effective port(of: url)) == (present with 443)
+## ```
+public def effective port(of value of Url) ret Option of Nat =
+  let parts be call components(of: value)
+  when parts's port
+    is present with number then
+      return present with number
+    is absent then
+      when parts's scheme
+        is "http" then
+          return present with 80
+        is "ws" then
+          return present with 80
+        is "https" then
+          return present with 443
+        is "wss" then
+          return present with 443
+        is "ftp" then
+          return present with 21
+        otherwise
+          return absent
+
+## @rava 1
+## Path.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project path from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example path check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.path(of: url)) == "/a/b"
+## ```
+public def path(of value of Url) ret String =
+  let parts be call components(of: value)
+  return parts's path
+
+## @rava 1
+## Path segments.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project path segments from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example path-segments check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.path segments(of: url)) == (present with ["a", "b"])
+## ```
+public def path segments(of value of Url) ret Option of (List of String) =
+  let parts be call components(of: value)
+  return parts's segments
+
+## @rava 1
+## Query.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project query from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example query check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.query(of: url)) == (present with "x=1")
+## ```
+public def query(of value of Url) ret Option of String =
+  let parts be call components(of: value)
+  return parts's query
+
+## @rava 1
+## Query parameters.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Decode the canonical query as form pairs, with positioned UTF-8 failures.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example query-parameters check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "https://a/?a=1&a=2")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.query parameters(of: url)) == (perfect with [("a", "1"), ("a", "2")])
+## ```
+public def query parameters(of value of Url) ret Outcome of (List of (Pair of String and String)) because QueryIssue =
+  return call _rava_url_query_parameters(of: value)
+
+## @rava 1
+## Fragment.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project fragment from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example fragment check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.fragment(of: url)) == (present with "f")
+## ```
+public def fragment(of value of Url) ret Option of String =
+  let parts be call components(of: value)
+  return parts's fragment
+
+## @rava 1
+## Origin.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project origin from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example origin check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       return (call Urls.origin(of: url)) == (present with "https://example.com")
+## ```
+public def origin(of value of Url) ret Option of String =
+  let parts be call components(of: value)
+  let special be parts's scheme is "http" or parts's scheme is "https" or parts's scheme is "ws" or parts's scheme is "wss" or parts's scheme is "ftp"
+  when special
+    is false then
+      return absent
+    is true then
+      when parts's host
+        is absent then
+          return absent
+        is present with found then
+          let prefix be call concatenate(left: call concatenate(left: parts's scheme, right: "://"), right: call host text(of: found))
+          when parts's port
+            is absent then
+              return present with prefix
+            is present with number then
+              return present with call concatenate(left: prefix, right: call concatenate(left: ":", right: call Strings.render natural(value: number, base: Strings.NumberBase.Decimal)))
+
+## @rava 1
+## Append path segment.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Append one decoded path segment, rejecting dot segments and opaque paths.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example append-path-segment check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       when call Urls.append path segment(to: url, segment: "x /%\\")
+##         is imperfect with issue then
+##           return false
+##         is perfect with result then
+##           return (call Urls.render url(value: result)) == "https://example.com/a/b/x%20%2F%25%5C?x=1#f"
+## ```
+public def append path segment(to base of Url, segment of String) ret Outcome of Url because SegmentIssue =
+  return call _rava_url_append_path_segment(to: base, segment: segment)
+
+## @rava 1
+## Append query parameter.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Append a form-encoded name/value pair while retaining earlier query order and duplicates.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example append-query-parameter check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       let result be call Urls.append query parameter(to: url, name: "q", value: "café &")
+##       return (call Urls.render url(value: result)) == "https://example.com/a/b?x=1&q=caf%C3%A9+%26#f"
+## ```
+public def append query parameter(to base of Url, name of String, value of String) ret Url =
+  return call _rava_url_append_query_parameter(to: base, name: name, value: value)
+
+## @rava 1
+## Replace query parameters.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Replace the query with the form encoding of an ordered list of name/value pairs.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example replace-query-parameters check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       let result be call Urls.replace query parameters(in: url, with: [("a", "1"), ("a", "2")])
+##       return (call Urls.render url(value: result)) == "https://example.com/a/b?a=1&a=2#f"
+## ```
+public def replace query parameters(in base of Url, with parameters of List of (Pair of String and String)) ret Url =
+  return call _rava_url_replace_query_parameters(in: base, with: parameters)
+
+## @rava 1
+## Replace fragment.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Replace or remove a fragment, encoding the supplied decoded text.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example replace-fragment check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       let result be call Urls.replace fragment(in: url, with: present with "é %\\")
+##       return (call Urls.fragment(of: result)) == (present with "%C3%A9%20%25%5C")
+## ```
+public def replace fragment(in base of Url, with fragment of Option of String) ret Url =
+  return call _rava_url_replace_fragment(in: base, with: fragment)
+
+## @rava 1
+## Normalized url.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Uppercase escapes and decode unreserved bytes, producing an idempotent canonical URL.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example normalized-url check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.parse url(from: "https://a/%7e/%2f?x=%41#%62")
+##     is imperfect with issue then
+##       return false
+##     is perfect with url then
+##       let result be call Urls.normalized url(of: url)
+##       return (call Urls.render url(value: result)) == "https://a/~/%2F?x=A#b" and (call Urls.normalized url(of: result)) == result and (call Urls.parse url(from: call Urls.render url(value: result))) == (perfect with result)
+## ```
+public def normalized url(of value of Url) ret Url =
+  return call _rava_url_normalized_url(of: value)
+
+## @rava 1
+## Percent encode.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Encode arbitrary octets with one of the four explicit component sets.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example percent-encode check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   return (call Urls.percent encode(from: call encode utf8(from: "é /?#%\\'~"), set: Urls.EncodeSet.Component)) == "%C3%A9%20%2F%3F%23%25%5C%27~"
+## ```
+public def percent encode(from value of Bytes, set of EncodeSet) ret String =
+  return call _rava_url_percent_encode(from: value, set: set)
+
+## @rava 1
+## Percent encode string.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project percent encode string from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example percent-encode-string check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   return (call Urls.percent encode string(from: "é /?#%\\'~", set: Urls.EncodeSet.Component)) == "%C3%A9%20%2F%3F%23%25%5C%27~"
+## ```
+public def percent encode string(from value of String, set of EncodeSet) ret String =
+  return call percent encode(from: call encode utf8(from: value), set: set)
+
+## @rava 1
+## Percent decode.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Decode percent escapes strictly into Bytes; a plus remains a plus.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example percent-decode check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   when call Urls.percent decode(from: "%00%ff+")
+##     is imperfect with issue then
+##       return false
+##     is perfect with value then
+##       return (call Urls.percent encode(from: value, set: Urls.EncodeSet.Component)) == "%00%FF%2B"
+## ```
+public def percent decode(from value of String) ret Outcome of Bytes because PercentIssue =
+  return call _rava_url_percent_decode(from: value)
+
+## @rava 1
+## Percent decode string.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Decode percent escapes and validate UTF-8 incrementally, reporting the earliest scalar position.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example percent-decode-string check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   return (call Urls.percent decode string(from: "%C3%A9+")) == (perfect with "é+")
+## ```
+public def percent decode string(from value of String) ret Outcome of String because EscapedTextIssue =
+  return call _rava_url_percent_decode_string(from: value)
+
+## @rava 1
+## Encode form.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Encode ordered name/value pairs with spaces as plus and duplicate names preserved.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example encode-form check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   return (call Urls.encode form(from: [("a", "1"), ("a", "2")])) == "a=1&a=2"
+## ```
+public def encode form(from parameters of List of (Pair of String and String)) ret String =
+  return call _rava_url_encode_form(from: parameters)
+
+## @rava 1
+## Decode form.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Read form pairs strictly, skipping empty sequences and validating each name/value independently.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example decode-form check
+## ```rava
+## domain ProtocolExample
+## import Rava.Url as Urls
+## 
+## def main() ret Bool =
+##   return (call Urls.decode form(from: "&a=1&&a=2&")) == (perfect with [("a", "1"), ("a", "2")])
+## ```
+public def decode form(from value of String) ret Outcome of (List of (Pair of String and String)) because EscapedTextIssue =
+  return call _rava_url_decode_form(from: value)

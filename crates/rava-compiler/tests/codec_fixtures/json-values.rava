@@ -1,0 +1,77 @@
+domain Application
+import Rava.Codec as Codecs
+import Rava.Json as Jsons
+
+def main() ret Bool =
+  let original be json"""{"z":[123456789012345678901234567890.125,{"é":null,"a":"e\u0301\u0000"}],"a":false}"""
+  let tree be call Jsons.json tree(from: original)
+  let rebuilt be call Jsons.make json(from: tree)
+  let original_render be call render json(value: original)
+  let canonical be call render canonical json(value: original)
+  let bridge_values be rebuilt is original and (call render json(value: rebuilt)) is canonical and (call render json(value: original)) is original_render
+  let small be when call finite decimal(value: 1.25)
+    is perfect with value then
+      yield DataNode.NumberNode with value
+    is imperfect with _ then
+      return false
+  let negative be when call finite decimal(value: -1.0)
+    is perfect with value then
+      yield DataNode.NumberNode with value
+    is imperfect with _ then
+      return false
+  let zero be when call finite decimal(value: 0.0)
+    is perfect with value then
+      yield DataNode.NumberNode with value
+    is imperfect with _ then
+      return false
+  let large be when call finite decimal(value: 123456789012345678901234567890.0)
+    is perfect with value then
+      yield DataNode.NumberNode with value
+    is imperfect with _ then
+      return false
+  let fraction_rejected be when call Codecs.decode integer(from: small)
+    is perfect with _ then
+      yield false
+    is imperfect with failure then
+      yield failure.reason is Codecs.FieldIssue.FractionalNumber
+  let negative_rejected be when call Codecs.decode natural(from: negative)
+    is perfect with _ then
+      yield false
+    is imperfect with failure then
+      yield failure.reason is Codecs.FieldIssue.NegativeNumber
+  let exact_large be when call Codecs.decode integer(from: large)
+    is perfect with value then
+      yield value is 123456789012345678901234567890
+    is imperfect with _ then
+      yield false
+  let exact_zero be when call Codecs.decode natural(from: zero)
+    is perfect with value then
+      yield when call as natural(value: 0)
+        is perfect with expected then
+          yield value is expected
+        is imperfect with _ then
+          yield false
+    is imperfect with _ then
+      yield false
+  let false_present be when call Codecs.decode boolean(from: DataNode.BoolNode with false)
+    is perfect with value then
+      yield value is false
+    is imperfect with _ then
+      yield false
+  let empty_present be when call Codecs.decode string(from: DataNode.StringNode with "")
+    is perfect with value then
+      yield value is ""
+    is imperfect with _ then
+      yield false
+  let empty_object be when call Codecs.record fields(from: DataNode.ObjectNode with (a dictionary of String to DataNode with {}), allowing: [])
+    is perfect with value then
+      yield (call ordered entries(in: value)) is []
+    is imperfect with _ then
+      yield false
+  let empty_list be call Jsons.make json(from: DataTree {root: DataNode.ListNode with []})
+  let unpaired_rejected be when call parse json(from: "\"\\ud800\"")
+    is perfect with _ then
+      yield false
+    is imperfect with reason then
+      yield reason is JsonIssue.MalformedSyntax
+  return bridge_values and fraction_rejected and negative_rejected and exact_large and exact_zero and false_present and empty_present and empty_object and ((call render json(value: empty_list)) is "[]") and unpaired_rejected

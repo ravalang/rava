@@ -1,0 +1,3 @@
+def bad() ret Int =
+  let value be 1
+ return value

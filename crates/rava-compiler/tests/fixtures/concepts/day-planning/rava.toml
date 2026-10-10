@@ -1,0 +1,11 @@
+[project]
+name = "day-planning"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[modules]
+"Calendar" = "calendar.rava"
+"Application" = "application.rava"

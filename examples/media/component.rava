@@ -1,0 +1,12 @@
+type CardProperties has
+  title of String
+
+public def card(properties of CardProperties, children of List of Ui) ret Ui =
+  let title be properties.title
+  let content be call ui fragment(children: children)
+  return jsx"""<section><h2>${title}</h2>${content}</section>"""
+
+def main() ret String =
+  let heading be "Your report"
+  let view be jsx"""<Card title="${heading}"><p>Ready for review.</p></Card>"""
+  return call render ui(value: view)

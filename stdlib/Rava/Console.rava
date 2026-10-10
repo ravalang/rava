@@ -1,0 +1,483 @@
+domain Rava.Console
+import Rava.IO as IO
+
+public type Channel is either
+  Input
+  or Output
+  or Error
+
+public type ColorPolicy is either
+  Never
+  or WhenTerminal
+  or Always
+
+public type ConsoleIssue is either
+  Denied
+  or Busy
+  or Unavailable
+  or BrokenPipe
+  or TooLarge
+  or Other with SafeDiagnostic
+  or InvalidExitCode
+
+public type ConsoleReceipt has
+  accepted of Nat
+
+public closed type ExitStatus has
+  code of Nat
+
+public type Presentation is either
+  Plain
+  or Ansi
+
+public type RenderedLine has
+  text of String
+  columns of Nat
+
+public type Style is either
+  Plain
+  or Emphasis
+  or Success
+  or Warning
+  or Failure
+
+public type TerminalInfo has
+  terminal of Bool
+  columns of Option of (Nat)
+
+public type TerminalProfile is either
+  Unicode17Narrow
+
+## @rava 1
+## Acquire the process input as an owned byte reader.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Acquire the process input as an owned byte reader.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Requires Console authority. A positive byte allowance is shared across all channels, owners and task copies.
+## @lifecycle
+## The channel is exclusive until consuming close or fault settlement. Close releases the owned duplicate and its lease while preserving the launcher descriptor. Flush reports cumulative accepted bytes and close never implicitly flushes.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts. Active operations and cleanup have separate settlement-guard tickets.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example standard-input check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main(using terminal of Console) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+##   return when call Terminal.standard input(using: terminal)
+##     is perfect with reader then
+##       yield when call IO.close reader(reader: reader)
+##         is perfect with _ then
+##           yield true
+##         is anything then
+##           yield false
+##     is anything then
+##       yield false
+## ```
+public def standard input(using argument0 of Console) ret Outcome of (IO.Reader of (ConsoleIssue, ConsoleIssue)) because (ConsoleIssue) requires [Console] =
+  return call _rava_console_standard_input(using: argument0)
+
+## @rava 1
+## Acquire the process output as an owned byte writer.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Acquire the process output as an owned byte writer.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Requires Console authority. A positive byte allowance is shared across all channels, owners and task copies.
+## @lifecycle
+## The channel is exclusive until consuming close or fault settlement. Close releases the owned duplicate and its lease while preserving the launcher descriptor. Flush reports cumulative accepted bytes and close never implicitly flushes.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts. Active operations and cleanup have separate settlement-guard tickets.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example standard-output check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main(using terminal of Console) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+##   return when call Terminal.standard output(using: terminal)
+##     is perfect with writer then
+##       yield when call IO.close writer(writer: writer)
+##         is perfect with _ then
+##           yield true
+##         is anything then
+##           yield false
+##     is anything then
+##       yield false
+## ```
+public def standard output(using argument0 of Console) ret Outcome of (IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue)) because (ConsoleIssue) requires [Console] =
+  return call _rava_console_standard_output(using: argument0)
+
+## @rava 1
+## Acquire the process error channel as an owned byte writer.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Acquire the process error channel as an owned byte writer.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Requires Console authority. A positive byte allowance is shared across all channels, owners and task copies.
+## @lifecycle
+## The channel is exclusive until consuming close or fault settlement. Close releases the owned duplicate and its lease while preserving the launcher descriptor. Flush reports cumulative accepted bytes and close never implicitly flushes.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts. Active operations and cleanup have separate settlement-guard tickets.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example standard-error check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main(using terminal of Console) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+##   return when call Terminal.standard error(using: terminal)
+##     is perfect with writer then
+##       yield when call IO.close writer(writer: writer)
+##         is perfect with _ then
+##           yield true
+##         is anything then
+##           yield false
+##     is anything then
+##       yield false
+## ```
+public def standard error(using argument0 of Console) ret Outcome of (IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue)) because (ConsoleIssue) requires [Console] =
+  return call _rava_console_standard_error(using: argument0)
+
+## @rava 1
+## Observe terminal attachment and available column count for a channel.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Observe terminal attachment and available column count for a channel.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Requires Console authority. A positive byte allowance is shared across all channels, owners and task copies.
+## @lifecycle
+## Returned records and variants are immutable. ExitStatus is closed and constructed only by its public operations.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts. Active operations and cleanup have separate settlement-guard tickets.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example terminal-info check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main(using terminal of Console) ret Outcome of Terminal.TerminalInfo because Terminal.ConsoleIssue requires [Console] =
+##   return call Terminal.terminal info(channel: Terminal.Channel.Output, using: terminal)
+## ```
+public def terminal info(channel argument0 of Channel, using argument1 of Console) ret Outcome of (TerminalInfo) because (ConsoleIssue) requires [Console] =
+  return call _rava_console_terminal_info(channel: argument0, using: argument1)
+
+## @rava 1
+## Escape one line and measure its terminal columns under an explicit profile.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Escape one line and measure its terminal columns under an explicit profile.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Pure; reads no process environment, terminal or clock.
+## @lifecycle
+## Returned records and variants are immutable. ExitStatus is closed and constructed only by its public operations.
+## @cancellation
+## Rendering polls during sizing and emission, with checks before and after admitted width measurement. Constant value constructors check execution work.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example render-line check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main() ret Terminal.RenderedLine =
+##   return call Terminal.render line(value: "Ready", style: Terminal.Style.Success, presentation: Terminal.Presentation.Plain, profile: Terminal.TerminalProfile.Unicode17Narrow)
+## ```
+public def render line(value argument0 of String, style argument1 of Style, presentation argument2 of Presentation, profile argument3 of TerminalProfile) ret RenderedLine =
+  return call _rava_console_render_line(value: argument0, style: argument1, presentation: argument2, profile: argument3)
+
+## @rava 1
+## Construct a process exit status from an integer between zero and 255.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Construct a process exit status from an integer between zero and 255.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Pure; reads no process environment, terminal or clock.
+## @lifecycle
+## Returned records and variants are immutable. ExitStatus is closed and constructed only by its public operations.
+## @cancellation
+## Rendering polls during sizing and emission, with checks before and after admitted width measurement. Constant value constructors check execution work.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example exit-status check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main() ret Outcome of Terminal.ExitStatus because Terminal.ConsoleIssue =
+##   return call Terminal.exit status(code: 42)
+## ```
+public def exit status(code argument0 of Nat) ret Outcome of (ExitStatus) because (ConsoleIssue) =
+  return call _rava_console_exit_status(code: argument0)
+
+## @rava 1
+## Return the successful process exit status zero.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Return the successful process exit status zero.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Pure; reads no process environment, terminal or clock.
+## @lifecycle
+## Returned records and variants are immutable. ExitStatus is closed and constructed only by its public operations.
+## @cancellation
+## Rendering polls during sizing and emission, with checks before and after admitted width measurement. Constant value constructors check execution work.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example success check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main() ret Terminal.ExitStatus =
+##   return call Terminal.success()
+## ```
+public def success() ret ExitStatus =
+  return ExitStatus {code: 0}
+
+## @rava 1
+## Return the unsuccessful process exit status one.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Return the unsuccessful process exit status one.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Pure; reads no process environment, terminal or clock.
+## @lifecycle
+## Returned records and variants are immutable. ExitStatus is closed and constructed only by its public operations.
+## @cancellation
+## Rendering polls during sizing and emission, with checks before and after admitted width measurement. Constant value constructors check execution work.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example failure check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main() ret Terminal.ExitStatus =
+##   return call Terminal.failure()
+## ```
+public def failure() ret ExitStatus =
+  return ExitStatus {code: 1}
+
+## @rava 1
+## Read the code from a validated exit status.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Read the code from a validated exit status.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Pure; reads no process environment, terminal or clock.
+## @lifecycle
+## Returned records and variants are immutable. ExitStatus is closed and constructed only by its public operations.
+## @cancellation
+## Rendering polls during sizing and emission, with checks before and after admitted width measurement. Constant value constructors check execution work.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example exit-code check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main() ret Nat =
+##   return call Terminal.exit code(of: call Terminal.success())
+## ```
+public def exit code(of value of ExitStatus) ret Nat =
+  return value.code
+
+## @rava 1
+## Select plain or ANSI presentation from explicit policy and terminal information.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Select plain or ANSI presentation from explicit policy and terminal information.
+## @origin
+## Arguments evaluate in written order. Stream descriptors and terminal information come from the explicitly selected Console grant; value operations use only their inputs.
+## @absence
+## EOF is absent after an observed zero-byte read. Nonterminal and unavailable terminal width have absent columns. Empty lines have zero columns.
+## @failure
+## ConsoleIssue distinguishes Denied, Busy, Unavailable, BrokenPipe, TooLarge, Other and InvalidExitCode. Reader and writer failures retain transferred byte prefixes through the generic IO contract.
+## @faults
+## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
+## @authority
+## Pure; reads no process environment, terminal or clock.
+## @lifecycle
+## Returned records and variants are immutable. ExitStatus is closed and constructed only by its public operations.
+## @cancellation
+## Rendering polls during sizing and emission, with checks before and after admitted width measurement. Constant value constructors check execution work.
+## @cost
+## Rendering is linear in input and output bytes, bounded by the configured String limit and execution budgets. Managed output is admitted before emission. Streams use bounded chunks and charge only actual transfers against the grant quota.
+## @interoperability
+## Raw streams preserve invalid UTF-8. Real IO supports Unbounded waits in this profile. Unicode17Narrow pins unicode-width 0.2.2; SGR uses fixed codes and escapes prevent control injection.
+## @compatibility
+## Exact bundled ExitStatus as main result suppresses implicit output and returns code 0..255 after resource settlement. Legacy return values retain their rendering. reference --json refuses Console authority before execution.
+## @verification
+## Memory and native raw-byte compositions, Unicode and escape vectors, guard admission, broken pipe, terminal width, ownership and publication-budget regressions.
+## @example presentation check
+## ```rava
+## domain ConsoleExample
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+## def main() ret Terminal.Presentation =
+##   return call Terminal.presentation(for: Terminal.TerminalInfo {terminal: false, columns: absent}, color: Terminal.ColorPolicy.WhenTerminal)
+## ```
+public def presentation(for info of TerminalInfo, color policy of ColorPolicy) ret Presentation =
+  return when policy
+    is ColorPolicy.Never then
+      yield Presentation.Plain
+    is ColorPolicy.Always then
+      yield Presentation.Ansi
+    is ColorPolicy.WhenTerminal then
+      yield when info.terminal
+        is true then
+          yield Presentation.Ansi
+        is false then
+          yield Presentation.Plain

@@ -1,0 +1,19 @@
+type Member has
+  id of Int
+  administrator of Bool
+
+type Team has
+  members of List of Member
+
+def administrator ids(for team of Team) ret Set of Int =
+  let ids be from team's members as member
+    keep those where member's administrator
+    then transform each to member's id as id
+  return call unique values(in: ids)
+
+noun team names Team
+members administrators of Team use administrator ids
+A valid team must have at least 3 administrators
+
+def acceptable(for team of Team) ret Bool =
+  return team satisfies valid team

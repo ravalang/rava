@@ -1,0 +1,561 @@
+domain Rava.Binary
+
+public type Base64Alphabet is either
+  Standard
+  or UrlSafe
+
+public type Base64Issue is either
+  InvalidScalar with Index
+  or InvalidPadding with Index
+  or InvalidLength
+  or NonCanonicalBits with Index
+
+public type Base64Padding is either
+  Padded
+  or Unpadded
+
+public type BinarySize has
+  expected of Nat
+  actual of Nat
+
+public type BinarySizeIssue is either
+  WrongSize with BinarySize
+
+public type ByteOrder is either
+  BigEndian
+  or LittleEndian
+
+public type HexCase is either
+  Lower
+  or Upper
+
+public type HexIssue is either
+  InvalidScalar with Index
+  or OddLength
+
+public type IntegerEncodingIssue is either
+  OutOfRange
+
+public type IntegerWidth is either
+  Bits8
+  or Bits16
+  or Bits32
+  or Bits64
+  or Bits128
+
+public type Signedness is either
+  Unsigned
+  or Signed
+
+## @rava 1
+## Encode hex.
+## @capabilities ["DAT-05"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Emit two hexadecimal digits per byte using the explicit letter case.
+## @origin
+## The caller supplies immutable values and every representation policy explicitly.
+## @absence
+## Empty text and Bytes are valid for hex/base64; fixed-width readers require the exact width.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String, Bytes, numeric, temporary and managed-value limits produce R011. Storage is admitted before growth.
+## @authority inapplicable
+## Pure representation conversion uses no host grant. Automatic reasons omit input contents.
+## @lifecycle
+## Inputs are borrowed; results own their storage. No external resource is created or closed.
+## @cancellation inapplicable
+## There is no external commit or retry. Linear work polls task cancellation at the runtime interval.
+## @cost
+## Linear in input plus output bytes; fixed-width conversions use at most sixteen bytes. Rejected Int values are checked without copying their magnitude.
+## @interoperability
+## Both engines share this kernel. Hex/base64 follow the selected RFC 4648 profile; integers use explicit byte order and two's complement when signed.
+## @compatibility
+## Labels, policy/case order, strict decoding, failure precedence and Float64 bit preservation follow Design 119.
+## @verification
+## The public matrix covers RFC vectors, all byte values, integer boundaries, malformed input and IEEE bit patterns through both engines.
+## @example encode-hex check
+## ```rava
+## domain BinaryExample
+## import Rava.Binary as Binary
+## 
+## def bytes hex(value of Bytes) ret String =
+##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
+## 
+## def read hex(value of String) ret Bytes =
+##   return when call Binary.decode hex(from: value)
+##     is perfect with bytes then
+##       yield bytes
+##     is imperfect with reason then
+##       yield call encode utf8(from: "invalid")
+## 
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+##   return when value
+##     is perfect with bytes then
+##       yield call bytes hex(value: bytes)
+##     is imperfect with reason then
+##       yield "out-of-range"
+## 
+## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+##   return when value
+##     is perfect with number then
+##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
+##     is imperfect with reason then
+##       yield "wrong-size"
+## 
+## def main() ret Bool =
+##   return (call Binary.encode hex(from: call encode utf8(from: ""), lettercase: Binary.HexCase.Lower)) == ""
+## ```
+public def encode hex(from argument0 of Bytes, lettercase argument1 of HexCase) ret String =
+  return call _rava_binary_encode_hex(from: argument0, lettercase: argument1)
+
+## @rava 1
+## Decode hex.
+## @capabilities ["DAT-05"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Decode hexadecimal of either case. Invalid scalar precedes odd length.
+## @origin
+## The caller supplies immutable values and every representation policy explicitly.
+## @absence
+## Empty text and Bytes are valid for hex/base64; fixed-width readers require the exact width.
+## @failure
+## Malformed representation or out-of-range input returns the declared typed issue with scalar indexes or sizes.
+## @faults
+## String, Bytes, numeric, temporary and managed-value limits produce R011. Storage is admitted before growth.
+## @authority inapplicable
+## Pure representation conversion uses no host grant. Automatic reasons omit input contents.
+## @lifecycle
+## Inputs are borrowed; results own their storage. No external resource is created or closed.
+## @cancellation inapplicable
+## There is no external commit or retry. Linear work polls task cancellation at the runtime interval.
+## @cost
+## Linear in input plus output bytes; fixed-width conversions use at most sixteen bytes. Rejected Int values are checked without copying their magnitude.
+## @interoperability
+## Both engines share this kernel. Hex/base64 follow the selected RFC 4648 profile; integers use explicit byte order and two's complement when signed.
+## @compatibility
+## Labels, policy/case order, strict decoding, failure precedence and Float64 bit preservation follow Design 119.
+## @verification
+## The public matrix covers RFC vectors, all byte values, integer boundaries, malformed input and IEEE bit patterns through both engines.
+## @example decode-hex check
+## ```rava
+## domain BinaryExample
+## import Rava.Binary as Binary
+## 
+## def bytes hex(value of Bytes) ret String =
+##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
+## 
+## def read hex(value of String) ret Bytes =
+##   return when call Binary.decode hex(from: value)
+##     is perfect with bytes then
+##       yield bytes
+##     is imperfect with reason then
+##       yield call encode utf8(from: "invalid")
+## 
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+##   return when value
+##     is perfect with bytes then
+##       yield call bytes hex(value: bytes)
+##     is imperfect with reason then
+##       yield "out-of-range"
+## 
+## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+##   return when value
+##     is perfect with number then
+##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
+##     is imperfect with reason then
+##       yield "wrong-size"
+## 
+## def main() ret Bool =
+##   return (call Binary.decode hex(from: "")) == (perfect with call encode utf8(from: ""))
+## ```
+public def decode hex(from argument0 of String) ret Outcome of Bytes because HexIssue =
+  return call _rava_binary_decode_hex(from: argument0)
+
+## @rava 1
+## Encode base64.
+## @capabilities ["DAT-05"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Encode RFC 4648 base64 with the explicit alphabet and padding policy.
+## @origin
+## The caller supplies immutable values and every representation policy explicitly.
+## @absence
+## Empty text and Bytes are valid for hex/base64; fixed-width readers require the exact width.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String, Bytes, numeric, temporary and managed-value limits produce R011. Storage is admitted before growth.
+## @authority inapplicable
+## Pure representation conversion uses no host grant. Automatic reasons omit input contents.
+## @lifecycle
+## Inputs are borrowed; results own their storage. No external resource is created or closed.
+## @cancellation inapplicable
+## There is no external commit or retry. Linear work polls task cancellation at the runtime interval.
+## @cost
+## Linear in input plus output bytes; fixed-width conversions use at most sixteen bytes. Rejected Int values are checked without copying their magnitude.
+## @interoperability
+## Both engines share this kernel. Hex/base64 follow the selected RFC 4648 profile; integers use explicit byte order and two's complement when signed.
+## @compatibility
+## Labels, policy/case order, strict decoding, failure precedence and Float64 bit preservation follow Design 119.
+## @verification
+## The public matrix covers RFC vectors, all byte values, integer boundaries, malformed input and IEEE bit patterns through both engines.
+## @example encode-base64 check
+## ```rava
+## domain BinaryExample
+## import Rava.Binary as Binary
+## 
+## def bytes hex(value of Bytes) ret String =
+##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
+## 
+## def read hex(value of String) ret Bytes =
+##   return when call Binary.decode hex(from: value)
+##     is perfect with bytes then
+##       yield bytes
+##     is imperfect with reason then
+##       yield call encode utf8(from: "invalid")
+## 
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+##   return when value
+##     is perfect with bytes then
+##       yield call bytes hex(value: bytes)
+##     is imperfect with reason then
+##       yield "out-of-range"
+## 
+## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+##   return when value
+##     is perfect with number then
+##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
+##     is imperfect with reason then
+##       yield "wrong-size"
+## 
+## def main() ret Bool =
+##   return (call Binary.encode base64(from: call encode utf8(from: ""), alphabet: Binary.Base64Alphabet.Standard, padding: Binary.Base64Padding.Padded)) == ""
+## ```
+public def encode base64(from argument0 of Bytes, alphabet argument1 of Base64Alphabet, padding argument2 of Base64Padding) ret String =
+  return call _rava_binary_encode_base64(from: argument0, alphabet: argument1, padding: argument2)
+
+## @rava 1
+## Decode base64.
+## @capabilities ["DAT-05"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Decode strict base64, rejecting invalid scalars, padding, length and nonzero unused bits.
+## @origin
+## The caller supplies immutable values and every representation policy explicitly.
+## @absence
+## Empty text and Bytes are valid for hex/base64; fixed-width readers require the exact width.
+## @failure
+## Malformed representation or out-of-range input returns the declared typed issue with scalar indexes or sizes.
+## @faults
+## String, Bytes, numeric, temporary and managed-value limits produce R011. Storage is admitted before growth.
+## @authority inapplicable
+## Pure representation conversion uses no host grant. Automatic reasons omit input contents.
+## @lifecycle
+## Inputs are borrowed; results own their storage. No external resource is created or closed.
+## @cancellation inapplicable
+## There is no external commit or retry. Linear work polls task cancellation at the runtime interval.
+## @cost
+## Linear in input plus output bytes; fixed-width conversions use at most sixteen bytes. Rejected Int values are checked without copying their magnitude.
+## @interoperability
+## Both engines share this kernel. Hex/base64 follow the selected RFC 4648 profile; integers use explicit byte order and two's complement when signed.
+## @compatibility
+## Labels, policy/case order, strict decoding, failure precedence and Float64 bit preservation follow Design 119.
+## @verification
+## The public matrix covers RFC vectors, all byte values, integer boundaries, malformed input and IEEE bit patterns through both engines.
+## @example decode-base64 check
+## ```rava
+## domain BinaryExample
+## import Rava.Binary as Binary
+## 
+## def bytes hex(value of Bytes) ret String =
+##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
+## 
+## def read hex(value of String) ret Bytes =
+##   return when call Binary.decode hex(from: value)
+##     is perfect with bytes then
+##       yield bytes
+##     is imperfect with reason then
+##       yield call encode utf8(from: "invalid")
+## 
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+##   return when value
+##     is perfect with bytes then
+##       yield call bytes hex(value: bytes)
+##     is imperfect with reason then
+##       yield "out-of-range"
+## 
+## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+##   return when value
+##     is perfect with number then
+##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
+##     is imperfect with reason then
+##       yield "wrong-size"
+## 
+## def main() ret Bool =
+##   return (call Binary.decode base64(from: "", alphabet: Binary.Base64Alphabet.Standard, padding: Binary.Base64Padding.Padded)) == (perfect with call encode utf8(from: ""))
+## ```
+public def decode base64(from argument0 of String, alphabet argument1 of Base64Alphabet, padding argument2 of Base64Padding) ret Outcome of Bytes because Base64Issue =
+  return call _rava_binary_decode_base64(from: argument0, alphabet: argument1, padding: argument2)
+
+## @rava 1
+## Write integer.
+## @capabilities ["DAT-05"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Represent a checked Int with the selected fixed width, signedness and byte order.
+## @origin
+## The caller supplies immutable values and every representation policy explicitly.
+## @absence
+## Empty text and Bytes are valid for hex/base64; fixed-width readers require the exact width.
+## @failure
+## Malformed representation or out-of-range input returns the declared typed issue with scalar indexes or sizes.
+## @faults
+## String, Bytes, numeric, temporary and managed-value limits produce R011. Storage is admitted before growth.
+## @authority inapplicable
+## Pure representation conversion uses no host grant. Automatic reasons omit input contents.
+## @lifecycle
+## Inputs are borrowed; results own their storage. No external resource is created or closed.
+## @cancellation inapplicable
+## There is no external commit or retry. Linear work polls task cancellation at the runtime interval.
+## @cost
+## Linear in input plus output bytes; fixed-width conversions use at most sixteen bytes. Rejected Int values are checked without copying their magnitude.
+## @interoperability
+## Both engines share this kernel. Hex/base64 follow the selected RFC 4648 profile; integers use explicit byte order and two's complement when signed.
+## @compatibility
+## Labels, policy/case order, strict decoding, failure precedence and Float64 bit preservation follow Design 119.
+## @verification
+## The public matrix covers RFC vectors, all byte values, integer boundaries, malformed input and IEEE bit patterns through both engines.
+## @example write-integer check
+## ```rava
+## domain BinaryExample
+## import Rava.Binary as Binary
+## 
+## def bytes hex(value of Bytes) ret String =
+##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
+## 
+## def read hex(value of String) ret Bytes =
+##   return when call Binary.decode hex(from: value)
+##     is perfect with bytes then
+##       yield bytes
+##     is imperfect with reason then
+##       yield call encode utf8(from: "invalid")
+## 
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+##   return when value
+##     is perfect with bytes then
+##       yield call bytes hex(value: bytes)
+##     is imperfect with reason then
+##       yield "out-of-range"
+## 
+## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+##   return when value
+##     is perfect with number then
+##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
+##     is imperfect with reason then
+##       yield "wrong-size"
+## 
+## def main() ret Bool =
+##   return (call integer hex(value: call Binary.write integer(value: 0, width: Binary.IntegerWidth.Bits8, signedness: Binary.Signedness.Unsigned, order: Binary.ByteOrder.BigEndian))) == "00"
+## ```
+public def write integer(value argument0 of Int, width argument1 of IntegerWidth, signedness argument2 of Signedness, order argument3 of ByteOrder) ret Outcome of Bytes because IntegerEncodingIssue =
+  return call _rava_binary_write_integer(value: argument0, width: argument1, signedness: argument2, order: argument3)
+
+## @rava 1
+## Read integer.
+## @capabilities ["DAT-05"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Read exactly the selected width, using unsigned or two's complement interpretation.
+## @origin
+## The caller supplies immutable values and every representation policy explicitly.
+## @absence
+## Empty text and Bytes are valid for hex/base64; fixed-width readers require the exact width.
+## @failure
+## Malformed representation or out-of-range input returns the declared typed issue with scalar indexes or sizes.
+## @faults
+## String, Bytes, numeric, temporary and managed-value limits produce R011. Storage is admitted before growth.
+## @authority inapplicable
+## Pure representation conversion uses no host grant. Automatic reasons omit input contents.
+## @lifecycle
+## Inputs are borrowed; results own their storage. No external resource is created or closed.
+## @cancellation inapplicable
+## There is no external commit or retry. Linear work polls task cancellation at the runtime interval.
+## @cost
+## Linear in input plus output bytes; fixed-width conversions use at most sixteen bytes. Rejected Int values are checked without copying their magnitude.
+## @interoperability
+## Both engines share this kernel. Hex/base64 follow the selected RFC 4648 profile; integers use explicit byte order and two's complement when signed.
+## @compatibility
+## Labels, policy/case order, strict decoding, failure precedence and Float64 bit preservation follow Design 119.
+## @verification
+## The public matrix covers RFC vectors, all byte values, integer boundaries, malformed input and IEEE bit patterns through both engines.
+## @example read-integer check
+## ```rava
+## domain BinaryExample
+## import Rava.Binary as Binary
+## 
+## def bytes hex(value of Bytes) ret String =
+##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
+## 
+## def read hex(value of String) ret Bytes =
+##   return when call Binary.decode hex(from: value)
+##     is perfect with bytes then
+##       yield bytes
+##     is imperfect with reason then
+##       yield call encode utf8(from: "invalid")
+## 
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+##   return when value
+##     is perfect with bytes then
+##       yield call bytes hex(value: bytes)
+##     is imperfect with reason then
+##       yield "out-of-range"
+## 
+## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+##   return when value
+##     is perfect with number then
+##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
+##     is imperfect with reason then
+##       yield "wrong-size"
+## 
+## def main() ret Bool =
+##   return (call Binary.read integer(from: call read hex(value: "00"), width: Binary.IntegerWidth.Bits8, signedness: Binary.Signedness.Unsigned, order: Binary.ByteOrder.BigEndian)) == (perfect with 0)
+## ```
+public def read integer(from argument0 of Bytes, width argument1 of IntegerWidth, signedness argument2 of Signedness, order argument3 of ByteOrder) ret Outcome of Int because BinarySizeIssue =
+  return call _rava_binary_read_integer(from: argument0, width: argument1, signedness: argument2, order: argument3)
+
+## @rava 1
+## Write float.
+## @capabilities ["DAT-05"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Emit the eight bytes of the Float64 bit pattern, preserving signed zero and every NaN payload.
+## @origin
+## The caller supplies immutable values and every representation policy explicitly.
+## @absence
+## Empty text and Bytes are valid for hex/base64; fixed-width readers require the exact width.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String, Bytes, numeric, temporary and managed-value limits produce R011. Storage is admitted before growth.
+## @authority inapplicable
+## Pure representation conversion uses no host grant. Automatic reasons omit input contents.
+## @lifecycle
+## Inputs are borrowed; results own their storage. No external resource is created or closed.
+## @cancellation inapplicable
+## There is no external commit or retry. Linear work polls task cancellation at the runtime interval.
+## @cost
+## Linear in input plus output bytes; fixed-width conversions use at most sixteen bytes. Rejected Int values are checked without copying their magnitude.
+## @interoperability
+## Both engines share this kernel. Hex/base64 follow the selected RFC 4648 profile; integers use explicit byte order and two's complement when signed.
+## @compatibility
+## Labels, policy/case order, strict decoding, failure precedence and Float64 bit preservation follow Design 119.
+## @verification
+## The public matrix covers RFC vectors, all byte values, integer boundaries, malformed input and IEEE bit patterns through both engines.
+## @example write-float check
+## ```rava
+## domain BinaryExample
+## import Rava.Binary as Binary
+## 
+## def bytes hex(value of Bytes) ret String =
+##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
+## 
+## def read hex(value of String) ret Bytes =
+##   return when call Binary.decode hex(from: value)
+##     is perfect with bytes then
+##       yield bytes
+##     is imperfect with reason then
+##       yield call encode utf8(from: "invalid")
+## 
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+##   return when value
+##     is perfect with bytes then
+##       yield call bytes hex(value: bytes)
+##     is imperfect with reason then
+##       yield "out-of-range"
+## 
+## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+##   return when value
+##     is perfect with number then
+##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
+##     is imperfect with reason then
+##       yield "wrong-size"
+## 
+## def main() ret Bool =
+##   return (call float hex(value: call Binary.read float(from: call read hex(value: "010000000000f07f"), order: Binary.ByteOrder.LittleEndian), order: Binary.ByteOrder.LittleEndian)) == "010000000000f07f"
+## ```
+public def write float(value argument0 of Float64, order argument1 of ByteOrder) ret Bytes =
+  return call _rava_binary_write_float(value: argument0, order: argument1)
+
+## @rava 1
+## Read float.
+## @capabilities ["DAT-05"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Read exactly eight bytes as a Float64 bit pattern, preserving every bit.
+## @origin
+## The caller supplies immutable values and every representation policy explicitly.
+## @absence
+## Empty text and Bytes are valid for hex/base64; fixed-width readers require the exact width.
+## @failure
+## Malformed representation or out-of-range input returns the declared typed issue with scalar indexes or sizes.
+## @faults
+## String, Bytes, numeric, temporary and managed-value limits produce R011. Storage is admitted before growth.
+## @authority inapplicable
+## Pure representation conversion uses no host grant. Automatic reasons omit input contents.
+## @lifecycle
+## Inputs are borrowed; results own their storage. No external resource is created or closed.
+## @cancellation inapplicable
+## There is no external commit or retry. Linear work polls task cancellation at the runtime interval.
+## @cost
+## Linear in input plus output bytes; fixed-width conversions use at most sixteen bytes. Rejected Int values are checked without copying their magnitude.
+## @interoperability
+## Both engines share this kernel. Hex/base64 follow the selected RFC 4648 profile; integers use explicit byte order and two's complement when signed.
+## @compatibility
+## Labels, policy/case order, strict decoding, failure precedence and Float64 bit preservation follow Design 119.
+## @verification
+## The public matrix covers RFC vectors, all byte values, integer boundaries, malformed input and IEEE bit patterns through both engines.
+## @example read-float check
+## ```rava
+## domain BinaryExample
+## import Rava.Binary as Binary
+## 
+## def bytes hex(value of Bytes) ret String =
+##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
+## 
+## def read hex(value of String) ret Bytes =
+##   return when call Binary.decode hex(from: value)
+##     is perfect with bytes then
+##       yield bytes
+##     is imperfect with reason then
+##       yield call encode utf8(from: "invalid")
+## 
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+##   return when value
+##     is perfect with bytes then
+##       yield call bytes hex(value: bytes)
+##     is imperfect with reason then
+##       yield "out-of-range"
+## 
+## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+##   return when value
+##     is perfect with number then
+##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
+##     is imperfect with reason then
+##       yield "wrong-size"
+## 
+## def main() ret Bool =
+##   return (call float hex(value: call Binary.read float(from: call read hex(value: "0000000000000000"), order: Binary.ByteOrder.BigEndian), order: Binary.ByteOrder.BigEndian)) == "0000000000000000"
+## ```
+public def read float(from argument0 of Bytes, order argument1 of ByteOrder) ret Outcome of Float64 because BinarySizeIssue =
+  return call _rava_binary_read_float(from: argument0, order: argument1)
+

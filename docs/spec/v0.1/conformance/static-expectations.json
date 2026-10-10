@@ -1,0 +1,188 @@
+[
+  {
+    "path": "conformance/static-negative/missing-return.rava",
+    "expected_diagnostic": "E_MISSING_RETURN",
+    "rule": "R021",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/yield-without-value-block.rava",
+    "expected_diagnostic": "E_EXIT_TARGET",
+    "rule": "R020",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/skip-without-loop.rava",
+    "expected_diagnostic": "E_EXIT_TARGET",
+    "rule": "R020",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/outcome-is-not-bool.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R022",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/option-is-not-value.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R006",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/wrong-recovery-type.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R026",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/wrong-propagation-reason.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R027",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/option-propagation.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R027",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/nonexhaustive-option.rava",
+    "expected_diagnostic": "E_EXHAUSTIVE",
+    "rule": "R023",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/guard-is-not-coverage.rava",
+    "expected_diagnostic": "E_EXHAUSTIVE",
+    "rule": "R023",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/duplicate-label.rava",
+    "expected_diagnostic": "E_LABEL",
+    "rule": "R016",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/missing-label.rava",
+    "expected_diagnostic": "E_LABEL",
+    "rule": "R016",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/unknown-label.rava",
+    "expected_diagnostic": "E_LABEL",
+    "rule": "R016",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/no-implicit-pipeline-argument.rava",
+    "expected_diagnostic": "E_LABEL",
+    "rule": "R016",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/undefined-multiparameter-subject.rava",
+    "expected_diagnostic": "E_SUBJECT",
+    "rule": "R018",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/counted-outcome-predicate.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R036",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/percentage-over-one.rava",
+    "expected_diagnostic": "E_RANGE",
+    "rule": "R037",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/stage-after-aggregate.rava",
+    "expected_diagnostic": "E_QUERY_TERMINAL",
+    "rule": "R041",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/stale-row-after-map.rava",
+    "expected_diagnostic": "E_SCOPE",
+    "rule": "R039",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/first-one-is-still-list.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R045",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/position-is-not-index.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R045",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/unknown-record-field.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R044",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/unbound-narrative-vocabulary.rava",
+    "expected_diagnostic": "E_VOCABULARY",
+    "rule": "R034",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/missing-effect.rava",
+    "expected_diagnostic": "E_EFFECT",
+    "rule": "R053",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/pure-query-writes-state.rava",
+    "expected_diagnostic": "E_EFFECT",
+    "rule": "R043",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/discarded-outcome.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R021",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/bound-but-unconsumed.rava",
+    "expected_diagnostic": "E_UNCONSUMED_RESULT",
+    "rule": "R021",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/mixed-numeric-types.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R010",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/unsafe-json-hole.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R060",
+    "verification": "syntax accepted; JSON hole typing rejects the original identifier under R060"
+  },
+  {
+    "path": "conformance/static-negative/repeat-state-type-change.rava",
+    "expected_diagnostic": "E_TYPE",
+    "rule": "R048",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  },
+  {
+    "path": "conformance/static-negative/ambiguous-constructor.rava",
+    "expected_diagnostic": "E_AMBIGUOUS_CONSTRUCTOR",
+    "rule": "R013",
+    "verification": "syntax accepted; semantic rejection is a future compiler obligation"
+  }
+]

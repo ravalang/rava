@@ -1,0 +1,48 @@
+[project]
+name = "rava-service-example"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.reader]
+kind = "file-read"
+root = "./input"
+maximum_bytes = 20000000
+[grants.writer]
+kind = "file-write"
+root = "./output"
+maximum_bytes = 5000000
+persistence = "durable"
+[grants.speech]
+kind = "provider"
+operations = ["transcribe"]
+endpoints = ["https://api.openai.com"]
+credential_env = "RAVA_OPENAI_KEY"
+maximum_bytes = 24000000
+timeout_nanoseconds = 60000000000
+[adapters.speech]
+implementation = "openai-speech"
+version = "1.0.0"
+grant = "speech"
+[adapters.speech.config]
+model = "whisper-1"
+language = "pt"
+timestamps = true
+diarization = false
+[grants.text]
+kind = "provider"
+operations = ["summarize"]
+endpoints = ["https://api.openai.com"]
+credential_env = "RAVA_OPENAI_KEY"
+maximum_bytes = 24000000
+timeout_nanoseconds = 60000000000
+[adapters.text]
+implementation = "openai-text"
+version = "1.0.0"
+grant = "text"
+[adapters.text.config]
+model = "gpt-4o-mini"
+language = "pt"
+maximum_output_tokens = 1024
+summary_policy = "complete"
+[modules]
+MeetingExample = "meeting.rava"

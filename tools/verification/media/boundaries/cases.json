@@ -1,0 +1,187 @@
+[
+  {
+    "name": "markdown_insertion_roundtrip_0",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"*em* **strong** _italic_\"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_insertion_roundtrip_1",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"[link](javascript:alert(1))\"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_insertion_roundtrip_2",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"# title\\n\\n- item\"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_insertion_roundtrip_3",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"`code` `` longer ```\"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_insertion_roundtrip_4",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"<script>alert(1)</script>\"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_insertion_roundtrip_5",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"&amp; &#36;{missing}\"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_insertion_roundtrip_6",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"${missing} $$\"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_insertion_roundtrip_7",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"Olá 😀 é\"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_insertion_roundtrip_8",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \" first\\nsecond\\tlast \"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_insertion_roundtrip_9",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"![x](https://evil.example/)\"\n  let document be markdown\"\"\"Before ${content} after\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is (call render html(value: second)))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "html_content_roundtrip_0",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"<&\\\"'>\"\n  let document be html\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render html(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "html_content_roundtrip_1",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"${missing} $$\"\n  let document be html\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render html(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "html_content_roundtrip_2",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"&amp; &#x3c;\"\n  let document be html\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render html(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "html_content_roundtrip_3",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"Olá 😀\"\n  let document be html\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render html(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "html_content_roundtrip_4",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"line1\\nline2\"\n  let document be html\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render html(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "jsx_content_roundtrip_0",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"<&\\\"'>\"\n  let document be jsx\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render ui(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "jsx_content_roundtrip_1",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"${missing} $$\"\n  let document be jsx\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render ui(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "jsx_content_roundtrip_2",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"&amp; &#x3c;\"\n  let document be jsx\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render ui(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "jsx_content_roundtrip_3",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"Olá 😀\"\n  let document be jsx\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render ui(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "jsx_content_roundtrip_4",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let content be \"line1\\nline2\"\n  let document be jsx\"\"\"<p>${content}</p>\"\"\"\n  let encoded be call render ui(value: document)\n  let decoded be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: decoded))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_structures_roundtrip_0",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let document be call parse markdown(from: \"> quote\\n>\\n> - one\\n> - two\\n\")?\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is call render html(value: second))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_structures_roundtrip_1",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let document be call parse markdown(from: \"1. one\\n\\n   second paragraph\\n\\n2. two\\n\")?\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is call render html(value: second))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_structures_roundtrip_2",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let document be call parse markdown(from: \"~~~ rust\\n`x` **raw** <script>\\n~~~\\n\")?\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is call render html(value: second))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_structures_roundtrip_3",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let document be call parse markdown(from: \"***\\n\\n## Title *em*\\n\\n[link](https://example.com/a?x=1&y=2 \\\"Title\\\")\\n\")?\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is call render html(value: second))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_structures_roundtrip_4",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let document be call parse markdown(from: \"![*alternative*](https://example.com/image.png \\\"picture\\\")\\n\")?\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is call render html(value: second))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "markdown_whole_block_splice",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let part be markdown\"\"\"# Part\n  \n  Body.\n  \"\"\"\n  let document be markdown\"\"\"Before\n  \n  ${part}\n  \n  After\n  \"\"\"\n  let first be call markdown to html(value: document)?\n  let encoded be call render markdown(value: document)\n  let decoded be call parse markdown(from: encoded)?\n  let second be call markdown to html(value: decoded)?\n  return perfect with ((call render html(value: first)) is call render html(value: second))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "typed_url_quote_roundtrip",
+    "source": "def main() ret Outcome of Bool because FormatIssue =\n  let target be call safe url(from: \"https://example.com/a?x=1&y=2\")?\n  let document be html\"\"\"<a href=\"${target}\">Open</a>\"\"\"\n  let encoded be call render html(value: document)\n  let second be call parse html(from: encoded)?\n  return perfect with (encoded is call render html(value: second))\n",
+    "expected": "perfect(true)\n"
+  },
+  {
+    "name": "typed_Html_Ui_roundtrip",
+    "source": "def main() ret Bool =\n  let document be html\"\"\"<p>ready &amp; complete</p>\"\"\"\n  let ui be call ui from html(value: document)\n  return (call render ui(value: ui)) is call render html(value: call ui to html(value: ui))\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "html_constant_only_in_hole",
+    "source": "let label be \"constant\"\ndef make() ret Html =\n  return html\"\"\"<p>${label}</p>\"\"\"\n\ndef main() ret Bool =\n  let document be call make()\n  let again be call make()\n  return (call render html(value: document)) is call render html(value: again)\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "html_closure_only_in_hole",
+    "source": "def main() ret Bool =\n  let label be \"captured\"\n  let make be function() ret Html =\n    return html\"\"\"<p>${label}</p>\"\"\"\n  let first be call make()\n  return first is call make()\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "markdown_constant_only_in_hole",
+    "source": "let label be \"constant\"\ndef make() ret Markdown =\n  return markdown\"\"\"*${label}*\"\"\"\n\ndef main() ret Bool =\n  let document be call make()\n  let again be call make()\n  return (call render markdown(value: document)) is call render markdown(value: again)\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "markdown_closure_only_in_hole",
+    "source": "def main() ret Bool =\n  let label be \"captured\"\n  let make be function() ret Markdown =\n    return markdown\"\"\"*${label}*\"\"\"\n  let first be call make()\n  return first is call make()\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "jsx_constant_only_in_hole",
+    "source": "let label be \"constant\"\ndef make() ret Ui =\n  return jsx\"\"\"<p>${label}</p>\"\"\"\n\ndef main() ret Bool =\n  let document be call make()\n  let again be call make()\n  return (call render ui(value: document)) is call render ui(value: again)\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "jsx_closure_only_in_hole",
+    "source": "def main() ret Bool =\n  let label be \"captured\"\n  let make be function() ret Ui =\n    return jsx\"\"\"<p>${label}</p>\"\"\"\n  let first be call make()\n  return first is call make()\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "component_children_and_property",
+    "source": "type CardProperties has\n  title of String\n\npublic def card(properties of CardProperties, children of List of Ui) ret Ui =\n  let title be properties.title\n  let body be call ui fragment(children: children)\n  return jsx\"\"\"<section><h2>${title}</h2>${body}</section>\"\"\"\n\ndef main() ret Bool =\n  let heading be \"Report\"\n  let view be jsx\"\"\"<Card title=\"${heading}\"><p>one</p><p>two</p></Card>\"\"\"\n  return (call render ui(value: view)) is \"<section><h2>Report</h2><p>one</p><p>two</p></section>\"\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "component_nested_and_fragment",
+    "source": "type CardProperties has\n  title of String\n\npublic def card(properties of CardProperties, children of List of Ui) ret Ui =\n  let title be properties.title\n  let body be call ui fragment(children: children)\n  return jsx\"\"\"<section><h2>${title}</h2>${body}</section>\"\"\"\n\ndef main() ret Bool =\n  let view be jsx\"\"\"<><Card title=\"outer\"><Card title=\"inner\" /></Card><p>end</p></>\"\"\"\n  return (call render ui(value: view)) is \"<section><h2>outer</h2><section><h2>inner</h2></section></section><p>end</p>\"\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "generic_property_inference",
+    "source": "type Properties with any T has\n  value of T\n\npublic def keep with any T(properties of Properties of (T), children of List of Ui) ret Ui =\n  return call ui fragment(children: children)\n\ndef main() ret Bool =\n  let number be 42\n  let view be jsx\"\"\"<Keep value=\"${number}\"><p>int</p></Keep>\"\"\"\n  return (call render ui(value: view)) is \"<p>int</p>\"\n",
+    "expected": "true\n"
+  }
+]

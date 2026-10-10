@@ -1,0 +1,6 @@
+domain Application
+import Models as Models
+
+def main() ret Int =
+  let item be call Models.item()
+  return item's value

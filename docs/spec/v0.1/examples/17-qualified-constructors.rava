@@ -1,0 +1,16 @@
+type FirstIssue is either
+  Missing
+
+type SecondIssue is either
+  Missing
+
+def choose() ret FirstIssue =
+  return FirstIssue.Missing
+
+def inspect(for issue of FirstIssue) ret String =
+  when issue
+    is FirstIssue.Missing then
+      return "not present"
+
+def converted() ret Outcome of Nat because RangeIssue =
+  return imperfect with RangeIssue.Negative

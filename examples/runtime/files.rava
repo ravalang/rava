@@ -1,0 +1,55 @@
+domain RuntimeFiles
+
+let replacement be "updated"
+
+def main(input reader of FileRead, output writer of FileWrite) ret Bool requires [FileRead, FileWrite, State] =
+  let source be when call path(value: "input.txt")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let destination be when call path(value: "output.txt")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let bytes be when call read file(from: source, using: reader)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let receipt be when call save file(content: bytes, to: destination, using: writer)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let changed be when call replace file(content: call encode utf8(from: replacement), to: destination, expected: receipt.content_hash, using: writer)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let opened be call open file stream(from: destination, using: reader)
+  return when opened
+    is perfect with stream then
+      let pulled be call next item(from: stream)
+      let closed be call close stream(stream: stream)
+      let content_ok be when pulled
+        is perfect with item then
+          yield when item
+            is present with value then
+              yield when call decode utf8(from: value)
+                is perfect with text then
+                  yield text is replacement
+                is imperfect with reason then
+                  yield false
+            is absent then
+              yield false
+        is imperfect with reason then
+          yield false
+      yield when closed
+        is perfect with acknowledgement then
+          yield content_ok and changed.atomic and changed.byte_count is call size(of: [0, 0, 0, 0, 0, 0, 0])
+        is imperfect with reason then
+          yield false
+    is imperfect with reason then
+      yield false

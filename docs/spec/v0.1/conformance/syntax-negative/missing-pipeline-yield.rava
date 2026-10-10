@@ -1,0 +1,4 @@
+def bad() ret Int =
+  let answer be take 1
+    then it + 1
+  return answer

@@ -1,0 +1,7 @@
+def id(value of Int) ret Int =
+  return value
+def bad() ret Int =
+  let answer be take 3
+    then call id()
+    yield it
+  return answer

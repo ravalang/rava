@@ -1,0 +1,8 @@
+type FirstIssue is either
+  Missing
+
+type SecondIssue is either
+  Missing
+
+def sample() ret FirstIssue =
+  return Missing

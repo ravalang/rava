@@ -1,0 +1,14 @@
+type Issue is either
+  Missing
+
+def recover(from result of Outcome of Int because Issue) ret Int =
+  let value be when result
+    is perfect with number then
+      yield number
+    is imperfect with reason then
+      yield 10
+  return value + 1
+
+def preserve(from result of Outcome of Int because Issue) ret Outcome of Int because Issue =
+  let value be result?
+  return perfect with value + 1

@@ -1,0 +1,2 @@
+def bad() ret Number =
+  return .2

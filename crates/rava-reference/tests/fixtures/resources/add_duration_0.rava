@@ -1,0 +1,2 @@
+def main() ret Bool =
+  return call add duration(to: call instant(nanoseconds: 0), duration: 0 nanoseconds) is call instant(nanoseconds: 0)

@@ -1,0 +1,30 @@
+domain Example2
+import Rava.Url as Urls
+import Rava.String as Strings
+
+def describe(link of String) ret String =
+  when call Urls.parse url(from: link)
+    is imperfect with issue then
+      return "invalid"
+    is perfect with url then
+      let parts be call Urls.components(of: url)
+      let host be when parts's host
+        is absent then
+          yield "no host"
+        is present with found then
+          yield call Urls.host text(of: found)
+      let port be when call Urls.effective port(of: url)
+        is absent then
+          yield "no port"
+        is present with number then
+          yield call Strings.render natural(value: number, base: Strings.NumberBase.Decimal)
+      let fragment be when parts's fragment
+        is absent then
+          yield "no fragment"
+        is present with text then
+          yield text
+      return call Strings.join strings(in: [parts's scheme, host, port, fragment], separator: " ")
+
+def main() ret String =
+  let lines be [call describe(link: "https://[::1]:8443/docs#intro"), call describe(link: "mailto:team@example.com"), call describe(link: "http://例え.jp/")]
+  return call Strings.join strings(in: lines, separator: "; ")

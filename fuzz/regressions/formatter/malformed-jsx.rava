@@ -1,0 +1,2 @@
+def interface(name of String) ret Ui =
+  return jsx"""<p>${name}</p%>"""

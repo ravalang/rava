@@ -1,0 +1,23 @@
+closed type Parcel with any Item has
+  payload of Item
+
+def read job(from result of Outcome of Parcel of (Int) because String) ret Int =
+  return when result
+    is perfect with parcel then
+      yield parcel.payload
+    is imperfect with _ then
+      yield -1
+
+def main(using workers of TaskAuthority) ret Int requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task] =
+  let parcel be Parcel {payload: 42}
+  let job be function() ret Outcome of Parcel of (Int) because String =
+    return perfect with parcel
+  return when call run tasks(in: [job], maximum: 1, using: workers)
+    is perfect with values then
+      yield when extract first from values
+        is present with value then
+          yield call read job(from: value)
+        is absent then
+          yield -2
+    is imperfect with _ then
+      yield -3

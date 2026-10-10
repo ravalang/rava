@@ -1,0 +1,14 @@
+def main() ret Bool =
+  let zero_items as List of Int be []
+  let expected_empty as List of (Event of (Int)) be []
+  let seq0 be when call as natural(value: 0)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let events as List of (Event of (Int)) be [Event { at: call instant(nanoseconds: 0), sequence: seq0, value: 10 }]
+  return when call make series(events: events)
+    is perfect with value then
+      yield value.events is [Event { at: call instant(nanoseconds: 0), sequence: call size(of: zero_items), value: 10 }]
+    is imperfect with reason then
+      yield false

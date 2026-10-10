@@ -1,0 +1,24 @@
+# Set the explicit model before live execution. Credential values stay in the host.
+[project]
+name = "rava-gemini-example"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.text]
+kind = "provider"
+operations = ["summarize"]
+endpoints = ["https://generativelanguage.googleapis.com"]
+credential_env = "RAVA_GEMINI_KEY"
+maximum_bytes = 24000000
+timeout_nanoseconds = 60000000000
+[adapters.text]
+implementation = "gemini-text"
+version = "1.0.0"
+grant = "text"
+[adapters.text.config]
+model = "YOUR_GEMINI_MODEL"
+language = "pt"
+maximum_output_tokens = 1024
+summary_policy = "complete"
+[modules]
+SummaryExample = "summarize.rava"

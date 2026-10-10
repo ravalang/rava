@@ -1,0 +1,11 @@
+domain Library
+## @rava 1
+## A label for café 😀.
+public type Item has
+  name of String
+public def label(from text of String) ret String =
+  return text
+## @rava 1
+## @test
+def works() ret Bool =
+  return true

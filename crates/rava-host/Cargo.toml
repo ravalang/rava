@@ -1,0 +1,39 @@
+[package]
+name = "rava-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+[lints]
+workspace = true
+[dependencies]
+rava-source.workspace = true
+libc.workspace = true
+sha2 = "=0.10.9"
+# Hardware SHA-256 for large native inputs; already
+# compiled in through rustls.
+ring = { version = "=0.17.14", default-features = false }
+toml = "=0.8.2"
+
+rava-format.workspace = true
+rava-services.workspace = true
+rava-media.workspace = true
+serde_json.workspace = true
+serde = { workspace = true, features = ["derive"] }
+url = "=2.5.8"
+zeroize = "=1.9.0"
+# Rava.Security's backends (Design 64 section 7; Design 112, WP07), admitted in
+# stdlib/backends.json.
+ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }
+chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["zeroize"] }
+argon2 = { version = "=0.6.0", default-features = false, features = ["zeroize"] }
+# Constant-time verifier comparison; locked through ed25519-dalek's closure.
+subtle = { version = "=2.6.1", default-features = false }
+reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls"] }
+tokio = { version = "=1.52.3", default-features = false, features = ["rt", "net", "time", "sync", "macros", "io-util"] }
+base64 = "=0.22.1"
+httpdate = "=1.0.3"
+tokio-rustls = { version = "=0.26.4", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "=1.0.9"
+rustls = { version = "=0.23.45", default-features = false, features = ["ring", "std", "tls12"] }

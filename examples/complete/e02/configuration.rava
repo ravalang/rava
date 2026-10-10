@@ -1,0 +1,72 @@
+domain Configuration
+import Rava.Codec as Codecs
+import Rava.Failure as Failures
+
+public type Settings has
+  limit of Int
+
+public type Issue is either
+  Field with Codecs.FieldFailure
+  or NonPositive
+  or Encoding with JsonIssue
+
+public rule positive for Int =
+  it > 0
+
+def read settings(from node of DataNode) ret Outcome of Settings because Issue =
+  let fields be when call Codecs.record fields(from: node, allowing: ["limit"])
+    is perfect with value then
+      yield value
+    is imperfect with failure then
+      return imperfect with Issue.Field with failure
+  let raw be when call Codecs.required field(named: "limit", in: fields)
+    is perfect with value then
+      yield value
+    is imperfect with failure then
+      return imperfect with Issue.Field with failure
+  let limit be when call Codecs.decode integer(from: raw)
+    is perfect with value then
+      yield value
+    is imperfect with failure then
+      return imperfect with Issue.Field with (call Codecs.at codec field(named: "limit", failure: failure))
+  return perfect with Settings {limit: limit}
+
+def write settings(value of Settings) ret Outcome of DataNode because Issue =
+  let number be when call finite decimal(value: call as number(value: value.limit))
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with Issue.Encoding with reason
+  return perfect with DataNode.ObjectNode with (a dictionary of String to DataNode with {"limit": DataNode.NumberNode with number})
+
+def validate settings(value of Settings) ret Outcome of Unit because Issue =
+  return when value.limit > 0 then (perfect with ()) otherwise (imperfect with Issue.NonPositive)
+
+## @rava 1
+## Convert a closed JSON object to positive configuration settings and back.
+## @meaning
+## Decode one exact integer limit; encode its exact numeric representation.
+## @failure
+## Preserve typed FieldFailure paths and reject nonpositive domain values.
+## @example positive-settings test
+## ```rava
+## domain SettingsExample
+## import Configuration as Config
+## import Rava.Codec as Codecs
+## import Rava.Json as Jsons
+## def main() ret Bool =
+##   let tree be call Jsons.json tree(from: json"""{"limit":7}""")
+##   return when call Codecs.decode value(from: tree.root, using: call Config.settings codec())
+##     is perfect with settings then
+##       yield settings.limit is 7
+##     is imperfect with _ then
+##       yield false
+## ```
+public def settings codec() ret Codecs.ValueCodec of (DataNode, Settings, Issue) =
+  let plain be Codecs.ValueCodec {decode: function read settings, encode: function write settings}
+  return call Codecs.constrain codec(using: plain, checking: function validate settings)
+
+## @rava 1
+## Preserve the imported Failure record and its exact field context.
+public def retained field(failure of Codecs.FieldFailure) ret Failures.Failure of (Codecs.FieldIssue, Codecs.CodecContext) =
+  return Failures.Failure {reason: failure.reason, context: failure.context}

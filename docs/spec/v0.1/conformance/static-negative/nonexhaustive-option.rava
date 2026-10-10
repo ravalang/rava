@@ -1,0 +1,5 @@
+def bad(value of Option of Int) ret Int =
+  let number be when value
+    is present with item then
+      yield item
+  return number

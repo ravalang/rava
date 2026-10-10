@@ -1,0 +1,107 @@
+{
+  "origin": "synthetic integer triangle; no recording",
+  "lossless_frames": 4096,
+  "sample_rate": 16000,
+  "channels": 1,
+  "ffmpeg": "ffmpeg version 8.1.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "recipes": [
+    {
+      "output": "tone.flac",
+      "arguments": [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        "tone.wav",
+        "-map_metadata",
+        "-1",
+        "-fflags",
+        "+bitexact",
+        "-flags:a",
+        "+bitexact",
+        "-c:a",
+        "flac",
+        "tone.flac"
+      ]
+    },
+    {
+      "output": "tone.mp3",
+      "arguments": [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        "tone.wav",
+        "-map_metadata",
+        "-1",
+        "-fflags",
+        "+bitexact",
+        "-flags:a",
+        "+bitexact",
+        "-c:a",
+        "libmp3lame",
+        "-b:a",
+        "64k",
+        "tone.mp3"
+      ]
+    },
+    {
+      "output": "tone.m4a",
+      "arguments": [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        "tone.wav",
+        "-map_metadata",
+        "-1",
+        "-fflags",
+        "+bitexact",
+        "-flags:a",
+        "+bitexact",
+        "-c:a",
+        "aac",
+        "-profile:a",
+        "aac_low",
+        "-b:a",
+        "64k",
+        "tone.m4a"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "file": "silence.wav",
+      "bytes": 556,
+      "sha256": "b90ecdd49fac1324588824d2a8470a7d5603d8edd1a44cf655b9abe0de81ea6e"
+    },
+    {
+      "file": "tone.flac",
+      "bytes": 10282,
+      "sha256": "4d08896305dae304890cc222a8a50eb11d7d3a39c898571016804b779a6e7011"
+    },
+    {
+      "file": "tone.m4a",
+      "bytes": 3220,
+      "sha256": "1c47f0b16675493eb333a015c5a9e1dbfd5063910e88f22afa1ac0b86424b3ee"
+    },
+    {
+      "file": "tone.mp3",
+      "bytes": 3188,
+      "sha256": "3114c402aec115038ec5f92a6fdc3bae1a92a7e83c00f25bbb931c363c0e62cc"
+    },
+    {
+      "file": "tone.wav",
+      "bytes": 8236,
+      "sha256": "e8e65ecd6a1e773815c1facdf4373406e9d29d2001b148154979a525c8a5da51"
+    },
+    {
+      "file": "zero.wav",
+      "bytes": 44,
+      "sha256": "ba584a378b11d9e9c98736fd8c256fe1453a84ee4139416d24b07acff424f0fb"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+[
+  {
+    "source": "# Café\r\npublic closed type Day has\r\n  ordinal of Int\r\n  supports order using function day key\r\nDay supports equality using function `day with key`\r\nfor Day\r\n  supports order using function day key\r\n  supports equality using function day key\r\nclosed type Choice is either\r\n  First\r\n  or Second with Day\r\n  supports equality using function choice key\r\ndef day key(from day of Day) ret Int =\r\n  return day's ordinal\r\n",
+    "accepted": true
+  },
+  {
+    "source": "type Account has\n  private of Int\n  private private of Int\n  supports of String\n  public of Int\n  private score of Number\nclosed type Hidden has\n  private of Int\n  supports of String\n  public of Int\ndef closed(private of Int, supports of Int, equality of Int, order of Int, using amount of Int) ret Int =\n  return private\ndef function() ret Int =\n  return 1\n",
+    "accepted": true
+  },
+  {
+    "source": "for Box\n  supports order using function box key\nBox supports equality using function `box with key`\npublic closed type Box with any T has\n  value of T\n  next of Option of Box of (T)\nclosed type Tree with any T is either\n  Leaf with T\n  or Branch with List of Tree of (T)\n  supports equality using function tree key\n",
+    "accepted": true
+  },
+  {
+    "source": "closed public type Day has\n  ordinal of Int\n",
+    "accepted": false
+  },
+  {
+    "source": "closed type Day has\n  private ordinal of Int\n",
+    "accepted": false
+  },
+  {
+    "source": "closed type Day has\n  public ordinal of Int\n",
+    "accepted": false
+  },
+  {
+    "source": "type Day has\n  public ordinal of Int\n",
+    "accepted": false
+  },
+  {
+    "source": "type Day has\n  ordinal of Int\n  supports order using function day key\n",
+    "accepted": false
+  },
+  {
+    "source": "type Choice is either\n  First\n  supports order using function choice key\n",
+    "accepted": false
+  },
+  {
+    "source": "closed type Choice is either\n  private First\n",
+    "accepted": false
+  },
+  {
+    "source": "closed type Day has\n  supports order using function day key\n",
+    "accepted": false
+  },
+  {
+    "source": "closed type Day has\n  ordinal of Int\n  supports order using function day key\n  later of Int\n",
+    "accepted": false
+  },
+  {
+    "source": "closed type Choice is either\n  First\n  supports order using function choice key\n  or Second\n",
+    "accepted": false
+  },
+  {
+    "source": "for Day\n",
+    "accepted": false
+  },
+  {
+    "source": "for Day\n  let key be 1\n",
+    "accepted": false
+  },
+  {
+    "source": "public for Day\n  supports order using function day key\n",
+    "accepted": false
+  },
+  {
+    "source": "public Day supports order using function day key\n",
+    "accepted": false
+  },
+  {
+    "source": "A.Day supports order using function day key\n",
+    "accepted": false
+  },
+  {
+    "source": "Day of Int supports order using function day key\n",
+    "accepted": false
+  },
+  {
+    "source": "for Day of Int\n  supports order using function day key\n",
+    "accepted": false
+  },
+  {
+    "source": "for A.Day\n  supports order using function day key\n",
+    "accepted": false
+  },
+  {
+    "source": "Day supports order using function Keys.day key\n",
+    "accepted": false
+  },
+  {
+    "source": "Day supports order using function day key()\n",
+    "accepted": false
+  },
+  {
+    "source": "Day supports order using function function(value of Day) ret Int =\n  return 1\n",
+    "accepted": false
+  },
+  {
+    "source": "Day supports order using function day with key\n",
+    "accepted": false
+  },
+  {
+    "source": "Day supports hash using function day key\n",
+    "accepted": false
+  }
+]

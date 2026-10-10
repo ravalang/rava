@@ -1,0 +1,2 @@
+def bad() ret String =
+  return "bad\q"

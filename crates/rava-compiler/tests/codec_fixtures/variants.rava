@@ -1,0 +1,34 @@
+domain Application
+import Rava.Codec as Codecs
+import Owner as Owner
+
+def normalize(node of DataNode) ret Outcome of DataNode because Owner.ProfileIssue =
+  let codec be call Owner.codec()
+  let decoded be (call Codecs.decode value(from: node, using: codec))?
+  return call Codecs.encode value(value: decoded, using: codec)
+
+def round trip(node of DataNode) ret Bool =
+  return when call normalize(node: node)
+    is perfect with normalized then
+      yield when call normalize(node: normalized)
+        is perfect with again then
+          yield normalized is node and again is normalized
+        is imperfect with _ then
+          yield false
+    is imperfect with _ then
+      yield false
+
+def rejects(node of DataNode, expected of Owner.ProfileIssue) ret Bool =
+  return when call normalize(node: node)
+    is perfect with _ then
+      yield false
+    is imperfect with reason then
+      yield reason is expected
+
+def main() ret Bool =
+  let nothing be DataNode.ObjectNode with (a dictionary of String to DataNode with {"value": DataNode.NullNode, "case": DataNode.StringNode with "nothing"})
+  let empty be DataNode.ObjectNode with (a dictionary of String to DataNode with {"case": DataNode.StringNode with "some", "value": DataNode.StringNode with ""})
+  let unknown be call rejects(node: DataNode.ObjectNode with (a dictionary of String to DataNode with {"case": DataNode.StringNode with "other", "value": DataNode.NullNode}), expected: Owner.ProfileIssue.UnknownTag)
+  let nullary be call rejects(node: DataNode.ObjectNode with (a dictionary of String to DataNode with {"case": DataNode.StringNode with "nothing", "value": DataNode.StringNode with ""}), expected: Owner.ProfileIssue.WrongPayload)
+  let null_payload be call rejects(node: DataNode.ObjectNode with (a dictionary of String to DataNode with {"case": DataNode.StringNode with "some", "value": DataNode.NullNode}), expected: Owner.ProfileIssue.WrongPayload)
+  return (call round trip(node: nothing)) and (call round trip(node: empty)) and unknown and nullary and null_payload

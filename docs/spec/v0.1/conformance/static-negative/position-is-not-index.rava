@@ -1,0 +1,2 @@
+def bad(values of List of Int, location of Position) ret Option of Int =
+  return extract item at location from values

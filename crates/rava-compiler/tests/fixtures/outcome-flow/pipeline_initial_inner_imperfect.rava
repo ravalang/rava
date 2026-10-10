@@ -1,0 +1,15 @@
+type Fault is either
+  Missing
+
+def source() ret Outcome of (Outcome of Int because Fault) because Fault =
+  return perfect with imperfect with Missing
+
+def main() ret Outcome of Int because Fault =
+  let result be take call source()?
+    then when it
+      is perfect with value then
+        yield value
+      is imperfect with reason then
+        return imperfect with reason
+    yield it
+  return perfect with result

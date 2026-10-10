@@ -1,0 +1,4 @@
+domain Application
+import Library.Values as Values
+def main() ret Int =
+  return call Values.answer()

@@ -1,0 +1,212 @@
+[
+  {
+    "name": "pipeline_initial_perfect",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/pipeline_initial_perfect.rava",
+    "output": "perfect(42)\n",
+    "diagnostic": null
+  },
+  {
+    "name": "pipeline_initial_outer_imperfect",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/pipeline_initial_outer_imperfect.rava",
+    "output": "imperfect(Fault.Missing)\n",
+    "diagnostic": null
+  },
+  {
+    "name": "pipeline_initial_inner_imperfect",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/pipeline_initial_inner_imperfect.rava",
+    "output": "imperfect(Fault.Missing)\n",
+    "diagnostic": null
+  },
+  {
+    "name": "pipeline_stage_perfect",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/pipeline_stage_perfect.rava",
+    "output": "perfect(42)\n",
+    "diagnostic": null
+  },
+  {
+    "name": "pipeline_stage_imperfect",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/pipeline_stage_imperfect.rava",
+    "output": "imperfect(Fault.Missing)\n",
+    "diagnostic": null
+  },
+  {
+    "name": "pipeline_ignored_real_outcome",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/pipeline_ignored_real_outcome.rava",
+    "output": null,
+    "diagnostic": "E_UNDETERMINED_TYPE"
+  },
+  {
+    "name": "pipeline_real_outcome_must_be_consumed",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/pipeline_real_outcome_must_be_consumed.rava",
+    "output": null,
+    "diagnostic": "E_UNCONSUMED_RESULT"
+  },
+  {
+    "name": "guard_wildcard_true",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_wildcard_true.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_pair_true",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_pair_true.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_record_true",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_record_true.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_unit_true",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_unit_true.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_single_case_true",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_single_case_true.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_wildcard_false",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_wildcard_false.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_pair_false",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_pair_false.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_record_false",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_record_false.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_unit_false",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_unit_false.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_single_case_false",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_single_case_false.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_all_bool_true",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_all_bool_true.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_all_bool_false",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_all_bool_false.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_all_variant_true",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_all_variant_true.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_all_variant_false",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_all_variant_false.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_all_list_true",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_all_list_true.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_all_list_false",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_all_list_false.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_equivalent_integer",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_equivalent_integer.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_equivalent_negative",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_equivalent_negative.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_equivalent_number",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_equivalent_number.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_equivalent_string",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_equivalent_string.rava",
+    "output": "42\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_refutable_bypass_boolean",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_refutable_bypass_boolean.rava",
+    "output": null,
+    "diagnostic": "E_UNCONSUMED_RESULT"
+  },
+  {
+    "name": "guard_refutable_bypass_integer",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_refutable_bypass_integer.rava",
+    "output": null,
+    "diagnostic": "E_UNCONSUMED_RESULT"
+  },
+  {
+    "name": "guard_refutable_bypass_list",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_refutable_bypass_list.rava",
+    "output": null,
+    "diagnostic": "E_UNCONSUMED_RESULT"
+  },
+  {
+    "name": "guard_short_circuit_keeps_unconsumed_path",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_short_circuit_keeps_unconsumed_path.rava",
+    "output": null,
+    "diagnostic": "E_UNCONSUMED_RESULT"
+  },
+  {
+    "name": "guard_later_owned_binding_is_checked",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_later_owned_binding_is_checked.rava",
+    "output": null,
+    "diagnostic": "E_UNCONSUMED_RESULT"
+  },
+  {
+    "name": "guard_preserves_prior_class_true",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_preserves_prior_class_true.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_preserves_prior_class_false",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_preserves_prior_class_false.rava",
+    "output": "0\n",
+    "diagnostic": null
+  },
+  {
+    "name": "guard_preserves_unconsumed_other_class",
+    "path": "crates/rava-compiler/tests/fixtures/outcome-flow/guard_preserves_unconsumed_other_class.rava",
+    "output": null,
+    "diagnostic": "E_UNCONSUMED_RESULT"
+  }
+]

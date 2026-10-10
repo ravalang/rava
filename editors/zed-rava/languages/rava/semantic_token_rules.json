@@ -1,0 +1,7 @@
+[
+  { "token_type": "ravaRule", "style": ["function"] },
+  { "token_type": "ravaConstructor", "style": ["constructor"] },
+  { "token_type": "ravaEffect", "style": ["attribute"] },
+  { "token_type": "ravaArgumentLabel", "style": ["label"] },
+  { "token_type": "ravaQueryStage", "style": ["keyword"] }
+]

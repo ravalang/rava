@@ -1,0 +1,2 @@
+def bad() ret Int =
+  return 1__000

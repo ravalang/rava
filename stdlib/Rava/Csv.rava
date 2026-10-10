@@ -1,0 +1,136 @@
+domain Rava.Csv
+import Rava.Codec as Codecs
+
+public type CsvLocation has
+  at of Index
+  row of Index
+  column of Index
+
+public type CsvIssue is either
+  Unexpected with CsvLocation
+  or UnclosedQuote with CsvLocation
+  or EmptyRow with Index
+
+## @rava 1
+## Parse strict UTF-8 CSV into explicit rows and String fields.
+## @capabilities ["FMT-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-csv-0.1"]
+## @meaning
+## Parse strict UTF-8 CSV into explicit rows and String fields.
+## @origin
+## Inputs come from the caller. Argument evaluation follows written order.
+## @absence
+## Empty input is zero rows; empty fields remain Strings. Headers and column types are selected by the application.
+## @failure
+## Unexpected and UnclosedQuote retain zero-based scalar, logical row and field indexes. Render rejects a zero-field row with EmptyRow.
+## @faults
+## String bytes, each List entry count, managed values, temporary heap and execution limits remain execution faults.
+## @authority
+## Pure operation requiring no grant or host configuration.
+## @lifecycle
+## Inputs remain immutable; failure releases partial output. Values use ordinary List and String task transfer.
+## @cancellation
+## Byte, field and row visits are charged and poll the shared cancellation interval.
+## @cost
+## Direct traversal is O(b+f+r), including empty fields. Scratch is O(f+r) plus decoded/output text; managed construction and tracing retain separate charges.
+## @interoperability
+## The fixed rava-csv-0.1 profile uses comma, doubled quotes, LF/CRLF input, CRLF output and UTF-8 fields. No implicit header or numeric conversion occurs.
+## @compatibility
+## The profile preserves field values while normalizing quoting and record separators. Empty fields are quoted on output.
+## @verification
+## Independent Python value fixtures, exact Rava profile witnesses, execution boundaries and reference/native codec composition.
+## @example parse-csv test
+## ```rava
+## domain CsvExampleParsecsv
+## import Rava.Csv as Csv
+##
+## def main() ret Bool =
+##   return (call Csv.parse csv(from: "a,b\n")) == (perfect with [["a","b"]])
+## ```
+public def parse csv(from source of String) ret Outcome of (List of (List of String)) because CsvIssue =
+  return call _rava_csv_parse_csv(from: source)
+
+## @rava 1
+## Render rows with canonical quoting and CRLF record endings.
+## @capabilities ["FMT-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-csv-0.1"]
+## @meaning
+## Render rows with canonical quoting and CRLF record endings.
+## @origin
+## Inputs come from the caller. Argument evaluation follows written order.
+## @absence
+## Empty input is zero rows; empty fields remain Strings. Headers and column types are selected by the application.
+## @failure
+## Unexpected and UnclosedQuote retain zero-based scalar, logical row and field indexes. Render rejects a zero-field row with EmptyRow.
+## @faults
+## String bytes, each List entry count, managed values, temporary heap and execution limits remain execution faults.
+## @authority
+## Pure operation requiring no grant or host configuration.
+## @lifecycle
+## Inputs remain immutable; failure releases partial output. Values use ordinary List and String task transfer.
+## @cancellation
+## Byte, field and row visits are charged and poll the shared cancellation interval.
+## @cost
+## Direct traversal is O(b+f+r), including empty fields. Scratch is O(f+r) plus decoded/output text; managed construction and tracing retain separate charges.
+## @interoperability
+## The fixed rava-csv-0.1 profile uses comma, doubled quotes, LF/CRLF input, CRLF output and UTF-8 fields. No implicit header or numeric conversion occurs.
+## @compatibility
+## The profile preserves field values while normalizing quoting and record separators. Empty fields are quoted on output.
+## @verification
+## Independent Python value fixtures, exact Rava profile witnesses, execution boundaries and reference/native codec composition.
+## @example render-csv test
+## ```rava
+## domain CsvExampleRendercsv
+## import Rava.Csv as Csv
+##
+## def main() ret Bool =
+##   return (call Csv.render csv(rows: [["a","b"]])) == (perfect with "a,b\r\n")
+## ```
+public def render csv(rows of List of (List of String)) ret Outcome of String because CsvIssue =
+  return call _rava_csv_render_csv(rows: rows)
+
+## @rava 1
+## Compose CSV parsing and rendering as an explicit ValueCodec.
+## @capabilities ["FMT-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-csv-0.1"]
+## @meaning
+## Compose CSV parsing and rendering as an explicit ValueCodec.
+## @origin
+## Inputs come from the caller. Argument evaluation follows written order.
+## @absence
+## Empty input is zero rows; empty fields remain Strings. Headers and column types are selected by the application.
+## @failure
+## Unexpected and UnclosedQuote retain zero-based scalar, logical row and field indexes. Render rejects a zero-field row with EmptyRow.
+## @faults
+## String bytes, each List entry count, managed values, temporary heap and execution limits remain execution faults.
+## @authority
+## Pure operation requiring no grant or host configuration.
+## @lifecycle
+## Inputs remain immutable; failure releases partial output. Values use ordinary List and String task transfer.
+## @cancellation
+## Byte, field and row visits are charged and poll the shared cancellation interval.
+## @cost
+## Direct traversal is O(b+f+r), including empty fields. Scratch is O(f+r) plus decoded/output text; managed construction and tracing retain separate charges.
+## @interoperability
+## The fixed rava-csv-0.1 profile uses comma, doubled quotes, LF/CRLF input, CRLF output and UTF-8 fields. No implicit header or numeric conversion occurs.
+## @compatibility
+## The profile preserves field values while normalizing quoting and record separators. Empty fields are quoted on output.
+## @verification
+## Independent Python value fixtures, exact Rava profile witnesses, execution boundaries and reference/native codec composition.
+## @example csv-codec test
+## ```rava
+## domain CsvExampleCsvcodec
+## import Rava.Csv as Csv
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   let rows as List of (List of String) be [["a","b"]]
+##   return (call Codecs.encode value(value: rows, using: call Csv.csv codec())) == (perfect with "a,b\r\n")
+## ```
+public def csv codec() ret Codecs.ValueCodec of (String, List of (List of String), CsvIssue) =
+  let encode be function(value of List of (List of String)) ret Outcome of String because CsvIssue =
+    return call render csv(rows: value)
+  return Codecs.ValueCodec {decode: function parse csv, encode: encode}

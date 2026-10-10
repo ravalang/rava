@@ -1,0 +1,15 @@
+type Counter has
+  remaining of Int
+  total of Int
+
+def sum down(from count of Int) ret Int =
+  let result be repeat with state be Counter { remaining: count, total: 0 }
+    when state.remaining <= 0
+      is true then
+        finish with state.total
+      is false then
+        next with Counter { remaining: state.remaining - 1, total: state.total + state.remaining }
+  return result
+
+def main() ret Int =
+  return call sum down(from: 10000)

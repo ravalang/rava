@@ -1,0 +1,7 @@
+domain Domain.Models
+
+public type Item has
+  name of String
+
+public def item() ret Item =
+  return Item { name: "Rava" }

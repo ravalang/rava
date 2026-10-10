@@ -1,0 +1,26 @@
+domain FaultCleanupReview
+alias JobResult to Outcome of Int because String
+
+def main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =
+  let parent be call new cell(value:99, using:authority)
+  let failing be function() ret JobResult requires [State] =
+    let cell be call new cell(value:42, using:authority)
+    return perfect with (1000000000 * 1000000000)
+  let first be call run tasks(in:[failing], maximum:1, using:workers)
+  let interrupted be when first
+    is perfect with values then
+      yield false
+    is imperfect with issue then
+      yield when issue
+        is TaskIssue.HostInterruption with report then
+          yield (call size(of:report.progress.interrupted)) is 1
+        otherwise
+          yield false
+  let succeeding be function() ret JobResult requires [State] =
+    let cell be call new cell(value:7, using:authority)
+    return perfect with call read cell(from:cell)
+  return when call run tasks(in:[succeeding], maximum:1, using:workers)
+    is perfect with values then
+      yield interrupted and values is [perfect with 7] and (call read cell(from:parent)) is 99
+    is imperfect with issue then
+      yield false

@@ -1,0 +1,197 @@
+domain Calibration
+
+type Layer0 has
+  value of Int
+
+type Layer1 has
+  value of Layer0
+
+type Layer2 has
+  value of Layer1
+
+type Layer3 has
+  value of Layer2
+
+type Layer4 has
+  value of Layer3
+
+type Layer5 has
+  value of Layer4
+
+type Layer6 has
+  value of Layer5
+
+type Layer7 has
+  value of Layer6
+
+type Layer8 has
+  value of Layer7
+
+type Layer9 has
+  value of Layer8
+
+type Layer10 has
+  value of Layer9
+
+type Layer11 has
+  value of Layer10
+
+type Layer12 has
+  value of Layer11
+
+type Layer13 has
+  value of Layer12
+
+type Layer14 has
+  value of Layer13
+
+type Layer15 has
+  value of Layer14
+
+type Layer16 has
+  value of Layer15
+
+type Layer17 has
+  value of Layer16
+
+type Layer18 has
+  value of Layer17
+
+type Layer19 has
+  value of Layer18
+
+type Layer20 has
+  value of Layer19
+
+type Layer21 has
+  value of Layer20
+
+type Layer22 has
+  value of Layer21
+
+type Layer23 has
+  value of Layer22
+
+type Layer24 has
+  value of Layer23
+
+type Layer25 has
+  value of Layer24
+
+type Layer26 has
+  value of Layer25
+
+type Layer27 has
+  value of Layer26
+
+type Layer28 has
+  value of Layer27
+
+type Layer29 has
+  value of Layer28
+
+type Layer30 has
+  value of Layer29
+
+type Layer31 has
+  value of Layer30
+
+type Layer32 has
+  value of Layer31
+
+type Layer33 has
+  value of Layer32
+
+type Layer34 has
+  value of Layer33
+
+type Layer35 has
+  value of Layer34
+
+type Layer36 has
+  value of Layer35
+
+type Layer37 has
+  value of Layer36
+
+type Layer38 has
+  value of Layer37
+
+type Layer39 has
+  value of Layer38
+
+type Layer40 has
+  value of Layer39
+
+type Layer41 has
+  value of Layer40
+
+type Layer42 has
+  value of Layer41
+
+type Layer43 has
+  value of Layer42
+
+type Layer44 has
+  value of Layer43
+
+type Layer45 has
+  value of Layer44
+
+type Layer46 has
+  value of Layer45
+
+type Layer47 has
+  value of Layer46
+
+type Layer48 has
+  value of Layer47
+
+type Layer49 has
+  value of Layer48
+
+type Layer50 has
+  value of Layer49
+
+type Layer51 has
+  value of Layer50
+
+type Layer52 has
+  value of Layer51
+
+type Layer53 has
+  value of Layer52
+
+type Layer54 has
+  value of Layer53
+
+type Layer55 has
+  value of Layer54
+
+type Layer56 has
+  value of Layer55
+
+type Layer57 has
+  value of Layer56
+
+type Layer58 has
+  value of Layer57
+
+type Layer59 has
+  value of Layer58
+
+type Layer60 has
+  value of Layer59
+
+type Layer61 has
+  value of Layer60
+
+type Layer62 has
+  value of Layer61
+
+type Layer63 has
+  value of Layer62
+
+def main() ret Bool =
+  let item be Layer63 { value: Layer62 { value: Layer61 { value: Layer60 { value: Layer59 { value: Layer58 { value: Layer57 { value: Layer56 { value: Layer55 { value: Layer54 { value: Layer53 { value: Layer52 { value: Layer51 { value: Layer50 { value: Layer49 { value: Layer48 { value: Layer47 { value: Layer46 { value: Layer45 { value: Layer44 { value: Layer43 { value: Layer42 { value: Layer41 { value: Layer40 { value: Layer39 { value: Layer38 { value: Layer37 { value: Layer36 { value: Layer35 { value: Layer34 { value: Layer33 { value: Layer32 { value: Layer31 { value: Layer30 { value: Layer29 { value: Layer28 { value: Layer27 { value: Layer26 { value: Layer25 { value: Layer24 { value: Layer23 { value: Layer22 { value: Layer21 { value: Layer20 { value: Layer19 { value: Layer18 { value: Layer17 { value: Layer16 { value: Layer15 { value: Layer14 { value: Layer13 { value: Layer12 { value: Layer11 { value: Layer10 { value: Layer9 { value: Layer8 { value: Layer7 { value: Layer6 { value: Layer5 { value: Layer4 { value: Layer3 { value: Layer2 { value: Layer1 { value: Layer0 { value: 1 } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+  return true

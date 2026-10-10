@@ -1,0 +1,31 @@
+domain Example4
+import Rava.Text as Texts
+import Rava.String as Strings
+
+def spell(amount of Number) ret String =
+  when call Strings.render decimal(value: amount, places: 2)
+    is perfect with spelling then
+      return spelling
+    is imperfect with issue then
+      when issue
+        is Strings.DecimalRenderingIssue.NonTerminating then
+          return call Strings.render fraction(value: amount)
+        is Strings.DecimalRenderingIssue.MorePlacesNeeded with detail then
+          return call Strings.render fraction(value: amount)
+
+def two thirds() ret Number =
+  when 2.0 / 3.0
+    is perfect with value then
+      return value
+    is imperfect with issue then
+      return 0.0
+
+def main() ret String =
+  let lines be call Strings.split lines(of: "First point.\nSecond point.\n")
+  when call Texts.make paragraph text(from: lines, language: "en")
+    is imperfect with issue then
+      return "invalid language tag"
+    is perfect with document then
+      let count be call size(of: call Texts.paragraph strings(of: document))
+      let amounts be call Strings.join strings(in: [call spell(amount: 1.5), call spell(amount: call two thirds())], separator: " and ")
+      return call Strings.join strings(in: [call Strings.render natural(value: count, base: Strings.NumberBase.Decimal), call plain text(from: document), amounts], separator: ": ")

@@ -1,0 +1,4 @@
+def id(value of Int) ret Int =
+  return value
+def bad() ret Int =
+  return call id(value: 1, value: 2)

@@ -1,0 +1,15 @@
+domain RuntimeCells
+
+def main(using state of State) ret Int requires [State] =
+  let cell be call new cell(value: 0, using: state)
+  let increment be function() ret Int requires [State] =
+    let value be call read cell(from: cell)
+    perform call write cell(to: cell, value: value + 1)
+    return call read cell(from: cell)
+  return repeat with count be 0
+    when count == 100000
+      is true then
+        finish with call read cell(from: cell)
+      is false then
+        let value be call increment()
+        next with count + 1

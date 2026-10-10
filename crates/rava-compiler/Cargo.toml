@@ -1,0 +1,44 @@
+[package]
+name = "rava-compiler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rava-host.workspace = true
+rava-stdlib.workspace = true
+rava-services.workspace = true
+rava-format.workspace = true
+rava-source.workspace = true
+rava-syntax.workspace = true
+rava-core.workspace = true
+num-bigint.workspace = true
+num-rational.workspace = true
+libc.workspace = true
+
+[dependencies.sha2]
+version = "=0.10.9"
+
+[dependencies.toml]
+version = "=0.8.2"
+
+[dependencies.serde]
+version = "=1.0.229"
+features = ["derive"]
+
+[dependencies.serde_json]
+workspace = true
+
+[dependencies.url]
+version = "=2.5.8"
+
+[dev-dependencies]
+rava-diagnostics.workspace = true
+rava-reference = { path = "../rava-reference" }
+rava-runtime = { path = "../rava-runtime" }
+rava-host = { path = "../rava-host" }

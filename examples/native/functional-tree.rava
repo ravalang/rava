@@ -1,0 +1,14 @@
+type Tree with any Item is either
+  Leaf with Item
+  or Branch with Pair of (Tree of (Item)) and (Tree of (Item))
+
+def sum leaves(in tree of Tree of (Int)) ret Int =
+  when tree
+    is Leaf with value then
+      return value
+    is Branch with children then
+      return call sum leaves(in: children.left) + call sum leaves(in: children.right)
+
+def main() ret Int =
+  let tree as Tree of (Int) be Branch with ((Leaf with 2), (Leaf with 5))
+  return call sum leaves(in: tree)

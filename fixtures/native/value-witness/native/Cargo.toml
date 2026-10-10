@@ -1,0 +1,15 @@
+[package]
+name = "rava-value-witness"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+rava-adapter-sdk = "1"
+rava-adapter-bindings-witness = "1"
+num-bigint = "=0.4.8"
+num-integer = "=0.1.47"

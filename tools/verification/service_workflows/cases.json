@@ -1,0 +1,230 @@
+{
+  "scope": "Service composition and retained values; static effects/type diagnostics and pure execution only",
+  "cases": [
+    {
+      "name": "pure-report-preparation",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef prepare(from content of Text) ret Outcome of EmailDocument because MailIssue =\n  let page be html\"\"\"<article><p>${content}</p></article>\"\"\"\n  let bytes be call encode utf8(from: call plain text(from: content))\n  let attachment be call mail attachment(name: \"report.txt\", content: bytes, type: \"text/plain\")?\n  return call make email(subject: \"Report\", body: content, html: present with page, attachments: [attachment])\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": null,
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "typed-transcript-summary-chain",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": null,
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "save-retains-completed-analysis",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\ntype UnsavedAnalysis has\n  analysis of Analysis\n  issue of FileWriteIssue\n\ndef persist(from analysis of Analysis, to path of RelativePath, using writer of FileWrite) ret Outcome of WriteReceipt because UnsavedAnalysis requires [FileWrite] =\n  let encoded be call encode utf8(from: call plain text(from: analysis.summary.content))\n  return when call save file(content: encoded, to: path, using: writer)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsavedAnalysis { analysis: analysis, issue: reason }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": null,
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "send-retains-prepared-document",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype UnsentDocument has\n  document of EmailDocument\n  issue of MailIssue\n\ndef deliver(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Outcome of DeliveryReport because UnsentDocument requires [Network] =\n  return when call send message(to: recipients, content: document, using: provider)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsentDocument { document: document, issue: reason }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": null,
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "complete-typed-service-workflow",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef prepare(from content of Text) ret Outcome of EmailDocument because MailIssue =\n  let page be html\"\"\"<article><p>${content}</p></article>\"\"\"\n  let bytes be call encode utf8(from: call plain text(from: content))\n  let attachment be call mail attachment(name: \"report.txt\", content: bytes, type: \"text/plain\")?\n  return call make email(subject: \"Report\", body: content, html: present with page, attachments: [attachment])\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\ntype UnsavedAnalysis has\n  analysis of Analysis\n  issue of FileWriteIssue\n\ndef persist(from analysis of Analysis, to path of RelativePath, using writer of FileWrite) ret Outcome of WriteReceipt because UnsavedAnalysis requires [FileWrite] =\n  let encoded be call encode utf8(from: call plain text(from: analysis.summary.content))\n  return when call save file(content: encoded, to: path, using: writer)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsavedAnalysis { analysis: analysis, issue: reason }\ntype UnsentDocument has\n  document of EmailDocument\n  issue of MailIssue\n\ndef deliver(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Outcome of DeliveryReport because UnsentDocument requires [Network] =\n  return when call send message(to: recipients, content: document, using: provider)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsentDocument { document: document, issue: reason }\ntype WorkflowIssue is either\n  Analyse with AnalysisIssue\n  or Save with UnsavedAnalysis\n  or Document with MailIssue\n  or Send with UnsentDocument\n\ntype WorkflowResult has\n  analysis of Analysis\n  saved of WriteReceipt\n  delivered of DeliveryReport\n\ndef workflow(from audio of Audio, speech speech of SpeechProvider, language language of TextProvider, to destination of RelativePath, files writer of FileWrite, recipients recipients of List of Recipient, mail mail of MailProvider) ret Outcome of WorkflowResult because WorkflowIssue requires [Network, FileWrite] =\n  let analysis be when call analyse(from: audio, speech: speech, language: language)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with WorkflowIssue.Analyse with reason\n  let saved be when call persist(from: analysis, to: destination, using: writer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with WorkflowIssue.Save with reason\n  let document be when call prepare(from: analysis.summary.content)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with WorkflowIssue.Document with reason\n  return when call deliver(from: document, to: recipients, using: mail)\n    is perfect with receipt then\n      yield perfect with WorkflowResult { analysis: analysis, saved: saved, delivered: receipt }\n    is imperfect with reason then\n      yield imperfect with WorkflowIssue.Send with reason\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": null,
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "workflow-network-effect",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef prepare(from content of Text) ret Outcome of EmailDocument because MailIssue =\n  let page be html\"\"\"<article><p>${content}</p></article>\"\"\"\n  let bytes be call encode utf8(from: call plain text(from: content))\n  let attachment be call mail attachment(name: \"report.txt\", content: bytes, type: \"text/plain\")?\n  return call make email(subject: \"Report\", body: content, html: present with page, attachments: [attachment])\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\ntype UnsavedAnalysis has\n  analysis of Analysis\n  issue of FileWriteIssue\n\ndef persist(from analysis of Analysis, to path of RelativePath, using writer of FileWrite) ret Outcome of WriteReceipt because UnsavedAnalysis requires [FileWrite] =\n  let encoded be call encode utf8(from: call plain text(from: analysis.summary.content))\n  return when call save file(content: encoded, to: path, using: writer)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsavedAnalysis { analysis: analysis, issue: reason }\ntype UnsentDocument has\n  document of EmailDocument\n  issue of MailIssue\n\ndef deliver(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Outcome of DeliveryReport because UnsentDocument requires [Network] =\n  return when call send message(to: recipients, content: document, using: provider)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsentDocument { document: document, issue: reason }\ntype WorkflowIssue is either\n  Analyse with AnalysisIssue\n  or Save with UnsavedAnalysis\n  or Document with MailIssue\n  or Send with UnsentDocument\n\ntype WorkflowResult has\n  analysis of Analysis\n  saved of WriteReceipt\n  delivered of DeliveryReport\n\ndef workflow(from audio of Audio, speech speech of SpeechProvider, language language of TextProvider, to destination of RelativePath, files writer of FileWrite, recipients recipients of List of Recipient, mail mail of MailProvider) ret Outcome of WorkflowResult because WorkflowIssue requires [FileWrite] =\n  let analysis be when call analyse(from: audio, speech: speech, language: language)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with WorkflowIssue.Analyse with reason\n  let saved be when call persist(from: analysis, to: destination, using: writer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with WorkflowIssue.Save with reason\n  let document be when call prepare(from: analysis.summary.content)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with WorkflowIssue.Document with reason\n  return when call deliver(from: document, to: recipients, using: mail)\n    is perfect with receipt then\n      yield perfect with WorkflowResult { analysis: analysis, saved: saved, delivered: receipt }\n    is imperfect with reason then\n      yield imperfect with WorkflowIssue.Send with reason\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_EFFECT",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "workflow-filewrite-effect",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef prepare(from content of Text) ret Outcome of EmailDocument because MailIssue =\n  let page be html\"\"\"<article><p>${content}</p></article>\"\"\"\n  let bytes be call encode utf8(from: call plain text(from: content))\n  let attachment be call mail attachment(name: \"report.txt\", content: bytes, type: \"text/plain\")?\n  return call make email(subject: \"Report\", body: content, html: present with page, attachments: [attachment])\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\ntype UnsavedAnalysis has\n  analysis of Analysis\n  issue of FileWriteIssue\n\ndef persist(from analysis of Analysis, to path of RelativePath, using writer of FileWrite) ret Outcome of WriteReceipt because UnsavedAnalysis requires [FileWrite] =\n  let encoded be call encode utf8(from: call plain text(from: analysis.summary.content))\n  return when call save file(content: encoded, to: path, using: writer)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsavedAnalysis { analysis: analysis, issue: reason }\ntype UnsentDocument has\n  document of EmailDocument\n  issue of MailIssue\n\ndef deliver(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Outcome of DeliveryReport because UnsentDocument requires [Network] =\n  return when call send message(to: recipients, content: document, using: provider)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsentDocument { document: document, issue: reason }\ntype WorkflowIssue is either\n  Analyse with AnalysisIssue\n  or Save with UnsavedAnalysis\n  or Document with MailIssue\n  or Send with UnsentDocument\n\ntype WorkflowResult has\n  analysis of Analysis\n  saved of WriteReceipt\n  delivered of DeliveryReport\n\ndef workflow(from audio of Audio, speech speech of SpeechProvider, language language of TextProvider, to destination of RelativePath, files writer of FileWrite, recipients recipients of List of Recipient, mail mail of MailProvider) ret Outcome of WorkflowResult because WorkflowIssue requires [Network] =\n  let analysis be when call analyse(from: audio, speech: speech, language: language)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with WorkflowIssue.Analyse with reason\n  let saved be when call persist(from: analysis, to: destination, using: writer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with WorkflowIssue.Save with reason\n  let document be when call prepare(from: analysis.summary.content)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with WorkflowIssue.Document with reason\n  return when call deliver(from: document, to: recipients, using: mail)\n    is perfect with receipt then\n      yield perfect with WorkflowResult { analysis: analysis, saved: saved, delivered: receipt }\n    is imperfect with reason then\n      yield imperfect with WorkflowIssue.Send with reason\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_EFFECT",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "analysis-network-effect",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_EFFECT",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "save-filewrite-effect",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\ntype UnsavedAnalysis has\n  analysis of Analysis\n  issue of FileWriteIssue\n\ndef persist(from analysis of Analysis, to path of RelativePath, using writer of FileWrite) ret Outcome of WriteReceipt because UnsavedAnalysis =\n  let encoded be call encode utf8(from: call plain text(from: analysis.summary.content))\n  return when call save file(content: encoded, to: path, using: writer)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsavedAnalysis { analysis: analysis, issue: reason }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_EFFECT",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "mail-network-effect",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype UnsentDocument has\n  document of EmailDocument\n  issue of MailIssue\n\ndef deliver(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Outcome of DeliveryReport because UnsentDocument =\n  return when call send message(to: recipients, content: document, using: provider)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsentDocument { document: document, issue: reason }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_EFFECT",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "audio-input-must-be-checked",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Bytes, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "speech-provider-kind",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of TextProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "summary-provider-kind",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of MailProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "mail-provider-kind",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype UnsentDocument has\n  document of EmailDocument\n  issue of MailIssue\n\ndef deliver(from document of EmailDocument, to recipients of List of Recipient, using provider of SpeechProvider) ret Outcome of DeliveryReport because UnsentDocument requires [Network] =\n  return when call send message(to: recipients, content: document, using: provider)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsentDocument { document: document, issue: reason }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "persistence-needs-write-grant",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\ntype UnsavedAnalysis has\n  analysis of Analysis\n  issue of FileWriteIssue\n\ndef persist(from analysis of Analysis, to path of RelativePath, using writer of FileRead) ret Outcome of WriteReceipt because UnsavedAnalysis requires [FileWrite] =\n  let encoded be call encode utf8(from: call plain text(from: analysis.summary.content))\n  return when call save file(content: encoded, to: path, using: writer)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsavedAnalysis { analysis: analysis, issue: reason }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "mail-needs-checked-recipients",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype UnsentDocument has\n  document of EmailDocument\n  issue of MailIssue\n\ndef deliver(from document of EmailDocument, to recipients of List of String, using provider of MailProvider) ret Outcome of DeliveryReport because UnsentDocument requires [Network] =\n  return when call send message(to: recipients, content: document, using: provider)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsentDocument { document: document, issue: reason }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "summary-content-must-be-text",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.language, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "failure-payload-keeps-nominal-type",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: reason, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "mail-payload-keeps-document",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype UnsentDocument has\n  document of EmailDocument\n  issue of MailIssue\n\ndef deliver(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Outcome of DeliveryReport because UnsentDocument requires [Network] =\n  return when call send message(to: recipients, content: document, using: provider)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with reason then\n      yield imperfect with UnsentDocument { document: provider, issue: reason }\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "save-cannot-drop-outcome",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ntype FailedSummary has\n  transcript of Transcript\n  issue of TextServiceIssue\n\ntype AnalysisIssue is either\n  SpeechFailed with SpeechIssue\n  or SummaryFailed with FailedSummary\n\ntype Analysis has\n  transcript of Transcript\n  summary of Summary\n\ndef analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =\n  let transcript be when call transcribe audio(from: audio, using: recognizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SpeechFailed with reason\n  let summary be when call summarize text(from: transcript.content, using: summarizer)\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return imperfect with AnalysisIssue.SummaryFailed with FailedSummary { transcript: transcript, issue: reason }\n  return perfect with Analysis { transcript: transcript, summary: summary }\ndef discard(from data of Bytes, to path of RelativePath, using writer of FileWrite) ret Bool requires [FileWrite] =\n  let unused be call save file(content: data, to: path, using: writer)\n  return true\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_UNCONSUMED_RESULT",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "send-cannot-drop-outcome",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef discard(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Bool requires [Network] =\n  let unused be call send message(to: recipients, content: document, using: provider)\n  return true\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_UNCONSUMED_RESULT",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "callback-effect-is-compositional",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef invoke(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Outcome of DeliveryReport because MailIssue requires [Network] =\n  let action be function() ret Outcome of DeliveryReport because MailIssue =\n    return call send message(to: recipients, content: document, using: provider)\n  return call action()\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_EFFECT",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "callback-declared-effect",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef invoke(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Outcome of DeliveryReport because MailIssue requires [Network] =\n  let action be function() ret Outcome of DeliveryReport because MailIssue requires [Network] =\n    return call send message(to: recipients, content: document, using: provider)\n  return call action()\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": null,
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "email-private-storage",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef inspect(from document of EmailDocument) ret Text =\n  return document._body\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "provider-private-storage",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef inspect(from provider of MailProvider) ret ProviderGrant =\n  return provider._grant\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "email-constructor-is-checked",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef inspect() ret EmailDocument =\n  return EmailDocument {}\n\ndef main() ret Bool =\n  return true\n",
+      "diagnostic": "E_TYPE",
+      "execute": false,
+      "stdout": null
+    },
+    {
+      "name": "prepared-document-text-preserved",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef prepare(from content of Text) ret Outcome of EmailDocument because MailIssue =\n  let page be html\"\"\"<article><p>${content}</p></article>\"\"\"\n  let bytes be call encode utf8(from: call plain text(from: content))\n  let attachment be call mail attachment(name: \"report.txt\", content: bytes, type: \"text/plain\")?\n  return call make email(subject: \"Report\", body: content, html: present with page, attachments: [attachment])\n\ndef main() ret Bool =\n  return when call prepare(from: text\"Olá 🦉\\nLine 2\")\n    is perfect with document then\n      yield call plain text(from: call email text(from: document)) is \"Olá 🦉\\nLine 2\"\n    is imperfect with issue then\n      yield false\n",
+      "diagnostic": null,
+      "execute": true,
+      "stdout": "true\n"
+    },
+    {
+      "name": "text-metadata-kept",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef prepare(from content of Text) ret Outcome of EmailDocument because MailIssue =\n  let page be html\"\"\"<article><p>${content}</p></article>\"\"\"\n  let bytes be call encode utf8(from: call plain text(from: content))\n  let attachment be call mail attachment(name: \"report.txt\", content: bytes, type: \"text/plain\")?\n  return call make email(subject: \"Report\", body: content, html: present with page, attachments: [attachment])\n\ndef main() ret Bool =\n  let content be when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"Olá\"]], language: \"pt-AO\", annotations: [], provenance: [])\n    is perfect with value then\n      yield value\n    is imperfect with issue then\n      return false\n  return when call prepare(from: content)\n    is perfect with document then\n      let retained be call email text(from: document)\n      yield retained.language is \"pt-ao\" and call plain text(from: retained) is \"Olá\"\n    is imperfect with issue then\n      yield false\n",
+      "diagnostic": null,
+      "execute": true,
+      "stdout": "true\n"
+    },
+    {
+      "name": "structured-html-escapes-text",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef prepare(from content of Text) ret Outcome of EmailDocument because MailIssue =\n  let page be html\"\"\"<article><p>${content}</p></article>\"\"\"\n  let bytes be call encode utf8(from: call plain text(from: content))\n  let attachment be call mail attachment(name: \"report.txt\", content: bytes, type: \"text/plain\")?\n  return call make email(subject: \"Report\", body: content, html: present with page, attachments: [attachment])\n\ndef main() ret Bool =\n  return when call prepare(from: text\"<note>& \\\"quoted\\\"\")\n    is perfect with document then\n      yield when call email html(from: document)\n        is present with page then\n          yield call render html(value: page) is \"<article><p>&lt;note&gt;&amp; \\\"quoted\\\"</p></article>\"\n        is absent then\n          yield false\n    is imperfect with issue then\n      yield false\n",
+      "diagnostic": null,
+      "execute": true,
+      "stdout": "true\n"
+    },
+    {
+      "name": "unsent-payload-retains-document",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef prepare(from content of Text) ret Outcome of EmailDocument because MailIssue =\n  let page be html\"\"\"<article><p>${content}</p></article>\"\"\"\n  let bytes be call encode utf8(from: call plain text(from: content))\n  let attachment be call mail attachment(name: \"report.txt\", content: bytes, type: \"text/plain\")?\n  return call make email(subject: \"Report\", body: content, html: present with page, attachments: [attachment])\n\ntype Unsent has\n  document of EmailDocument\n  issue of MailIssue\n\ndef fail(from document of EmailDocument) ret Outcome of DeliveryReport because Unsent =\n  return imperfect with Unsent { document: document, issue: MailIssue.Unavailable }\n\ndef main() ret Bool =\n  let document be when call prepare(from: text\"Completed work\")\n    is perfect with value then\n      yield value\n    is imperfect with issue then\n      return false\n  return when call fail(from: document)\n    is perfect with receipt then\n      yield false\n    is imperfect with retained then\n      yield call plain text(from: call email text(from: retained.document)) is \"Completed work\"\n",
+      "diagnostic": null,
+      "execute": true,
+      "stdout": "true\n"
+    },
+    {
+      "name": "closure-tail-document-retention",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef prepare(from content of Text) ret Outcome of EmailDocument because MailIssue =\n  let page be html\"\"\"<article><p>${content}</p></article>\"\"\"\n  let bytes be call encode utf8(from: call plain text(from: content))\n  let attachment be call mail attachment(name: \"report.txt\", content: bytes, type: \"text/plain\")?\n  return call make email(subject: \"Report\", body: content, html: present with page, attachments: [attachment])\n\ndef forward(from document of EmailDocument, times count of Int) ret EmailDocument =\n  return when count == 0\n    is true then\n      yield document\n    is false then\n      yield call forward(from: document, times: count - 1)\n\ndef main() ret Bool =\n  let document be when call prepare(from: text\"Captured report\")\n    is perfect with value then\n      yield value\n    is imperfect with issue then\n      return false\n  let captured be function() ret EmailDocument =\n    return document\n  let retained be call forward(from: call captured(), times: 200)\n  return call plain text(from: call email text(from: retained)) is \"Captured report\" and call size(of: call email attachments(from: retained)) == 1\n",
+      "diagnostic": null,
+      "execute": true,
+      "stdout": "true\n"
+    },
+    {
+      "name": "empty-recipient-validation-is-explicit",
+      "source": "let source_marker be \"Luanda 🦉 é\"\n\ndef main() ret Bool =\n  return when call recipient(from: \"\")\n    is perfect with value then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is MailIssue.InvalidRecipient then\n          yield true\n        otherwise\n          yield false\n",
+      "diagnostic": null,
+      "execute": true,
+      "stdout": "true\n"
+    }
+  ],
+  "generator_sha256": "b2ded3231a63bac752ffcac2d83e058e48f8bac8328e37bfca439d5c314b5016"
+}

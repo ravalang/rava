@@ -1,0 +1,2 @@
+def main() ret Int =
+  return 9007199254740993 times 3 plus 1

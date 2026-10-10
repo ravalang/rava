@@ -1,0 +1,1361 @@
+{
+  "checkpoint": "fe5c300",
+  "cli": {
+    "package": "rava run|reference --manifest PATH [--entry Domain.main] --grant LABEL=NAME",
+    "build": "rava build --manifest PATH [--entry Domain.main] -o PROGRAM",
+    "binary": "PROGRAM --manifest PATH --grant LABEL=NAME",
+    "legacy": "zero-argument entries remain supported"
+  },
+  "grants": {
+    "state": {
+      "kind": "state",
+      "maximum_cells": "positive integer"
+    },
+    "clock": {
+      "kind": "clock"
+    },
+    "file-read": {
+      "kind": "file-read",
+      "root": "relative to launch manifest",
+      "maximum_bytes": "positive integer"
+    },
+    "file-write": {
+      "kind": "file-write",
+      "root": "relative to launch manifest",
+      "maximum_bytes": "positive cumulative published-byte allowance shared by aliases/attenuations",
+      "persistence": "accepted|written|durable"
+    }
+  },
+  "types": [
+    {
+      "name": "Bytes",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "Unit"
+        ]
+      ]
+    },
+    {
+      "name": "RelativePath",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "String"
+        ]
+      ]
+    },
+    {
+      "name": "Duration",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "Int"
+        ]
+      ]
+    },
+    {
+      "name": "Instant",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "Int"
+        ]
+      ]
+    },
+    {
+      "name": "Float64",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "Int"
+        ]
+      ]
+    },
+    {
+      "name": "CivilTime",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "String"
+        ]
+      ]
+    },
+    {
+      "name": "FileRead",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "Int"
+        ]
+      ]
+    },
+    {
+      "name": "FileWrite",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "Int"
+        ]
+      ]
+    },
+    {
+      "name": "State",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "Int"
+        ]
+      ]
+    },
+    {
+      "name": "Clock",
+      "generics": [],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_storage",
+          "Int"
+        ]
+      ]
+    },
+    {
+      "name": "Cell",
+      "generics": [
+        "T"
+      ],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_task",
+          "Int"
+        ],
+        [
+          "_grant",
+          "Int"
+        ],
+        [
+          "_value",
+          "T"
+        ]
+      ]
+    },
+    {
+      "name": "Stream",
+      "generics": [
+        "T",
+        "E"
+      ],
+      "shape": "opaque",
+      "constructible": false,
+      "fields": [
+        [
+          "_task",
+          "Int"
+        ],
+        [
+          "_items",
+          "List<T>"
+        ],
+        [
+          "_closed",
+          "Bool"
+        ],
+        [
+          "_grant",
+          "Int"
+        ],
+        [
+          "_failure",
+          "Option<E>"
+        ]
+      ]
+    },
+    {
+      "name": "SourceAdapter",
+      "generics": [
+        "T"
+      ],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "items",
+          "List<T>"
+        ]
+      ]
+    },
+    {
+      "name": "RoundingReceipt",
+      "generics": [],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "original",
+          "Number"
+        ],
+        [
+          "rounded",
+          "Number"
+        ]
+      ]
+    },
+    {
+      "name": "Event",
+      "generics": [
+        "T"
+      ],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "at",
+          "Instant"
+        ],
+        [
+          "sequence",
+          "Nat"
+        ],
+        [
+          "value",
+          "T"
+        ]
+      ]
+    },
+    {
+      "name": "Series",
+      "generics": [
+        "T"
+      ],
+      "shape": "record",
+      "constructible": false,
+      "fields": [
+        [
+          "events",
+          "List<Event<T>>"
+        ]
+      ]
+    },
+    {
+      "name": "Indexed",
+      "generics": [
+        "T"
+      ],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "index",
+          "Index"
+        ],
+        [
+          "value",
+          "T"
+        ]
+      ]
+    },
+    {
+      "name": "BatchIssues",
+      "generics": [
+        "E"
+      ],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "issues",
+          "List<Indexed<E>>"
+        ]
+      ]
+    },
+    {
+      "name": "PartitionedOutcomes",
+      "generics": [
+        "T",
+        "E"
+      ],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "perfect",
+          "List<Indexed<T>>"
+        ],
+        [
+          "imperfect",
+          "List<Indexed<E>>"
+        ]
+      ]
+    },
+    {
+      "name": "SequentialReport",
+      "generics": [
+        "A",
+        "B",
+        "E"
+      ],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "completed",
+          "List<B>"
+        ],
+        [
+          "failure",
+          "Option<Indexed<E>>"
+        ],
+        [
+          "remaining",
+          "List<A>"
+        ]
+      ]
+    },
+    {
+      "name": "CalendarContext",
+      "generics": [],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "version",
+          "String"
+        ],
+        [
+          "calendar",
+          "Calendar"
+        ],
+        [
+          "zone",
+          "String"
+        ],
+        [
+          "gap",
+          "GapPolicy"
+        ],
+        [
+          "overlap",
+          "OverlapPolicy"
+        ],
+        [
+          "month_end",
+          "MonthEndPolicy"
+        ]
+      ]
+    },
+    {
+      "name": "CalendarPeriod",
+      "generics": [],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "months",
+          "Int"
+        ],
+        [
+          "days",
+          "Int"
+        ],
+        [
+          "nanoseconds",
+          "Int"
+        ]
+      ]
+    },
+    {
+      "name": "SafeDiagnostic",
+      "generics": [],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "code",
+          "String"
+        ]
+      ]
+    },
+    {
+      "name": "PartialRead",
+      "generics": [],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "content",
+          "Bytes"
+        ],
+        [
+          "bytes_read",
+          "Nat"
+        ]
+      ]
+    },
+    {
+      "name": "WriteReceipt",
+      "generics": [],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "path",
+          "RelativePath"
+        ],
+        [
+          "byte_count",
+          "Nat"
+        ],
+        [
+          "content_hash",
+          "String"
+        ],
+        [
+          "persistence",
+          "Persistence"
+        ],
+        [
+          "atomic",
+          "Bool"
+        ]
+      ]
+    },
+    {
+      "name": "PartialWrite",
+      "generics": [],
+      "shape": "record",
+      "constructible": true,
+      "fields": [
+        [
+          "bytes",
+          "Nat"
+        ],
+        [
+          "sha256",
+          "String"
+        ]
+      ]
+    },
+    {
+      "name": "RoundingMode",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "TowardZero",
+          null
+        ],
+        [
+          "Floor",
+          null
+        ],
+        [
+          "Ceiling",
+          null
+        ],
+        [
+          "NearestTiesEven",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "FloatIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Overflow",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "DecodeIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "MalformedUtf8",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "TimeIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "NegativeDuration",
+          null
+        ],
+        [
+          "ReversedBounds",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "SeriesIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "DuplicateEventKey",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "PathIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "InvalidPath",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "ClockIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Unavailable",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "Calendar",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Gregorian",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "GapPolicy",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Reject",
+          null
+        ],
+        [
+          "Earlier",
+          null
+        ],
+        [
+          "Later",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "OverlapPolicy",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Reject",
+          null
+        ],
+        [
+          "Earlier",
+          null
+        ],
+        [
+          "Later",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "MonthEndPolicy",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Reject",
+          null
+        ],
+        [
+          "Constrain",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "CalendarIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "InvalidCivilTime",
+          null
+        ],
+        [
+          "UnknownVersion",
+          null
+        ],
+        [
+          "UnknownZone",
+          null
+        ],
+        [
+          "Gap",
+          null
+        ],
+        [
+          "Overlap",
+          null
+        ],
+        [
+          "MonthEnd",
+          null
+        ],
+        [
+          "OutOfRange",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "Persistence",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Accepted",
+          null
+        ],
+        [
+          "Written",
+          null
+        ],
+        [
+          "Durable",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "FileReadIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Missing",
+          null
+        ],
+        [
+          "Denied",
+          null
+        ],
+        [
+          "TooLarge",
+          null
+        ],
+        [
+          "InvalidPath",
+          null
+        ],
+        [
+          "Interrupted",
+          "PartialRead"
+        ],
+        [
+          "Other",
+          "SafeDiagnostic"
+        ]
+      ]
+    },
+    {
+      "name": "WriteState",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "NoWrite",
+          null
+        ],
+        [
+          "PartialWrite",
+          "PartialWrite"
+        ],
+        [
+          "CommitUnknown",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "FileWriteIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Denied",
+          null
+        ],
+        [
+          "AlreadyExists",
+          null
+        ],
+        [
+          "Conflict",
+          null
+        ],
+        [
+          "TooLarge",
+          null
+        ],
+        [
+          "UnsupportedGuarantee",
+          null
+        ],
+        [
+          "Interrupted",
+          "WriteState"
+        ],
+        [
+          "Other",
+          "SafeDiagnostic"
+        ]
+      ]
+    },
+    {
+      "name": "StreamIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Closed",
+          null
+        ],
+        [
+          "Interrupted",
+          null
+        ],
+        [
+          "Denied",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "OpenIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Denied",
+          null
+        ],
+        [
+          "TooLarge",
+          null
+        ]
+      ]
+    },
+    {
+      "name": "CloseIssue",
+      "generics": [],
+      "shape": "variant",
+      "constructible": true,
+      "fields": [
+        [
+          "Failed",
+          null
+        ]
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "code": 33,
+      "name": "encode utf8",
+      "parameters": [
+        [
+          "from",
+          "String"
+        ]
+      ],
+      "result": "Bytes",
+      "effects": 0
+    },
+    {
+      "code": 34,
+      "name": "decode utf8",
+      "parameters": [
+        [
+          "from",
+          "Bytes"
+        ]
+      ],
+      "result": "Outcome<String,DecodeIssue>",
+      "effects": 0
+    },
+    {
+      "code": 35,
+      "name": "path",
+      "parameters": [
+        [
+          "value",
+          "String"
+        ]
+      ],
+      "result": "Outcome<RelativePath,PathIssue>",
+      "effects": 0
+    },
+    {
+      "code": 36,
+      "name": "round number",
+      "parameters": [
+        [
+          "value",
+          "Number"
+        ],
+        [
+          "places",
+          "Nat"
+        ],
+        [
+          "mode",
+          "RoundingMode"
+        ]
+      ],
+      "result": "Number",
+      "effects": 0
+    },
+    {
+      "code": 37,
+      "name": "round with receipt",
+      "parameters": [
+        [
+          "value",
+          "Number"
+        ],
+        [
+          "places",
+          "Nat"
+        ],
+        [
+          "mode",
+          "RoundingMode"
+        ]
+      ],
+      "result": "RoundingReceipt",
+      "effects": 0
+    },
+    {
+      "code": 38,
+      "name": "approximate",
+      "parameters": [
+        [
+          "value",
+          "Number"
+        ]
+      ],
+      "result": "Outcome<Float64,FloatIssue>",
+      "effects": 0
+    },
+    {
+      "code": 39,
+      "name": "approximate add",
+      "parameters": [
+        [
+          "left",
+          "Float64"
+        ],
+        [
+          "right",
+          "Float64"
+        ]
+      ],
+      "result": "Float64",
+      "effects": 0
+    },
+    {
+      "code": 40,
+      "name": "approximately equal",
+      "parameters": [
+        [
+          "left",
+          "Float64"
+        ],
+        [
+          "right",
+          "Float64"
+        ],
+        [
+          "tolerance",
+          "Float64"
+        ]
+      ],
+      "result": "Bool",
+      "effects": 0
+    },
+    {
+      "code": 41,
+      "name": "instant",
+      "parameters": [
+        [
+          "nanoseconds",
+          "Int"
+        ]
+      ],
+      "result": "Instant",
+      "effects": 0
+    },
+    {
+      "code": 42,
+      "name": "duration",
+      "parameters": [
+        [
+          "nanoseconds",
+          "Nat"
+        ]
+      ],
+      "result": "Duration",
+      "effects": 0
+    },
+    {
+      "code": 43,
+      "name": "elapsed",
+      "parameters": [
+        [
+          "from",
+          "Instant"
+        ],
+        [
+          "to",
+          "Instant"
+        ]
+      ],
+      "result": "Outcome<Duration,TimeIssue>",
+      "effects": 0
+    },
+    {
+      "code": 44,
+      "name": "add duration",
+      "parameters": [
+        [
+          "to",
+          "Instant"
+        ],
+        [
+          "duration",
+          "Duration"
+        ]
+      ],
+      "result": "Instant",
+      "effects": 0
+    },
+    {
+      "code": 45,
+      "name": "make series",
+      "parameters": [
+        [
+          "events",
+          "List<Event<T>>"
+        ]
+      ],
+      "result": "Outcome<Series<T>,SeriesIssue>",
+      "effects": 0
+    },
+    {
+      "code": 46,
+      "name": "window events",
+      "parameters": [
+        [
+          "in",
+          "Series<T>"
+        ],
+        [
+          "from",
+          "Instant"
+        ],
+        [
+          "until",
+          "Instant"
+        ]
+      ],
+      "result": "Outcome<Series<T>,TimeIssue>",
+      "effects": 0
+    },
+    {
+      "code": 47,
+      "name": "recent events",
+      "parameters": [
+        [
+          "in",
+          "Series<T>"
+        ],
+        [
+          "duration",
+          "Duration"
+        ],
+        [
+          "reference",
+          "Instant"
+        ]
+      ],
+      "result": "Outcome<Series<T>,TimeIssue>",
+      "effects": 0
+    },
+    {
+      "code": 48,
+      "name": "civil time",
+      "parameters": [
+        [
+          "value",
+          "String"
+        ]
+      ],
+      "result": "Outcome<CivilTime,CalendarIssue>",
+      "effects": 0
+    },
+    {
+      "code": 49,
+      "name": "calendar advance",
+      "parameters": [
+        [
+          "from",
+          "CivilTime"
+        ],
+        [
+          "by",
+          "CalendarPeriod"
+        ],
+        [
+          "using",
+          "CalendarContext"
+        ]
+      ],
+      "result": "Outcome<CivilTime,CalendarIssue>",
+      "effects": 0
+    },
+    {
+      "code": 50,
+      "name": "collect perfect",
+      "parameters": [
+        [
+          "in",
+          "List<Outcome<T,E>>"
+        ]
+      ],
+      "result": "Outcome<List<T>,BatchIssues<E>>",
+      "effects": 0
+    },
+    {
+      "code": 51,
+      "name": "partition outcomes",
+      "parameters": [
+        [
+          "in",
+          "List<Outcome<T,E>>"
+        ]
+      ],
+      "result": "PartitionedOutcomes<T,E>",
+      "effects": 0
+    },
+    {
+      "code": 52,
+      "name": "new cell",
+      "parameters": [
+        [
+          "value",
+          "T"
+        ],
+        [
+          "using",
+          "State"
+        ]
+      ],
+      "result": "Cell<T>",
+      "effects": 64
+    },
+    {
+      "code": 53,
+      "name": "read cell",
+      "parameters": [
+        [
+          "from",
+          "Cell<T>"
+        ]
+      ],
+      "result": "T",
+      "effects": 64
+    },
+    {
+      "code": 54,
+      "name": "write cell",
+      "parameters": [
+        [
+          "to",
+          "Cell<T>"
+        ],
+        [
+          "value",
+          "T"
+        ]
+      ],
+      "result": "Unit",
+      "effects": 64
+    },
+    {
+      "code": 55,
+      "name": "now",
+      "parameters": [
+        [
+          "using",
+          "Clock"
+        ]
+      ],
+      "result": "Outcome<Instant,ClockIssue>",
+      "effects": 8
+    },
+    {
+      "code": 56,
+      "name": "read file",
+      "parameters": [
+        [
+          "from",
+          "RelativePath"
+        ],
+        [
+          "using",
+          "FileRead"
+        ]
+      ],
+      "result": "Outcome<Bytes,FileReadIssue>",
+      "effects": 1
+    },
+    {
+      "code": 57,
+      "name": "save file",
+      "parameters": [
+        [
+          "content",
+          "Bytes"
+        ],
+        [
+          "to",
+          "RelativePath"
+        ],
+        [
+          "using",
+          "FileWrite"
+        ]
+      ],
+      "result": "Outcome<WriteReceipt,FileWriteIssue>",
+      "effects": 2
+    },
+    {
+      "code": 58,
+      "name": "replace file",
+      "parameters": [
+        [
+          "content",
+          "Bytes"
+        ],
+        [
+          "to",
+          "RelativePath"
+        ],
+        [
+          "expected",
+          "String"
+        ],
+        [
+          "using",
+          "FileWrite"
+        ]
+      ],
+      "result": "Outcome<WriteReceipt,FileWriteIssue>",
+      "effects": 2
+    },
+    {
+      "code": 59,
+      "name": "open stream",
+      "parameters": [
+        [
+          "using",
+          "SourceAdapter<T>"
+        ]
+      ],
+      "result": "Outcome<Stream<T,StreamIssue>,OpenIssue>",
+      "effects": 64
+    },
+    {
+      "code": 60,
+      "name": "next item",
+      "parameters": [
+        [
+          "from",
+          "Stream<T,E>"
+        ]
+      ],
+      "result": "Outcome<Option<T>,E>",
+      "effects": 65
+    },
+    {
+      "code": 61,
+      "name": "close stream",
+      "parameters": [
+        [
+          "stream",
+          "Stream<T,E>"
+        ]
+      ],
+      "result": "Outcome<Unit,CloseIssue>",
+      "effects": 65
+    },
+    {
+      "code": 62,
+      "name": "open file stream",
+      "parameters": [
+        [
+          "from",
+          "RelativePath"
+        ],
+        [
+          "using",
+          "FileRead"
+        ]
+      ],
+      "result": "Outcome<Stream<Bytes,StreamIssue>,FileReadIssue>",
+      "effects": 65
+    }
+  ],
+  "notes": [
+    "process until imperfect uses canonical all-effects callback and SequentialReport<A,B,E>",
+    "SourceAdapter<T> is finite in-memory input; stream pull/close require FileRead+State",
+    "Stream E is generic for next/close; two built-in adapters use StreamIssue; next/close fixed effect upper bound FileRead+State",
+    "Calendar version is jiff-tzdb-0.1.8; civil strings use YYYY-MM-DDTHH:MM:SS[.fraction]",
+    "Float64 tolerance is absolute, finite and nonnegative; invalid tolerance yields false",
+    "Implementation availability is recorded separately in status.md"
+  ],
+  "time_data": {
+    "crate": "jiff-tzdb-0.1.8",
+    "iana": "2026c",
+    "calendar_engine": "jiff-0.2.35"
+  },
+  "diagnostics": {
+    "type": "E_TYPE",
+    "effect": "E_EFFECT",
+    "resource": "E_RESOURCE",
+    "serialization": "E_TYPE",
+    "grant_absent": {
+      "code": "E_GRANT",
+      "status": 1
+    },
+    "grant_mismatched": {
+      "code": "E_GRANT",
+      "status": 1
+    },
+    "grant_duplicate": {
+      "code": "E_GRANT",
+      "status": 1
+    },
+    "grant_unknown": {
+      "code": "E_GRANT",
+      "status": 1
+    },
+    "grant_no_manifest": {
+      "code": "E_GRANT",
+      "status": 1
+    }
+  },
+  "host_buffer_policy": {
+    "memory_file_stream": "shared immutable snapshot; no full-file copy at open",
+    "pull": "Host::next_bounded intersects caller allowance and 8192; zero allowance terminal Interrupted",
+    "whole_file": "remaining runtime allowance intersected with grant maximum before allocation"
+  },
+  "ownership_refinement": {
+    "named_stream_helpers": "borrow when parameter remains intact on every exit; fixed-point source and core analysis",
+    "lossy_operations": [
+      "make series",
+      "window events",
+      "recent events",
+      "collect perfect"
+    ],
+    "lossy_payload_constraint": "no transitive Stream owner",
+    "size": "borrow through named helpers; caller retains close/transfer obligation",
+    "lossy_collections": [
+      "prefix take",
+      "unique",
+      "dictionary construction",
+      "checked dictionary",
+      "dictionary lookup",
+      "query filter",
+      "query joins"
+    ],
+    "preserving_collections": [
+      "append",
+      "concatenate lists",
+      "partition outcomes",
+      "for each",
+      "matching"
+    ]
+  },
+  "current_pair": "pair-05",
+  "current_source_commit": "0c7873a2441404fcb0b0b99acaa07c5dc9c1db71",
+  "scope": "M05 source and launch spelling contract for acceptance fixtures"
+}

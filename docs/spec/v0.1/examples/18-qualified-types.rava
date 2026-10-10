@@ -1,0 +1,5 @@
+domain Application
+import Domain.Models as Models
+
+def describe(for item of Models.Item) ret String =
+  return item's name

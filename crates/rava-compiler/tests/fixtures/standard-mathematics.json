@@ -1,0 +1,787 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "case0",
+      "module": "Math",
+      "operation": "natural sum",
+      "expression": "(call Math.natural sum(of: 2, and: 3)) == (5)"
+    },
+    {
+      "name": "case1",
+      "module": "Math",
+      "operation": "natural product",
+      "expression": "(call Math.natural product(of: 7, and: 6)) == (42)"
+    },
+    {
+      "name": "case2",
+      "module": "Math",
+      "operation": "natural difference",
+      "expression": "(call Math.natural difference(of: 7, minus: 2)) == (perfect with 5)"
+    },
+    {
+      "name": "case3",
+      "module": "Math",
+      "operation": "absolute integer",
+      "expression": "(call Math.absolute integer(of: -7)) == (7)"
+    },
+    {
+      "name": "case4",
+      "module": "Math",
+      "operation": "integer sign",
+      "expression": "(call Math.integer sign(of: -7)) == (Math.Sign.Negative)"
+    },
+    {
+      "name": "case5",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: -7, divisor: 3, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: 2})"
+    },
+    {
+      "name": "case6",
+      "module": "Math",
+      "operation": "greatest common divisor",
+      "expression": "(call Math.greatest common divisor(of: -18, and: 24)) == (6)"
+    },
+    {
+      "name": "case7",
+      "module": "Math",
+      "operation": "least common multiple",
+      "expression": "(call Math.least common multiple(of: -18, and: 24)) == (72)"
+    },
+    {
+      "name": "case8",
+      "module": "Math",
+      "operation": "integer power",
+      "expression": "(call Math.integer power(base: -3, exponent: 5)) == (-243)"
+    },
+    {
+      "name": "case9",
+      "module": "Math",
+      "operation": "integer square root",
+      "expression": "(call Math.integer square root(of: 18446744073709551616)) == (4294967296)"
+    },
+    {
+      "name": "case10",
+      "module": "Math",
+      "operation": "absolute number",
+      "expression": "(call Math.absolute number(of: -3.5)) == (3.5)"
+    },
+    {
+      "name": "case11",
+      "module": "Math",
+      "operation": "number sign",
+      "expression": "(call Math.number sign(of: 0.0)) == (Math.Sign.Zero)"
+    },
+    {
+      "name": "case12",
+      "module": "Math",
+      "operation": "numerator",
+      "expression": "(call Math.numerator(of: -2.5)) == (-5)"
+    },
+    {
+      "name": "case13",
+      "module": "Math",
+      "operation": "denominator",
+      "expression": "(call Math.denominator(of: -2.5)) == (2)"
+    },
+    {
+      "name": "case14",
+      "module": "Math",
+      "operation": "number power",
+      "expression": "(call Math.number power(base: -2.0, exponent: -3)) == (perfect with -0.125)"
+    },
+    {
+      "name": "case15",
+      "module": "Math",
+      "operation": "whole number",
+      "expression": "(call Math.whole number(value: 12.0)) == (perfect with 12)"
+    },
+    {
+      "name": "case16",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: -2.5, mode: RoundingMode.NearestTiesEven)) == (-2)"
+    },
+    {
+      "name": "case17",
+      "module": "Math",
+      "operation": "round to multiple",
+      "expression": "(call Math.round to multiple(value: 9.53, multiple: 0.05, mode: RoundingMode.NearestTiesEven)) == (perfect with 9.55)"
+    },
+    {
+      "name": "case18",
+      "module": "Math",
+      "operation": "approximate subtract",
+      "expression": "(call Math.exact number(value: call Math.approximate subtract(of: call float(value: 5.0), minus: call float(value: 2.0)))) == (perfect with 3.0)"
+    },
+    {
+      "name": "case19",
+      "module": "Math",
+      "operation": "approximate multiply",
+      "expression": "(call Math.exact number(value: call Math.approximate multiply(left: call float(value: 3.0), right: call float(value: 4.0)))) == (perfect with 12.0)"
+    },
+    {
+      "name": "case20",
+      "module": "Math",
+      "operation": "approximate divide",
+      "expression": "(call Math.exact number(value: call Math.approximate divide(dividend: call float(value: 3.0), divisor: call float(value: 4.0)))) == (perfect with 0.75)"
+    },
+    {
+      "name": "case21",
+      "module": "Math",
+      "operation": "approximate negate",
+      "expression": "(call Math.exact number(value: call Math.approximate negate(of: call float(value: 2.0)))) == (perfect with -2.0)"
+    },
+    {
+      "name": "case22",
+      "module": "Math",
+      "operation": "approximate absolute",
+      "expression": "(call Math.exact number(value: call Math.approximate absolute(of: call float(value: -2.0)))) == (perfect with 2.0)"
+    },
+    {
+      "name": "case23",
+      "module": "Math",
+      "operation": "approximate compare",
+      "expression": "(call Math.approximate compare(left: call float(value: 2.0), right: call float(value: 3.0))) == (present with Math.Comparison.Less)"
+    },
+    {
+      "name": "case24",
+      "module": "Math",
+      "operation": "exact number",
+      "expression": "(call Math.exact number(value: call float(value: 2.5))) == (perfect with 2.5)"
+    },
+    {
+      "name": "case25",
+      "module": "Math",
+      "operation": "approximate square root",
+      "expression": "(call Math.exact number(value: call Math.approximate square root(of: call float(value: 4.0)))) == (perfect with 2.0)"
+    },
+    {
+      "name": "case26",
+      "module": "Math",
+      "operation": "approximate cube root",
+      "expression": "(call Math.exact number(value: call Math.approximate cube root(of: call float(value: 8.0)))) == (perfect with 2.0)"
+    },
+    {
+      "name": "case27",
+      "module": "Math",
+      "operation": "approximate exponential",
+      "expression": "(call Math.exact number(value: call Math.approximate exponential(of: call float(value: 0.0)))) == (perfect with 1.0)"
+    },
+    {
+      "name": "case28",
+      "module": "Math",
+      "operation": "approximate natural logarithm",
+      "expression": "(call Math.exact number(value: call Math.approximate natural logarithm(of: call float(value: 1.0)))) == (perfect with 0.0)"
+    },
+    {
+      "name": "case29",
+      "module": "Math",
+      "operation": "approximate binary logarithm",
+      "expression": "(call Math.exact number(value: call Math.approximate binary logarithm(of: call float(value: 8.0)))) == (perfect with 3.0)"
+    },
+    {
+      "name": "case30",
+      "module": "Math",
+      "operation": "approximate decimal logarithm",
+      "expression": "(call Math.exact number(value: call Math.approximate decimal logarithm(of: call float(value: 100.0)))) == (perfect with 2.0)"
+    },
+    {
+      "name": "case31",
+      "module": "Math",
+      "operation": "approximate sine",
+      "expression": "(call Math.exact number(value: call Math.approximate sine(of: call float(value: 0.0)))) == (perfect with 0.0)"
+    },
+    {
+      "name": "case32",
+      "module": "Math",
+      "operation": "approximate cosine",
+      "expression": "(call Math.exact number(value: call Math.approximate cosine(of: call float(value: 0.0)))) == (perfect with 1.0)"
+    },
+    {
+      "name": "case33",
+      "module": "Math",
+      "operation": "approximate tangent",
+      "expression": "(call Math.exact number(value: call Math.approximate tangent(of: call float(value: 0.0)))) == (perfect with 0.0)"
+    },
+    {
+      "name": "case34",
+      "module": "Math",
+      "operation": "approximate arc sine",
+      "expression": "(call Math.exact number(value: call Math.approximate arc sine(of: call float(value: 0.0)))) == (perfect with 0.0)"
+    },
+    {
+      "name": "case35",
+      "module": "Math",
+      "operation": "approximate arc cosine",
+      "expression": "(call Math.exact number(value: call Math.approximate arc cosine(of: call float(value: 1.0)))) == (perfect with 0.0)"
+    },
+    {
+      "name": "case36",
+      "module": "Math",
+      "operation": "approximate arc tangent",
+      "expression": "(call Math.exact number(value: call Math.approximate arc tangent(of: call float(value: 0.0)))) == (perfect with 0.0)"
+    },
+    {
+      "name": "case37",
+      "module": "Math",
+      "operation": "approximate power",
+      "expression": "(call Math.exact number(value: call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: 3.0)))) == (perfect with 8.0)"
+    },
+    {
+      "name": "case38",
+      "module": "Math",
+      "operation": "approximate arc tangent of ratio",
+      "expression": "(call Math.exact number(value: call Math.approximate arc tangent of ratio(numerator: call float(value: 0.0), denominator: call float(value: 1.0)))) == (perfect with 0.0)"
+    },
+    {
+      "name": "case39",
+      "module": "Math",
+      "operation": "approximate hypotenuse",
+      "expression": "(call Math.exact number(value: call Math.approximate hypotenuse(of: call float(value: 3.0), and: call float(value: 4.0)))) == (perfect with 5.0)"
+    },
+    {
+      "name": "case40",
+      "module": "Math",
+      "operation": "approximate pi",
+      "expression": "(call Math.approximate compare(left: call Math.approximate pi(), right: call float(value: 3.141592653589793))) == (present with Math.Comparison.Equal)"
+    },
+    {
+      "name": "case41",
+      "module": "Math",
+      "operation": "approximate euler number",
+      "expression": "(call Math.approximate compare(left: call Math.approximate euler number(), right: call float(value: 2.718281828459045))) == (present with Math.Comparison.Equal)"
+    },
+    {
+      "name": "case42",
+      "module": "Stats",
+      "operation": "median",
+      "expression": "(call Stats.median(in: [1.0, 4.0, 2.0, 3.0])) == (present with 2.5)"
+    },
+    {
+      "name": "case43",
+      "module": "Stats",
+      "operation": "most frequent values",
+      "expression": "(call Stats.most frequent values(in: [3.0, 1.0, 2.0, 1.0, 2.0])) == ([1.0, 2.0])"
+    },
+    {
+      "name": "case44",
+      "module": "Stats",
+      "operation": "variance",
+      "expression": "(call Stats.variance(in: [1.0, 3.0], policy: Stats.VariancePolicy.Sample)) == (present with 2.0)"
+    },
+    {
+      "name": "case45",
+      "module": "Stats",
+      "operation": "quantile",
+      "expression": "(call Stats.quantile(in: [0.0, 10.0], at: 0.25, policy: Stats.QuantilePolicy.Linear)) == (perfect with present with 2.5)"
+    },
+    {
+      "name": "case46",
+      "module": "Stats",
+      "operation": "approximate total",
+      "expression": "(call Math.exact number(value: call Stats.approximate total(in: [call float(value: 1.0), call float(value: 3.0)]))) == (perfect with 4.0)"
+    },
+    {
+      "name": "case47",
+      "module": "Stats",
+      "operation": "approximate average",
+      "expression": "(call exact option(value: call Stats.approximate average(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 2.0)"
+    },
+    {
+      "name": "case48",
+      "module": "Stats",
+      "operation": "approximate variance",
+      "expression": "(call exact option(value: call Stats.approximate variance(in: [call float(value: 1.0), call float(value: 3.0)], policy: Stats.VariancePolicy.Sample))) == (present with 2.0)"
+    },
+    {
+      "name": "case49",
+      "module": "Stats",
+      "operation": "approximate standard deviation",
+      "expression": "(call exact option(value: call Stats.approximate standard deviation(in: [call float(value: 1.0), call float(value: 3.0)], policy: Stats.VariancePolicy.Population))) == (present with 1.0)"
+    },
+    {
+      "name": "case50",
+      "module": "Stats",
+      "operation": "approximate median",
+      "expression": "(call exact option(value: call Stats.approximate median(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 2.0)"
+    },
+    {
+      "name": "case51",
+      "module": "Stats",
+      "operation": "approximate quantile",
+      "expression": "(call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 1.0), call float(value: 3.0)], at: 0.25, policy: Stats.QuantilePolicy.Linear))) == (perfect with present with 1.5)"
+    },
+    {
+      "name": "case52",
+      "module": "Stats",
+      "operation": "approximate minimum",
+      "expression": "(call exact option(value: call Stats.approximate minimum(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 1.0)"
+    },
+    {
+      "name": "case53",
+      "module": "Stats",
+      "operation": "approximate maximum",
+      "expression": "(call exact option(value: call Stats.approximate maximum(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 3.0)"
+    },
+    {
+      "name": "case54",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: -7, divisor: -2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: -1})"
+    },
+    {
+      "name": "case55",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: -7, divisor: -2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: -1})"
+    },
+    {
+      "name": "case56",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: -7, divisor: -2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: 4, remainder: 1})"
+    },
+    {
+      "name": "case57",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: -7, divisor: 2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: -1})"
+    },
+    {
+      "name": "case58",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: -7, divisor: 2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: -4, remainder: 1})"
+    },
+    {
+      "name": "case59",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: -7, divisor: 2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: -4, remainder: 1})"
+    },
+    {
+      "name": "case60",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 7, divisor: -2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: 1})"
+    },
+    {
+      "name": "case61",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 7, divisor: -2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: -4, remainder: -1})"
+    },
+    {
+      "name": "case62",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 7, divisor: -2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: 1})"
+    },
+    {
+      "name": "case63",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 7, divisor: 2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: 1})"
+    },
+    {
+      "name": "case64",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 7, divisor: 2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: 1})"
+    },
+    {
+      "name": "case65",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 7, divisor: 2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: 1})"
+    },
+    {
+      "name": "case66",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 0, divisor: 2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: 0, remainder: 0})"
+    },
+    {
+      "name": "case67",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 0, divisor: 2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: 0, remainder: 0})"
+    },
+    {
+      "name": "case68",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 0, divisor: 2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: 0, remainder: 0})"
+    },
+    {
+      "name": "case69",
+      "module": "Math",
+      "operation": "divide integers",
+      "expression": "(call Math.divide integers(dividend: 7, divisor: 0, policy: Math.DivisionPolicy.Floor)) == (imperfect with ArithmeticIssue.DivisionByZero)"
+    },
+    {
+      "name": "case70",
+      "module": "Math",
+      "operation": "natural difference",
+      "expression": "(call Math.natural difference(of: 0, minus: 1)) == (imperfect with RangeIssue.Negative)"
+    },
+    {
+      "name": "case71",
+      "module": "Math",
+      "operation": "greatest common divisor",
+      "expression": "(call Math.greatest common divisor(of: 0, and: 0)) == (0)"
+    },
+    {
+      "name": "case72",
+      "module": "Math",
+      "operation": "least common multiple",
+      "expression": "(call Math.least common multiple(of: 0, and: 13)) == (0)"
+    },
+    {
+      "name": "case73",
+      "module": "Math",
+      "operation": "integer power",
+      "expression": "(call Math.integer power(base: 0, exponent: 0)) == (1)"
+    },
+    {
+      "name": "case74",
+      "module": "Math",
+      "operation": "integer power",
+      "expression": "(call Math.integer power(base: -1, exponent: 18446744073709551617)) == (-1)"
+    },
+    {
+      "name": "case75",
+      "module": "Math",
+      "operation": "number power",
+      "expression": "(call Math.number power(base: 0.0, exponent: -1)) == (imperfect with ArithmeticIssue.DivisionByZero)"
+    },
+    {
+      "name": "case76",
+      "module": "Math",
+      "operation": "number power",
+      "expression": "(call Math.number power(base: 0.0, exponent: 0)) == (perfect with 1.0)"
+    },
+    {
+      "name": "case77",
+      "module": "Math",
+      "operation": "whole number",
+      "expression": "(call Math.whole number(value: 1.5)) == (imperfect with Math.WholeNumberIssue.FractionalNumber)"
+    },
+    {
+      "name": "case78",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: -2.5, mode: RoundingMode.TowardZero)) == (-2)"
+    },
+    {
+      "name": "case79",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: -2.5, mode: RoundingMode.Floor)) == (-3)"
+    },
+    {
+      "name": "case80",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: -2.5, mode: RoundingMode.Ceiling)) == (-2)"
+    },
+    {
+      "name": "case81",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: -2.5, mode: RoundingMode.NearestTiesEven)) == (-2)"
+    },
+    {
+      "name": "case82",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: -3.5, mode: RoundingMode.TowardZero)) == (-3)"
+    },
+    {
+      "name": "case83",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: -3.5, mode: RoundingMode.Floor)) == (-4)"
+    },
+    {
+      "name": "case84",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: -3.5, mode: RoundingMode.Ceiling)) == (-3)"
+    },
+    {
+      "name": "case85",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: -3.5, mode: RoundingMode.NearestTiesEven)) == (-4)"
+    },
+    {
+      "name": "case86",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: 2.5, mode: RoundingMode.TowardZero)) == (2)"
+    },
+    {
+      "name": "case87",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: 2.5, mode: RoundingMode.Floor)) == (2)"
+    },
+    {
+      "name": "case88",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: 2.5, mode: RoundingMode.Ceiling)) == (3)"
+    },
+    {
+      "name": "case89",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: 2.5, mode: RoundingMode.NearestTiesEven)) == (2)"
+    },
+    {
+      "name": "case90",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: 3.5, mode: RoundingMode.TowardZero)) == (3)"
+    },
+    {
+      "name": "case91",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: 3.5, mode: RoundingMode.Floor)) == (3)"
+    },
+    {
+      "name": "case92",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: 3.5, mode: RoundingMode.Ceiling)) == (4)"
+    },
+    {
+      "name": "case93",
+      "module": "Math",
+      "operation": "round to integer",
+      "expression": "(call Math.round to integer(value: 3.5, mode: RoundingMode.NearestTiesEven)) == (4)"
+    },
+    {
+      "name": "case94",
+      "module": "Math",
+      "operation": "round to multiple",
+      "expression": "(call Math.round to multiple(value: 1.0, multiple: 0.0, mode: RoundingMode.Floor)) == (imperfect with Math.RoundingIssue.NonPositiveMultiple)"
+    },
+    {
+      "name": "case95",
+      "module": "Math",
+      "operation": "round to multiple",
+      "expression": "(call Math.round to multiple(value: 1.0, multiple: -0.5, mode: RoundingMode.Floor)) == (imperfect with Math.RoundingIssue.NonPositiveMultiple)"
+    },
+    {
+      "name": "case96",
+      "module": "Stats",
+      "operation": "median",
+      "expression": "(call Stats.median(in: [])) == (absent)"
+    },
+    {
+      "name": "case97",
+      "module": "Stats",
+      "operation": "variance",
+      "expression": "(call Stats.variance(in: [], policy: Stats.VariancePolicy.Population)) == (absent)"
+    },
+    {
+      "name": "case98",
+      "module": "Stats",
+      "operation": "quantile",
+      "expression": "(call Stats.quantile(in: [], at: 0.5, policy: Stats.QuantilePolicy.Linear)) == (perfect with absent)"
+    },
+    {
+      "name": "case99",
+      "module": "Stats",
+      "operation": "most frequent values",
+      "expression": "(call Stats.most frequent values(in: [])) == ([])"
+    },
+    {
+      "name": "case100",
+      "module": "Stats",
+      "operation": "quantile",
+      "expression": "(call Stats.quantile(in: [0.0,10.0], at: 0.25, policy: Stats.QuantilePolicy.Linear)) == (perfect with present with 2.5)"
+    },
+    {
+      "name": "case101",
+      "module": "Stats",
+      "operation": "approximate quantile",
+      "expression": "(call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 0.0),call float(value: 10.0)], at: 0.25, policy: Stats.QuantilePolicy.Linear))) == (perfect with present with 2.5)"
+    },
+    {
+      "name": "case102",
+      "module": "Stats",
+      "operation": "quantile",
+      "expression": "(call Stats.quantile(in: [0.0,10.0], at: 0.25, policy: Stats.QuantilePolicy.Lower)) == (perfect with present with 0.0)"
+    },
+    {
+      "name": "case103",
+      "module": "Stats",
+      "operation": "approximate quantile",
+      "expression": "(call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 0.0),call float(value: 10.0)], at: 0.25, policy: Stats.QuantilePolicy.Lower))) == (perfect with present with 0.0)"
+    },
+    {
+      "name": "case104",
+      "module": "Stats",
+      "operation": "quantile",
+      "expression": "(call Stats.quantile(in: [0.0,10.0], at: 0.25, policy: Stats.QuantilePolicy.Higher)) == (perfect with present with 10.0)"
+    },
+    {
+      "name": "case105",
+      "module": "Stats",
+      "operation": "approximate quantile",
+      "expression": "(call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 0.0),call float(value: 10.0)], at: 0.25, policy: Stats.QuantilePolicy.Higher))) == (perfect with present with 10.0)"
+    },
+    {
+      "name": "case106",
+      "module": "Stats",
+      "operation": "quantile",
+      "expression": "(call Stats.quantile(in: [0.0,10.0], at: 0.25, policy: Stats.QuantilePolicy.NearestRank)) == (perfect with present with 0.0)"
+    },
+    {
+      "name": "case107",
+      "module": "Stats",
+      "operation": "approximate quantile",
+      "expression": "(call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 0.0),call float(value: 10.0)], at: 0.25, policy: Stats.QuantilePolicy.NearestRank))) == (perfect with present with 0.0)"
+    },
+    {
+      "name": "case108",
+      "module": "Stats",
+      "operation": "quantile",
+      "expression": "(call Stats.quantile(in: [], at: -0.1, policy: Stats.QuantilePolicy.Linear)) == (imperfect with Stats.QuantileIssue.PointOutsideUnitInterval)"
+    },
+    {
+      "name": "case109",
+      "module": "Math",
+      "operation": "approximate compare",
+      "expression": "(call Math.approximate compare(left: call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), right: call float(value: 1.0))) == absent"
+    },
+    {
+      "name": "case110",
+      "module": "Math",
+      "operation": "exact number",
+      "expression": "(call Math.exact number(value: call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)))) == (imperfect with Math.NonFiniteIssue.NotANumber)"
+    },
+    {
+      "name": "case111",
+      "module": "Math",
+      "operation": "exact number",
+      "expression": "(call Math.exact number(value: call Math.approximate divide(dividend: call float(value: 1.0), divisor: call float(value: 0.0)))) == (imperfect with Math.NonFiniteIssue.PositiveInfinity)"
+    },
+    {
+      "name": "case112",
+      "module": "Math",
+      "operation": "exact number",
+      "expression": "(call Math.exact number(value: call Math.approximate negate(of: call Math.approximate divide(dividend: call float(value: 1.0), divisor: call float(value: 0.0))))) == (imperfect with Math.NonFiniteIssue.NegativeInfinity)"
+    },
+    {
+      "name": "case113",
+      "module": "Stats",
+      "operation": "approximate total",
+      "expression": "(call classification(value: call Stats.approximate total(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\""
+    },
+    {
+      "name": "case114",
+      "module": "Stats",
+      "operation": "approximate average",
+      "expression": "(call option class(value: call Stats.approximate average(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\""
+    },
+    {
+      "name": "case115",
+      "module": "Stats",
+      "operation": "approximate median",
+      "expression": "(call option class(value: call Stats.approximate median(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\""
+    },
+    {
+      "name": "case116",
+      "module": "Stats",
+      "operation": "approximate minimum",
+      "expression": "(call option class(value: call Stats.approximate minimum(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\""
+    },
+    {
+      "name": "case117",
+      "module": "Stats",
+      "operation": "approximate maximum",
+      "expression": "(call option class(value: call Stats.approximate maximum(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\""
+    },
+    {
+      "name": "case118",
+      "module": "Stats",
+      "operation": "approximate variance",
+      "expression": "(call option class(value: call Stats.approximate variance(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)], policy: Stats.VariancePolicy.Population))) == \"nan\""
+    },
+    {
+      "name": "case119",
+      "module": "Stats",
+      "operation": "approximate standard deviation",
+      "expression": "(call option class(value: call Stats.approximate standard deviation(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)], policy: Stats.VariancePolicy.Population))) == \"nan\""
+    },
+    {
+      "name": "case120",
+      "module": "Stats",
+      "operation": "approximate variance",
+      "expression": "(call option class(value: call Stats.approximate variance(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0))], policy: Stats.VariancePolicy.Sample))) == \"absent\""
+    },
+    {
+      "name": "case121",
+      "module": "Stats",
+      "operation": "approximate standard deviation",
+      "expression": "(call option class(value: call Stats.approximate standard deviation(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0))], policy: Stats.VariancePolicy.Sample))) == \"absent\""
+    },
+    {
+      "name": "case122",
+      "module": "Stats",
+      "operation": "approximate quantile",
+      "expression": "(call exact quantile(value: call Stats.approximate quantile(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0))], at: -1.0, policy: Stats.QuantilePolicy.Linear))) == (imperfect with Stats.QuantileIssue.PointOutsideUnitInterval)"
+    },
+    {
+      "name": "case123",
+      "module": "Stats",
+      "operation": "approximate minimum",
+      "expression": "(call option class(value: call Stats.approximate minimum(in: []))) == \"absent\""
+    },
+    {
+      "name": "case124",
+      "module": "Stats",
+      "operation": "approximate minimum",
+      "expression": "(call zero sign(value: call Stats.approximate minimum(in: [call Math.approximate negate(of: call float(value: 0.0)), call float(value: 0.0)]))) == \"-inf\""
+    },
+    {
+      "name": "case125",
+      "module": "Stats",
+      "operation": "approximate maximum",
+      "expression": "(call option class(value: call Stats.approximate maximum(in: []))) == \"absent\""
+    },
+    {
+      "name": "case126",
+      "module": "Stats",
+      "operation": "approximate maximum",
+      "expression": "(call zero sign(value: call Stats.approximate maximum(in: [call Math.approximate negate(of: call float(value: 0.0)), call float(value: 0.0)]))) == \"-inf\""
+    },
+    {
+      "name": "case127",
+      "module": "Stats",
+      "operation": "approximate variance",
+      "expression": "(call exact option(value: call Stats.approximate variance(in: [call Math.approximate negate(of: call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: -538.0))), call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: -538.0))], policy: Stats.VariancePolicy.Population))) == (present with 0.0)"
+    },
+    {
+      "name": "case128",
+      "module": "Stats",
+      "operation": "approximate average",
+      "expression": "(call option class(value: call Stats.approximate average(in: [call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: 1023.0)),call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: 1023.0))]))) == \"+inf\""
+    },
+    {
+      "name": "case129",
+      "module": "Stats",
+      "operation": "approximate total",
+      "expression": "(call Math.exact number(value: call Stats.approximate total(in: [call float(value: 10000000000000000.0),call float(value: 1.0),call float(value: -10000000000000000.0)])) ) == (perfect with 1.0)"
+    }
+  ],
+  "source": "import Rava.Mathematics as Math\nimport Rava.Statistics as Stats\n\ndef float(value of Number) ret Float64 =\n  return when call approximate(value: value)\n    is perfect with result then\n      yield result\n    is imperfect with reason then\n      yield call float(value: 0.0)\n\ndef exact option(value of Option of Float64) ret Option of Number =\n  return when value\n    is absent then\n      yield absent\n    is present with approximate then\n      yield when call Math.exact number(value: approximate)\n        is perfect with exact then\n          yield present with exact\n        is imperfect with reason then\n          yield absent\n\ndef exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =\n  return when value\n    is perfect with result then\n      yield perfect with call exact option(value: result)\n    is imperfect with reason then\n      yield imperfect with reason\n\ndef classification(value of Float64) ret String =\n  return when call Math.exact number(value: value)\n    is perfect with result then\n      yield \"finite\"\n    is imperfect with reason then\n      yield when reason\n        is Math.NonFiniteIssue.NotANumber then\n          yield \"nan\"\n        is Math.NonFiniteIssue.PositiveInfinity then\n          yield \"+inf\"\n        is Math.NonFiniteIssue.NegativeInfinity then\n          yield \"-inf\"\n\ndef option class(value of Option of Float64) ret String =\n  return when value\n    is absent then\n      yield \"absent\"\n    is present with result then\n      yield call classification(value: result)\n\ndef zero sign(value of Option of Float64) ret String =\n  return when value\n    is absent then\n      yield \"absent\"\n    is present with result then\n      yield call classification(value: call Math.approximate divide(dividend: call float(value: 1.0), divisor: result))\n\ndef case0() ret Bool =\n  return (call Math.natural sum(of: 2, and: 3)) == (5)\n\ndef case1() ret Bool =\n  return (call Math.natural product(of: 7, and: 6)) == (42)\n\ndef case2() ret Bool =\n  return (call Math.natural difference(of: 7, minus: 2)) == (perfect with 5)\n\ndef case3() ret Bool =\n  return (call Math.absolute integer(of: -7)) == (7)\n\ndef case4() ret Bool =\n  return (call Math.integer sign(of: -7)) == (Math.Sign.Negative)\n\ndef case5() ret Bool =\n  return (call Math.divide integers(dividend: -7, divisor: 3, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: 2})\n\ndef case6() ret Bool =\n  return (call Math.greatest common divisor(of: -18, and: 24)) == (6)\n\ndef case7() ret Bool =\n  return (call Math.least common multiple(of: -18, and: 24)) == (72)\n\ndef case8() ret Bool =\n  return (call Math.integer power(base: -3, exponent: 5)) == (-243)\n\ndef case9() ret Bool =\n  return (call Math.integer square root(of: 18446744073709551616)) == (4294967296)\n\ndef case10() ret Bool =\n  return (call Math.absolute number(of: -3.5)) == (3.5)\n\ndef case11() ret Bool =\n  return (call Math.number sign(of: 0.0)) == (Math.Sign.Zero)\n\ndef case12() ret Bool =\n  return (call Math.numerator(of: -2.5)) == (-5)\n\ndef case13() ret Bool =\n  return (call Math.denominator(of: -2.5)) == (2)\n\ndef case14() ret Bool =\n  return (call Math.number power(base: -2.0, exponent: -3)) == (perfect with -0.125)\n\ndef case15() ret Bool =\n  return (call Math.whole number(value: 12.0)) == (perfect with 12)\n\ndef case16() ret Bool =\n  return (call Math.round to integer(value: -2.5, mode: RoundingMode.NearestTiesEven)) == (-2)\n\ndef case17() ret Bool =\n  return (call Math.round to multiple(value: 9.53, multiple: 0.05, mode: RoundingMode.NearestTiesEven)) == (perfect with 9.55)\n\ndef case18() ret Bool =\n  return (call Math.exact number(value: call Math.approximate subtract(of: call float(value: 5.0), minus: call float(value: 2.0)))) == (perfect with 3.0)\n\ndef case19() ret Bool =\n  return (call Math.exact number(value: call Math.approximate multiply(left: call float(value: 3.0), right: call float(value: 4.0)))) == (perfect with 12.0)\n\ndef case20() ret Bool =\n  return (call Math.exact number(value: call Math.approximate divide(dividend: call float(value: 3.0), divisor: call float(value: 4.0)))) == (perfect with 0.75)\n\ndef case21() ret Bool =\n  return (call Math.exact number(value: call Math.approximate negate(of: call float(value: 2.0)))) == (perfect with -2.0)\n\ndef case22() ret Bool =\n  return (call Math.exact number(value: call Math.approximate absolute(of: call float(value: -2.0)))) == (perfect with 2.0)\n\ndef case23() ret Bool =\n  return (call Math.approximate compare(left: call float(value: 2.0), right: call float(value: 3.0))) == (present with Math.Comparison.Less)\n\ndef case24() ret Bool =\n  return (call Math.exact number(value: call float(value: 2.5))) == (perfect with 2.5)\n\ndef case25() ret Bool =\n  return (call Math.exact number(value: call Math.approximate square root(of: call float(value: 4.0)))) == (perfect with 2.0)\n\ndef case26() ret Bool =\n  return (call Math.exact number(value: call Math.approximate cube root(of: call float(value: 8.0)))) == (perfect with 2.0)\n\ndef case27() ret Bool =\n  return (call Math.exact number(value: call Math.approximate exponential(of: call float(value: 0.0)))) == (perfect with 1.0)\n\ndef case28() ret Bool =\n  return (call Math.exact number(value: call Math.approximate natural logarithm(of: call float(value: 1.0)))) == (perfect with 0.0)\n\ndef case29() ret Bool =\n  return (call Math.exact number(value: call Math.approximate binary logarithm(of: call float(value: 8.0)))) == (perfect with 3.0)\n\ndef case30() ret Bool =\n  return (call Math.exact number(value: call Math.approximate decimal logarithm(of: call float(value: 100.0)))) == (perfect with 2.0)\n\ndef case31() ret Bool =\n  return (call Math.exact number(value: call Math.approximate sine(of: call float(value: 0.0)))) == (perfect with 0.0)\n\ndef case32() ret Bool =\n  return (call Math.exact number(value: call Math.approximate cosine(of: call float(value: 0.0)))) == (perfect with 1.0)\n\ndef case33() ret Bool =\n  return (call Math.exact number(value: call Math.approximate tangent(of: call float(value: 0.0)))) == (perfect with 0.0)\n\ndef case34() ret Bool =\n  return (call Math.exact number(value: call Math.approximate arc sine(of: call float(value: 0.0)))) == (perfect with 0.0)\n\ndef case35() ret Bool =\n  return (call Math.exact number(value: call Math.approximate arc cosine(of: call float(value: 1.0)))) == (perfect with 0.0)\n\ndef case36() ret Bool =\n  return (call Math.exact number(value: call Math.approximate arc tangent(of: call float(value: 0.0)))) == (perfect with 0.0)\n\ndef case37() ret Bool =\n  return (call Math.exact number(value: call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: 3.0)))) == (perfect with 8.0)\n\ndef case38() ret Bool =\n  return (call Math.exact number(value: call Math.approximate arc tangent of ratio(numerator: call float(value: 0.0), denominator: call float(value: 1.0)))) == (perfect with 0.0)\n\ndef case39() ret Bool =\n  return (call Math.exact number(value: call Math.approximate hypotenuse(of: call float(value: 3.0), and: call float(value: 4.0)))) == (perfect with 5.0)\n\ndef case40() ret Bool =\n  return (call Math.approximate compare(left: call Math.approximate pi(), right: call float(value: 3.141592653589793))) == (present with Math.Comparison.Equal)\n\ndef case41() ret Bool =\n  return (call Math.approximate compare(left: call Math.approximate euler number(), right: call float(value: 2.718281828459045))) == (present with Math.Comparison.Equal)\n\ndef case42() ret Bool =\n  return (call Stats.median(in: [1.0, 4.0, 2.0, 3.0])) == (present with 2.5)\n\ndef case43() ret Bool =\n  return (call Stats.most frequent values(in: [3.0, 1.0, 2.0, 1.0, 2.0])) == ([1.0, 2.0])\n\ndef case44() ret Bool =\n  return (call Stats.variance(in: [1.0, 3.0], policy: Stats.VariancePolicy.Sample)) == (present with 2.0)\n\ndef case45() ret Bool =\n  return (call Stats.quantile(in: [0.0, 10.0], at: 0.25, policy: Stats.QuantilePolicy.Linear)) == (perfect with present with 2.5)\n\ndef case46() ret Bool =\n  return (call Math.exact number(value: call Stats.approximate total(in: [call float(value: 1.0), call float(value: 3.0)]))) == (perfect with 4.0)\n\ndef case47() ret Bool =\n  return (call exact option(value: call Stats.approximate average(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 2.0)\n\ndef case48() ret Bool =\n  return (call exact option(value: call Stats.approximate variance(in: [call float(value: 1.0), call float(value: 3.0)], policy: Stats.VariancePolicy.Sample))) == (present with 2.0)\n\ndef case49() ret Bool =\n  return (call exact option(value: call Stats.approximate standard deviation(in: [call float(value: 1.0), call float(value: 3.0)], policy: Stats.VariancePolicy.Population))) == (present with 1.0)\n\ndef case50() ret Bool =\n  return (call exact option(value: call Stats.approximate median(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 2.0)\n\ndef case51() ret Bool =\n  return (call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 1.0), call float(value: 3.0)], at: 0.25, policy: Stats.QuantilePolicy.Linear))) == (perfect with present with 1.5)\n\ndef case52() ret Bool =\n  return (call exact option(value: call Stats.approximate minimum(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 1.0)\n\ndef case53() ret Bool =\n  return (call exact option(value: call Stats.approximate maximum(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 3.0)\n\ndef case54() ret Bool =\n  return (call Math.divide integers(dividend: -7, divisor: -2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: -1})\n\ndef case55() ret Bool =\n  return (call Math.divide integers(dividend: -7, divisor: -2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: -1})\n\ndef case56() ret Bool =\n  return (call Math.divide integers(dividend: -7, divisor: -2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: 4, remainder: 1})\n\ndef case57() ret Bool =\n  return (call Math.divide integers(dividend: -7, divisor: 2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: -1})\n\ndef case58() ret Bool =\n  return (call Math.divide integers(dividend: -7, divisor: 2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: -4, remainder: 1})\n\ndef case59() ret Bool =\n  return (call Math.divide integers(dividend: -7, divisor: 2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: -4, remainder: 1})\n\ndef case60() ret Bool =\n  return (call Math.divide integers(dividend: 7, divisor: -2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: 1})\n\ndef case61() ret Bool =\n  return (call Math.divide integers(dividend: 7, divisor: -2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: -4, remainder: -1})\n\ndef case62() ret Bool =\n  return (call Math.divide integers(dividend: 7, divisor: -2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: 1})\n\ndef case63() ret Bool =\n  return (call Math.divide integers(dividend: 7, divisor: 2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: 1})\n\ndef case64() ret Bool =\n  return (call Math.divide integers(dividend: 7, divisor: 2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: 1})\n\ndef case65() ret Bool =\n  return (call Math.divide integers(dividend: 7, divisor: 2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: 3, remainder: 1})\n\ndef case66() ret Bool =\n  return (call Math.divide integers(dividend: 0, divisor: 2, policy: Math.DivisionPolicy.TowardZero)) == (perfect with Math.IntegerDivision {quotient: 0, remainder: 0})\n\ndef case67() ret Bool =\n  return (call Math.divide integers(dividend: 0, divisor: 2, policy: Math.DivisionPolicy.Floor)) == (perfect with Math.IntegerDivision {quotient: 0, remainder: 0})\n\ndef case68() ret Bool =\n  return (call Math.divide integers(dividend: 0, divisor: 2, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: 0, remainder: 0})\n\ndef case69() ret Bool =\n  return (call Math.divide integers(dividend: 7, divisor: 0, policy: Math.DivisionPolicy.Floor)) == (imperfect with ArithmeticIssue.DivisionByZero)\n\ndef case70() ret Bool =\n  return (call Math.natural difference(of: 0, minus: 1)) == (imperfect with RangeIssue.Negative)\n\ndef case71() ret Bool =\n  return (call Math.greatest common divisor(of: 0, and: 0)) == (0)\n\ndef case72() ret Bool =\n  return (call Math.least common multiple(of: 0, and: 13)) == (0)\n\ndef case73() ret Bool =\n  return (call Math.integer power(base: 0, exponent: 0)) == (1)\n\ndef case74() ret Bool =\n  return (call Math.integer power(base: -1, exponent: 18446744073709551617)) == (-1)\n\ndef case75() ret Bool =\n  return (call Math.number power(base: 0.0, exponent: -1)) == (imperfect with ArithmeticIssue.DivisionByZero)\n\ndef case76() ret Bool =\n  return (call Math.number power(base: 0.0, exponent: 0)) == (perfect with 1.0)\n\ndef case77() ret Bool =\n  return (call Math.whole number(value: 1.5)) == (imperfect with Math.WholeNumberIssue.FractionalNumber)\n\ndef case78() ret Bool =\n  return (call Math.round to integer(value: -2.5, mode: RoundingMode.TowardZero)) == (-2)\n\ndef case79() ret Bool =\n  return (call Math.round to integer(value: -2.5, mode: RoundingMode.Floor)) == (-3)\n\ndef case80() ret Bool =\n  return (call Math.round to integer(value: -2.5, mode: RoundingMode.Ceiling)) == (-2)\n\ndef case81() ret Bool =\n  return (call Math.round to integer(value: -2.5, mode: RoundingMode.NearestTiesEven)) == (-2)\n\ndef case82() ret Bool =\n  return (call Math.round to integer(value: -3.5, mode: RoundingMode.TowardZero)) == (-3)\n\ndef case83() ret Bool =\n  return (call Math.round to integer(value: -3.5, mode: RoundingMode.Floor)) == (-4)\n\ndef case84() ret Bool =\n  return (call Math.round to integer(value: -3.5, mode: RoundingMode.Ceiling)) == (-3)\n\ndef case85() ret Bool =\n  return (call Math.round to integer(value: -3.5, mode: RoundingMode.NearestTiesEven)) == (-4)\n\ndef case86() ret Bool =\n  return (call Math.round to integer(value: 2.5, mode: RoundingMode.TowardZero)) == (2)\n\ndef case87() ret Bool =\n  return (call Math.round to integer(value: 2.5, mode: RoundingMode.Floor)) == (2)\n\ndef case88() ret Bool =\n  return (call Math.round to integer(value: 2.5, mode: RoundingMode.Ceiling)) == (3)\n\ndef case89() ret Bool =\n  return (call Math.round to integer(value: 2.5, mode: RoundingMode.NearestTiesEven)) == (2)\n\ndef case90() ret Bool =\n  return (call Math.round to integer(value: 3.5, mode: RoundingMode.TowardZero)) == (3)\n\ndef case91() ret Bool =\n  return (call Math.round to integer(value: 3.5, mode: RoundingMode.Floor)) == (3)\n\ndef case92() ret Bool =\n  return (call Math.round to integer(value: 3.5, mode: RoundingMode.Ceiling)) == (4)\n\ndef case93() ret Bool =\n  return (call Math.round to integer(value: 3.5, mode: RoundingMode.NearestTiesEven)) == (4)\n\ndef case94() ret Bool =\n  return (call Math.round to multiple(value: 1.0, multiple: 0.0, mode: RoundingMode.Floor)) == (imperfect with Math.RoundingIssue.NonPositiveMultiple)\n\ndef case95() ret Bool =\n  return (call Math.round to multiple(value: 1.0, multiple: -0.5, mode: RoundingMode.Floor)) == (imperfect with Math.RoundingIssue.NonPositiveMultiple)\n\ndef case96() ret Bool =\n  return (call Stats.median(in: [])) == (absent)\n\ndef case97() ret Bool =\n  return (call Stats.variance(in: [], policy: Stats.VariancePolicy.Population)) == (absent)\n\ndef case98() ret Bool =\n  return (call Stats.quantile(in: [], at: 0.5, policy: Stats.QuantilePolicy.Linear)) == (perfect with absent)\n\ndef case99() ret Bool =\n  return (call Stats.most frequent values(in: [])) == ([])\n\ndef case100() ret Bool =\n  return (call Stats.quantile(in: [0.0,10.0], at: 0.25, policy: Stats.QuantilePolicy.Linear)) == (perfect with present with 2.5)\n\ndef case101() ret Bool =\n  return (call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 0.0),call float(value: 10.0)], at: 0.25, policy: Stats.QuantilePolicy.Linear))) == (perfect with present with 2.5)\n\ndef case102() ret Bool =\n  return (call Stats.quantile(in: [0.0,10.0], at: 0.25, policy: Stats.QuantilePolicy.Lower)) == (perfect with present with 0.0)\n\ndef case103() ret Bool =\n  return (call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 0.0),call float(value: 10.0)], at: 0.25, policy: Stats.QuantilePolicy.Lower))) == (perfect with present with 0.0)\n\ndef case104() ret Bool =\n  return (call Stats.quantile(in: [0.0,10.0], at: 0.25, policy: Stats.QuantilePolicy.Higher)) == (perfect with present with 10.0)\n\ndef case105() ret Bool =\n  return (call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 0.0),call float(value: 10.0)], at: 0.25, policy: Stats.QuantilePolicy.Higher))) == (perfect with present with 10.0)\n\ndef case106() ret Bool =\n  return (call Stats.quantile(in: [0.0,10.0], at: 0.25, policy: Stats.QuantilePolicy.NearestRank)) == (perfect with present with 0.0)\n\ndef case107() ret Bool =\n  return (call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 0.0),call float(value: 10.0)], at: 0.25, policy: Stats.QuantilePolicy.NearestRank))) == (perfect with present with 0.0)\n\ndef case108() ret Bool =\n  return (call Stats.quantile(in: [], at: -0.1, policy: Stats.QuantilePolicy.Linear)) == (imperfect with Stats.QuantileIssue.PointOutsideUnitInterval)\n\ndef case109() ret Bool =\n  return (call Math.approximate compare(left: call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), right: call float(value: 1.0))) == absent\n\ndef case110() ret Bool =\n  return (call Math.exact number(value: call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)))) == (imperfect with Math.NonFiniteIssue.NotANumber)\n\ndef case111() ret Bool =\n  return (call Math.exact number(value: call Math.approximate divide(dividend: call float(value: 1.0), divisor: call float(value: 0.0)))) == (imperfect with Math.NonFiniteIssue.PositiveInfinity)\n\ndef case112() ret Bool =\n  return (call Math.exact number(value: call Math.approximate negate(of: call Math.approximate divide(dividend: call float(value: 1.0), divisor: call float(value: 0.0))))) == (imperfect with Math.NonFiniteIssue.NegativeInfinity)\n\ndef case113() ret Bool =\n  return (call classification(value: call Stats.approximate total(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\"\n\ndef case114() ret Bool =\n  return (call option class(value: call Stats.approximate average(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\"\n\ndef case115() ret Bool =\n  return (call option class(value: call Stats.approximate median(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\"\n\ndef case116() ret Bool =\n  return (call option class(value: call Stats.approximate minimum(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\"\n\ndef case117() ret Bool =\n  return (call option class(value: call Stats.approximate maximum(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)]))) == \"nan\"\n\ndef case118() ret Bool =\n  return (call option class(value: call Stats.approximate variance(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)], policy: Stats.VariancePolicy.Population))) == \"nan\"\n\ndef case119() ret Bool =\n  return (call option class(value: call Stats.approximate standard deviation(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0)), call float(value: 1.0)], policy: Stats.VariancePolicy.Population))) == \"nan\"\n\ndef case120() ret Bool =\n  return (call option class(value: call Stats.approximate variance(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0))], policy: Stats.VariancePolicy.Sample))) == \"absent\"\n\ndef case121() ret Bool =\n  return (call option class(value: call Stats.approximate standard deviation(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0))], policy: Stats.VariancePolicy.Sample))) == \"absent\"\n\ndef case122() ret Bool =\n  return (call exact quantile(value: call Stats.approximate quantile(in: [call Math.approximate divide(dividend: call float(value: 0.0), divisor: call float(value: 0.0))], at: -1.0, policy: Stats.QuantilePolicy.Linear))) == (imperfect with Stats.QuantileIssue.PointOutsideUnitInterval)\n\ndef case123() ret Bool =\n  return (call option class(value: call Stats.approximate minimum(in: []))) == \"absent\"\n\ndef case124() ret Bool =\n  return (call zero sign(value: call Stats.approximate minimum(in: [call Math.approximate negate(of: call float(value: 0.0)), call float(value: 0.0)]))) == \"-inf\"\n\ndef case125() ret Bool =\n  return (call option class(value: call Stats.approximate maximum(in: []))) == \"absent\"\n\ndef case126() ret Bool =\n  return (call zero sign(value: call Stats.approximate maximum(in: [call Math.approximate negate(of: call float(value: 0.0)), call float(value: 0.0)]))) == \"-inf\"\n\ndef case127() ret Bool =\n  return (call exact option(value: call Stats.approximate variance(in: [call Math.approximate negate(of: call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: -538.0))), call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: -538.0))], policy: Stats.VariancePolicy.Population))) == (present with 0.0)\n\ndef case128() ret Bool =\n  return (call option class(value: call Stats.approximate average(in: [call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: 1023.0)),call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: 1023.0))]))) == \"+inf\"\n\ndef case129() ret Bool =\n  return (call Math.exact number(value: call Stats.approximate total(in: [call float(value: 10000000000000000.0),call float(value: 1.0),call float(value: -10000000000000000.0)])) ) == (perfect with 1.0)\n\ndef main() ret List of Bool =\n  return [call case0(), call case1(), call case2(), call case3(), call case4(), call case5(), call case6(), call case7(), call case8(), call case9(), call case10(), call case11(), call case12(), call case13(), call case14(), call case15(), call case16(), call case17(), call case18(), call case19(), call case20(), call case21(), call case22(), call case23(), call case24(), call case25(), call case26(), call case27(), call case28(), call case29(), call case30(), call case31(), call case32(), call case33(), call case34(), call case35(), call case36(), call case37(), call case38(), call case39(), call case40(), call case41(), call case42(), call case43(), call case44(), call case45(), call case46(), call case47(), call case48(), call case49(), call case50(), call case51(), call case52(), call case53(), call case54(), call case55(), call case56(), call case57(), call case58(), call case59(), call case60(), call case61(), call case62(), call case63(), call case64(), call case65(), call case66(), call case67(), call case68(), call case69(), call case70(), call case71(), call case72(), call case73(), call case74(), call case75(), call case76(), call case77(), call case78(), call case79(), call case80(), call case81(), call case82(), call case83(), call case84(), call case85(), call case86(), call case87(), call case88(), call case89(), call case90(), call case91(), call case92(), call case93(), call case94(), call case95(), call case96(), call case97(), call case98(), call case99(), call case100(), call case101(), call case102(), call case103(), call case104(), call case105(), call case106(), call case107(), call case108(), call case109(), call case110(), call case111(), call case112(), call case113(), call case114(), call case115(), call case116(), call case117(), call case118(), call case119(), call case120(), call case121(), call case122(), call case123(), call case124(), call case125(), call case126(), call case127(), call case128(), call case129()]\n",
+  "output": "[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]\n"
+}

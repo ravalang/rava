@@ -1,0 +1,4 @@
+type Point has
+  x of Int
+def bad(point of Point) ret Int =
+  return point.y

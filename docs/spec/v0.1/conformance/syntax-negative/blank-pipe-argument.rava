@@ -1,0 +1,5 @@
+def bad() ret Int =
+  let answer be take 2
+    then call add(value:)
+    yield it
+  return answer

@@ -1,0 +1,34 @@
+type LookupIssue is either
+  Missing
+
+type ParseIssue is either
+  NotRecognized
+
+type AppIssue is either
+  LookupFailed with LookupIssue
+  or ParseFailed with ParseIssue
+
+def lookup sample(for key of String) ret Outcome of String because LookupIssue =
+  return when key is "known" then (perfect with "42") otherwise (imperfect with Missing)
+
+def parse sample(from source of String) ret Outcome of Int because ParseIssue =
+  return when source is "42" then (perfect with 42) otherwise (imperfect with NotRecognized)
+
+def compute(for key of String) ret Outcome of Int because AppIssue =
+  let number be take key
+    then when call lookup sample(for: it)
+      is perfect with source then
+        yield source
+      is imperfect with reason then
+        return imperfect with LookupFailed with reason
+    then when call parse sample(from: it)
+      is perfect with number then
+        yield number
+      is imperfect with reason then
+        return imperfect with ParseFailed with reason
+    then it plus 1
+    yield it
+  return perfect with number
+
+def main() ret Outcome of Int because AppIssue =
+  return call compute(for: "known")

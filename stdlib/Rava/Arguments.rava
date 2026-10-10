@@ -1,0 +1,146 @@
+domain Rava.Arguments
+
+public alias Arguments to KernelArguments
+
+public type ArgumentIssue is either
+  TooMany
+  or TooLarge
+  or ContainsNul with Index
+  or InvalidEncoding with Index
+
+## @rava 1
+## Capture ordered application argument bytes.
+## @capabilities ["SYS-04"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Validate and capture an immutable ordered argument vector, preserving duplicates.
+## @origin
+## The caller supplies every Bytes value; no ambient process state is read.
+## @absence
+## An empty list and empty argument bytes are valid.
+## @failure
+## Count above 4096 yields TooMany; argument or aggregate bytes above 1048576
+## yield TooLarge; otherwise the first NUL yields ContainsNul with its zero-based Index.
+## Count is checked before lengths, and all lengths are checked before NUL bytes.
+## @faults
+## Work, scratch and managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## Argument data conveys no host authority and requires no grant.
+## @lifecycle
+## Captured arguments and source Bytes remain immutable and independently usable.
+## @cancellation inapplicable
+## No external work or resource lifetime is introduced.
+## @cost
+## Work is linear in argument count plus bytes, with bounded linear scratch.
+## @interoperability
+## Bytes retain exact OS spelling; invalid UTF-8 is valid argument data.
+## @compatibility
+## The from label, failure precedence, limits and opaque Arguments identity are public.
+## @verification
+## The example checks the empty vector; runtime tests cover bounds and failure order.
+## @example empty-arguments test
+## ```rava
+## domain EmptyArguments
+## import Rava.Arguments as Args
+## def main() ret Bool =
+##   return when call Args.arguments(from: [])
+##     is perfect with value then
+##       yield call Args.argument bytes(from: value) == []
+##     is imperfect with reason then
+##       yield false
+## ```
+public def arguments(from values of List of Bytes) ret Outcome of Arguments because ArgumentIssue =
+  return call _rava_arguments_arguments(from: values)
+
+## @rava 1
+## Read the original ordered argument bytes.
+## @capabilities ["SYS-04"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return every captured byte value in its original order, including duplicates.
+## @origin
+## The supplied Arguments value owns the immutable snapshot.
+## @absence
+## Empty arguments return an empty list; empty byte values remain present.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Runtime allocation and work limits follow R011.
+## @authority inapplicable
+## Reading captured data needs no host grant.
+## @lifecycle
+## The result shares immutable values and remains valid independently of the input handle.
+## @cancellation inapplicable
+## No external work or resource lifetime is introduced.
+## @cost
+## List construction takes linear work and storage in argument count; byte buffers are shared.
+## @interoperability
+## The result retains exact bytes, including invalid UTF-8.
+## @compatibility
+## The from label and ordered List of Bytes result are public.
+## @verification
+## The example checks a byte value round trip.
+## @example argument-byte-round-trip test
+## ```rava
+## domain ArgumentByteRoundTrip
+## import Rava.Arguments as Args
+## def main() ret Bool =
+##   let original be [call encode utf8(from: "hello")]
+##   return when call Args.arguments(from: original)
+##     is perfect with value then
+##       yield call Args.argument bytes(from: value) == original
+##     is imperfect with reason then
+##       yield false
+## ```
+public def argument bytes(from value of Arguments) ret List of Bytes =
+  return call _rava_arguments_argument_bytes(from: value)
+
+## @rava 1
+## Decode all argument bytes as strict UTF-8.
+## @capabilities ["SYS-04"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the complete ordered String list when every captured value is valid UTF-8.
+## @origin
+## Input comes only from the supplied immutable Arguments value.
+## @absence
+## Empty arguments return a perfect empty list; empty bytes decode to an empty String.
+## @failure
+## The first invalid UTF-8 value yields InvalidEncoding with its zero-based Index.
+## No partially decoded list is returned.
+## @faults
+## Work, scratch and managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## Decoding captured bytes needs no host grant.
+## @lifecycle
+## Decoding leaves the original byte snapshot unchanged and stores no hidden cache.
+## @cancellation inapplicable
+## No external work or resource lifetime is introduced.
+## @cost
+## Work and output storage are linear in argument count plus bytes.
+## @interoperability
+## UTF-8 decoding is strict and performs no normalization or replacement.
+## @compatibility
+## The from label, ordered result and first-invalid-index behavior are public.
+## @verification
+## The example checks a UTF-8 round trip; runtime tests cover invalid encodings.
+## @example argument-string-round-trip test
+## ```rava
+## domain ArgumentStringRoundTrip
+## import Rava.Arguments as Args
+## def main() ret Bool =
+##   return when call Args.arguments(from: [call encode utf8(from: "hello")])
+##     is perfect with value then
+##       yield when call Args.argument strings(from: value)
+##         is perfect with strings then
+##           yield strings == ["hello"]
+##         is imperfect with reason then
+##           yield false
+##     is imperfect with reason then
+##       yield false
+## ```
+public def argument strings(from value of Arguments) ret Outcome of (List of String) because ArgumentIssue =
+  return call _rava_arguments_argument_strings(from: value)

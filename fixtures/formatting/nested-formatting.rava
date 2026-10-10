@@ -1,0 +1,3 @@
+def main() ret Int =
+  let tree as Tree of (Int) be Branch with ((Branch with ((Leaf with 57), (Branch with ((Leaf with -38), (Leaf with 34))))), (Leaf with 52))
+  return 42

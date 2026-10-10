@@ -1,0 +1,25 @@
+id = "rava"
+name = "Rava"
+version = "0.0.1"
+schema_version = 1
+description = "First-class Rava language support for Zed."
+repository = "@@EXTENSION_REPOSITORY@@"
+authors = ["Rava project"]
+languages = ["languages/rava"]
+snippets = ["./snippets/rava.json"]
+
+[lib]
+
+[grammars.rava]
+repository = "@@GRAMMAR_REPOSITORY@@"
+rev = "@@GRAMMAR_REV@@"
+
+[language_servers.rava-lsp]
+name = "Rava Language Server"
+languages = ["Rava"]
+
+[context_servers]
+
+[agent_servers]
+
+[slash_commands]

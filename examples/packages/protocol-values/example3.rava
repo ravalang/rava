@@ -1,0 +1,68 @@
+domain Example3
+import Rava.Url as Urls
+import Rava.String as Strings
+
+type LinkIssue is either
+  Unresolvable with Urls.ResolveUrlIssue
+  or NotDocumentSafe
+
+def document link(reference of String, base of Urls.Url) ret Outcome of SafeUrl because LinkIssue =
+  when call Urls.resolve url(reference: reference, against: base)
+    is imperfect with issue then
+      return imperfect with Unresolvable with issue
+    is perfect with resolved then
+      when call safe url(from: call Urls.render url(value: resolved))
+        is perfect with safe then
+          return perfect with safe
+        is imperfect with issue then
+          return imperfect with NotDocumentSafe
+
+def explain(issue of LinkIssue) ret String =
+  when issue
+    is NotDocumentSafe then
+      return "not an https document"
+    is Unresolvable with detail then
+      when detail
+        is Urls.ResolveUrlIssue.OpaqueBase then
+          return "base has no path hierarchy"
+        is Urls.ResolveUrlIssue.Invalid with reason then
+          when reason
+            is Urls.UrlIssue.InvalidScalar with position then
+              return call concatenate(left: "invalid character at ", right: call Strings.render natural(value: position's at's value, base: Strings.NumberBase.Decimal))
+            is Urls.UrlIssue.MalformedEscape with position then
+              return "malformed percent escape"
+            is Urls.UrlIssue.ExpectedAuthority then
+              return "expected // after the scheme"
+            is Urls.UrlIssue.EmptyHost then
+              return "empty host"
+            is Urls.UrlIssue.HostTooLong then
+              return "host too long"
+            is Urls.UrlIssue.InvalidHost then
+              return "invalid host"
+            is Urls.UrlIssue.InvalidIpv4 then
+              return "invalid IPv4 address"
+            is Urls.UrlIssue.InvalidIpv6 then
+              return "invalid IPv6 address"
+            is Urls.UrlIssue.InvalidPort then
+              return "invalid port"
+            is Urls.UrlIssue.EmbeddedCredentials then
+              return "credentials in url"
+            is Urls.UrlIssue.UnsupportedScheme then
+              return "unsupported scheme"
+
+def report(reference of String, base of Urls.Url) ret String =
+  when call document link(reference: reference, base: base)
+    is perfect with safe then
+      return call url text(value: safe)
+    is imperfect with issue then
+      return call explain(issue: issue)
+
+def main() ret String =
+  when call Urls.parse url(from: "https://docs.example.org/guide/intro.html")
+    is imperfect with issue then
+      return "invalid base"
+    is perfect with base then
+      let references be ["../api/v2?x=1", "http://other.example/", "https://user:secret@example.com/", "https://example.com/a b"]
+      let lines be from references as reference
+        then transform each to call report(reference: reference, base: base) as line
+      return call Strings.join strings(in: lines, separator: "; ")

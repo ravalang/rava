@@ -1,0 +1,9 @@
+type Point has
+  x of Int
+  y of Int
+
+def sum coordinates(for point of Point) ret Int =
+  let value be when point
+    has fields (x as horizontal, y as vertical) then
+      yield horizontal + vertical
+  return value

@@ -1,0 +1,10 @@
+[project]
+name = "runtime-cells"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.state]
+kind = "state"
+maximum_cells = 64
+[modules]
+"RuntimeCells" = "cells.rava"

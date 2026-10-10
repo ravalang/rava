@@ -1,0 +1,332 @@
+{
+  "schema": 1,
+  "operations": [
+    "accumulate",
+    "accumulated states",
+    "chunks",
+    "first index",
+    "first item",
+    "first items",
+    "first matching",
+    "flatten",
+    "integers",
+    "items after first",
+    "last item",
+    "paired items",
+    "prepend",
+    "reverse",
+    "separated pairs"
+  ],
+  "source": "import Rava.List as Lists\n\ndef append digit(state of Int, item of Int) ret Int =\n  return state * 10 + item\n\ndef first positive(item of Int) ret Bool =\n  when item < 0\n    is true then\n      return call first positive(item: item)\n    is false then\n      return item > 0\n\ndef case0() ret List of Int =\n  return call Lists.prepend(value: 0, to: [1, 2])\n\ndef case1() ret List of Int =\n  return call Lists.reverse(in: [1, 2, 3])\n\ndef case2() ret List of Int =\n  return call Lists.reverse(in: [])\n\ndef case3() ret List of Int =\n  return call Lists.first items(count: 2, in: [0, 1, 2])\n\ndef case4() ret List of Int =\n  return call Lists.first items(count: 0, in: [0, 1, 2])\n\ndef case5() ret List of Int =\n  return call Lists.first items(count: 18446744073709551616, in: [0, 1, 2])\n\ndef case6() ret List of Int =\n  return call Lists.items after first(count: 2, in: [0, 1, 2])\n\ndef case7() ret List of Int =\n  return call Lists.items after first(count: 18446744073709551616, in: [0, 1, 2])\n\ndef case8() ret List of Int =\n  return call Lists.flatten(in: [[], [1, 2], [], [3]])\n\ndef case9() ret List of Int =\n  return call Lists.integers(starting: -2, until: 2)\n\ndef case10() ret List of Int =\n  return call Lists.integers(starting: 2, until: -2)\n\ndef case11() ret Option of Int =\n  return call Lists.first item(in: [4, 5])\n\ndef case12() ret Option of Int =\n  return call Lists.first item(in: [])\n\ndef case13() ret Option of Int =\n  return call Lists.last item(in: [4, 5])\n\ndef case14() ret Option of Int =\n  return call Lists.last item(in: [])\n\ndef case15() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =\n  return call Lists.chunks(in: [1, 2, 3], size: 2)\n\ndef case16() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =\n  return call Lists.chunks(in: [], size: 0)\n\ndef case17() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =\n  return call Lists.chunks(in: [], size: 2)\n\ndef case18() ret Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue =\n  return call Lists.paired items(left: [1, 2], right: [\"a\", \"b\"])\n\ndef case19() ret Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue =\n  return call Lists.paired items(left: [1, 2, 3], right: [\"a\"])\n\ndef case20() ret Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue =\n  return call Lists.paired items(left: [1], right: [\"a\", \"b\", \"c\"])\n\ndef case21() ret Pair of (List of Int) and (List of String) =\n  return call Lists.separated pairs(in: [(1, \"a\"), (2, \"b\")])\n\ndef case22() ret Int =\n  return call Lists.accumulate(over: [1, 2, 3], initial: 0, using: function append digit)\n\ndef case23() ret Int =\n  return call Lists.accumulate(over: [], initial: 7, using: function append digit)\n\ndef case24() ret List of Int =\n  return call Lists.accumulated states(over: [1, 2, 3], initial: 0, using: function append digit)\n\ndef case25() ret List of Int =\n  return call Lists.accumulated states(over: [], initial: 7, using: function append digit)\n\ndef case26() ret Option of Int =\n  return call Lists.first matching(in: [0, 2, -1], where: function first positive)\n\ndef case27() ret Option of Int =\n  return call Lists.first matching(in: [], where: function first positive)\n\ndef case28() ret Option of Index =\n  return call Lists.first index(in: [0, 2, -1], where: function first positive)\n\ndef case29() ret Option of Index =\n  return call Lists.first index(in: [0, 0], where: function first positive)\n\ndef case30() ret List of Int =\n  return call Lists.prepend(value: 9, to: [])\n\ndef case31() ret List of Int =\n  return call Lists.first items(count: 1, in: [])\n\ndef case32() ret List of Int =\n  return call Lists.items after first(count: 1, in: [])\n\ndef case33() ret List of Int =\n  return call Lists.flatten(in: [])\n\ndef case34() ret Pair of (List of Int) and (List of String) =\n  return call Lists.separated pairs(in: [])\n\ndef case35() ret Option of Index =\n  return call Lists.first index(in: [], where: function first positive)\n\ndef case36() ret List of Int =\n  return call Lists.integers(starting: 2, until: 2)\n\ndef case37() ret List of (List of Int) =\n  return call Lists.reverse(in: [[1], [2, 3]])\n\ndef case38() ret List of Int =\n  return call Lists.reverse(in: [4])\n\ndef case39() ret List of Int =\n  return call Lists.reverse(in: call Lists.reverse(in: [1, 2, 3]))\n\ndef case40() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =\n  return call Lists.chunks(in: [1, 2, 3], size: 0)\n\ndef case41() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =\n  return call Lists.chunks(in: [1, 2, 3], size: 1)\n\ndef case42() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =\n  return call Lists.chunks(in: [1, 2, 3], size: 3)\n\ndef case43() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =\n  return call Lists.chunks(in: [1, 2, 3], size: 4)\n\ntype Results has\n  c0 of List of Int\n  c1 of List of Int\n  c2 of List of Int\n  c3 of List of Int\n  c4 of List of Int\n  c5 of List of Int\n  c6 of List of Int\n  c7 of List of Int\n  c8 of List of Int\n  c9 of List of Int\n  c10 of List of Int\n  c11 of Option of Int\n  c12 of Option of Int\n  c13 of Option of Int\n  c14 of Option of Int\n  c15 of Outcome of (List of (List of Int)) because Lists.ListShapeIssue\n  c16 of Outcome of (List of (List of Int)) because Lists.ListShapeIssue\n  c17 of Outcome of (List of (List of Int)) because Lists.ListShapeIssue\n  c18 of Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue\n  c19 of Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue\n  c20 of Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue\n  c21 of Pair of (List of Int) and (List of String)\n  c22 of Int\n  c23 of Int\n  c24 of List of Int\n  c25 of List of Int\n  c26 of Option of Int\n  c27 of Option of Int\n  c28 of Option of Index\n  c29 of Option of Index\n  c30 of List of Int\n  c31 of List of Int\n  c32 of List of Int\n  c33 of List of Int\n  c34 of Pair of (List of Int) and (List of String)\n  c35 of Option of Index\n  c36 of List of Int\n  c37 of List of (List of Int)\n  c38 of List of Int\n  c39 of List of Int\n  c40 of Outcome of (List of (List of Int)) because Lists.ListShapeIssue\n  c41 of Outcome of (List of (List of Int)) because Lists.ListShapeIssue\n  c42 of Outcome of (List of (List of Int)) because Lists.ListShapeIssue\n  c43 of Outcome of (List of (List of Int)) because Lists.ListShapeIssue\n\ndef main() ret Results =\n  return Results {c0: call case0(), c1: call case1(), c2: call case2(), c3: call case3(), c4: call case4(), c5: call case5(), c6: call case6(), c7: call case7(), c8: call case8(), c9: call case9(), c10: call case10(), c11: call case11(), c12: call case12(), c13: call case13(), c14: call case14(), c15: call case15(), c16: call case16(), c17: call case17(), c18: call case18(), c19: call case19(), c20: call case20(), c21: call case21(), c22: call case22(), c23: call case23(), c24: call case24(), c25: call case25(), c26: call case26(), c27: call case27(), c28: call case28(), c29: call case29(), c30: call case30(), c31: call case31(), c32: call case32(), c33: call case33(), c34: call case34(), c35: call case35(), c36: call case36(), c37: call case37(), c38: call case38(), c39: call case39(), c40: call case40(), c41: call case41(), c42: call case42(), c43: call case43()}\n",
+  "output": "Results { c0: [0, 1, 2], c1: [3, 2, 1], c2: [], c3: [0, 1], c4: [], c5: [0, 1, 2], c6: [2], c7: [], c8: [1, 2, 3], c9: [-2, -1, 0, 1], c10: [], c11: present(4), c12: absent, c13: present(5), c14: absent, c15: perfect([[1, 2], [3]]), c16: imperfect(Rava.List.ListShapeIssue.ZeroChunk), c17: perfect([]), c18: perfect([(1, \"a\"), (2, \"b\")]), c19: imperfect(Rava.List.ListShapeIssue.SizeMismatch(Rava.List.ListSizes { left: 3, right: 1 })), c20: imperfect(Rava.List.ListShapeIssue.SizeMismatch(Rava.List.ListSizes { left: 1, right: 3 })), c21: ([1, 2], [\"a\", \"b\"]), c22: 123, c23: 7, c24: [0, 1, 12, 123], c25: [7], c26: present(2), c27: absent, c28: present(index(1)), c29: absent, c30: [9], c31: [], c32: [], c33: [], c34: ([], []), c35: absent, c36: [], c37: [[2, 3], [1]], c38: [4], c39: [1, 2, 3], c40: imperfect(Rava.List.ListShapeIssue.ZeroChunk), c41: perfect([[1], [2], [3]]), c42: perfect([[1, 2, 3]]), c43: perfect([[1, 2, 3]]) }\n",
+  "cases": [
+    {
+      "name": "case0",
+      "operation": "prepend",
+      "result_type": "List of Int",
+      "expression": "call Lists.prepend(value: 0, to: [1, 2])",
+      "output": "[0, 1, 2]"
+    },
+    {
+      "name": "case1",
+      "operation": "reverse",
+      "result_type": "List of Int",
+      "expression": "call Lists.reverse(in: [1, 2, 3])",
+      "output": "[3, 2, 1]"
+    },
+    {
+      "name": "case2",
+      "operation": "reverse",
+      "result_type": "List of Int",
+      "expression": "call Lists.reverse(in: [])",
+      "output": "[]"
+    },
+    {
+      "name": "case3",
+      "operation": "first items",
+      "result_type": "List of Int",
+      "expression": "call Lists.first items(count: 2, in: [0, 1, 2])",
+      "output": "[0, 1]"
+    },
+    {
+      "name": "case4",
+      "operation": "first items",
+      "result_type": "List of Int",
+      "expression": "call Lists.first items(count: 0, in: [0, 1, 2])",
+      "output": "[]"
+    },
+    {
+      "name": "case5",
+      "operation": "first items",
+      "result_type": "List of Int",
+      "expression": "call Lists.first items(count: 18446744073709551616, in: [0, 1, 2])",
+      "output": "[0, 1, 2]"
+    },
+    {
+      "name": "case6",
+      "operation": "items after first",
+      "result_type": "List of Int",
+      "expression": "call Lists.items after first(count: 2, in: [0, 1, 2])",
+      "output": "[2]"
+    },
+    {
+      "name": "case7",
+      "operation": "items after first",
+      "result_type": "List of Int",
+      "expression": "call Lists.items after first(count: 18446744073709551616, in: [0, 1, 2])",
+      "output": "[]"
+    },
+    {
+      "name": "case8",
+      "operation": "flatten",
+      "result_type": "List of Int",
+      "expression": "call Lists.flatten(in: [[], [1, 2], [], [3]])",
+      "output": "[1, 2, 3]"
+    },
+    {
+      "name": "case9",
+      "operation": "integers",
+      "result_type": "List of Int",
+      "expression": "call Lists.integers(starting: -2, until: 2)",
+      "output": "[-2, -1, 0, 1]"
+    },
+    {
+      "name": "case10",
+      "operation": "integers",
+      "result_type": "List of Int",
+      "expression": "call Lists.integers(starting: 2, until: -2)",
+      "output": "[]"
+    },
+    {
+      "name": "case11",
+      "operation": "first item",
+      "result_type": "Option of Int",
+      "expression": "call Lists.first item(in: [4, 5])",
+      "output": "present(4)"
+    },
+    {
+      "name": "case12",
+      "operation": "first item",
+      "result_type": "Option of Int",
+      "expression": "call Lists.first item(in: [])",
+      "output": "absent"
+    },
+    {
+      "name": "case13",
+      "operation": "last item",
+      "result_type": "Option of Int",
+      "expression": "call Lists.last item(in: [4, 5])",
+      "output": "present(5)"
+    },
+    {
+      "name": "case14",
+      "operation": "last item",
+      "result_type": "Option of Int",
+      "expression": "call Lists.last item(in: [])",
+      "output": "absent"
+    },
+    {
+      "name": "case15",
+      "operation": "chunks",
+      "result_type": "Outcome of (List of (List of Int)) because Lists.ListShapeIssue",
+      "expression": "call Lists.chunks(in: [1, 2, 3], size: 2)",
+      "output": "perfect([[1, 2], [3]])"
+    },
+    {
+      "name": "case16",
+      "operation": "chunks",
+      "result_type": "Outcome of (List of (List of Int)) because Lists.ListShapeIssue",
+      "expression": "call Lists.chunks(in: [], size: 0)",
+      "output": "imperfect(Rava.List.ListShapeIssue.ZeroChunk)"
+    },
+    {
+      "name": "case17",
+      "operation": "chunks",
+      "result_type": "Outcome of (List of (List of Int)) because Lists.ListShapeIssue",
+      "expression": "call Lists.chunks(in: [], size: 2)",
+      "output": "perfect([])"
+    },
+    {
+      "name": "case18",
+      "operation": "paired items",
+      "result_type": "Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue",
+      "expression": "call Lists.paired items(left: [1, 2], right: [\"a\", \"b\"])",
+      "output": "perfect([(1, \"a\"), (2, \"b\")])"
+    },
+    {
+      "name": "case19",
+      "operation": "paired items",
+      "result_type": "Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue",
+      "expression": "call Lists.paired items(left: [1, 2, 3], right: [\"a\"])",
+      "output": "imperfect(Rava.List.ListShapeIssue.SizeMismatch(Rava.List.ListSizes { left: 3, right: 1 }))"
+    },
+    {
+      "name": "case20",
+      "operation": "paired items",
+      "result_type": "Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue",
+      "expression": "call Lists.paired items(left: [1], right: [\"a\", \"b\", \"c\"])",
+      "output": "imperfect(Rava.List.ListShapeIssue.SizeMismatch(Rava.List.ListSizes { left: 1, right: 3 }))"
+    },
+    {
+      "name": "case21",
+      "operation": "separated pairs",
+      "result_type": "Pair of (List of Int) and (List of String)",
+      "expression": "call Lists.separated pairs(in: [(1, \"a\"), (2, \"b\")])",
+      "output": "([1, 2], [\"a\", \"b\"])"
+    },
+    {
+      "name": "case22",
+      "operation": "accumulate",
+      "result_type": "Int",
+      "expression": "call Lists.accumulate(over: [1, 2, 3], initial: 0, using: function append digit)",
+      "output": "123"
+    },
+    {
+      "name": "case23",
+      "operation": "accumulate",
+      "result_type": "Int",
+      "expression": "call Lists.accumulate(over: [], initial: 7, using: function append digit)",
+      "output": "7"
+    },
+    {
+      "name": "case24",
+      "operation": "accumulated states",
+      "result_type": "List of Int",
+      "expression": "call Lists.accumulated states(over: [1, 2, 3], initial: 0, using: function append digit)",
+      "output": "[0, 1, 12, 123]"
+    },
+    {
+      "name": "case25",
+      "operation": "accumulated states",
+      "result_type": "List of Int",
+      "expression": "call Lists.accumulated states(over: [], initial: 7, using: function append digit)",
+      "output": "[7]"
+    },
+    {
+      "name": "case26",
+      "operation": "first matching",
+      "result_type": "Option of Int",
+      "expression": "call Lists.first matching(in: [0, 2, -1], where: function first positive)",
+      "output": "present(2)"
+    },
+    {
+      "name": "case27",
+      "operation": "first matching",
+      "result_type": "Option of Int",
+      "expression": "call Lists.first matching(in: [], where: function first positive)",
+      "output": "absent"
+    },
+    {
+      "name": "case28",
+      "operation": "first index",
+      "result_type": "Option of Index",
+      "expression": "call Lists.first index(in: [0, 2, -1], where: function first positive)",
+      "output": "present(index(1))"
+    },
+    {
+      "name": "case29",
+      "operation": "first index",
+      "result_type": "Option of Index",
+      "expression": "call Lists.first index(in: [0, 0], where: function first positive)",
+      "output": "absent"
+    },
+    {
+      "name": "case30",
+      "operation": "prepend",
+      "result_type": "List of Int",
+      "expression": "call Lists.prepend(value: 9, to: [])",
+      "output": "[9]"
+    },
+    {
+      "name": "case31",
+      "operation": "first items",
+      "result_type": "List of Int",
+      "expression": "call Lists.first items(count: 1, in: [])",
+      "output": "[]"
+    },
+    {
+      "name": "case32",
+      "operation": "items after first",
+      "result_type": "List of Int",
+      "expression": "call Lists.items after first(count: 1, in: [])",
+      "output": "[]"
+    },
+    {
+      "name": "case33",
+      "operation": "flatten",
+      "result_type": "List of Int",
+      "expression": "call Lists.flatten(in: [])",
+      "output": "[]"
+    },
+    {
+      "name": "case34",
+      "operation": "separated pairs",
+      "result_type": "Pair of (List of Int) and (List of String)",
+      "expression": "call Lists.separated pairs(in: [])",
+      "output": "([], [])"
+    },
+    {
+      "name": "case35",
+      "operation": "first index",
+      "result_type": "Option of Index",
+      "expression": "call Lists.first index(in: [], where: function first positive)",
+      "output": "absent"
+    },
+    {
+      "name": "case36",
+      "operation": "integers",
+      "result_type": "List of Int",
+      "expression": "call Lists.integers(starting: 2, until: 2)",
+      "output": "[]"
+    },
+    {
+      "name": "case37",
+      "operation": "reverse",
+      "result_type": "List of (List of Int)",
+      "expression": "call Lists.reverse(in: [[1], [2, 3]])",
+      "output": "[[2, 3], [1]]"
+    },
+    {
+      "name": "case38",
+      "operation": "reverse",
+      "result_type": "List of Int",
+      "expression": "call Lists.reverse(in: [4])",
+      "output": "[4]"
+    },
+    {
+      "name": "case39",
+      "operation": "reverse",
+      "result_type": "List of Int",
+      "expression": "call Lists.reverse(in: call Lists.reverse(in: [1, 2, 3]))",
+      "output": "[1, 2, 3]"
+    },
+    {
+      "name": "case40",
+      "operation": "chunks",
+      "result_type": "Outcome of (List of (List of Int)) because Lists.ListShapeIssue",
+      "expression": "call Lists.chunks(in: [1, 2, 3], size: 0)",
+      "output": "imperfect(Rava.List.ListShapeIssue.ZeroChunk)"
+    },
+    {
+      "name": "case41",
+      "operation": "chunks",
+      "result_type": "Outcome of (List of (List of Int)) because Lists.ListShapeIssue",
+      "expression": "call Lists.chunks(in: [1, 2, 3], size: 1)",
+      "output": "perfect([[1], [2], [3]])"
+    },
+    {
+      "name": "case42",
+      "operation": "chunks",
+      "result_type": "Outcome of (List of (List of Int)) because Lists.ListShapeIssue",
+      "expression": "call Lists.chunks(in: [1, 2, 3], size: 3)",
+      "output": "perfect([[1, 2, 3]])"
+    },
+    {
+      "name": "case43",
+      "operation": "chunks",
+      "result_type": "Outcome of (List of (List of Int)) because Lists.ListShapeIssue",
+      "expression": "call Lists.chunks(in: [1, 2, 3], size: 4)",
+      "output": "perfect([[1, 2, 3]])"
+    }
+  ]
+}

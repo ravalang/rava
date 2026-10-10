@@ -1,0 +1,4 @@
+def bad() ret Int =
+  let answer be repeat with state be 0
+    next with "changed type"
+  return answer

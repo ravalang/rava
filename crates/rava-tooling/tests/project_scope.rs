@@ -1,0 +1,219 @@
+use rava_tooling::{
+    editor,
+    workspace::{ToolingWorkspace, uri_from_path},
+};
+use serde_json::json;
+use std::{
+    fs,
+    path::PathBuf,
+    sync::atomic::{AtomicU64, Ordering},
+};
+const SOURCE: &str = "domain App\ndef main() ret Int =\n  return 42\n";
+const MANIFEST: &str = "[project]\nname='scope'\nlanguage='0.0.1'\nunicode='16.0.0'\nmarkdown='commonmark-0.31.2-safe'\n[grants]\n[modules]\nApp='main.rava'\n";
+struct Fixture(PathBuf);
+impl Fixture {
+    fn new() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "rava-tooling-scope-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&root).unwrap();
+        for name in ["one", "two"] {
+            fs::create_dir(root.join(name)).unwrap();
+            fs::write(root.join(name).join("rava.toml"), MANIFEST).unwrap();
+            fs::write(root.join(name).join("main.rava"), SOURCE).unwrap();
+        }
+        Self(root)
+    }
+    fn path(&self, name: &str) -> PathBuf {
+        self.0.join(name)
+    }
+    fn uri(&self, name: &str) -> String {
+        uri_from_path(&self.path(name)).unwrap()
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn project_removal_revokes_open_authority_and_readding_restores_it() {
+    let fixture = Fixture::new();
+    let uri = fixture.uri("one/main.rava");
+    let mut workspace = ToolingWorkspace::default();
+    workspace.set_project_roots(&[fixture.path("one")]).unwrap();
+    workspace.open(&uri, 1, SOURCE).unwrap();
+    assert!(workspace.analyze(&uri).unwrap().successful);
+    workspace.set_project_roots(&[]).unwrap();
+    assert!(workspace.analyze(&uri).is_err());
+    assert!(workspace.format(&uri).is_err());
+    assert_eq!(workspace.documents()[&uri].version, 1);
+    workspace.set_project_roots(&[fixture.path("one")]).unwrap();
+    assert!(workspace.analyze(&uri).unwrap().successful);
+    assert!(workspace.format(&uri).is_ok());
+    workspace.set_project_roots(&[]).unwrap();
+    workspace.close(&uri).unwrap();
+    assert!(workspace.analyze(&uri).unwrap().successful);
+}
+
+#[cfg(unix)]
+#[test]
+fn aliased_open_document_keeps_project_authority_until_close() {
+    use rava_compiler::package::ModuleOrigin;
+    use std::sync::Arc;
+
+    let fixture = Fixture::new();
+    std::os::unix::fs::symlink(fixture.path("one"), fixture.path("alias")).unwrap();
+    let uri = fixture.uri("alias/main.rava");
+    let text = "domain App\r\n# olá\r\ndef main() ret Int =\r\n  return 43\r\n";
+    let mut workspace = ToolingWorkspace::default();
+    workspace.set_project_roots(&[fixture.path("one")]).unwrap();
+    workspace.open(&uri, 7, text).unwrap();
+    let original = workspace.documents()[&uri].source.clone();
+    let analysis = workspace.analyze(&uri).unwrap();
+    assert!(analysis.successful);
+    assert!(
+        matches!(analysis.origins.get(&uri), Some(ModuleOrigin::Project { domain, .. }) if domain == "App")
+    );
+    assert!(Arc::ptr_eq(&analysis.sources[&uri], &original));
+    assert_eq!(
+        original.name(),
+        fixture.path("alias/main.rava").to_str().unwrap()
+    );
+
+    workspace.set_project_roots(&[]).unwrap();
+    assert!(workspace.analyze(&uri).is_err());
+    assert!(workspace.format(&uri).is_err());
+    assert_eq!(workspace.documents()[&uri].version, 7);
+    assert!(Arc::ptr_eq(&workspace.documents()[&uri].source, &original));
+    workspace
+        .set_project_roots(&[fixture.path("alias")])
+        .unwrap();
+    assert!(workspace.analyze(&uri).unwrap().successful);
+    assert!(workspace.format(&uri).is_ok());
+    assert_eq!(
+        fs::read_to_string(fixture.path("one/main.rava")).unwrap(),
+        SOURCE
+    );
+    workspace.set_project_roots(&[]).unwrap();
+    workspace.close(&uri).unwrap();
+    assert!(workspace.analyze(&uri).unwrap().successful);
+}
+
+#[cfg(unix)]
+#[test]
+fn aliased_project_diagnostics_retain_the_original_unicode_crlf_snapshot() {
+    use rava_compiler::package::ModuleOrigin;
+    use std::sync::Arc;
+
+    let fixture = Fixture::new();
+    std::os::unix::fs::symlink(fixture.path("one"), fixture.path("alias")).unwrap();
+    let uri = fixture.uri("alias/main.rava");
+    let text = "domain App\r\n# olá\r\ndef main() ret Int =\r\n  return true\r\n";
+    let mut workspace = ToolingWorkspace::default();
+    workspace.set_project_roots(&[fixture.path("one")]).unwrap();
+    workspace.open(&uri, 3, text).unwrap();
+    let original = workspace.documents()[&uri].source.clone();
+    let analysis = workspace.analyze(&uri).unwrap();
+    assert!(!analysis.successful);
+    assert!(
+        matches!(analysis.origins.get(&uri), Some(ModuleOrigin::Project { domain, .. }) if domain == "App")
+    );
+    assert!(Arc::ptr_eq(&analysis.sources[&uri], &original));
+    assert_eq!(original.text(), text);
+    let diagnostic = &analysis.diagnostics[&uri][0];
+    assert_eq!(diagnostic["code"], "E_TYPE");
+    assert_eq!(
+        diagnostic["range"]["start"],
+        json!({"line": 3, "character": 9})
+    );
+    assert_eq!(
+        diagnostic["range"]["end"],
+        json!({"line": 3, "character": 13})
+    );
+    workspace.set_project_roots(&[]).unwrap();
+    assert!(workspace.analyze(&uri).is_err());
+}
+
+#[test]
+fn missing_manifest_preserves_association_until_valid_capture() {
+    let fixture = Fixture::new();
+    let uri = fixture.uri("one/main.rava");
+    let mut workspace = ToolingWorkspace::default();
+    workspace.set_project_roots(&[fixture.path("one")]).unwrap();
+    workspace.open(&uri, 1, SOURCE).unwrap();
+    assert!(workspace.analyze(&uri).unwrap().successful);
+    fs::remove_file(fixture.path("one/rava.toml")).unwrap();
+    workspace.set_project_roots(&[fixture.path("one")]).unwrap();
+    assert!(workspace.analyze(&uri).is_err());
+    assert!(workspace.format(&uri).is_err());
+    fs::write(fixture.path("one/rava.toml"), MANIFEST).unwrap();
+    assert!(workspace.analyze(&uri).unwrap().successful);
+}
+
+#[test]
+fn unresolved_graph_prevents_outside_standalone_edit_fallback() {
+    let fixture = Fixture::new();
+    let outside = fixture.uri("outside.rava");
+    fs::write(
+        fixture.path("outside.rava"),
+        "def main() ret Int =\n  return  42\n",
+    )
+    .unwrap();
+    let mut workspace = ToolingWorkspace::default();
+    workspace.set_project_roots(&[fixture.path("one")]).unwrap();
+    assert!(workspace.analyze(&outside).is_ok());
+    fs::write(fixture.path("one/rava.toml"), "[invalid").unwrap();
+    assert!(workspace.analyze(&outside).is_err());
+    assert!(workspace.format(&outside).is_err());
+    fs::write(fixture.path("one/rava.toml"), MANIFEST).unwrap();
+    assert!(workspace.format(&outside).is_ok());
+}
+
+#[test]
+fn valid_application_precedes_another_failed_selected_graph() {
+    let fixture = Fixture::new();
+    fs::write(fixture.path("two/rava.toml"), "[invalid").unwrap();
+    let mut workspace = ToolingWorkspace::default();
+    workspace
+        .set_project_roots(&[fixture.path("one"), fixture.path("two")])
+        .unwrap();
+    let uri = fixture.uri("one/main.rava");
+    let analysis = workspace.analyze(&uri).unwrap();
+    assert!(analysis.successful);
+    assert!(workspace.format(&uri).is_ok());
+    let actions = editor::code_actions(
+        &analysis,
+        &uri,
+        &json!({"start":{"line":0,"character":0},"end":{"line":3,"character":0}}),
+    );
+    assert!(actions.is_array());
+}
+
+#[test]
+fn nested_selected_application_membership_is_ambiguous() {
+    let fixture = Fixture::new();
+    fs::write(
+        fixture.path("rava.toml"),
+        MANIFEST.replace("main.rava", "one/main.rava"),
+    )
+    .unwrap();
+    let mut workspace = ToolingWorkspace::default();
+    workspace
+        .set_project_roots(&[fixture.0.clone(), fixture.path("one")])
+        .unwrap();
+    let error = workspace
+        .analyze(&fixture.uri("one/main.rava"))
+        .unwrap_err();
+    assert!(error.to_string().contains("select this editor project"));
+    assert!(
+        error.diagnostics[0]
+            .notes
+            .iter()
+            .any(|note| note.contains("several selected projects"))
+    );
+}

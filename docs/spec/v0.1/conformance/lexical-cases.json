@@ -1,0 +1,112 @@
+[
+  {
+    "name": "unicode scalar",
+    "source": "def sample() ret String =\n  return \"\\u{1F600}\"\n",
+    "accept": true
+  },
+  {
+    "name": "nul scalar",
+    "source": "def sample() ret String =\n  return \"\\u{0}\"\n",
+    "accept": true
+  },
+  {
+    "name": "last scalar",
+    "source": "def sample() ret String =\n  return \"\\u{10FFFF}\"\n",
+    "accept": true
+  },
+  {
+    "name": "escaped quote slash newline",
+    "source": "def sample() ret String =\n  return \"quote \\\" slash \\\\ newline \\n\"\n",
+    "accept": true
+  },
+  {
+    "name": "text with unicode",
+    "source": "def sample() ret String =\n  return text\"Jos\u00e9\"\n",
+    "accept": true
+  },
+  {
+    "name": "literal tab",
+    "source": "def sample() ret String =\n  return \"a\tb\"\n",
+    "accept": true
+  },
+  {
+    "name": "native tab",
+    "source": "let x be json\"\"\"{\t\"a\": 1}\"\"\"\n",
+    "accept": true
+  },
+  {
+    "name": "unknown escape",
+    "source": "def sample() ret String =\n  return \"\\q\"\n",
+    "accept": false
+  },
+  {
+    "name": "short unicode syntax",
+    "source": "def sample() ret String =\n  return \"\\u0041\"\n",
+    "accept": false
+  },
+  {
+    "name": "empty unicode",
+    "source": "def sample() ret String =\n  return \"\\u{}\"\n",
+    "accept": false
+  },
+  {
+    "name": "seven hex digits",
+    "source": "def sample() ret String =\n  return \"\\u{0000041}\"\n",
+    "accept": false
+  },
+  {
+    "name": "surrogate",
+    "source": "def sample() ret String =\n  return \"\\u{D800}\"\n",
+    "accept": false
+  },
+  {
+    "name": "past last scalar",
+    "source": "def sample() ret String =\n  return \"\\u{110000}\"\n",
+    "accept": false
+  },
+  {
+    "name": "literal newline",
+    "source": "def sample() ret String =\n  return \"a\nb\"\n",
+    "accept": false
+  },
+  {
+    "name": "crlf",
+    "source": "def sample() ret Int =\r\n  return 1\r\n",
+    "accept": true
+  },
+  {
+    "name": "no final newline",
+    "source": "def sample() ret Int =\n  return 1",
+    "accept": true
+  },
+  {
+    "name": "comment lines",
+    "source": "def sample() ret Int =\n  # explanation\n\n  return 1 # done\n",
+    "accept": true
+  },
+  {
+    "name": "four-space indentation",
+    "source": "def sample() ret Int =\n    return 1\n",
+    "accept": true
+  },
+  {
+    "name": "tabs between words",
+    "source": "def\tsample() ret Int =\n  return 1\n",
+    "accept": false
+  },
+  {
+    "name": "operator in call phrase",
+    "source": "def sample() ret Int =\n  return call first or zero(in: [])\n",
+    "accept": true
+  },
+  {
+    "name": "quoted declaration phrase",
+    "source": "def `take with care`(x of Int) ret Int =\n  return x\n",
+    "accept": true
+  },
+  {
+    "name": "quoted function reference",
+    "source": "let f be function `first or zero`\n",
+    "accept": true
+  }
+]

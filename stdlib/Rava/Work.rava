@@ -1,0 +1,307 @@
+domain Rava.Work
+import Rava.IO as IO
+
+## @rava 1
+## The send and receive directions one worker holds; task-local, closed by close ports.
+public closed type Ports with any Item has
+  handle of Int
+
+## @rava 1
+## A bounded channel: a name of 1 to 64 ASCII characters and positive item and byte capacities.
+public type ChannelPlan has
+  name of String
+  maximum_items of Nat
+  maximum_bytes of Nat
+
+## @rava 1
+## One worker: the channels it sends to and receives from, and its work.
+public type WorkerPlan with any Item, Result, Issue has
+  sends of List of String
+  receives of List of String
+  work of Function(ports of Ports of (Item)) ret (Outcome of Result because Issue) requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task, Environment, Secret]
+
+## @rava 1
+## Why a channel operation did not complete, in its validation order.
+public type ChannelIssue is either
+  InvalidPort
+  or WrongDirection
+  or Finished
+  or NoReceivers
+  or TooLarge
+  or InvalidWait
+  or WouldBlock
+  or DeadlineExceeded
+  or Cancelled
+
+## @rava 1
+## A message's position in its channel, from one; it was enqueued, not yet received.
+public type SendReceipt has
+  sequence of Nat
+
+## @rava 1
+## The directions one close ports call finished and closed.
+public type PortCloseReceipt has
+  finished_senders of Nat
+  closed_receivers of Nat
+
+## @rava 1
+## A worker's position in a report: never started, settled with its own outcome, or interrupted.
+public type WorkerState with any Result, Issue is either
+  Unstarted
+  or Settled with Outcome of Result because Issue
+  or Interrupted with SafeDiagnostic
+
+## @rava 1
+## Why a plan is invalid; worker and channel positions count from zero.
+public type PlanIssue is either
+  InvalidMaximum
+  or TooManyWorkers
+  or TooManyChannels
+  or TooManyBindings
+  or InvalidName with Index
+  or DuplicateName with Pair of Index and Index
+  or InvalidCapacity with Index
+  or UnknownPort with Pair of Index and String
+  or DuplicatePort with Pair of Index and String
+  or UnconnectedChannel with Index
+
+## @rava 1
+## Why a run of workers stopped before every worker settled normally.
+public type WorkStop is either
+  InvalidPlan with PlanIssue
+  or InvalidWait
+  or AdmissionDenied
+  or Cancelled
+  or DeadlineExceeded
+  or HostInterruption with SafeDiagnostic
+
+## @rava 1
+## One channel's counts after settlement; accepted equals delivered plus discarded.
+public type ChannelProgress has
+  name of String
+  accepted of Nat
+  delivered of Nat
+  discarded of Nat
+
+## @rava 1
+## The worker lifecycle events a report retains.
+public type WorkEventKind is either
+  Admitted
+  or Settled
+  or CancellationRequested
+  or CancellationAcknowledged
+  or Interrupted
+
+## @rava 1
+## One lifecycle event: its sequence number, the worker's position and its kind.
+public type WorkEvent has
+  sequence of Nat
+  worker of Index
+  kind of WorkEventKind
+
+## @rava 1
+## Every worker in input order, every channel's counts, and the last 256 lifecycle events.
+public type WorkReport with any Result, Issue has
+  workers of List of (WorkerState of (Result, Issue))
+  channels of List of ChannelProgress
+  recent_events of List of WorkEvent
+  omitted_events of Nat
+
+## @rava 1
+## Why a run stopped, with its report once any worker was admitted.
+public type WorkFailure with any Result, Issue has
+  reason of WorkStop
+  progress of Option of (WorkReport of (Result, Issue))
+
+## @rava 1
+## Run fixed workers concurrently, each with its own Ports on the declared channels.
+## @capabilities ["CON-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Validate the plan, admit every worker in input order as capacity permits, run each worker's
+## work with fresh Ports on its own task, and return after every admitted worker settled and every
+## channel was released. Imperfect worker outcomes are ordinary settled results.
+## @origin
+## Workers, channels and the maximum come from the arguments; the TaskAuthority grant admits them.
+## @absence
+## An empty worker list with an empty channel list returns a perfect empty report without
+## starting anything; workers without channels run independently.
+## @failure
+## An invalid plan gives InvalidPlan; a foreign or out-of-range wait gives InvalidWait; Immediate
+## or an expired deadline gives DeadlineExceeded; a revoked authority or a plan that cannot fit
+## gives AdmissionDenied; cancellation gives Cancelled; a host failure gives HostInterruption.
+## Rejections before admission carry no progress.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires every language 0.0.2 effect, which work callbacks may use, and a TaskAuthority grant.
+## @lifecycle
+## Every Ports is task-local and is closed by its worker; queued messages left at the end are
+## discarded and counted.
+## @cancellation
+## Cancellation, revocation or the scope deadline closes admission and cancels active workers; the
+## run returns only after every admitted worker joined.
+## @cost
+## Linear in the plan's workers, channels and bindings, plus each worker's own work and messages.
+## @interoperability
+## Messages cross workers as checked immutable values; cells, streams and Ports never do.
+## @compatibility
+## The labels, the report layout, the issue cases and their order are public.
+## @verification
+## The example runs one worker; runtime and host tests check plans, admission and settlement.
+## @example single-worker check
+## ```rava
+## domain OneWorker
+## import Rava.IO as IO
+## import Rava.Work as Work
+## def answer(ports of Work.Ports of (Int)) ret Outcome of Int because Unit requires [Task] =
+##   let receipt be call Work.close ports(ports: ports)
+##   return perfect with 42
+## def main(authority of TaskAuthority) ret Bool requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task, Environment, Secret] =
+##   let plan be Work.WorkerPlan {sends: [], receives: [], work: function answer}
+##   return when call Work.run workers(in: [plan], channels: [], maximum: 1, wait: IO.Wait.Unbounded, using: authority)
+##     is perfect with _ then
+##       yield true
+##     is imperfect with _ then
+##       yield false
+## ```
+public def run workers with any Item, Result, Issue(in plans of List of (WorkerPlan of (Item, Result, Issue)), channels of List of ChannelPlan, maximum of Nat, wait of IO.Wait, using authority of TaskAuthority) ret Outcome of (WorkReport of (Result, Issue)) because (WorkFailure of (Result, Issue)) requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task, Environment, Secret] =
+  return call _rava_work_run_workers(in: plans, channels: channels, maximum: maximum, wait: wait, using: authority)
+
+## @rava 1
+## Enqueue one message on a channel this worker sends to.
+## @capabilities ["CON-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Copy the value into a bounded FIFO channel and return its sequence; perfect means enqueued, not
+## received.
+## @origin
+## The value, the channel name and the wait come from the arguments.
+## @absence
+## Values are never absent; an empty channel name is an InvalidPort.
+## @failure
+## A name this worker does not hold gives InvalidPort, a receive-only port WrongDirection, a
+## finished direction Finished, no remaining receiver NoReceivers, a value over the channel's byte
+## capacity TooLarge, a foreign or out-of-range wait InvalidWait, a full channel under Immediate
+## WouldBlock, an expired wait DeadlineExceeded and cancellation Cancelled, in that order.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires the Task effect and borrows the worker's Ports for the call.
+## @lifecycle
+## The Ports stays with its worker; the enqueued copy belongs to the channel until delivered or
+## discarded.
+## @cancellation
+## Cancellation or expiry before publication returns its reason and enqueues nothing.
+## @cost
+## Linear in the value's transfer snapshot.
+## @interoperability
+## Values cross as checked immutable copies; cells, streams and Ports are refused.
+## @compatibility
+## The labels, the receipt and the issue cases and their order are public.
+## @verification
+## Runtime and host tests check every issue, capacity and wait.
+public def send item with any Item(value of Item, to channel of String, using ports of Ports of (Item), wait of IO.Wait) ret Outcome of SendReceipt because ChannelIssue requires [Task] =
+  return call _rava_work_send_item(value: value, to: channel, using: ports, wait: wait)
+
+## @rava 1
+## Take the earliest message from a channel this worker receives from.
+## @capabilities ["CON-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Remove the earliest queued message and return it; perfect absent means every sender finished
+## and the channel is empty.
+## @origin
+## The channel name and the wait come from the arguments; the value comes from a sender.
+## @absence
+## Absent only at the end of the channel; a temporarily empty channel waits or gives WouldBlock.
+## @failure
+## A name this worker does not hold gives InvalidPort, a send-only port WrongDirection, a foreign
+## or out-of-range wait InvalidWait, an empty channel under Immediate WouldBlock, an expired wait
+## DeadlineExceeded and cancellation Cancelled, in that order.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires the Task effect and borrows the worker's Ports for the call.
+## @lifecycle
+## A removed message is delivered to this worker or counted as discarded, exactly once.
+## @cancellation
+## Cancellation or expiry before removal leaves the channel unchanged.
+## @cost
+## Linear in the received value's size.
+## @interoperability
+## Each message reaches exactly one receiver; values are never broadcast.
+## @compatibility
+## The labels and the issue cases and their order are public.
+## @verification
+## Runtime and host tests check the end of a channel, waits and delivery counts.
+public def receive item with any Item(from channel of String, using ports of Ports of (Item), wait of IO.Wait) ret Outcome of (Option of Item) because ChannelIssue requires [Task] =
+  return call _rava_work_receive_item(from: channel, using: ports, wait: wait)
+
+## @rava 1
+## Finish this worker's sending on one channel.
+## @capabilities ["CON-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Mark the named send direction finished; receivers see the end of the channel once every sender
+## finished and the queue is empty.
+## @origin
+## The channel name comes from the argument.
+## @absence
+## Finishing an already finished direction succeeds again.
+## @failure
+## A name this worker does not hold gives InvalidPort and a receive-only port WrongDirection.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires the Task effect and borrows the worker's Ports for the call.
+## @lifecycle
+## The direction admits no later sends.
+## @cancellation inapplicable
+## Finishing is admitted during cancellation and never waits.
+## @cost
+## Constant.
+## @interoperability
+## Other senders on the same channel are unaffected.
+## @compatibility
+## The labels and the issue cases and their order are public.
+## @verification
+## Runtime and host tests check idempotence and the end of a channel.
+public def finish sending with any Item(on channel of String, using ports of Ports of (Item)) ret Outcome of Unit because ChannelIssue requires [Task] =
+  return call _rava_work_finish_sending(on: channel, using: ports)
+
+## @rava 1
+## Close a worker's Ports: finish every send direction and close every receive direction.
+## @capabilities ["CON-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Settle every direction the Ports holds and report how many this call finished and closed.
+## @origin
+## The Ports comes from the worker's argument.
+## @absence
+## A Ports whose directions were all finished reports zero finished senders.
+## @failure
+## Closing has no ordinary failure; an invalid Ports is an execution fault.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires the Task effect and consumes the Ports.
+## @lifecycle
+## Closing the last receiver of a channel discards its queued values and counts them.
+## @cancellation inapplicable
+## Closing is admitted during cancellation and revocation and never waits.
+## @cost
+## Linear in the Ports' directions.
+## @interoperability
+## Other workers' ports on the same channels stay open.
+## @compatibility
+## The label and the receipt are public.
+## @verification
+## Runtime and host tests check counts, discards and closing after revocation.
+public def close ports with any Item(ports of Ports of (Item)) ret PortCloseReceipt requires [Task] =
+  return call _rava_work_close_ports(ports: ports)

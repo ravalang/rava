@@ -1,0 +1,21 @@
+rule positive for Int =
+  it > 0
+
+closed type Amount has
+  value of Validated of Int by positive
+  supports equality using function amount key
+
+def amount key(from amount of Amount) ret Int =
+  return amount.value.value
+
+def make(from value of Validated of Int by positive) ret Amount =
+  return Amount {value: value}
+
+def main() ret Bool =
+  return when 42 must satisfy positive
+    is perfect with checked then
+      let first be call make(from: checked)
+      let second be call make(from: checked)
+      yield first is second and first.value.value is 42
+    is imperfect with _ then
+      yield false

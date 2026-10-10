@@ -1,0 +1,51 @@
+[package]
+name = "rava-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+rava-format = { path = "../crates/rava-format" }
+rava-diagnostics = { path = "../crates/rava-diagnostics" }
+libfuzzer-sys = "=0.4.13"
+rava-source = { path = "../crates/rava-source" }
+rava-syntax = { path = "../crates/rava-syntax" }
+rava-compiler = { path = "../crates/rava-compiler" }
+rava-core = { path = "../crates/rava-core" }
+rava-codegen = { path = "../crates/rava-codegen" }
+rava-tooling = { path = "../crates/rava-tooling" }
+
+[[bin]]
+name = "source"
+path = "fuzz_targets/source.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parser"
+path = "fuzz_targets/parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formatter"
+path = "fuzz_targets/formatter.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "core"
+path = "fuzz_targets/core.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,407 @@
+[
+  {
+    "name": "collect_0_maximum1",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be []\n  let expected as List of JobResult be []\n  return when call run tasks(in: jobs, maximum: 1, using: workers)\n    is perfect with values then\n      yield values is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "collect_0_maximum3",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be []\n  let expected as List of JobResult be []\n  return when call run tasks(in: jobs, maximum: 3, using: workers)\n    is perfect with values then\n      yield values is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "collect_1_maximum1",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef job0() ret JobResult =\n  return perfect with 0\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be [function job0]\n  let expected as List of JobResult be [perfect with 0]\n  return when call run tasks(in: jobs, maximum: 1, using: workers)\n    is perfect with values then\n      yield values is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "collect_1_maximum3",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef job0() ret JobResult =\n  return perfect with 0\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be [function job0]\n  let expected as List of JobResult be [perfect with 0]\n  return when call run tasks(in: jobs, maximum: 3, using: workers)\n    is perfect with values then\n      yield values is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "collect_3_maximum1",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef job0() ret JobResult =\n  return perfect with 0\ndef job1() ret JobResult =\n  return imperfect with \"issue1\"\ndef job2() ret JobResult =\n  return perfect with 2\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be [function job0, function job1, function job2]\n  let expected as List of JobResult be [perfect with 0, imperfect with \"issue1\", perfect with 2]\n  return when call run tasks(in: jobs, maximum: 1, using: workers)\n    is perfect with values then\n      yield values is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "collect_3_maximum3",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef job0() ret JobResult =\n  return perfect with 0\ndef job1() ret JobResult =\n  return imperfect with \"issue1\"\ndef job2() ret JobResult =\n  return perfect with 2\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be [function job0, function job1, function job2]\n  let expected as List of JobResult be [perfect with 0, imperfect with \"issue1\", perfect with 2]\n  return when call run tasks(in: jobs, maximum: 3, using: workers)\n    is perfect with values then\n      yield values is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "collect_9_maximum1",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef job0() ret JobResult =\n  return perfect with 0\ndef job1() ret JobResult =\n  return imperfect with \"issue1\"\ndef job2() ret JobResult =\n  return perfect with 2\ndef job3() ret JobResult =\n  return perfect with 3\ndef job4() ret JobResult =\n  return imperfect with \"issue4\"\ndef job5() ret JobResult =\n  return perfect with 5\ndef job6() ret JobResult =\n  return perfect with 6\ndef job7() ret JobResult =\n  return imperfect with \"issue7\"\ndef job8() ret JobResult =\n  return perfect with 8\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be [function job0, function job1, function job2, function job3, function job4, function job5, function job6, function job7, function job8]\n  let expected as List of JobResult be [perfect with 0, imperfect with \"issue1\", perfect with 2, perfect with 3, imperfect with \"issue4\", perfect with 5, perfect with 6, imperfect with \"issue7\", perfect with 8]\n  return when call run tasks(in: jobs, maximum: 1, using: workers)\n    is perfect with values then\n      yield values is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "collect_9_maximum3",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef job0() ret JobResult =\n  return perfect with 0\ndef job1() ret JobResult =\n  return imperfect with \"issue1\"\ndef job2() ret JobResult =\n  return perfect with 2\ndef job3() ret JobResult =\n  return perfect with 3\ndef job4() ret JobResult =\n  return imperfect with \"issue4\"\ndef job5() ret JobResult =\n  return perfect with 5\ndef job6() ret JobResult =\n  return perfect with 6\ndef job7() ret JobResult =\n  return imperfect with \"issue7\"\ndef job8() ret JobResult =\n  return perfect with 8\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be [function job0, function job1, function job2, function job3, function job4, function job5, function job6, function job7, function job8]\n  let expected as List of JobResult be [perfect with 0, imperfect with \"issue1\", perfect with 2, perfect with 3, imperfect with \"issue4\", perfect with 5, perfect with 6, imperfect with \"issue7\", perfect with 8]\n  return when call run tasks(in: jobs, maximum: 3, using: workers)\n    is perfect with values then\n      yield values is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "capture_scalar",
+    "source": "def main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let captured be 42\n  let job be function() ret Outcome of Int because String =\n    return perfect with captured\n  return when call run tasks(in: [job, job], maximum: 2, using: workers)\n    is perfect with results then\n      let expected as List of (Outcome of Int because String) be [perfect with 42, perfect with 42]\n      yield results is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "capture_unicode",
+    "source": "def main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let captured be \"Luanda — ação 🙂\"\n  let job be function() ret Outcome of String because String =\n    return perfect with captured\n  return when call run tasks(in: [job, job], maximum: 2, using: workers)\n    is perfect with results then\n      let expected as List of (Outcome of String because String) be [perfect with \"Luanda — ação 🙂\", perfect with \"Luanda — ação 🙂\"]\n      yield results is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "capture_number",
+    "source": "def main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let captured be 0.125\n  let job be function() ret Outcome of Number because String =\n    return perfect with captured\n  return when call run tasks(in: [job, job], maximum: 2, using: workers)\n    is perfect with results then\n      let expected as List of (Outcome of Number because String) be [perfect with 0.125, perfect with 0.125]\n      yield results is expected\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "capture_record",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ntype Payload has\n  first of Int\n  second of Int\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let captured be Payload { first: 19, second: 23 }\n  let job be function() ret JobResult =\n    return perfect with captured.first + captured.second\n  return when call run tasks(in: [job], maximum: 2, using: workers)\n    is perfect with values then\n      yield values is [perfect with 42]\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "capture_shared_list",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let values be [1, 2, 3]\n  let pair be (values, values)\n  let job be function() ret JobResult =\n    return perfect with call total(in: pair.left) + call total(in: pair.right)\n  return when call run tasks(in: [job,job], maximum: 2, using: workers)\n    is perfect with values then\n      yield values is [perfect with 12,perfect with 12]\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "capture_nested_closure",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let value be 42\n  let read be function() ret Int =\n    return value\n  let job be function() ret JobResult =\n    return perfect with call read()\n  return when call run tasks(in: [job], maximum: 1, using: workers)\n    is perfect with values then\n      yield values is [perfect with 42]\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "generic_job_factory",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef make with any T(value of T) ret Function () ret (Outcome of T because String) requires [] =\n  return function() ret Outcome of T because String =\n    return perfect with value\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let left be call make(value: 7)\n  let right be call make(value: 9)\n  return when call run tasks(in: [left,right], maximum: 2, using: workers)\n    is perfect with values then\n      yield values is [perfect with 7,perfect with 9]\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "Cell_created_inside_job",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function() ret JobResult requires [State] =\n    let cell be call new cell(value: 0, using: authority)\n    perform call write cell(to: cell, value: 42)\n    return perfect with call read cell(from: cell)\n  return when call run tasks(in: [job,job,job], maximum: 3, using: workers)\n    is perfect with values then\n      yield values is [perfect with 42,perfect with 42,perfect with 42]\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "parent_Cell_remains_local",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let parent be call new cell(value: 99, using: authority)\n  let job be function() ret JobResult requires [State] =\n    let child be call new cell(value: 42, using: authority)\n    return perfect with call read cell(from: child)\n  let batch be call run tasks(in: [job], maximum: 1, using: workers)\n  return when batch\n    is perfect with values then\n      yield values is [perfect with 42] and call read cell(from: parent) is 99\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "capture_local_17",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let cell be call new cell(value: 42, using: authority)\n  let captured be cell\n  let job be function() ret JobResult requires [State] =\n    let result be call read cell(from: captured)\n    return perfect with result\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "TRANSFER",
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "capture_local_18",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let cell be call new cell(value: 42, using: authority)\n  let captured be (cell, 7)\n  let job be function() ret JobResult requires [State] =\n    let result be call read cell(from: captured.left)\n    return perfect with result\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "TRANSFER",
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "capture_local_19",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let cell be call new cell(value: 42, using: authority)\n  let captured be [cell]\n  let job be function() ret JobResult requires [State] =\n    let result be when captured\n      has first as head and rest as tail then\n        yield call read cell(from: head)\n      is empty then\n        yield 0\n    return perfect with result\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "TRANSFER",
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "capture_local_20",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let cell be call new cell(value: 42, using: authority)\n  let captured as Option of (Cell of (Int)) be present with cell\n  let job be function() ret JobResult requires [State] =\n    let result be when captured\n      is present with value then\n        yield call read cell(from: value)\n      is absent then\n        yield 0\n    return perfect with result\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "TRANSFER",
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "capture_local_21",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ntype Wrapper has\n  value of Cell of (Int)\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let cell be call new cell(value: 42, using: authority)\n  let captured be Wrapper {value:cell}\n  let job be function() ret JobResult requires [State] =\n    let result be call read cell(from: captured.value)\n    return perfect with result\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "TRANSFER",
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "Cell_hidden_in_captured_function",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let cell be call new cell(value:42, using:authority)\n  let read be function() ret Int requires [State] =\n    return call read cell(from:cell)\n  let job be function() ret JobResult requires [State] =\n    return perfect with call read()\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "TRANSFER",
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "Cell_returned_from_job",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function() ret Outcome of (Cell of (Int)) because String requires [State] =\n    return perfect with call new cell(value:42, using:authority)\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "TRANSFER",
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "Cell_returned_in_record",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ntype Wrapped has\n  value of Cell of (Int)\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function() ret Outcome of Wrapped because String requires [State] =\n    let cell be call new cell(value:42, using:authority)\n    return perfect with Wrapped {value:cell}\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "TRANSFER",
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "missing_task_effect",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool =\n  let jobs as List of Job be []\n  return when call run tasks(in:jobs, maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "E_EFFECT",
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "wrong_callback_arity",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function(value of Int) ret JobResult =\n    return perfect with value\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "E_TYPE",
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "wrong_callback_result",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function() ret Int =\n    return 42\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "E_TYPE",
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "unconsumed_batch",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be []\n  let result be call run tasks(in:jobs, maximum:1, using:workers)\n  return true\n",
+    "output": null,
+    "diagnostic": "E_UNCONSUMED_RESULT",
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "forged_TaskAuthority",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let forged be TaskAuthority {}\n  let jobs as List of Job be []\n  return when call run tasks(in:jobs, maximum:1, using:forged)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "E_TYPE",
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "bound_0_0",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef one() ret JobResult =\n  return perfect with 7\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be []\n  return when call run tasks(in:jobs, maximum:0, using:workers)\n    is perfect with values then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is TaskIssue.InvalidLimit then\n          yield true\n        otherwise\n          yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "bound_0_1",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef one() ret JobResult =\n  return perfect with 7\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be [function one]\n  return when call run tasks(in:jobs, maximum:0, using:workers)\n    is perfect with values then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is TaskIssue.InvalidLimit then\n          yield true\n        otherwise\n          yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "bound_5_0",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef one() ret JobResult =\n  return perfect with 7\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be []\n  return when call run tasks(in:jobs, maximum:5, using:workers)\n    is perfect with values then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is TaskIssue.AdmissionDenied then\n          yield true\n        otherwise\n          yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "bound_5_1",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef one() ret JobResult =\n  return perfect with 7\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be [function one]\n  return when call run tasks(in:jobs, maximum:5, using:workers)\n    is perfect with values then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is TaskIssue.AdmissionDenied then\n          yield true\n        otherwise\n          yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "unrelated_Cell_closure_same_signature",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let cell be call new cell(value:42, using:authority)\n  let local be function() ret JobResult requires [State] =\n    return perfect with call read cell(from:cell)\n  let safe be function() ret JobResult requires [State] =\n    return perfect with 7\n  let local_result be call local()\n  let local_ok be when local_result\n    is perfect with value then\n      yield value is 42\n    is imperfect with issue then\n      yield false\n  return when call run tasks(in:[safe], maximum:1, using:workers)\n    is perfect with values then\n      yield local_ok and values is [perfect with 7]\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  },
+  {
+    "name": "structured_Text",
+    "source": "def main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let source be text\"structured content\"\n  let job be function() ret Outcome of Text because String =\n    return perfect with source\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield when values\n        has first as head and rest as tail then\n          yield when head\n            is perfect with value then\n              yield (call plain text(from: value)) is \"structured content\"\n            is imperfect with issue then\n              yield false\n        is empty then\n          yield false\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "structured_Html",
+    "source": "def main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let source be html\"\"\"<p>structured content</p>\"\"\"\n  let job be function() ret Outcome of Html because String =\n    return perfect with source\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield when values\n        has first as head and rest as tail then\n          yield when head\n            is perfect with value then\n              yield (call render html(value: value)) is \"<p>structured content</p>\"\n            is imperfect with issue then\n              yield false\n        is empty then\n          yield false\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "structured_Json",
+    "source": "def main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let source be json\"\"\"{\"value\":42}\"\"\"\n  let job be function() ret Outcome of Json because String =\n    return perfect with source\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield when values\n        has first as head and rest as tail then\n          yield when head\n            is perfect with value then\n              yield (call render canonical json(value: value)) is \"{\\\"value\\\":42}\"\n            is imperfect with issue then\n              yield false\n        is empty then\n          yield false\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "nested_saturated_1",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef nested(using workers of TaskAuthority) ret JobResult requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function() ret JobResult =\n    return perfect with 42\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield when values\n        has first as head and rest as tail then\n          yield head\n        is empty then\n          yield imperfect with \"empty\"\n    is imperfect with issue then\n      yield imperfect with \"admission\"\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function() ret JobResult requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n    return call nested(using:workers)\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield values is [perfect with 42]\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 1
+  },
+  {
+    "name": "nested_saturated_3",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef nested(using workers of TaskAuthority) ret JobResult requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function() ret JobResult =\n    return perfect with 42\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield when values\n        has first as head and rest as tail then\n          yield head\n        is empty then\n          yield imperfect with \"empty\"\n    is imperfect with issue then\n      yield imperfect with \"admission\"\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function() ret JobResult requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n    return call nested(using:workers)\n  return when call run tasks(in:[job,job,job], maximum:3, using:workers)\n    is perfect with values then\n      yield values is [perfect with 42,perfect with 42,perfect with 42]\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 3
+  },
+  {
+    "name": "stop_after_observed_imperfect",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef first() ret JobResult =\n  return perfect with 7\ndef second() ret JobResult =\n  return imperfect with \"stop\"\ndef third() ret JobResult =\n  return perfect with 9\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let report be call run until imperfect(in:[function first,function second,function third], maximum:1, using:workers)\n  let expected as List of (Indexed of (JobResult)) be [Indexed {index:call index(value:0), value:perfect with 7}, Indexed {index:call index(value:1), value:imperfect with \"stop\"}]\n  return when report.state\n    is TaskStop.Imperfect with stopping_index then\n      yield stopping_index is call index(value:1) and report.progress.settled is expected and report.progress.unstarted is [call index(value:2)] and (call size(of:report.progress.interrupted)) is 0\n    otherwise\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "stop_policy_empty",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be []\n  let report be call run until imperfect(in:jobs, maximum:1, using:workers)\n  return report.state is TaskStop.Completed and (call size(of:report.progress.settled)) is 0 and (call size(of:report.progress.unstarted)) is 0 and (call size(of:report.progress.interrupted)) is 0\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "stop_policy_zero",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let jobs as List of Job be []\n  let report be call run until imperfect(in:jobs, maximum:0, using:workers)\n  return report.state is TaskStop.InvalidLimit and (call size(of:report.progress.events)) is 0\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "immutable_function_returned",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let captured be 42\n  let job be function() ret Outcome of (Function () ret (Int) requires []) because String =\n    let result be function() ret Int =\n      return captured\n    return perfect with result\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield when values\n        has first as head and rest as tail then\n          yield when head\n            is perfect with function_value then\n              yield (call function_value()) is 42\n            is imperfect with issue then\n              yield false\n        is empty then\n          yield false\n    is imperfect with issue then\n      yield false\n",
+    "output": "true\n",
+    "diagnostic": null,
+    "basis": "R058",
+    "state": false,
+    "maximum": 4
+  },
+  {
+    "name": "new_Cell_hidden_in_returned_closure",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ndef main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let job be function() ret Outcome of (Function () ret (Int) requires [State]) because String requires [State] =\n    let cell be call new cell(value:42, using:authority)\n    let result be function() ret Int requires [State] =\n      return call read cell(from:cell)\n    return perfect with result\n  return when call run tasks(in:[job], maximum:1, using:workers)\n    is perfect with values then\n      yield true\n    is imperfect with issue then\n      yield false\n",
+    "output": null,
+    "diagnostic": "TRANSFER",
+    "basis": "R058",
+    "state": true,
+    "maximum": 4
+  }
+]

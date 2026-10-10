@@ -1,0 +1,6 @@
+def main() ret Bool =
+  return when call elapsed(from: call instant(nanoseconds: 1), to: call instant(nanoseconds: 0))
+    is perfect with value then
+      yield false
+    is imperfect with reason then
+      yield reason is TimeIssue.NegativeDuration

@@ -1,0 +1,22 @@
+{
+  "grammars": [
+    {
+      "name": "rava",
+      "camelcase": "Rava",
+      "scope": "source.rava",
+      "path": ".",
+      "file-types": ["rava"],
+      "injection-regex": "^rava$"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "Tree-sitter grammar for Rava",
+    "authors": [
+      {
+        "name": "Rava project"
+      }
+    ]
+  }
+}

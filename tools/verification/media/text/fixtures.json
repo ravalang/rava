@@ -1,0 +1,789 @@
+{
+  "source_cases": [
+    {
+      "name": "plain_empty",
+      "source": "def main() ret String =\n  return call plain text(from: call make plain text(from: \"\"))\n",
+      "expected": "",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "literal_dynamic_equal_empty",
+      "source": "def main() ret Bool =\n  return text\"\" is call make plain text(from: \"\")\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "plain_ascii",
+      "source": "def main() ret String =\n  return call plain text(from: call make plain text(from: \"Hello\"))\n",
+      "expected": "Hello",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "literal_dynamic_equal_ascii",
+      "source": "def main() ret Bool =\n  return text\"Hello\" is call make plain text(from: \"Hello\")\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "plain_unicode",
+      "source": "def main() ret String =\n  return call plain text(from: call make plain text(from: \"Olá, Lina! 😀\"))\n",
+      "expected": "Olá, Lina! 😀",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "literal_dynamic_equal_unicode",
+      "source": "def main() ret Bool =\n  return text\"Olá, Lina! 😀\" is call make plain text(from: \"Olá, Lina! 😀\")\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "plain_newlines",
+      "source": "def main() ret String =\n  return call plain text(from: call make plain text(from: \"first\\nsecond\\r\\nthird\"))\n",
+      "expected": "first\nsecond\r\nthird",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "literal_dynamic_equal_newlines",
+      "source": "def main() ret Bool =\n  return text\"first\\nsecond\\r\\nthird\" is call make plain text(from: \"first\\nsecond\\r\\nthird\")\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "plain_controls",
+      "source": "def main() ret String =\n  return call plain text(from: call make plain text(from: \"nul\\u{0}tab\\tend\"))\n",
+      "expected": "nul\u0000tab\tend",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "literal_dynamic_equal_controls",
+      "source": "def main() ret Bool =\n  return text\"nul\\u{0}tab\\tend\" is call make plain text(from: \"nul\\u{0}tab\\tend\")\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "plain_literal_templates",
+      "source": "def main() ret String =\n  return call plain text(from: call make plain text(from: \"${person} <b>text</b> $$\"))\n",
+      "expected": "${person} <b>text</b> $$",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "literal_dynamic_equal_literal_templates",
+      "source": "def main() ret Bool =\n  return text\"${person} <b>text</b> $$\" is call make plain text(from: \"${person} <b>text</b> $$\")\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "empty_content",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "empty_distinct_tree",
+      "source": "def main() ret Bool =\n  return when call make text(content: [], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield document is not text\"\"\n    is imperfect with reason then\n      yield false\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "paragraph_and_linebreak",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"first\", TextInline.LineBreak, TextInline.Literal with \"line\"], TextBlock.Paragraph with [TextInline.Literal with \"last\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "first\nline\n\nlast",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "empty_paragraph_retained",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"a\"], TextBlock.Paragraph with [], TextBlock.Paragraph with [TextInline.Literal with \"b\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "a\n\n\n\nb",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "span_projection",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"a \", TextInline.Span with TextSpan { children: [TextInline.Literal with \"styled\"], annotations: [TextAnnotation { name: \"emphasis\", value: \"true\" }] }, TextInline.Literal with \" b\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "a styled b",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "nested_span_projection",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Span with TextSpan { children: [TextInline.Literal with \"styled\"], annotations: [TextAnnotation { name: \"emphasis\", value: \"true\" }] }], annotations: [TextAnnotation { name: \"strong\", value: \"yes\" }] }]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "styled",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "section_projection",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Section with text\"one\", TextBlock.Paragraph with [TextInline.Literal with \"two\"], TextBlock.Section with text\"three\"], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "one\n\ntwo\n\nthree",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "language_und",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield document.language\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "und",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "language_PT-ao",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"PT-ao\", annotations: [], provenance: [])\n    is perfect with document then\n      yield document.language\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "pt-ao",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "language_EN-us",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"EN-us\", annotations: [], provenance: [])\n    is perfect with document then\n      yield document.language\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "en-us",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "language_zh-Hant-TW",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"zh-Hant-TW\", annotations: [], provenance: [])\n    is perfect with document then\n      yield document.language\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "zh-hant-tw",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "language_x-My-Tag",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"x-My-Tag\", annotations: [], provenance: [])\n    is perfect with document then\n      yield document.language\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "x-my-tag",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "language_i-KLINGON",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"i-KLINGON\", annotations: [], provenance: [])\n    is perfect with document then\n      yield document.language\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "i-klingon",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "language_de-CH-1901",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"de-CH-1901\", annotations: [], provenance: [])\n    is perfect with document then\n      yield document.language\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "de-ch-1901",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "language_en-US-u-ca-gregory",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"en-US-u-ca-gregory\", annotations: [], provenance: [])\n    is perfect with document then\n      yield document.language\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "en-us-u-ca-gregory",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "metadata_preserved",
+      "source": "def main() ret Bool =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"Lina\"]], language: \"pt-AO\", annotations: [TextAnnotation { name: \"tone\", value: \"friendly\" }, TextAnnotation { name: \"tone\", value: \"formal\" }], provenance: [TextProvenance { source: \"local:notes\", operation: \"compose\", reference: absent }, TextProvenance { source: \"local:input\", operation: \"read\", reference: present with \"input-42\" }])\n    is perfect with document then\n      yield (document.annotations is [TextAnnotation { name: \"tone\", value: \"friendly\" }, TextAnnotation { name: \"tone\", value: \"formal\" }]) and (document.provenance is [TextProvenance { source: \"local:notes\", operation: \"compose\", reference: absent }, TextProvenance { source: \"local:input\", operation: \"read\", reference: present with \"input-42\" }]) and (document.language is \"pt-ao\")\n    is imperfect with reason then\n      yield false\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "metadata_projection_omits",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"content\"]], language: \"en\", annotations: [TextAnnotation { name: \"tone\", value: \"friendly\" }, TextAnnotation { name: \"tone\", value: \"formal\" }], provenance: [TextProvenance { source: \"local:notes\", operation: \"compose\", reference: absent }, TextProvenance { source: \"local:input\", operation: \"read\", reference: present with \"input-42\" }])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "content",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "metadata_affects_equality",
+      "source": "def main() ret Bool =\n  let first be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"same\"]], language: \"en\", annotations: [], provenance: [])\n  let second be call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"same\"]], language: \"pt\", annotations: [], provenance: [])\n  return when first\n    is perfect with left then\n      yield when second\n        is perfect with right then\n          yield left is not right\n        is imperfect with reason then\n          yield false\n    is imperfect with reason then\n      yield when second\n        is perfect with value then\n          yield false\n        is imperfect with reason then\n          yield false\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "compose_same_RequireSame",
+      "source": "def main() ret String =\n  return when call compose text(first: text\"left\", second: text\"right\", policy: TextLanguagePolicy.RequireSame)\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "left\n\nright",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "compose_sections_RequireSame",
+      "source": "def main() ret Bool =\n  return when call compose text(first: text\"left\", second: text\"right\", policy: TextLanguagePolicy.RequireSame)\n    is perfect with document then\n      yield document.content is [TextBlock.Section with text\"left\", TextBlock.Section with text\"right\"]\n    is imperfect with reason then\n      yield false\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "compose_same_PreserveEach",
+      "source": "def main() ret String =\n  return when call compose text(first: text\"left\", second: text\"right\", policy: TextLanguagePolicy.PreserveEach)\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "left\n\nright",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "compose_sections_PreserveEach",
+      "source": "def main() ret Bool =\n  return when call compose text(first: text\"left\", second: text\"right\", policy: TextLanguagePolicy.PreserveEach)\n    is perfect with document then\n      yield document.content is [TextBlock.Section with text\"left\", TextBlock.Section with text\"right\"]\n    is imperfect with reason then\n      yield false\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "compose_preserve_child_metadata",
+      "source": "def tagged(value of String, language of String) ret Outcome of Text because TextIssue =\n  return call make text(content: [TextBlock.Paragraph with [TextInline.Literal with value]], language: language, annotations: [TextAnnotation {name: \"label\", value: language}], provenance: [])\n\ndef main() ret Bool =\n  let left be when call tagged(value: \"Olá\", language: \"pt-AO\")\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return false\n  let right be when call tagged(value: \"Hello\", language: \"en\")\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return false\n  return when call compose text(first: left, second: right, policy: TextLanguagePolicy.PreserveEach)\n    is perfect with document then\n      yield (document.language is \"und\") and (document.content is [TextBlock.Section with left, TextBlock.Section with right]) and (document.annotations is []) and (document.provenance is [])\n    is imperfect with reason then\n      yield false\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "compose_language_conflict",
+      "source": "def tagged(value of String, language of String) ret Outcome of Text because TextIssue =\n  return call make text(content: [TextBlock.Paragraph with [TextInline.Literal with value]], language: language, annotations: [TextAnnotation {name: \"label\", value: language}], provenance: [])\n\ndef main() ret Bool =\n  let left be when call tagged(value: \"Olá\", language: \"pt-AO\")\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return false\n  let right be when call tagged(value: \"Hello\", language: \"en\")\n    is perfect with value then\n      yield value\n    is imperfect with reason then\n      return false\n  return when call compose text(first: left, second: right, policy: TextLanguagePolicy.RequireSame)\n    is perfect with document then\n      yield false\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.LanguageConflict with tags then\n          yield (tags.left is \"pt-ao\") and (tags.right is \"en\")\n        otherwise\n          yield false\n",
+      "expected": "true",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "captured_structured_text",
+      "source": "def main() ret String =\n  let source be text\"captured\"\n  let render be function() ret String =\n    return call plain text(from: source)\n  return call render()\n",
+      "expected": "captured",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "text_in_generic_record",
+      "source": "type Box with any T has\n  value of T\n\ndef main() ret String =\n  let record as Box of (Text) be Box { value: text\"stored\" }\n  return call plain text(from: record.value)\n",
+      "expected": "stored",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_''",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_'en_US'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"en_US\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_' en'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \" en\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_'en-'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"en-\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_'en--US'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"en--US\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_'123'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"123\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_'é'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"é\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_'e'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"e\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_'en-a'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"en-a\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_'en-1901-1901'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"en-1901-1901\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_language_'en-a-foo-a-bar'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"en-a-foo-a-bar\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidLanguage then\n          yield \"InvalidLanguage\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidLanguage",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_annotation_''",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [TextAnnotation { name: \"\", value: \"x\" }], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidAnnotation then\n          yield \"InvalidAnnotation\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidAnnotation",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_annotation_'a\\n'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [TextAnnotation { name: \"a\\n\", value: \"x\" }], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidAnnotation then\n          yield \"InvalidAnnotation\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidAnnotation",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_annotation_'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [TextAnnotation { name: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", value: \"x\" }], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidAnnotation then\n          yield \"InvalidAnnotation\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidAnnotation",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_nested_annotation",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Span with TextSpan { children: [TextInline.Literal with \"x\"], annotations: [TextAnnotation { name: \"\", value: \"x\" }] }]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidAnnotation then\n          yield \"InvalidAnnotation\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidAnnotation",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_provenance_('', 'read', None)",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [], provenance: [TextProvenance { source: \"\", operation: \"read\", reference: absent }])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidProvenance then\n          yield \"InvalidProvenance\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidProvenance",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_provenance_('file', '', None)",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [], provenance: [TextProvenance { source: \"file\", operation: \"\", reference: absent }])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidProvenance then\n          yield \"InvalidProvenance\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidProvenance",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_provenance_('file\\n', 'read', None)",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [], provenance: [TextProvenance { source: \"file\\n\", operation: \"read\", reference: absent }])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidProvenance then\n          yield \"InvalidProvenance\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidProvenance",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_provenance_('file', 'read', '')",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [], provenance: [TextProvenance { source: \"file\", operation: \"read\", reference: present with \"\" }])\n    is perfect with document then\n      yield \"unexpected success\"\n    is imperfect with reason then\n      yield when reason\n        is TextIssue.InvalidProvenance then\n          yield \"InvalidProvenance\"\n        otherwise\n          yield \"unexpected issue\"\n",
+      "expected": "InvalidProvenance",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "private_constructor",
+      "source": "def main() ret Text =\n  return Text { content: [], language: \"und\", annotations: [], provenance: [] }\n",
+      "expected": null,
+      "diagnostic": "E_TYPE",
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_content_type",
+      "source": "def main() ret Outcome of Text because TextIssue =\n  return call make text(content: \"hello\", language: \"und\", annotations: [], provenance: [])\n",
+      "expected": null,
+      "diagnostic": "E_TYPE",
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "invalid_policy",
+      "source": "def main() ret Outcome of Text because TextIssue =\n  return call compose text(first: text\"a\", second: text\"b\", policy: true)\n",
+      "expected": null,
+      "diagnostic": "E_TYPE",
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "no_order",
+      "source": "def main() ret Bool =\n  return text\"a\" < text\"b\"\n",
+      "expected": null,
+      "diagnostic": "E_TYPE",
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_0",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"\\n😀<tag>${data}\\t\"], TextBlock.Paragraph with [TextInline.Literal with \"<tag>\"], TextBlock.Paragraph with [TextInline.Literal with \"a😀\"], TextBlock.Paragraph with [TextInline.Literal with \"\\n<tag>${data}çç\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "\n😀<tag>${data}\t\n\n<tag>\n\na😀\n\n\n<tag>${data}çç",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_1",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"${data}😀\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "${data}😀",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_2",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"<tag>中\\t\"], TextBlock.Paragraph with [TextInline.Literal with \"<tag>\\t<tag>中${data}\"], TextBlock.Paragraph with [TextInline.Literal with \"中a😀\\t\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "<tag>中\t\n\n<tag>\t<tag>中${data}\n\n中a😀\t",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_3",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"ç\\n\\n😀\"], TextBlock.Paragraph with [TextInline.Literal with \"中\"], TextBlock.Paragraph with [TextInline.Literal with \"中中\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "ç\n\n😀\n\n中\n\n中中",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_4",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_5",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"\\n\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"ç<tag>a<tag>\\n\"], TextBlock.Paragraph with [TextInline.Literal with \"<tag>ç<tag>\"], TextBlock.Paragraph with [TextInline.Literal with \"${data}\\n中<tag>\"], TextBlock.Paragraph with [TextInline.Literal with \"ç\\na😀<tag>\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "\n\n\n\n\nç<tag>a<tag>\n\n\n<tag>ç<tag>\n\n${data}\n中<tag>\n\nç\na😀<tag>",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_6",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"\\n<tag>ç\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "\n<tag>ç",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_7",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"<tag>a\"], TextBlock.Paragraph with [TextInline.Literal with \"😀\\n\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "<tag>a\n\n😀\n\n\n\n\n",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_8",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"\\n${data}\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"ç中\\n😀\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "\n${data}\n\n\n\nç中\n😀",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_9",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"\\t😀\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"中\\t<tag>\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "\t😀\n\n\n\n中\t<tag>",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_10",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"\\na\\t\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"ç\\tçça\"], TextBlock.Paragraph with [TextInline.Literal with \"ç\\n中\\t\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "\n\n\na\t\n\n\n\nç\tçça\n\nç\n中\t",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_11",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"${data}ç中\\nç\"], TextBlock.Paragraph with [TextInline.Literal with \"${data}<tag>aç\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "${data}ç中\nç\n\n${data}<tag>aç",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_12",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"a\\n\\n中<tag>\"], TextBlock.Paragraph with [TextInline.Literal with \"中\"], TextBlock.Paragraph with [TextInline.Literal with \"ç\\t\\n\"], TextBlock.Paragraph with [TextInline.Literal with \"ça中\\n\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "a\n\n中<tag>\n\n中\n\nç\t\n\n\nça中\n",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_13",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"a<tag>\\t\\t\\t\"], TextBlock.Paragraph with [TextInline.Literal with \"\\n\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"中<tag>\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"ç中${data}\\n\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "a<tag>\t\t\t\n\n\n\n\n\n\n中<tag>\n\n\n\nç中${data}\n",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_14",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"${data}\\n\\t\\t\\t\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "${data}\n\t\t\t",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_15",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"<tag>😀\\t\"], TextBlock.Paragraph with [TextInline.Literal with \"\\n\\t\\n\\n中\"], TextBlock.Paragraph with [TextInline.Literal with \"${data}中<tag>\\n\"], TextBlock.Paragraph with [TextInline.Literal with \"中a\"], TextBlock.Paragraph with [TextInline.Literal with \"a<tag>\\t\"], TextBlock.Paragraph with [TextInline.Literal with \"<tag>😀${data}\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "<tag>😀\t\n\n\n\t\n\n中\n\n${data}中<tag>\n\n\n中a\n\na<tag>\t\n\n<tag>😀${data}",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_16",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"😀\"], TextBlock.Paragraph with [TextInline.Literal with \"中ç\"], TextBlock.Paragraph with [TextInline.Literal with \"\\n${data}\\tç\"], TextBlock.Paragraph with [TextInline.Literal with \"${data}\"], TextBlock.Paragraph with [TextInline.Literal with \"\\n\\t<tag>\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "😀\n\n中ç\n\n\n${data}\tç\n\n${data}\n\n\n\t<tag>",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_17",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"${data}\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "${data}",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_18",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"ça😀<tag>😀\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"😀ça\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "ça😀<tag>😀\n\n\n\n😀ça",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_19",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"\\ta<tag>ç中\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"çç😀\"], TextBlock.Paragraph with [TextInline.Literal with \"\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "\ta<tag>ç中\n\n\n\nçç😀\n\n",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_20",
+      "source": "def main() ret String =\n  return when call make text(content: [], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_21",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"ç\"], TextBlock.Paragraph with [TextInline.Literal with \"ç\"], TextBlock.Paragraph with [TextInline.Literal with \"\\n\"], TextBlock.Paragraph with [TextInline.Literal with \"\\t\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "ç\n\nç\n\n\n\n\n\t",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_22",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"中😀\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "中😀",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    },
+    {
+      "name": "generated_paragraphs_23",
+      "source": "def main() ret String =\n  return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with \"😀<tag>\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"\\n😀\\n\"], TextBlock.Paragraph with [TextInline.Literal with \"\"], TextBlock.Paragraph with [TextInline.Literal with \"中😀a中\"]], language: \"und\", annotations: [], provenance: [])\n    is perfect with document then\n      yield call plain text(from: document)\n    is imperfect with reason then\n      yield \"unexpected issue\"\n",
+      "expected": "😀<tag>\n\n\n\n\n😀\n\n\n\n\n中😀a中",
+      "diagnostic": null,
+      "json_output": false,
+      "token": null,
+      "token_offset": null
+    }
+  ],
+  "packages": [
+    {
+      "name": "package_text_value",
+      "files": {
+        "rava.toml": "[project]\nname=\"text-review\"\nlanguage=\"0.0.1\"\nunicode=\"16.0.0\"\nmarkdown=\"commonmark-0.31.2-safe\"\n[grants]\n[modules]\n\"Document\"=\"document.rava\"\n\"Application\"=\"application.rava\"\n",
+        "document.rava": "domain Document\npublic def build(value of String) ret Text =\n  return call make plain text(from: value)\n",
+        "application.rava": "domain Application\nimport Document as D\ndef main() ret String =\n  return call plain text(from: call D.build(value: \"Olá package\"))\n"
+      },
+      "expected": "Olá package"
+    },
+    {
+      "name": "package_text_closure",
+      "files": {
+        "rava.toml": "[project]\nname=\"text-review\"\nlanguage=\"0.0.1\"\nunicode=\"16.0.0\"\nmarkdown=\"commonmark-0.31.2-safe\"\n[grants]\n[modules]\n\"Document\"=\"document.rava\"\n\"Application\"=\"application.rava\"\n",
+        "document.rava": "domain Document\npublic def capture(value of Text) ret Function() ret (String) requires [] =\n  let render be function() ret String =\n    return call plain text(from: value)\n  return render\n",
+        "application.rava": "domain Application\nimport Document as D\ndef main() ret String =\n  let render be call D.capture(value: text\"captured module\")\n  return call render()\n"
+      },
+      "expected": "captured module"
+    }
+  ]
+}

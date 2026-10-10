@@ -1,0 +1,9 @@
+def count(value of Int) ret Int =
+  return when value
+    is 0 then
+      yield 42
+    otherwise
+      yield call count(value: value minus 1)
+
+def main() ret Int =
+  return call count(value: 100000)

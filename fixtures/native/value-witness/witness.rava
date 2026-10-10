@@ -1,0 +1,65 @@
+domain Witness
+
+## @rava 1
+## An exact reading with a label.
+public type Reading has
+  value of Int
+  label of String
+
+## @rava 1
+## Why a reading was refused.
+public type ReadingIssue is either
+  MissingLabel
+  or NonPositive
+
+## @rava 1
+## A shape whose area is exact.
+public type Shape is either
+  Point
+  or Square with Number
+  or Rectangle with Pair of (Number) and (Number)
+
+## @rava 1
+## A reading from a positive value and a nonempty label.
+public def prepare reading(from value of Int, labelled label of String) ret Outcome of Reading because ReadingIssue =
+  return call _rava_adapter_prepare_reading(from: value, labelled: label)
+
+## @rava 1
+## The exact product of a Number and an Int.
+public def scaled(value of Number, by factor of Int) ret Number =
+  return call _rava_adapter_scaled(value: value, by: factor)
+
+## @rava 1
+## The bytes in reverse order.
+public def reversed(data of Bytes) ret Bytes =
+  return call _rava_adapter_reversed(data: data)
+
+## @rava 1
+## The sum of a list of Ints.
+public def total(of values of List of Int) ret Int =
+  return call _rava_adapter_total(of: values)
+
+## @rava 1
+## The exact area of a shape.
+public def area(of shape of Shape) ret Number =
+  return call _rava_adapter_area(of: shape)
+
+## @rava 1
+## A count, a position and a flag described in one String.
+public def describe(count of Nat, at position of Position, flag of Bool) ret String =
+  return call _rava_adapter_describe(count: count, at: position, flag: flag)
+
+## @rava 1
+## The adjustment applied to the value and then to its result, through the adapter.
+public def apply adjustment(to value of Int, using adjustment of Function(value of Int) ret (Outcome of Int because ReadingIssue) requires []) ret Outcome of Int because ReadingIssue =
+  return call _rava_adapter_apply_adjustment(to: value, using: adjustment)
+
+## @rava 1
+## Panics inside the adapter: an execution fault, never an Outcome.
+public def fault panic(value of Int) ret Int =
+  return call _rava_adapter_fault_panic(value: value)
+
+## @rava 1
+## Spends work until its budget runs out: an execution fault.
+public def fault exhaust(value of Int) ret Int =
+  return call _rava_adapter_fault_exhaust(value: value)

@@ -1,0 +1,13 @@
+[project]
+name = "Renamed app"
+language = "0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[modules]
+Application = "application.rava"
+
+[dependencies.Library]
+path = "../elsewhere/copied-values/rava.toml"

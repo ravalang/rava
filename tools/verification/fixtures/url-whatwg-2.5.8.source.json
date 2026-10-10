@@ -1,0 +1,7 @@
+{
+  "source": "https://github.com/servo/rust-url/blob/v2.5.8/url/tests/urltestdata.json",
+  "archive": "https://static.crates.io/crates/url/url-2.5.8.crate",
+  "bytes": 203774,
+  "sha256": "58d67bea710d5f46324fe6841df5fd82090fe4ec2d882bc0fc7c1784d4771884",
+  "provenance": "Unchanged WPT fixture in the pinned cached url 2.5.8 source archive."
+}

@@ -1,0 +1,12 @@
+domain Application
+import Calendar as Calendar
+
+def main() ret Bool =
+  let first be call Calendar.day(ordinal: 1)
+  let second be call Calendar.day(ordinal: 2)
+  let meeting be call Calendar.appointment(on: second, note: "Review the plan")
+  let days be call unique values(in: [meeting.day, first, second])
+  let ordered be call ordered values(in: days)
+  let ordinals be from ordered as day
+    then transform each to call Calendar.ordinal(of: day) as ordinal
+  return ordinals is [1, 2]

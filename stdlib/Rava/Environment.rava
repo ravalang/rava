@@ -1,0 +1,54 @@
+domain Rava.Environment
+
+public alias EnvironmentGrant to KernelEnvironmentGrant
+
+public type EnvironmentIssue is either
+  Denied
+  or InvalidName
+  or InvalidEncoding
+
+## @rava 1
+## Read one selected value from an environment grant's captured snapshot.
+## @capabilities ["SYS-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the exact String the launch captured for the named variable, or absent when the
+## variable was not set. The host captured only the grant's selected names, once, at launch.
+## @origin
+## The value comes from the host's snapshot of the process environment when the grant was
+## installed; later changes to the environment are not observed.
+## @absence
+## An unset selected variable is perfect absent; a set but empty one is perfect present "".
+## @failure
+## A revoked, foreign or wrong-kind grant, or a name the grant did not select, yields Denied;
+## a malformed name yields InvalidName; a value that is not UTF-8 yields InvalidEncoding.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires the Environment effect and an EnvironmentGrant selected by the launch mapping.
+## @lifecycle
+## Copies of a grant share its snapshot and revocation; returned Strings outlive revocation.
+## @cancellation inapplicable
+## The lookup reads an in-memory snapshot and starts no external work.
+## @cost
+## Linear in the name's length plus the value's bytes copied into the managed heap.
+## @interoperability
+## Names are case-sensitive ASCII; values are exact UTF-8 without normalization.
+## @compatibility
+## The named and using labels, the issue cases and their order are public.
+## @verification
+## The example reads a selected value; runtime and host tests check every lookup state.
+## @example selected-value check
+## ```rava
+## domain SelectedValue
+## import Rava.Environment as Environment
+## def main(settings of Environment.EnvironmentGrant) ret Bool requires [Environment] =
+##   return when call Environment.environment value(named: "APP_MODE", using: settings)
+##     is perfect with value then
+##       yield true
+##     is imperfect with _ then
+##       yield false
+## ```
+public def environment value(named name of String, using grant of EnvironmentGrant) ret Outcome of (Option of String) because EnvironmentIssue requires [Environment] =
+  return call _rava_environment_environment_value(named: name, using: grant)

@@ -1,0 +1,11 @@
+[project]
+name = "package-identity-witness"
+language = "0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[modules]
+"Application" = "application.rava"
+"Commerce.Money" = "money.rava"

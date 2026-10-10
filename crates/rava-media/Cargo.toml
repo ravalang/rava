@@ -1,0 +1,13 @@
+[package]
+name = "rava-media"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+[lints]
+workspace = true
+[dependencies]
+rava-source.workspace = true
+symphonia = { version = "=0.5.5", default-features = false, features = ["wav", "pcm", "flac", "mp3", "aac", "isomp4"] }
+sha2 = "=0.10.9"

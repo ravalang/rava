@@ -1,0 +1,10 @@
+def calculate(value of Int) ret Int =
+  let changed be take 20
+    then take it
+      then it plus 1
+      yield it times 2
+    yield it plus 1
+  return it plus changed
+
+def main() ret Int =
+  return call calculate(value: 6)

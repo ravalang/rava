@@ -1,0 +1,22 @@
+type Sale has
+  region of String
+  amount of Int
+
+type RegionalReport has
+  region of String
+  total of Int
+
+def summarize(group of Group of (String, Sale)) ret RegionalReport =
+  let total be from group's items as sale
+    then calculate sum of sale's amount
+  return RegionalReport { region: group's key, total: total }
+
+def report(for sales of List of Sale) ret List of RegionalReport =
+  let reports be from sales as sale
+    then group by sale's region as group
+    then transform each to call summarize(group: group) as report
+    then sort by report's region ascending
+  return reports
+
+def main() ret List of RegionalReport =
+  return call report(for: [Sale { region: "West", amount: 5 }, Sale { region: "East", amount: 3 }, Sale { region: "West", amount: 7 }])

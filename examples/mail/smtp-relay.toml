@@ -1,0 +1,26 @@
+# Replace the example sender, recipient and endpoint before live use.
+[project]
+name = "rava-smtp-relay-mail"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.mail]
+kind = "provider"
+operations = ["send"]
+endpoints = ["smtps://smtp.example.test:465"]
+credential_env = "RAVA_UNUSED_MAIL_CREDENTIAL"
+maximum_bytes = 8000000
+timeout_nanoseconds = 60000000000
+[adapters.delivery]
+implementation = "smtp-mail"
+version = "1.0.0"
+grant = "mail"
+[adapters.delivery.config]
+sender = "sender@example.test"
+allowed_recipients = ["recipient@example.test"]
+security = "tls"
+authentication = "none"
+username = ""
+ehlo_name = "client.example.test"
+[modules]
+MailReport = "report.rava"

@@ -1,0 +1,1576 @@
+{
+  "profile": "rava-csv-0.1",
+  "independent": "Python csv with strict=True; seed 122",
+  "cases": [
+    {
+      "name": "python-0",
+      "wire": "",
+      "rows": [],
+      "canonical": "",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-1",
+      "wire": "\"\"\r\n",
+      "rows": [
+        [
+          ""
+        ]
+      ],
+      "canonical": "\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-2",
+      "wire": ",\r\n",
+      "rows": [
+        [
+          "",
+          ""
+        ]
+      ],
+      "canonical": "\"\",\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-3",
+      "wire": ",\r\n,\r\n",
+      "rows": [
+        [
+          "",
+          ""
+        ],
+        [
+          "",
+          ""
+        ]
+      ],
+      "canonical": "\"\",\"\"\r\n\"\",\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-4",
+      "wire": ",x\r\n",
+      "rows": [
+        [
+          "",
+          "x"
+        ]
+      ],
+      "canonical": "\"\",x\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-5",
+      "wire": "\u00e9,\"a\nb\",\"\"\"quoted\"\"\"\r\n",
+      "rows": [
+        [
+          "\u00e9",
+          "a\nb",
+          "\"quoted\""
+        ]
+      ],
+      "canonical": "\u00e9,\"a\nb\",\"\"\"quoted\"\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-6",
+      "wire": "a\r\nb,c\r\n",
+      "rows": [
+        [
+          "a"
+        ],
+        [
+          "b",
+          "c"
+        ]
+      ],
+      "canonical": "a\r\nb,c\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-7",
+      "wire": "\u0000,\ufeff,\t,\ud83d\ude00,\"\r\"\r\n",
+      "rows": [
+        [
+          "\u0000",
+          "\ufeff",
+          "\t",
+          "\ud83d\ude00",
+          "\r"
+        ]
+      ],
+      "canonical": "\u0000,\ufeff,\t,\ud83d\ude00,\"\r\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-8",
+      "wire": "with space,plain, a ,\"a,b\",=1+1\r\n\"\n\",\u0000\r\n",
+      "rows": [
+        [
+          "with space",
+          "plain",
+          " a ",
+          "a,b",
+          "=1+1"
+        ],
+        [
+          "\n",
+          "\u0000"
+        ]
+      ],
+      "canonical": "with space,plain, a ,\"a,b\",=1+1\r\n\"\n\",\u0000\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-9",
+      "wire": "with space\r\n a ,\ud83d\ude00,\"\r\n\",\"\"\"\"\r\n",
+      "rows": [
+        [
+          "with space"
+        ],
+        [
+          " a ",
+          "\ud83d\ude00",
+          "\r\n",
+          "\""
+        ]
+      ],
+      "canonical": "with space\r\n a ,\ud83d\ude00,\"\r\n\",\"\"\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-10",
+      "wire": "=1+1,\"a,b\"\r\n=1+1,=1+1,\"\n\"\r\n\"\"\"\"\r\n\"\r\n\"\r\n",
+      "rows": [
+        [
+          "=1+1",
+          "a,b"
+        ],
+        [
+          "=1+1",
+          "=1+1",
+          "\n"
+        ],
+        [
+          "\""
+        ],
+        [
+          "\r\n"
+        ]
+      ],
+      "canonical": "=1+1,\"a,b\"\r\n=1+1,=1+1,\"\n\"\r\n\"\"\"\"\r\n\"\r\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-11",
+      "wire": "plain,\"\r\n\",\t,\"\n\",with space\r\n\t,,\"\r\n\"\r\n\"\"\"\",\"\"\"\",\u00e9\r\n\"\"\"\",plain,\"\n\"\r\n",
+      "rows": [
+        [
+          "plain",
+          "\r\n",
+          "\t",
+          "\n",
+          "with space"
+        ],
+        [
+          "\t",
+          "",
+          "\r\n"
+        ],
+        [
+          "\"",
+          "\"",
+          "\u00e9"
+        ],
+        [
+          "\"",
+          "plain",
+          "\n"
+        ]
+      ],
+      "canonical": "plain,\"\r\n\",\t,\"\n\",with space\r\n\t,\"\",\"\r\n\"\r\n\"\"\"\",\"\"\"\",\u00e9\r\n\"\"\"\",plain,\"\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-12",
+      "wire": ",,\ud83d\ude00,\"\n\",\"\"\"\"\r\n",
+      "rows": [
+        [
+          "",
+          "",
+          "\ud83d\ude00",
+          "\n",
+          "\""
+        ]
+      ],
+      "canonical": "\"\",\"\",\ud83d\ude00,\"\n\",\"\"\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-13",
+      "wire": "\"\n\",\t,\ud83d\ude00\r\n\u0000\r\n\t,\"a,b\"\r\n",
+      "rows": [
+        [
+          "\n",
+          "\t",
+          "\ud83d\ude00"
+        ],
+        [
+          "\u0000"
+        ],
+        [
+          "\t",
+          "a,b"
+        ]
+      ],
+      "canonical": "\"\n\",\t,\ud83d\ude00\r\n\u0000\r\n\t,\"a,b\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-14",
+      "wire": "\"\n\"\r\n\t, a ,plain\r\n,\"\n\"\r\n=1+1\r\n",
+      "rows": [
+        [
+          "\n"
+        ],
+        [
+          "\t",
+          " a ",
+          "plain"
+        ],
+        [
+          "",
+          "\n"
+        ],
+        [
+          "=1+1"
+        ]
+      ],
+      "canonical": "\"\n\"\r\n\t, a ,plain\r\n\"\",\"\n\"\r\n=1+1\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-15",
+      "wire": " a \r\nwith space,=1+1, a \r\n\"\r\n\",\ud83d\ude00,\"\"\"\",=1+1,\t\r\n",
+      "rows": [
+        [
+          " a "
+        ],
+        [
+          "with space",
+          "=1+1",
+          " a "
+        ],
+        [
+          "\r\n",
+          "\ud83d\ude00",
+          "\"",
+          "=1+1",
+          "\t"
+        ]
+      ],
+      "canonical": " a \r\nwith space,=1+1, a \r\n\"\r\n\",\ud83d\ude00,\"\"\"\",=1+1,\t\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-16",
+      "wire": "\u00e9, a \r\n a ,\"\"\"\"\r\n",
+      "rows": [
+        [
+          "\u00e9",
+          " a "
+        ],
+        [
+          " a ",
+          "\""
+        ]
+      ],
+      "canonical": "\u00e9, a \r\n a ,\"\"\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-17",
+      "wire": "\"\n\", a ,\u00e9\r\n=1+1,\"a,b\",,\"\"\"\"\r\n\"\r\n\"\r\n",
+      "rows": [
+        [
+          "\n",
+          " a ",
+          "\u00e9"
+        ],
+        [
+          "=1+1",
+          "a,b",
+          "",
+          "\""
+        ],
+        [
+          "\r\n"
+        ]
+      ],
+      "canonical": "\"\n\", a ,\u00e9\r\n=1+1,\"a,b\",\"\",\"\"\"\"\r\n\"\r\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-18",
+      "wire": ",\"\n\"\r\n\"\"\"\",\u00e9\r\n\u00e9,plain,\t,\"\r\n\",plain\r\nplain,\u00e9,\r\n",
+      "rows": [
+        [
+          "",
+          "\n"
+        ],
+        [
+          "\"",
+          "\u00e9"
+        ],
+        [
+          "\u00e9",
+          "plain",
+          "\t",
+          "\r\n",
+          "plain"
+        ],
+        [
+          "plain",
+          "\u00e9",
+          ""
+        ]
+      ],
+      "canonical": "\"\",\"\n\"\r\n\"\"\"\",\u00e9\r\n\u00e9,plain,\t,\"\r\n\",plain\r\nplain,\u00e9,\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-19",
+      "wire": "\"\"\"\",=1+1,\"a,b\",\u0000,plain\r\n\"\r\n\",plain,\u0000\r\nplain,\"\n\",with space,\ud83d\ude00,\ud83d\ude00\r\n,, a ,\"\r\n\",\"a,b\"\r\n",
+      "rows": [
+        [
+          "\"",
+          "=1+1",
+          "a,b",
+          "\u0000",
+          "plain"
+        ],
+        [
+          "\r\n",
+          "plain",
+          "\u0000"
+        ],
+        [
+          "plain",
+          "\n",
+          "with space",
+          "\ud83d\ude00",
+          "\ud83d\ude00"
+        ],
+        [
+          "",
+          "",
+          " a ",
+          "\r\n",
+          "a,b"
+        ]
+      ],
+      "canonical": "\"\"\"\",=1+1,\"a,b\",\u0000,plain\r\n\"\r\n\",plain,\u0000\r\nplain,\"\n\",with space,\ud83d\ude00,\ud83d\ude00\r\n\"\",\"\", a ,\"\r\n\",\"a,b\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-20",
+      "wire": "\u00e9\r\n",
+      "rows": [
+        [
+          "\u00e9"
+        ]
+      ],
+      "canonical": "\u00e9\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-21",
+      "wire": "\"\r\n\",plain,\t\r\n=1+1,\"\n\",\"\n\",\"\r\n\",=1+1\r\n,\"a,b\",\u00e9\r\n",
+      "rows": [
+        [
+          "\r\n",
+          "plain",
+          "\t"
+        ],
+        [
+          "=1+1",
+          "\n",
+          "\n",
+          "\r\n",
+          "=1+1"
+        ],
+        [
+          "",
+          "a,b",
+          "\u00e9"
+        ]
+      ],
+      "canonical": "\"\r\n\",plain,\t\r\n=1+1,\"\n\",\"\n\",\"\r\n\",=1+1\r\n\"\",\"a,b\",\u00e9\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-22",
+      "wire": "\ud83d\ude00\r\n\u0000\r\n\"\n\"\r\nplain\r\n",
+      "rows": [
+        [
+          "\ud83d\ude00"
+        ],
+        [
+          "\u0000"
+        ],
+        [
+          "\n"
+        ],
+        [
+          "plain"
+        ]
+      ],
+      "canonical": "\ud83d\ude00\r\n\u0000\r\n\"\n\"\r\nplain\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-23",
+      "wire": "=1+1,\ud83d\ude00,\"a,b\"\r\n",
+      "rows": [
+        [
+          "=1+1",
+          "\ud83d\ude00",
+          "a,b"
+        ]
+      ],
+      "canonical": "=1+1,\ud83d\ude00,\"a,b\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-24",
+      "wire": "with space,with space,\r\nplain,\u0000,\"a,b\"\r\n\u0000,\"a,b\", a ,\"\"\"\"\r\n\u0000,\t,\t,\u0000, a \r\n",
+      "rows": [
+        [
+          "with space",
+          "with space",
+          ""
+        ],
+        [
+          "plain",
+          "\u0000",
+          "a,b"
+        ],
+        [
+          "\u0000",
+          "a,b",
+          " a ",
+          "\""
+        ],
+        [
+          "\u0000",
+          "\t",
+          "\t",
+          "\u0000",
+          " a "
+        ]
+      ],
+      "canonical": "with space,with space,\"\"\r\nplain,\u0000,\"a,b\"\r\n\u0000,\"a,b\", a ,\"\"\"\"\r\n\u0000,\t,\t,\u0000, a \r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-25",
+      "wire": "\"a,b\",\u00e9,\"\n\"\r\n\ud83d\ude00,with space,\"a,b\"\r\n",
+      "rows": [
+        [
+          "a,b",
+          "\u00e9",
+          "\n"
+        ],
+        [
+          "\ud83d\ude00",
+          "with space",
+          "a,b"
+        ]
+      ],
+      "canonical": "\"a,b\",\u00e9,\"\n\"\r\n\ud83d\ude00,with space,\"a,b\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-26",
+      "wire": "\u00e9,\"a,b\",plain,=1+1,with space\r\n",
+      "rows": [
+        [
+          "\u00e9",
+          "a,b",
+          "plain",
+          "=1+1",
+          "with space"
+        ]
+      ],
+      "canonical": "\u00e9,\"a,b\",plain,=1+1,with space\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-27",
+      "wire": "\"a,b\",\"a,b\"\r\n\ud83d\ude00\r\n",
+      "rows": [
+        [
+          "a,b",
+          "a,b"
+        ],
+        [
+          "\ud83d\ude00"
+        ]
+      ],
+      "canonical": "\"a,b\",\"a,b\"\r\n\ud83d\ude00\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-28",
+      "wire": "\"\n\",\u0000,\"a,b\"\r\n\ud83d\ude00,plain,=1+1,plain\r\n",
+      "rows": [
+        [
+          "\n",
+          "\u0000",
+          "a,b"
+        ],
+        [
+          "\ud83d\ude00",
+          "plain",
+          "=1+1",
+          "plain"
+        ]
+      ],
+      "canonical": "\"\n\",\u0000,\"a,b\"\r\n\ud83d\ude00,plain,=1+1,plain\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-29",
+      "wire": " a ,,\t,\u0000\r\nplain\r\n",
+      "rows": [
+        [
+          " a ",
+          "",
+          "\t",
+          "\u0000"
+        ],
+        [
+          "plain"
+        ]
+      ],
+      "canonical": " a ,\"\",\t,\u0000\r\nplain\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-30",
+      "wire": " a ,\u00e9, a ,\u0000\r\nwith space,,\ud83d\ude00,\"\"\"\"\r\n\ud83d\ude00,with space,\u0000,\u0000,with space\r\n\"\r\n\"\r\n",
+      "rows": [
+        [
+          " a ",
+          "\u00e9",
+          " a ",
+          "\u0000"
+        ],
+        [
+          "with space",
+          "",
+          "\ud83d\ude00",
+          "\""
+        ],
+        [
+          "\ud83d\ude00",
+          "with space",
+          "\u0000",
+          "\u0000",
+          "with space"
+        ],
+        [
+          "\r\n"
+        ]
+      ],
+      "canonical": " a ,\u00e9, a ,\u0000\r\nwith space,\"\",\ud83d\ude00,\"\"\"\"\r\n\ud83d\ude00,with space,\u0000,\u0000,with space\r\n\"\r\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-31",
+      "wire": "\u00e9,\"\r\n\", a ,\"\n\",\u00e9\r\nplain,\"a,b\",with space,\u00e9,plain\r\n",
+      "rows": [
+        [
+          "\u00e9",
+          "\r\n",
+          " a ",
+          "\n",
+          "\u00e9"
+        ],
+        [
+          "plain",
+          "a,b",
+          "with space",
+          "\u00e9",
+          "plain"
+        ]
+      ],
+      "canonical": "\u00e9,\"\r\n\", a ,\"\n\",\u00e9\r\nplain,\"a,b\",with space,\u00e9,plain\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-32",
+      "wire": "\t\r\n=1+1,with space\r\n\"\n\",\u00e9,plain,=1+1\r\n\"\"\r\n",
+      "rows": [
+        [
+          "\t"
+        ],
+        [
+          "=1+1",
+          "with space"
+        ],
+        [
+          "\n",
+          "\u00e9",
+          "plain",
+          "=1+1"
+        ],
+        [
+          ""
+        ]
+      ],
+      "canonical": "\t\r\n=1+1,with space\r\n\"\n\",\u00e9,plain,=1+1\r\n\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-33",
+      "wire": ",with space\r\n a \r\n\ud83d\ude00,\u0000,\"a,b\",\"a,b\"\r\n",
+      "rows": [
+        [
+          "",
+          "with space"
+        ],
+        [
+          " a "
+        ],
+        [
+          "\ud83d\ude00",
+          "\u0000",
+          "a,b",
+          "a,b"
+        ]
+      ],
+      "canonical": "\"\",with space\r\n a \r\n\ud83d\ude00,\u0000,\"a,b\",\"a,b\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-34",
+      "wire": "\u0000, a ,\"\n\"\r\n\"\r\n\",\u0000,,plain\r\nplain,\u00e9,=1+1,\"\n\"\r\n\"\"\"\"\r\n",
+      "rows": [
+        [
+          "\u0000",
+          " a ",
+          "\n"
+        ],
+        [
+          "\r\n",
+          "\u0000",
+          "",
+          "plain"
+        ],
+        [
+          "plain",
+          "\u00e9",
+          "=1+1",
+          "\n"
+        ],
+        [
+          "\""
+        ]
+      ],
+      "canonical": "\u0000, a ,\"\n\"\r\n\"\r\n\",\u0000,\"\",plain\r\nplain,\u00e9,=1+1,\"\n\"\r\n\"\"\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-35",
+      "wire": "\u0000,\t,\t,\u00e9\r\n",
+      "rows": [
+        [
+          "\u0000",
+          "\t",
+          "\t",
+          "\u00e9"
+        ]
+      ],
+      "canonical": "\u0000,\t,\t,\u00e9\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-36",
+      "wire": ",\u00e9,\"\"\"\"\r\n\u0000,\"a,b\",\"\"\"\"\r\n\u0000,\"\"\"\",\"\n\"\r\n",
+      "rows": [
+        [
+          "",
+          "\u00e9",
+          "\""
+        ],
+        [
+          "\u0000",
+          "a,b",
+          "\""
+        ],
+        [
+          "\u0000",
+          "\"",
+          "\n"
+        ]
+      ],
+      "canonical": "\"\",\u00e9,\"\"\"\"\r\n\u0000,\"a,b\",\"\"\"\"\r\n\u0000,\"\"\"\",\"\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-37",
+      "wire": "plain, a \r\n",
+      "rows": [
+        [
+          "plain",
+          " a "
+        ]
+      ],
+      "canonical": "plain, a \r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-38",
+      "wire": "with space,with space,\"\n\"\r\n\ud83d\ude00, a ,\"\r\n\"\r\n\t,with space,=1+1,=1+1,\"\"\"\"\r\n",
+      "rows": [
+        [
+          "with space",
+          "with space",
+          "\n"
+        ],
+        [
+          "\ud83d\ude00",
+          " a ",
+          "\r\n"
+        ],
+        [
+          "\t",
+          "with space",
+          "=1+1",
+          "=1+1",
+          "\""
+        ]
+      ],
+      "canonical": "with space,with space,\"\n\"\r\n\ud83d\ude00, a ,\"\r\n\"\r\n\t,with space,=1+1,=1+1,\"\"\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-39",
+      "wire": "\u00e9,\u00e9\r\n a ,\"a,b\"\r\n",
+      "rows": [
+        [
+          "\u00e9",
+          "\u00e9"
+        ],
+        [
+          " a ",
+          "a,b"
+        ]
+      ],
+      "canonical": "\u00e9,\u00e9\r\n a ,\"a,b\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-40",
+      "wire": "with space,\u00e9,with space\r\n\"\"\"\"\r\n a \r\n\u00e9\r\n",
+      "rows": [
+        [
+          "with space",
+          "\u00e9",
+          "with space"
+        ],
+        [
+          "\""
+        ],
+        [
+          " a "
+        ],
+        [
+          "\u00e9"
+        ]
+      ],
+      "canonical": "with space,\u00e9,with space\r\n\"\"\"\"\r\n a \r\n\u00e9\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-41",
+      "wire": "\ud83d\ude00,plain,\r\n",
+      "rows": [
+        [
+          "\ud83d\ude00",
+          "plain",
+          ""
+        ]
+      ],
+      "canonical": "\ud83d\ude00,plain,\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-42",
+      "wire": "\t, a ,with space,plain, a \r\n\t\r\n",
+      "rows": [
+        [
+          "\t",
+          " a ",
+          "with space",
+          "plain",
+          " a "
+        ],
+        [
+          "\t"
+        ]
+      ],
+      "canonical": "\t, a ,with space,plain, a \r\n\t\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-43",
+      "wire": "\t,\u0000\r\n\t,\u0000,plain, a ,with space\r\nwith space,\ud83d\ude00\r\n=1+1,=1+1,\r\n",
+      "rows": [
+        [
+          "\t",
+          "\u0000"
+        ],
+        [
+          "\t",
+          "\u0000",
+          "plain",
+          " a ",
+          "with space"
+        ],
+        [
+          "with space",
+          "\ud83d\ude00"
+        ],
+        [
+          "=1+1",
+          "=1+1",
+          ""
+        ]
+      ],
+      "canonical": "\t,\u0000\r\n\t,\u0000,plain, a ,with space\r\nwith space,\ud83d\ude00\r\n=1+1,=1+1,\"\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-44",
+      "wire": "\t,plain,,\t\r\n\"\n\"\r\n,\"a,b\",\r\n\"\"\"\",\"a,b\",\"\n\"\r\n",
+      "rows": [
+        [
+          "\t",
+          "plain",
+          "",
+          "\t"
+        ],
+        [
+          "\n"
+        ],
+        [
+          "",
+          "a,b",
+          ""
+        ],
+        [
+          "\"",
+          "a,b",
+          "\n"
+        ]
+      ],
+      "canonical": "\t,plain,\"\",\t\r\n\"\n\"\r\n\"\",\"a,b\",\"\"\r\n\"\"\"\",\"a,b\",\"\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-45",
+      "wire": "\t\r\n",
+      "rows": [
+        [
+          "\t"
+        ]
+      ],
+      "canonical": "\t\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-46",
+      "wire": " a \r\n\"\n\",\ud83d\ude00\r\n",
+      "rows": [
+        [
+          " a "
+        ],
+        [
+          "\n",
+          "\ud83d\ude00"
+        ]
+      ],
+      "canonical": " a \r\n\"\n\",\ud83d\ude00\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-47",
+      "wire": "\u00e9\r\n=1+1,=1+1,\"\r\n\",with space,\"\n\"\r\n=1+1\r\n\u0000,=1+1\r\n",
+      "rows": [
+        [
+          "\u00e9"
+        ],
+        [
+          "=1+1",
+          "=1+1",
+          "\r\n",
+          "with space",
+          "\n"
+        ],
+        [
+          "=1+1"
+        ],
+        [
+          "\u0000",
+          "=1+1"
+        ]
+      ],
+      "canonical": "\u00e9\r\n=1+1,=1+1,\"\r\n\",with space,\"\n\"\r\n=1+1\r\n\u0000,=1+1\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-48",
+      "wire": "with space\r\n",
+      "rows": [
+        [
+          "with space"
+        ]
+      ],
+      "canonical": "with space\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-49",
+      "wire": " a ,\u0000,\r\n\"\r\n\"\r\n\u0000,\t,,\r\n\"a,b\",\"a,b\",plain\r\n",
+      "rows": [
+        [
+          " a ",
+          "\u0000",
+          ""
+        ],
+        [
+          "\r\n"
+        ],
+        [
+          "\u0000",
+          "\t",
+          "",
+          ""
+        ],
+        [
+          "a,b",
+          "a,b",
+          "plain"
+        ]
+      ],
+      "canonical": " a ,\u0000,\"\"\r\n\"\r\n\"\r\n\u0000,\t,\"\",\"\"\r\n\"a,b\",\"a,b\",plain\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-50",
+      "wire": "\t\r\nplain,\t,plain,\"\n\"\r\n\"\"\"\"\r\n\"\n\",\t,\t,\"\n\"\r\n",
+      "rows": [
+        [
+          "\t"
+        ],
+        [
+          "plain",
+          "\t",
+          "plain",
+          "\n"
+        ],
+        [
+          "\""
+        ],
+        [
+          "\n",
+          "\t",
+          "\t",
+          "\n"
+        ]
+      ],
+      "canonical": "\t\r\nplain,\t,plain,\"\n\"\r\n\"\"\"\"\r\n\"\n\",\t,\t,\"\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-51",
+      "wire": "\"\n\",\"\"\"\",\"\"\"\"\r\nplain,\ud83d\ude00\r\n",
+      "rows": [
+        [
+          "\n",
+          "\"",
+          "\""
+        ],
+        [
+          "plain",
+          "\ud83d\ude00"
+        ]
+      ],
+      "canonical": "\"\n\",\"\"\"\",\"\"\"\"\r\nplain,\ud83d\ude00\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-52",
+      "wire": ",\"\r\n\"\r\n\"\r\n\",\ud83d\ude00,with space,plain\r\n",
+      "rows": [
+        [
+          "",
+          "\r\n"
+        ],
+        [
+          "\r\n",
+          "\ud83d\ude00",
+          "with space",
+          "plain"
+        ]
+      ],
+      "canonical": "\"\",\"\r\n\"\r\n\"\r\n\",\ud83d\ude00,with space,plain\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-53",
+      "wire": "\"\"\r\n\"\r\n\", a ,\"\r\n\"\r\n",
+      "rows": [
+        [
+          ""
+        ],
+        [
+          "\r\n",
+          " a ",
+          "\r\n"
+        ]
+      ],
+      "canonical": "\"\"\r\n\"\r\n\", a ,\"\r\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-54",
+      "wire": ",,\ud83d\ude00\r\n",
+      "rows": [
+        [
+          "",
+          "",
+          "\ud83d\ude00"
+        ]
+      ],
+      "canonical": "\"\",\"\",\ud83d\ude00\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-55",
+      "wire": "\u00e9,\"\r\n\",=1+1,\"\r\n\"\r\n",
+      "rows": [
+        [
+          "\u00e9",
+          "\r\n",
+          "=1+1",
+          "\r\n"
+        ]
+      ],
+      "canonical": "\u00e9,\"\r\n\",=1+1,\"\r\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-56",
+      "wire": "\"\r\n\"\r\n",
+      "rows": [
+        [
+          "\r\n"
+        ]
+      ],
+      "canonical": "\"\r\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-57",
+      "wire": "plain,\t,\"a,b\",\"\"\"\",\t\r\n",
+      "rows": [
+        [
+          "plain",
+          "\t",
+          "a,b",
+          "\"",
+          "\t"
+        ]
+      ],
+      "canonical": "plain,\t,\"a,b\",\"\"\"\",\t\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-58",
+      "wire": "\u00e9,with space,\"\"\"\",\r\n\"\r\n\",with space,\"\n\", a \r\n",
+      "rows": [
+        [
+          "\u00e9",
+          "with space",
+          "\"",
+          ""
+        ],
+        [
+          "\r\n",
+          "with space",
+          "\n",
+          " a "
+        ]
+      ],
+      "canonical": "\u00e9,with space,\"\"\"\",\"\"\r\n\"\r\n\",with space,\"\n\", a \r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-59",
+      "wire": "=1+1,\ud83d\ude00,\t\r\n",
+      "rows": [
+        [
+          "=1+1",
+          "\ud83d\ude00",
+          "\t"
+        ]
+      ],
+      "canonical": "=1+1,\ud83d\ude00,\t\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-60",
+      "wire": "\"\"\"\",\t,\"\r\n\",\u0000,plain\r\n\ud83d\ude00,, a , a \r\n\"\r\n\",=1+1\r\n",
+      "rows": [
+        [
+          "\"",
+          "\t",
+          "\r\n",
+          "\u0000",
+          "plain"
+        ],
+        [
+          "\ud83d\ude00",
+          "",
+          " a ",
+          " a "
+        ],
+        [
+          "\r\n",
+          "=1+1"
+        ]
+      ],
+      "canonical": "\"\"\"\",\t,\"\r\n\",\u0000,plain\r\n\ud83d\ude00,\"\", a , a \r\n\"\r\n\",=1+1\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-61",
+      "wire": "\"\n\",\"a,b\",=1+1\r\n\t\r\n\u00e9,\u0000,plain,\"a,b\"\r\n\"a,b\",\"a,b\"\r\n",
+      "rows": [
+        [
+          "\n",
+          "a,b",
+          "=1+1"
+        ],
+        [
+          "\t"
+        ],
+        [
+          "\u00e9",
+          "\u0000",
+          "plain",
+          "a,b"
+        ],
+        [
+          "a,b",
+          "a,b"
+        ]
+      ],
+      "canonical": "\"\n\",\"a,b\",=1+1\r\n\t\r\n\u00e9,\u0000,plain,\"a,b\"\r\n\"a,b\",\"a,b\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-62",
+      "wire": "\"\r\n\", a ,\"\n\"\r\n\"\n\",,\ud83d\ude00,\r\n\u0000, a \r\n\ud83d\ude00,\"\r\n\",\t,\u0000\r\n",
+      "rows": [
+        [
+          "\r\n",
+          " a ",
+          "\n"
+        ],
+        [
+          "\n",
+          "",
+          "\ud83d\ude00",
+          ""
+        ],
+        [
+          "\u0000",
+          " a "
+        ],
+        [
+          "\ud83d\ude00",
+          "\r\n",
+          "\t",
+          "\u0000"
+        ]
+      ],
+      "canonical": "\"\r\n\", a ,\"\n\"\r\n\"\n\",\"\",\ud83d\ude00,\"\"\r\n\u0000, a \r\n\ud83d\ude00,\"\r\n\",\t,\u0000\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-63",
+      "wire": "\"a,b\",\u0000\r\n a \r\n\t\r\n\u00e9,,\ud83d\ude00,plain,with space\r\n",
+      "rows": [
+        [
+          "a,b",
+          "\u0000"
+        ],
+        [
+          " a "
+        ],
+        [
+          "\t"
+        ],
+        [
+          "\u00e9",
+          "",
+          "\ud83d\ude00",
+          "plain",
+          "with space"
+        ]
+      ],
+      "canonical": "\"a,b\",\u0000\r\n a \r\n\t\r\n\u00e9,\"\",\ud83d\ude00,plain,with space\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-64",
+      "wire": "with space,\"\r\n\",plain\r\n\"\r\n\",plain,\ud83d\ude00, a ,\"\r\n\"\r\n\u0000,plain,,\u0000,\u0000\r\n\t,\"\n\",\"\n\",\"\r\n\"\r\n",
+      "rows": [
+        [
+          "with space",
+          "\r\n",
+          "plain"
+        ],
+        [
+          "\r\n",
+          "plain",
+          "\ud83d\ude00",
+          " a ",
+          "\r\n"
+        ],
+        [
+          "\u0000",
+          "plain",
+          "",
+          "\u0000",
+          "\u0000"
+        ],
+        [
+          "\t",
+          "\n",
+          "\n",
+          "\r\n"
+        ]
+      ],
+      "canonical": "with space,\"\r\n\",plain\r\n\"\r\n\",plain,\ud83d\ude00, a ,\"\r\n\"\r\n\u0000,plain,\"\",\u0000,\u0000\r\n\t,\"\n\",\"\n\",\"\r\n\"\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-65",
+      "wire": "\u0000,plain\r\n\u0000, a ,\ud83d\ude00,\ud83d\ude00,\u00e9\r\n=1+1,\"\n\",=1+1\r\n\"\n\",with space,,=1+1\r\n",
+      "rows": [
+        [
+          "\u0000",
+          "plain"
+        ],
+        [
+          "\u0000",
+          " a ",
+          "\ud83d\ude00",
+          "\ud83d\ude00",
+          "\u00e9"
+        ],
+        [
+          "=1+1",
+          "\n",
+          "=1+1"
+        ],
+        [
+          "\n",
+          "with space",
+          "",
+          "=1+1"
+        ]
+      ],
+      "canonical": "\u0000,plain\r\n\u0000, a ,\ud83d\ude00,\ud83d\ude00,\u00e9\r\n=1+1,\"\n\",=1+1\r\n\"\n\",with space,\"\",=1+1\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-66",
+      "wire": "\u0000,\r\n\"\n\",with space\r\n\"\r\n\",\t,\"\"\"\"\r\n a ,with space,with space,\u0000\r\n",
+      "rows": [
+        [
+          "\u0000",
+          ""
+        ],
+        [
+          "\n",
+          "with space"
+        ],
+        [
+          "\r\n",
+          "\t",
+          "\""
+        ],
+        [
+          " a ",
+          "with space",
+          "with space",
+          "\u0000"
+        ]
+      ],
+      "canonical": "\u0000,\"\"\r\n\"\n\",with space\r\n\"\r\n\",\t,\"\"\"\"\r\n a ,with space,with space,\u0000\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "python-67",
+      "wire": "\"\"\"\",,\t\r\n\"a,b\",\t,,\"\n\",\"\r\n\"\r\n\u00e9\r\n",
+      "rows": [
+        [
+          "\"",
+          "",
+          "\t"
+        ],
+        [
+          "a,b",
+          "\t",
+          "",
+          "\n",
+          "\r\n"
+        ],
+        [
+          "\u00e9"
+        ]
+      ],
+      "canonical": "\"\"\"\",\"\",\t\r\n\"a,b\",\t,\"\",\"\n\",\"\r\n\"\r\n\u00e9\r\n",
+      "oracle": "python-csv-strict"
+    },
+    {
+      "name": "profile-68",
+      "wire": "\n",
+      "rows": [
+        [
+          ""
+        ]
+      ],
+      "canonical": "\"\"\r\n",
+      "oracle": "rava-csv-0.1"
+    },
+    {
+      "name": "profile-69",
+      "wire": "\r\n",
+      "rows": [
+        [
+          ""
+        ]
+      ],
+      "canonical": "\"\"\r\n",
+      "oracle": "rava-csv-0.1"
+    },
+    {
+      "name": "profile-70",
+      "wire": "a,b\n",
+      "rows": [
+        [
+          "a",
+          "b"
+        ]
+      ],
+      "canonical": "a,b\r\n",
+      "oracle": "rava-csv-0.1"
+    },
+    {
+      "name": "profile-71",
+      "wire": "a,",
+      "rows": [
+        [
+          "a",
+          ""
+        ]
+      ],
+      "canonical": "a,\"\"\r\n",
+      "oracle": "rava-csv-0.1"
+    },
+    {
+      "name": "profile-72",
+      "wire": ",",
+      "rows": [
+        [
+          "",
+          ""
+        ]
+      ],
+      "canonical": "\"\",\"\"\r\n",
+      "oracle": "rava-csv-0.1"
+    },
+    {
+      "name": "profile-73",
+      "wire": "a\nb",
+      "rows": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ]
+      ],
+      "canonical": "a\r\nb\r\n",
+      "oracle": "rava-csv-0.1"
+    },
+    {
+      "name": "profile-74",
+      "wire": "\"a\rb\"",
+      "rows": [
+        [
+          "a\rb"
+        ]
+      ],
+      "canonical": "\"a\rb\"\r\n",
+      "oracle": "rava-csv-0.1"
+    }
+  ],
+  "errors": [
+    {
+      "wire": "\u00e9,\"a\nb\"x",
+      "issue": "Unexpected",
+      "at": 7,
+      "row": 0,
+      "column": 1
+    },
+    {
+      "wire": "\u00e9,\"a\nb",
+      "issue": "UnclosedQuote",
+      "at": 6,
+      "row": 0,
+      "column": 1
+    },
+    {
+      "wire": "\"",
+      "issue": "UnclosedQuote",
+      "at": 1,
+      "row": 0,
+      "column": 0
+    },
+    {
+      "wire": "a\"b",
+      "issue": "Unexpected",
+      "at": 1,
+      "row": 0,
+      "column": 0
+    },
+    {
+      "wire": "a\rb",
+      "issue": "Unexpected",
+      "at": 1,
+      "row": 0,
+      "column": 0
+    },
+    {
+      "wire": "a\n\"x\" y",
+      "issue": "Unexpected",
+      "at": 5,
+      "row": 1,
+      "column": 0
+    },
+    {
+      "wire": "\"\"x",
+      "issue": "Unexpected",
+      "at": 2,
+      "row": 0,
+      "column": 0
+    }
+  ],
+  "labels": [
+    "python-0",
+    "python-1",
+    "python-2",
+    "python-3",
+    "python-4",
+    "python-5",
+    "python-6",
+    "python-7",
+    "python-8",
+    "python-9",
+    "python-10",
+    "python-11",
+    "python-12",
+    "python-13",
+    "python-14",
+    "python-15",
+    "python-16",
+    "python-17",
+    "python-18",
+    "python-19",
+    "python-20",
+    "python-21",
+    "python-22",
+    "python-23",
+    "python-24",
+    "python-25",
+    "python-26",
+    "python-27",
+    "python-28",
+    "python-29",
+    "python-30",
+    "python-31",
+    "python-32",
+    "python-33",
+    "python-34",
+    "python-35",
+    "python-36",
+    "python-37",
+    "python-38",
+    "python-39",
+    "python-40",
+    "python-41",
+    "python-42",
+    "python-43",
+    "python-44",
+    "python-45",
+    "python-46",
+    "python-47",
+    "python-48",
+    "python-49",
+    "python-50",
+    "python-51",
+    "python-52",
+    "python-53",
+    "python-54",
+    "python-55",
+    "python-56",
+    "python-57",
+    "python-58",
+    "python-59",
+    "python-60",
+    "python-61",
+    "python-62",
+    "python-63",
+    "python-64",
+    "python-65",
+    "python-66",
+    "python-67",
+    "profile-68",
+    "profile-69",
+    "profile-70",
+    "profile-71",
+    "profile-72",
+    "profile-73",
+    "profile-74",
+    "Unexpected0",
+    "UnclosedQuote1",
+    "UnclosedQuote2",
+    "Unexpected3",
+    "Unexpected4",
+    "Unexpected5",
+    "Unexpected6",
+    "codec-composition",
+    "empty-row"
+  ],
+  "source": "domain CsvCases\nimport Rava.Csv as Csv\nimport Rava.Codec as Codecs\n\ndef case0() ret Bool =\n  let rows as List of (List of String) be []\n  return (call Csv.parse csv(from: \"\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\")\n\ndef case1() ret Bool =\n  let rows as List of (List of String) be [[\"\"]]\n  return (call Csv.parse csv(from: \"\\\"\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\"\\r\\n\")\n\ndef case2() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"\"]]\n  return (call Csv.parse csv(from: \",\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",\\\"\\\"\\r\\n\")\n\ndef case3() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"\"], [\"\", \"\"]]\n  return (call Csv.parse csv(from: \",\\r\\n,\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",\\\"\\\"\\r\\n\\\"\\\",\\\"\\\"\\r\\n\")\n\ndef case4() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"x\"]]\n  return (call Csv.parse csv(from: \",x\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",x\\r\\n\")\n\ndef case5() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{e9}\", \"a\\nb\", \"\\\"quoted\\\"\"]]\n  return (call Csv.parse csv(from: \"\\u{e9},\\\"a\\nb\\\",\\\"\\\"\\\"quoted\\\"\\\"\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{e9},\\\"a\\nb\\\",\\\"\\\"\\\"quoted\\\"\\\"\\\"\\r\\n\")\n\ndef case6() ret Bool =\n  let rows as List of (List of String) be [[\"a\"], [\"b\", \"c\"]]\n  return (call Csv.parse csv(from: \"a\\r\\nb,c\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"a\\r\\nb,c\\r\\n\")\n\ndef case7() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{0}\", \"\\u{feff}\", \"\\t\", \"\\u{1f600}\", \"\\r\"]]\n  return (call Csv.parse csv(from: \"\\u{0},\\u{feff},\\t,\\u{1f600},\\\"\\r\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{0},\\u{feff},\\t,\\u{1f600},\\\"\\r\\\"\\r\\n\")\n\ndef case8() ret Bool =\n  let rows as List of (List of String) be [[\"with space\", \"plain\", \" a \", \"a,b\", \"=1+1\"], [\"\\n\", \"\\u{0}\"]]\n  return (call Csv.parse csv(from: \"with space,plain, a ,\\\"a,b\\\",=1+1\\r\\n\\\"\\n\\\",\\u{0}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"with space,plain, a ,\\\"a,b\\\",=1+1\\r\\n\\\"\\n\\\",\\u{0}\\r\\n\")\n\ndef case9() ret Bool =\n  let rows as List of (List of String) be [[\"with space\"], [\" a \", \"\\u{1f600}\", \"\\r\\n\", \"\\\"\"]]\n  return (call Csv.parse csv(from: \"with space\\r\\n a ,\\u{1f600},\\\"\\r\\n\\\",\\\"\\\"\\\"\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"with space\\r\\n a ,\\u{1f600},\\\"\\r\\n\\\",\\\"\\\"\\\"\\\"\\r\\n\")\n\ndef case10() ret Bool =\n  let rows as List of (List of String) be [[\"=1+1\", \"a,b\"], [\"=1+1\", \"=1+1\", \"\\n\"], [\"\\\"\"], [\"\\r\\n\"]]\n  return (call Csv.parse csv(from: \"=1+1,\\\"a,b\\\"\\r\\n=1+1,=1+1,\\\"\\n\\\"\\r\\n\\\"\\\"\\\"\\\"\\r\\n\\\"\\r\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"=1+1,\\\"a,b\\\"\\r\\n=1+1,=1+1,\\\"\\n\\\"\\r\\n\\\"\\\"\\\"\\\"\\r\\n\\\"\\r\\n\\\"\\r\\n\")\n\ndef case11() ret Bool =\n  let rows as List of (List of String) be [[\"plain\", \"\\r\\n\", \"\\t\", \"\\n\", \"with space\"], [\"\\t\", \"\", \"\\r\\n\"], [\"\\\"\", \"\\\"\", \"\\u{e9}\"], [\"\\\"\", \"plain\", \"\\n\"]]\n  return (call Csv.parse csv(from: \"plain,\\\"\\r\\n\\\",\\t,\\\"\\n\\\",with space\\r\\n\\t,,\\\"\\r\\n\\\"\\r\\n\\\"\\\"\\\"\\\",\\\"\\\"\\\"\\\",\\u{e9}\\r\\n\\\"\\\"\\\"\\\",plain,\\\"\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"plain,\\\"\\r\\n\\\",\\t,\\\"\\n\\\",with space\\r\\n\\t,\\\"\\\",\\\"\\r\\n\\\"\\r\\n\\\"\\\"\\\"\\\",\\\"\\\"\\\"\\\",\\u{e9}\\r\\n\\\"\\\"\\\"\\\",plain,\\\"\\n\\\"\\r\\n\")\n\ndef case12() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"\", \"\\u{1f600}\", \"\\n\", \"\\\"\"]]\n  return (call Csv.parse csv(from: \",,\\u{1f600},\\\"\\n\\\",\\\"\\\"\\\"\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",\\\"\\\",\\u{1f600},\\\"\\n\\\",\\\"\\\"\\\"\\\"\\r\\n\")\n\ndef case13() ret Bool =\n  let rows as List of (List of String) be [[\"\\n\", \"\\t\", \"\\u{1f600}\"], [\"\\u{0}\"], [\"\\t\", \"a,b\"]]\n  return (call Csv.parse csv(from: \"\\\"\\n\\\",\\t,\\u{1f600}\\r\\n\\u{0}\\r\\n\\t,\\\"a,b\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\n\\\",\\t,\\u{1f600}\\r\\n\\u{0}\\r\\n\\t,\\\"a,b\\\"\\r\\n\")\n\ndef case14() ret Bool =\n  let rows as List of (List of String) be [[\"\\n\"], [\"\\t\", \" a \", \"plain\"], [\"\", \"\\n\"], [\"=1+1\"]]\n  return (call Csv.parse csv(from: \"\\\"\\n\\\"\\r\\n\\t, a ,plain\\r\\n,\\\"\\n\\\"\\r\\n=1+1\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\n\\\"\\r\\n\\t, a ,plain\\r\\n\\\"\\\",\\\"\\n\\\"\\r\\n=1+1\\r\\n\")\n\ndef case15() ret Bool =\n  let rows as List of (List of String) be [[\" a \"], [\"with space\", \"=1+1\", \" a \"], [\"\\r\\n\", \"\\u{1f600}\", \"\\\"\", \"=1+1\", \"\\t\"]]\n  return (call Csv.parse csv(from: \" a \\r\\nwith space,=1+1, a \\r\\n\\\"\\r\\n\\\",\\u{1f600},\\\"\\\"\\\"\\\",=1+1,\\t\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \" a \\r\\nwith space,=1+1, a \\r\\n\\\"\\r\\n\\\",\\u{1f600},\\\"\\\"\\\"\\\",=1+1,\\t\\r\\n\")\n\ndef case16() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{e9}\", \" a \"], [\" a \", \"\\\"\"]]\n  return (call Csv.parse csv(from: \"\\u{e9}, a \\r\\n a ,\\\"\\\"\\\"\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{e9}, a \\r\\n a ,\\\"\\\"\\\"\\\"\\r\\n\")\n\ndef case17() ret Bool =\n  let rows as List of (List of String) be [[\"\\n\", \" a \", \"\\u{e9}\"], [\"=1+1\", \"a,b\", \"\", \"\\\"\"], [\"\\r\\n\"]]\n  return (call Csv.parse csv(from: \"\\\"\\n\\\", a ,\\u{e9}\\r\\n=1+1,\\\"a,b\\\",,\\\"\\\"\\\"\\\"\\r\\n\\\"\\r\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\n\\\", a ,\\u{e9}\\r\\n=1+1,\\\"a,b\\\",\\\"\\\",\\\"\\\"\\\"\\\"\\r\\n\\\"\\r\\n\\\"\\r\\n\")\n\ndef case18() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"\\n\"], [\"\\\"\", \"\\u{e9}\"], [\"\\u{e9}\", \"plain\", \"\\t\", \"\\r\\n\", \"plain\"], [\"plain\", \"\\u{e9}\", \"\"]]\n  return (call Csv.parse csv(from: \",\\\"\\n\\\"\\r\\n\\\"\\\"\\\"\\\",\\u{e9}\\r\\n\\u{e9},plain,\\t,\\\"\\r\\n\\\",plain\\r\\nplain,\\u{e9},\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",\\\"\\n\\\"\\r\\n\\\"\\\"\\\"\\\",\\u{e9}\\r\\n\\u{e9},plain,\\t,\\\"\\r\\n\\\",plain\\r\\nplain,\\u{e9},\\\"\\\"\\r\\n\")\n\ndef case19() ret Bool =\n  let rows as List of (List of String) be [[\"\\\"\", \"=1+1\", \"a,b\", \"\\u{0}\", \"plain\"], [\"\\r\\n\", \"plain\", \"\\u{0}\"], [\"plain\", \"\\n\", \"with space\", \"\\u{1f600}\", \"\\u{1f600}\"], [\"\", \"\", \" a \", \"\\r\\n\", \"a,b\"]]\n  return (call Csv.parse csv(from: \"\\\"\\\"\\\"\\\",=1+1,\\\"a,b\\\",\\u{0},plain\\r\\n\\\"\\r\\n\\\",plain,\\u{0}\\r\\nplain,\\\"\\n\\\",with space,\\u{1f600},\\u{1f600}\\r\\n,, a ,\\\"\\r\\n\\\",\\\"a,b\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\"\\\"\\\",=1+1,\\\"a,b\\\",\\u{0},plain\\r\\n\\\"\\r\\n\\\",plain,\\u{0}\\r\\nplain,\\\"\\n\\\",with space,\\u{1f600},\\u{1f600}\\r\\n\\\"\\\",\\\"\\\", a ,\\\"\\r\\n\\\",\\\"a,b\\\"\\r\\n\")\n\ndef case20() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{e9}\"]]\n  return (call Csv.parse csv(from: \"\\u{e9}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{e9}\\r\\n\")\n\ndef case21() ret Bool =\n  let rows as List of (List of String) be [[\"\\r\\n\", \"plain\", \"\\t\"], [\"=1+1\", \"\\n\", \"\\n\", \"\\r\\n\", \"=1+1\"], [\"\", \"a,b\", \"\\u{e9}\"]]\n  return (call Csv.parse csv(from: \"\\\"\\r\\n\\\",plain,\\t\\r\\n=1+1,\\\"\\n\\\",\\\"\\n\\\",\\\"\\r\\n\\\",=1+1\\r\\n,\\\"a,b\\\",\\u{e9}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\r\\n\\\",plain,\\t\\r\\n=1+1,\\\"\\n\\\",\\\"\\n\\\",\\\"\\r\\n\\\",=1+1\\r\\n\\\"\\\",\\\"a,b\\\",\\u{e9}\\r\\n\")\n\ndef case22() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{1f600}\"], [\"\\u{0}\"], [\"\\n\"], [\"plain\"]]\n  return (call Csv.parse csv(from: \"\\u{1f600}\\r\\n\\u{0}\\r\\n\\\"\\n\\\"\\r\\nplain\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{1f600}\\r\\n\\u{0}\\r\\n\\\"\\n\\\"\\r\\nplain\\r\\n\")\n\ndef case23() ret Bool =\n  let rows as List of (List of String) be [[\"=1+1\", \"\\u{1f600}\", \"a,b\"]]\n  return (call Csv.parse csv(from: \"=1+1,\\u{1f600},\\\"a,b\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"=1+1,\\u{1f600},\\\"a,b\\\"\\r\\n\")\n\ndef case24() ret Bool =\n  let rows as List of (List of String) be [[\"with space\", \"with space\", \"\"], [\"plain\", \"\\u{0}\", \"a,b\"], [\"\\u{0}\", \"a,b\", \" a \", \"\\\"\"], [\"\\u{0}\", \"\\t\", \"\\t\", \"\\u{0}\", \" a \"]]\n  return (call Csv.parse csv(from: \"with space,with space,\\r\\nplain,\\u{0},\\\"a,b\\\"\\r\\n\\u{0},\\\"a,b\\\", a ,\\\"\\\"\\\"\\\"\\r\\n\\u{0},\\t,\\t,\\u{0}, a \\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"with space,with space,\\\"\\\"\\r\\nplain,\\u{0},\\\"a,b\\\"\\r\\n\\u{0},\\\"a,b\\\", a ,\\\"\\\"\\\"\\\"\\r\\n\\u{0},\\t,\\t,\\u{0}, a \\r\\n\")\n\ndef case25() ret Bool =\n  let rows as List of (List of String) be [[\"a,b\", \"\\u{e9}\", \"\\n\"], [\"\\u{1f600}\", \"with space\", \"a,b\"]]\n  return (call Csv.parse csv(from: \"\\\"a,b\\\",\\u{e9},\\\"\\n\\\"\\r\\n\\u{1f600},with space,\\\"a,b\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"a,b\\\",\\u{e9},\\\"\\n\\\"\\r\\n\\u{1f600},with space,\\\"a,b\\\"\\r\\n\")\n\ndef case26() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{e9}\", \"a,b\", \"plain\", \"=1+1\", \"with space\"]]\n  return (call Csv.parse csv(from: \"\\u{e9},\\\"a,b\\\",plain,=1+1,with space\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{e9},\\\"a,b\\\",plain,=1+1,with space\\r\\n\")\n\ndef case27() ret Bool =\n  let rows as List of (List of String) be [[\"a,b\", \"a,b\"], [\"\\u{1f600}\"]]\n  return (call Csv.parse csv(from: \"\\\"a,b\\\",\\\"a,b\\\"\\r\\n\\u{1f600}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"a,b\\\",\\\"a,b\\\"\\r\\n\\u{1f600}\\r\\n\")\n\ndef case28() ret Bool =\n  let rows as List of (List of String) be [[\"\\n\", \"\\u{0}\", \"a,b\"], [\"\\u{1f600}\", \"plain\", \"=1+1\", \"plain\"]]\n  return (call Csv.parse csv(from: \"\\\"\\n\\\",\\u{0},\\\"a,b\\\"\\r\\n\\u{1f600},plain,=1+1,plain\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\n\\\",\\u{0},\\\"a,b\\\"\\r\\n\\u{1f600},plain,=1+1,plain\\r\\n\")\n\ndef case29() ret Bool =\n  let rows as List of (List of String) be [[\" a \", \"\", \"\\t\", \"\\u{0}\"], [\"plain\"]]\n  return (call Csv.parse csv(from: \" a ,,\\t,\\u{0}\\r\\nplain\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \" a ,\\\"\\\",\\t,\\u{0}\\r\\nplain\\r\\n\")\n\ndef case30() ret Bool =\n  let rows as List of (List of String) be [[\" a \", \"\\u{e9}\", \" a \", \"\\u{0}\"], [\"with space\", \"\", \"\\u{1f600}\", \"\\\"\"], [\"\\u{1f600}\", \"with space\", \"\\u{0}\", \"\\u{0}\", \"with space\"], [\"\\r\\n\"]]\n  return (call Csv.parse csv(from: \" a ,\\u{e9}, a ,\\u{0}\\r\\nwith space,,\\u{1f600},\\\"\\\"\\\"\\\"\\r\\n\\u{1f600},with space,\\u{0},\\u{0},with space\\r\\n\\\"\\r\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \" a ,\\u{e9}, a ,\\u{0}\\r\\nwith space,\\\"\\\",\\u{1f600},\\\"\\\"\\\"\\\"\\r\\n\\u{1f600},with space,\\u{0},\\u{0},with space\\r\\n\\\"\\r\\n\\\"\\r\\n\")\n\ndef case31() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{e9}\", \"\\r\\n\", \" a \", \"\\n\", \"\\u{e9}\"], [\"plain\", \"a,b\", \"with space\", \"\\u{e9}\", \"plain\"]]\n  return (call Csv.parse csv(from: \"\\u{e9},\\\"\\r\\n\\\", a ,\\\"\\n\\\",\\u{e9}\\r\\nplain,\\\"a,b\\\",with space,\\u{e9},plain\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{e9},\\\"\\r\\n\\\", a ,\\\"\\n\\\",\\u{e9}\\r\\nplain,\\\"a,b\\\",with space,\\u{e9},plain\\r\\n\")\n\ndef case32() ret Bool =\n  let rows as List of (List of String) be [[\"\\t\"], [\"=1+1\", \"with space\"], [\"\\n\", \"\\u{e9}\", \"plain\", \"=1+1\"], [\"\"]]\n  return (call Csv.parse csv(from: \"\\t\\r\\n=1+1,with space\\r\\n\\\"\\n\\\",\\u{e9},plain,=1+1\\r\\n\\\"\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\t\\r\\n=1+1,with space\\r\\n\\\"\\n\\\",\\u{e9},plain,=1+1\\r\\n\\\"\\\"\\r\\n\")\n\ndef case33() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"with space\"], [\" a \"], [\"\\u{1f600}\", \"\\u{0}\", \"a,b\", \"a,b\"]]\n  return (call Csv.parse csv(from: \",with space\\r\\n a \\r\\n\\u{1f600},\\u{0},\\\"a,b\\\",\\\"a,b\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",with space\\r\\n a \\r\\n\\u{1f600},\\u{0},\\\"a,b\\\",\\\"a,b\\\"\\r\\n\")\n\ndef case34() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{0}\", \" a \", \"\\n\"], [\"\\r\\n\", \"\\u{0}\", \"\", \"plain\"], [\"plain\", \"\\u{e9}\", \"=1+1\", \"\\n\"], [\"\\\"\"]]\n  return (call Csv.parse csv(from: \"\\u{0}, a ,\\\"\\n\\\"\\r\\n\\\"\\r\\n\\\",\\u{0},,plain\\r\\nplain,\\u{e9},=1+1,\\\"\\n\\\"\\r\\n\\\"\\\"\\\"\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{0}, a ,\\\"\\n\\\"\\r\\n\\\"\\r\\n\\\",\\u{0},\\\"\\\",plain\\r\\nplain,\\u{e9},=1+1,\\\"\\n\\\"\\r\\n\\\"\\\"\\\"\\\"\\r\\n\")\n\ndef case35() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{0}\", \"\\t\", \"\\t\", \"\\u{e9}\"]]\n  return (call Csv.parse csv(from: \"\\u{0},\\t,\\t,\\u{e9}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{0},\\t,\\t,\\u{e9}\\r\\n\")\n\ndef case36() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"\\u{e9}\", \"\\\"\"], [\"\\u{0}\", \"a,b\", \"\\\"\"], [\"\\u{0}\", \"\\\"\", \"\\n\"]]\n  return (call Csv.parse csv(from: \",\\u{e9},\\\"\\\"\\\"\\\"\\r\\n\\u{0},\\\"a,b\\\",\\\"\\\"\\\"\\\"\\r\\n\\u{0},\\\"\\\"\\\"\\\",\\\"\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",\\u{e9},\\\"\\\"\\\"\\\"\\r\\n\\u{0},\\\"a,b\\\",\\\"\\\"\\\"\\\"\\r\\n\\u{0},\\\"\\\"\\\"\\\",\\\"\\n\\\"\\r\\n\")\n\ndef case37() ret Bool =\n  let rows as List of (List of String) be [[\"plain\", \" a \"]]\n  return (call Csv.parse csv(from: \"plain, a \\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"plain, a \\r\\n\")\n\ndef case38() ret Bool =\n  let rows as List of (List of String) be [[\"with space\", \"with space\", \"\\n\"], [\"\\u{1f600}\", \" a \", \"\\r\\n\"], [\"\\t\", \"with space\", \"=1+1\", \"=1+1\", \"\\\"\"]]\n  return (call Csv.parse csv(from: \"with space,with space,\\\"\\n\\\"\\r\\n\\u{1f600}, a ,\\\"\\r\\n\\\"\\r\\n\\t,with space,=1+1,=1+1,\\\"\\\"\\\"\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"with space,with space,\\\"\\n\\\"\\r\\n\\u{1f600}, a ,\\\"\\r\\n\\\"\\r\\n\\t,with space,=1+1,=1+1,\\\"\\\"\\\"\\\"\\r\\n\")\n\ndef case39() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{e9}\", \"\\u{e9}\"], [\" a \", \"a,b\"]]\n  return (call Csv.parse csv(from: \"\\u{e9},\\u{e9}\\r\\n a ,\\\"a,b\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{e9},\\u{e9}\\r\\n a ,\\\"a,b\\\"\\r\\n\")\n\ndef case40() ret Bool =\n  let rows as List of (List of String) be [[\"with space\", \"\\u{e9}\", \"with space\"], [\"\\\"\"], [\" a \"], [\"\\u{e9}\"]]\n  return (call Csv.parse csv(from: \"with space,\\u{e9},with space\\r\\n\\\"\\\"\\\"\\\"\\r\\n a \\r\\n\\u{e9}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"with space,\\u{e9},with space\\r\\n\\\"\\\"\\\"\\\"\\r\\n a \\r\\n\\u{e9}\\r\\n\")\n\ndef case41() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{1f600}\", \"plain\", \"\"]]\n  return (call Csv.parse csv(from: \"\\u{1f600},plain,\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{1f600},plain,\\\"\\\"\\r\\n\")\n\ndef case42() ret Bool =\n  let rows as List of (List of String) be [[\"\\t\", \" a \", \"with space\", \"plain\", \" a \"], [\"\\t\"]]\n  return (call Csv.parse csv(from: \"\\t, a ,with space,plain, a \\r\\n\\t\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\t, a ,with space,plain, a \\r\\n\\t\\r\\n\")\n\ndef case43() ret Bool =\n  let rows as List of (List of String) be [[\"\\t\", \"\\u{0}\"], [\"\\t\", \"\\u{0}\", \"plain\", \" a \", \"with space\"], [\"with space\", \"\\u{1f600}\"], [\"=1+1\", \"=1+1\", \"\"]]\n  return (call Csv.parse csv(from: \"\\t,\\u{0}\\r\\n\\t,\\u{0},plain, a ,with space\\r\\nwith space,\\u{1f600}\\r\\n=1+1,=1+1,\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\t,\\u{0}\\r\\n\\t,\\u{0},plain, a ,with space\\r\\nwith space,\\u{1f600}\\r\\n=1+1,=1+1,\\\"\\\"\\r\\n\")\n\ndef case44() ret Bool =\n  let rows as List of (List of String) be [[\"\\t\", \"plain\", \"\", \"\\t\"], [\"\\n\"], [\"\", \"a,b\", \"\"], [\"\\\"\", \"a,b\", \"\\n\"]]\n  return (call Csv.parse csv(from: \"\\t,plain,,\\t\\r\\n\\\"\\n\\\"\\r\\n,\\\"a,b\\\",\\r\\n\\\"\\\"\\\"\\\",\\\"a,b\\\",\\\"\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\t,plain,\\\"\\\",\\t\\r\\n\\\"\\n\\\"\\r\\n\\\"\\\",\\\"a,b\\\",\\\"\\\"\\r\\n\\\"\\\"\\\"\\\",\\\"a,b\\\",\\\"\\n\\\"\\r\\n\")\n\ndef case45() ret Bool =\n  let rows as List of (List of String) be [[\"\\t\"]]\n  return (call Csv.parse csv(from: \"\\t\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\t\\r\\n\")\n\ndef case46() ret Bool =\n  let rows as List of (List of String) be [[\" a \"], [\"\\n\", \"\\u{1f600}\"]]\n  return (call Csv.parse csv(from: \" a \\r\\n\\\"\\n\\\",\\u{1f600}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \" a \\r\\n\\\"\\n\\\",\\u{1f600}\\r\\n\")\n\ndef case47() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{e9}\"], [\"=1+1\", \"=1+1\", \"\\r\\n\", \"with space\", \"\\n\"], [\"=1+1\"], [\"\\u{0}\", \"=1+1\"]]\n  return (call Csv.parse csv(from: \"\\u{e9}\\r\\n=1+1,=1+1,\\\"\\r\\n\\\",with space,\\\"\\n\\\"\\r\\n=1+1\\r\\n\\u{0},=1+1\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{e9}\\r\\n=1+1,=1+1,\\\"\\r\\n\\\",with space,\\\"\\n\\\"\\r\\n=1+1\\r\\n\\u{0},=1+1\\r\\n\")\n\ndef case48() ret Bool =\n  let rows as List of (List of String) be [[\"with space\"]]\n  return (call Csv.parse csv(from: \"with space\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"with space\\r\\n\")\n\ndef case49() ret Bool =\n  let rows as List of (List of String) be [[\" a \", \"\\u{0}\", \"\"], [\"\\r\\n\"], [\"\\u{0}\", \"\\t\", \"\", \"\"], [\"a,b\", \"a,b\", \"plain\"]]\n  return (call Csv.parse csv(from: \" a ,\\u{0},\\r\\n\\\"\\r\\n\\\"\\r\\n\\u{0},\\t,,\\r\\n\\\"a,b\\\",\\\"a,b\\\",plain\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \" a ,\\u{0},\\\"\\\"\\r\\n\\\"\\r\\n\\\"\\r\\n\\u{0},\\t,\\\"\\\",\\\"\\\"\\r\\n\\\"a,b\\\",\\\"a,b\\\",plain\\r\\n\")\n\ndef case50() ret Bool =\n  let rows as List of (List of String) be [[\"\\t\"], [\"plain\", \"\\t\", \"plain\", \"\\n\"], [\"\\\"\"], [\"\\n\", \"\\t\", \"\\t\", \"\\n\"]]\n  return (call Csv.parse csv(from: \"\\t\\r\\nplain,\\t,plain,\\\"\\n\\\"\\r\\n\\\"\\\"\\\"\\\"\\r\\n\\\"\\n\\\",\\t,\\t,\\\"\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\t\\r\\nplain,\\t,plain,\\\"\\n\\\"\\r\\n\\\"\\\"\\\"\\\"\\r\\n\\\"\\n\\\",\\t,\\t,\\\"\\n\\\"\\r\\n\")\n\ndef case51() ret Bool =\n  let rows as List of (List of String) be [[\"\\n\", \"\\\"\", \"\\\"\"], [\"plain\", \"\\u{1f600}\"]]\n  return (call Csv.parse csv(from: \"\\\"\\n\\\",\\\"\\\"\\\"\\\",\\\"\\\"\\\"\\\"\\r\\nplain,\\u{1f600}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\n\\\",\\\"\\\"\\\"\\\",\\\"\\\"\\\"\\\"\\r\\nplain,\\u{1f600}\\r\\n\")\n\ndef case52() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"\\r\\n\"], [\"\\r\\n\", \"\\u{1f600}\", \"with space\", \"plain\"]]\n  return (call Csv.parse csv(from: \",\\\"\\r\\n\\\"\\r\\n\\\"\\r\\n\\\",\\u{1f600},with space,plain\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",\\\"\\r\\n\\\"\\r\\n\\\"\\r\\n\\\",\\u{1f600},with space,plain\\r\\n\")\n\ndef case53() ret Bool =\n  let rows as List of (List of String) be [[\"\"], [\"\\r\\n\", \" a \", \"\\r\\n\"]]\n  return (call Csv.parse csv(from: \"\\\"\\\"\\r\\n\\\"\\r\\n\\\", a ,\\\"\\r\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\"\\r\\n\\\"\\r\\n\\\", a ,\\\"\\r\\n\\\"\\r\\n\")\n\ndef case54() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"\", \"\\u{1f600}\"]]\n  return (call Csv.parse csv(from: \",,\\u{1f600}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",\\\"\\\",\\u{1f600}\\r\\n\")\n\ndef case55() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{e9}\", \"\\r\\n\", \"=1+1\", \"\\r\\n\"]]\n  return (call Csv.parse csv(from: \"\\u{e9},\\\"\\r\\n\\\",=1+1,\\\"\\r\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{e9},\\\"\\r\\n\\\",=1+1,\\\"\\r\\n\\\"\\r\\n\")\n\ndef case56() ret Bool =\n  let rows as List of (List of String) be [[\"\\r\\n\"]]\n  return (call Csv.parse csv(from: \"\\\"\\r\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\r\\n\\\"\\r\\n\")\n\ndef case57() ret Bool =\n  let rows as List of (List of String) be [[\"plain\", \"\\t\", \"a,b\", \"\\\"\", \"\\t\"]]\n  return (call Csv.parse csv(from: \"plain,\\t,\\\"a,b\\\",\\\"\\\"\\\"\\\",\\t\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"plain,\\t,\\\"a,b\\\",\\\"\\\"\\\"\\\",\\t\\r\\n\")\n\ndef case58() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{e9}\", \"with space\", \"\\\"\", \"\"], [\"\\r\\n\", \"with space\", \"\\n\", \" a \"]]\n  return (call Csv.parse csv(from: \"\\u{e9},with space,\\\"\\\"\\\"\\\",\\r\\n\\\"\\r\\n\\\",with space,\\\"\\n\\\", a \\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{e9},with space,\\\"\\\"\\\"\\\",\\\"\\\"\\r\\n\\\"\\r\\n\\\",with space,\\\"\\n\\\", a \\r\\n\")\n\ndef case59() ret Bool =\n  let rows as List of (List of String) be [[\"=1+1\", \"\\u{1f600}\", \"\\t\"]]\n  return (call Csv.parse csv(from: \"=1+1,\\u{1f600},\\t\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"=1+1,\\u{1f600},\\t\\r\\n\")\n\ndef case60() ret Bool =\n  let rows as List of (List of String) be [[\"\\\"\", \"\\t\", \"\\r\\n\", \"\\u{0}\", \"plain\"], [\"\\u{1f600}\", \"\", \" a \", \" a \"], [\"\\r\\n\", \"=1+1\"]]\n  return (call Csv.parse csv(from: \"\\\"\\\"\\\"\\\",\\t,\\\"\\r\\n\\\",\\u{0},plain\\r\\n\\u{1f600},, a , a \\r\\n\\\"\\r\\n\\\",=1+1\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\"\\\"\\\",\\t,\\\"\\r\\n\\\",\\u{0},plain\\r\\n\\u{1f600},\\\"\\\", a , a \\r\\n\\\"\\r\\n\\\",=1+1\\r\\n\")\n\ndef case61() ret Bool =\n  let rows as List of (List of String) be [[\"\\n\", \"a,b\", \"=1+1\"], [\"\\t\"], [\"\\u{e9}\", \"\\u{0}\", \"plain\", \"a,b\"], [\"a,b\", \"a,b\"]]\n  return (call Csv.parse csv(from: \"\\\"\\n\\\",\\\"a,b\\\",=1+1\\r\\n\\t\\r\\n\\u{e9},\\u{0},plain,\\\"a,b\\\"\\r\\n\\\"a,b\\\",\\\"a,b\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\n\\\",\\\"a,b\\\",=1+1\\r\\n\\t\\r\\n\\u{e9},\\u{0},plain,\\\"a,b\\\"\\r\\n\\\"a,b\\\",\\\"a,b\\\"\\r\\n\")\n\ndef case62() ret Bool =\n  let rows as List of (List of String) be [[\"\\r\\n\", \" a \", \"\\n\"], [\"\\n\", \"\", \"\\u{1f600}\", \"\"], [\"\\u{0}\", \" a \"], [\"\\u{1f600}\", \"\\r\\n\", \"\\t\", \"\\u{0}\"]]\n  return (call Csv.parse csv(from: \"\\\"\\r\\n\\\", a ,\\\"\\n\\\"\\r\\n\\\"\\n\\\",,\\u{1f600},\\r\\n\\u{0}, a \\r\\n\\u{1f600},\\\"\\r\\n\\\",\\t,\\u{0}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\r\\n\\\", a ,\\\"\\n\\\"\\r\\n\\\"\\n\\\",\\\"\\\",\\u{1f600},\\\"\\\"\\r\\n\\u{0}, a \\r\\n\\u{1f600},\\\"\\r\\n\\\",\\t,\\u{0}\\r\\n\")\n\ndef case63() ret Bool =\n  let rows as List of (List of String) be [[\"a,b\", \"\\u{0}\"], [\" a \"], [\"\\t\"], [\"\\u{e9}\", \"\", \"\\u{1f600}\", \"plain\", \"with space\"]]\n  return (call Csv.parse csv(from: \"\\\"a,b\\\",\\u{0}\\r\\n a \\r\\n\\t\\r\\n\\u{e9},,\\u{1f600},plain,with space\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"a,b\\\",\\u{0}\\r\\n a \\r\\n\\t\\r\\n\\u{e9},\\\"\\\",\\u{1f600},plain,with space\\r\\n\")\n\ndef case64() ret Bool =\n  let rows as List of (List of String) be [[\"with space\", \"\\r\\n\", \"plain\"], [\"\\r\\n\", \"plain\", \"\\u{1f600}\", \" a \", \"\\r\\n\"], [\"\\u{0}\", \"plain\", \"\", \"\\u{0}\", \"\\u{0}\"], [\"\\t\", \"\\n\", \"\\n\", \"\\r\\n\"]]\n  return (call Csv.parse csv(from: \"with space,\\\"\\r\\n\\\",plain\\r\\n\\\"\\r\\n\\\",plain,\\u{1f600}, a ,\\\"\\r\\n\\\"\\r\\n\\u{0},plain,,\\u{0},\\u{0}\\r\\n\\t,\\\"\\n\\\",\\\"\\n\\\",\\\"\\r\\n\\\"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"with space,\\\"\\r\\n\\\",plain\\r\\n\\\"\\r\\n\\\",plain,\\u{1f600}, a ,\\\"\\r\\n\\\"\\r\\n\\u{0},plain,\\\"\\\",\\u{0},\\u{0}\\r\\n\\t,\\\"\\n\\\",\\\"\\n\\\",\\\"\\r\\n\\\"\\r\\n\")\n\ndef case65() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{0}\", \"plain\"], [\"\\u{0}\", \" a \", \"\\u{1f600}\", \"\\u{1f600}\", \"\\u{e9}\"], [\"=1+1\", \"\\n\", \"=1+1\"], [\"\\n\", \"with space\", \"\", \"=1+1\"]]\n  return (call Csv.parse csv(from: \"\\u{0},plain\\r\\n\\u{0}, a ,\\u{1f600},\\u{1f600},\\u{e9}\\r\\n=1+1,\\\"\\n\\\",=1+1\\r\\n\\\"\\n\\\",with space,,=1+1\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{0},plain\\r\\n\\u{0}, a ,\\u{1f600},\\u{1f600},\\u{e9}\\r\\n=1+1,\\\"\\n\\\",=1+1\\r\\n\\\"\\n\\\",with space,\\\"\\\",=1+1\\r\\n\")\n\ndef case66() ret Bool =\n  let rows as List of (List of String) be [[\"\\u{0}\", \"\"], [\"\\n\", \"with space\"], [\"\\r\\n\", \"\\t\", \"\\\"\"], [\" a \", \"with space\", \"with space\", \"\\u{0}\"]]\n  return (call Csv.parse csv(from: \"\\u{0},\\r\\n\\\"\\n\\\",with space\\r\\n\\\"\\r\\n\\\",\\t,\\\"\\\"\\\"\\\"\\r\\n a ,with space,with space,\\u{0}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\u{0},\\\"\\\"\\r\\n\\\"\\n\\\",with space\\r\\n\\\"\\r\\n\\\",\\t,\\\"\\\"\\\"\\\"\\r\\n a ,with space,with space,\\u{0}\\r\\n\")\n\ndef case67() ret Bool =\n  let rows as List of (List of String) be [[\"\\\"\", \"\", \"\\t\"], [\"a,b\", \"\\t\", \"\", \"\\n\", \"\\r\\n\"], [\"\\u{e9}\"]]\n  return (call Csv.parse csv(from: \"\\\"\\\"\\\"\\\",,\\t\\r\\n\\\"a,b\\\",\\t,,\\\"\\n\\\",\\\"\\r\\n\\\"\\r\\n\\u{e9}\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\"\\\"\\\",\\\"\\\",\\t\\r\\n\\\"a,b\\\",\\t,\\\"\\\",\\\"\\n\\\",\\\"\\r\\n\\\"\\r\\n\\u{e9}\\r\\n\")\n\ndef case68() ret Bool =\n  let rows as List of (List of String) be [[\"\"]]\n  return (call Csv.parse csv(from: \"\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\"\\r\\n\")\n\ndef case69() ret Bool =\n  let rows as List of (List of String) be [[\"\"]]\n  return (call Csv.parse csv(from: \"\\r\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\"\\r\\n\")\n\ndef case70() ret Bool =\n  let rows as List of (List of String) be [[\"a\", \"b\"]]\n  return (call Csv.parse csv(from: \"a,b\\n\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"a,b\\r\\n\")\n\ndef case71() ret Bool =\n  let rows as List of (List of String) be [[\"a\", \"\"]]\n  return (call Csv.parse csv(from: \"a,\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"a,\\\"\\\"\\r\\n\")\n\ndef case72() ret Bool =\n  let rows as List of (List of String) be [[\"\", \"\"]]\n  return (call Csv.parse csv(from: \",\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"\\\",\\\"\\\"\\r\\n\")\n\ndef case73() ret Bool =\n  let rows as List of (List of String) be [[\"a\"], [\"b\"]]\n  return (call Csv.parse csv(from: \"a\\nb\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"a\\r\\nb\\r\\n\")\n\ndef case74() ret Bool =\n  let rows as List of (List of String) be [[\"a\\rb\"]]\n  return (call Csv.parse csv(from: \"\\\"a\\rb\\\"\")) == (perfect with rows) and (call Csv.render csv(rows: rows)) == (perfect with \"\\\"a\\rb\\\"\\r\\n\")\n\ndef case75() ret Bool =\n  return when call Csv.parse csv(from: \"\\u{e9},\\\"a\\nb\\\"x\")\n    is perfect with rows then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is Csv.CsvIssue.Unexpected with location then\n          yield location's at's value == 7 and location's row's value == 0 and location's column's value == 1\n        is anything then\n          yield false\n\ndef case76() ret Bool =\n  return when call Csv.parse csv(from: \"\\u{e9},\\\"a\\nb\")\n    is perfect with rows then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is Csv.CsvIssue.UnclosedQuote with location then\n          yield location's at's value == 6 and location's row's value == 0 and location's column's value == 1\n        is anything then\n          yield false\n\ndef case77() ret Bool =\n  return when call Csv.parse csv(from: \"\\\"\")\n    is perfect with rows then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is Csv.CsvIssue.UnclosedQuote with location then\n          yield location's at's value == 1 and location's row's value == 0 and location's column's value == 0\n        is anything then\n          yield false\n\ndef case78() ret Bool =\n  return when call Csv.parse csv(from: \"a\\\"b\")\n    is perfect with rows then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is Csv.CsvIssue.Unexpected with location then\n          yield location's at's value == 1 and location's row's value == 0 and location's column's value == 0\n        is anything then\n          yield false\n\ndef case79() ret Bool =\n  return when call Csv.parse csv(from: \"a\\rb\")\n    is perfect with rows then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is Csv.CsvIssue.Unexpected with location then\n          yield location's at's value == 1 and location's row's value == 0 and location's column's value == 0\n        is anything then\n          yield false\n\ndef case80() ret Bool =\n  return when call Csv.parse csv(from: \"a\\n\\\"x\\\" y\")\n    is perfect with rows then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is Csv.CsvIssue.Unexpected with location then\n          yield location's at's value == 5 and location's row's value == 1 and location's column's value == 0\n        is anything then\n          yield false\n\ndef case81() ret Bool =\n  return when call Csv.parse csv(from: \"\\\"\\\"x\")\n    is perfect with rows then\n      yield false\n    is imperfect with issue then\n      yield when issue\n        is Csv.CsvIssue.Unexpected with location then\n          yield location's at's value == 2 and location's row's value == 0 and location's column's value == 0\n        is anything then\n          yield false\n\ndef identity read(from value of String) ret Outcome of String because Csv.CsvIssue =\n  return perfect with value\n\ndef identity write(value of String) ret Outcome of String because Csv.CsvIssue =\n  return perfect with value\n\ndef composed() ret Bool =\n  let identity be Codecs.ValueCodec {decode: function identity read, encode: function identity write}\n  let codec be call Codecs.compose codecs(first: identity, second: call Csv.csv codec())\n  let rows as List of (List of String) be [[\"a\", \"b\"]]\n  return (call Codecs.decode value(from: \"a,b\", using: codec)) == (perfect with rows) and (call Codecs.encode value(value: rows, using: codec)) == (perfect with \"a,b\\r\\n\")\n\ndef empty row() ret Bool =\n  return (call Csv.render csv(rows: [[\"ok\"],[]])) == (imperfect with Csv.CsvIssue.EmptyRow with call index(value: 1))\n\ndef main() ret List of Bool =\n  return [\n    call case0(),\n    call case1(),\n    call case2(),\n    call case3(),\n    call case4(),\n    call case5(),\n    call case6(),\n    call case7(),\n    call case8(),\n    call case9(),\n    call case10(),\n    call case11(),\n    call case12(),\n    call case13(),\n    call case14(),\n    call case15(),\n    call case16(),\n    call case17(),\n    call case18(),\n    call case19(),\n    call case20(),\n    call case21(),\n    call case22(),\n    call case23(),\n    call case24(),\n    call case25(),\n    call case26(),\n    call case27(),\n    call case28(),\n    call case29(),\n    call case30(),\n    call case31(),\n    call case32(),\n    call case33(),\n    call case34(),\n    call case35(),\n    call case36(),\n    call case37(),\n    call case38(),\n    call case39(),\n    call case40(),\n    call case41(),\n    call case42(),\n    call case43(),\n    call case44(),\n    call case45(),\n    call case46(),\n    call case47(),\n    call case48(),\n    call case49(),\n    call case50(),\n    call case51(),\n    call case52(),\n    call case53(),\n    call case54(),\n    call case55(),\n    call case56(),\n    call case57(),\n    call case58(),\n    call case59(),\n    call case60(),\n    call case61(),\n    call case62(),\n    call case63(),\n    call case64(),\n    call case65(),\n    call case66(),\n    call case67(),\n    call case68(),\n    call case69(),\n    call case70(),\n    call case71(),\n    call case72(),\n    call case73(),\n    call case74(),\n    call case75(),\n    call case76(),\n    call case77(),\n    call case78(),\n    call case79(),\n    call case80(),\n    call case81(),\n    call composed(),\n    call empty row()\n  ]\n",
+  "output": "[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]\n"
+}

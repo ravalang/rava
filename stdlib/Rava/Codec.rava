@@ -1,0 +1,916 @@
+domain Rava.Codec
+import Rava.Failure as Failures
+
+## @rava 1
+## Explicit pure decode/encode callbacks. The author states profile/version, admitted values, normalization and equality laws; this ordinary record certifies none.
+public type ValueCodec with any Representation, Value, Reason has
+  decode of Function(from of Representation) ret (Outcome of Value because Reason) requires []
+  encode of Function(value of Value) ret (Outcome of Representation because Reason) requires []
+
+## @rava 1
+## An exact Field key or zero-based Element index. Segments describe value context and carry no source byte range.
+public type CodecPathSegment is either
+  Field with String
+  or Element with Index
+
+## @rava 1
+## A root-to-leaf typed path. Empty means the root; runtime field keys are protected evidence.
+public type CodecContext has
+  path of List of CodecPathSegment
+
+## @rava 1
+## The six public DataNode kinds used in safe mismatch evidence.
+public type NodeKind is either
+  Null
+  or Boolean
+  or Number
+  or String
+  or List
+  or Object
+
+## @rava 1
+## The expected and actual DataNode kinds, excluding input values.
+public type NodeMismatch has
+  expected of NodeKind
+  actual of NodeKind
+
+## @rava 1
+## Admission checks run in Nodes, Depth, StringBytes, NumberBits order at each node.
+public type TreeLimitKind is either
+  Nodes
+  or Depth
+  or StringBytes
+  or NumberBits
+
+## @rava 1
+## Exact maximum and observed count for the first exceeded lower admission bound.
+public type TreeLimit has
+  kind of TreeLimitKind
+  maximum of Nat
+  observed of Nat
+
+## @rava 1
+## Four explicit Nat bounds. All admit zero; no ambient or default values are supplied.
+public type TreeLimits has
+  maximum_nodes of Nat
+  maximum_depth of Nat
+  maximum_string_bytes of Nat
+  maximum_number_bits of Nat
+
+## @rava 1
+## Closed field and lower-admission failures. Arbitrary field keys and DuplicateKey payloads remain protected.
+public type FieldIssue is either
+  Required
+  or NullDisallowed
+  or UnknownField
+  or WrongKind with NodeMismatch
+  or DuplicateFields with DuplicateKey of (String)
+  or FractionalNumber
+  or NegativeNumber
+  or LimitExceeded with TreeLimit
+
+## @rava 1
+## Shared Failure<FieldIssue,CodecContext>; a transparent alias of Rava.Failure.Failure.
+public alias FieldFailure to Failures.Failure of (FieldIssue, CodecContext)
+
+## @rava 1
+## Invoke the supplied decoder once and retain its exact Outcome.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Invoke the supplied decoder once and retain its exact Outcome.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## An empty representation has the meaning chosen by the supplied decoder.
+## @failure
+## The caller-selected Reason is returned unchanged.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Constant wrapper work plus one decoder invocation and its allocation.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example decode-value test
+## ```rava
+## domain CodecExampleDecodeValue
+## import Rava.Codec as Codecs
+##
+## def read(from value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def write(value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def positive(value of Int) ret Outcome of Unit because String =
+##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
+##
+## def main() ret Bool =
+##   let codec be Codecs.ValueCodec {decode: function read, encode: function write}
+##   return when call Codecs.decode value(from: 42, using: codec)
+##     is perfect with value then
+##       yield value is 42
+##     is imperfect with _ then
+##       yield false
+## ```
+public def decode value with any Representation, Value, Reason(from source of Representation, using codec of ValueCodec of (Representation, Value, Reason)) ret Outcome of Value because Reason =
+  let decoder be codec.decode
+  return call decoder(from: source)
+
+## @rava 1
+## Invoke the supplied encoder once and retain its exact Outcome.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Invoke the supplied encoder once and retain its exact Outcome.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Empty domain values follow the supplied encoder.
+## @failure
+## The caller-selected Reason is returned unchanged.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Constant wrapper work plus one encoder invocation and its allocation.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example encode-value test
+## ```rava
+## domain CodecExampleEncodeValue
+## import Rava.Codec as Codecs
+##
+## def read(from value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def write(value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def positive(value of Int) ret Outcome of Unit because String =
+##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
+##
+## def main() ret Bool =
+##   let codec be Codecs.ValueCodec {decode: function read, encode: function write}
+##   return when call Codecs.encode value(value: 42, using: codec)
+##     is perfect with value then
+##       yield value is 42
+##     is imperfect with _ then
+##       yield false
+## ```
+public def encode value with any Representation, Value, Reason(value of Value, using codec of ValueCodec of (Representation, Value, Reason)) ret Outcome of Representation because Reason =
+  let encoder be codec.encode
+  return call encoder(value: value)
+
+## @rava 1
+## Construct forward decoder and reverse encoder composition, stopping at the first imperfect result.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Construct forward decoder and reverse encoder composition, stopping at the first imperfect result.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Composition of empty representations follows the two callbacks in their declared order.
+## @failure
+## Both codecs use the same Reason; the first imperfect reason remains unchanged.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Constant closure creation; invocation sums reached callback work and retains the intermediate value until consumed.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example compose-codecs test
+## ```rava
+## domain CodecExampleComposeCodecs
+## import Rava.Codec as Codecs
+##
+## def read(from value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def write(value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def positive(value of Int) ret Outcome of Unit because String =
+##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
+##
+## def main() ret Bool =
+##   let codec be Codecs.ValueCodec {decode: function read, encode: function write}
+##   let composed be call Codecs.compose codecs(first: codec, second: codec)
+##   return when call Codecs.decode value(from: 42, using: composed)
+##     is perfect with value then
+##       yield value is 42
+##     is imperfect with _ then
+##       yield false
+## ```
+public def compose codecs with any Outer, Middle, Inner, Reason(first of ValueCodec of (Outer, Middle, Reason), second of ValueCodec of (Middle, Inner, Reason)) ret ValueCodec of (Outer, Inner, Reason) =
+  let decode be function(from source of Outer) ret Outcome of Inner because Reason =
+    let middle be (call decode value(from: source, using: first))?
+    return call decode value(from: middle, using: second)
+  let encode be function(value of Inner) ret Outcome of Outer because Reason =
+    let middle be (call encode value(value: value, using: second))?
+    return call encode value(value: middle, using: first)
+  return ValueCodec {decode: decode, encode: encode}
+
+## @rava 1
+## Check once after successful decoding and before encoding; an imperfect check suppresses later work.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Check once after successful decoding and before encoding; an imperfect check suppresses later work.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## The supplied checker defines admission of empty domain values.
+## @failure
+## The first decoder, checker or encoder reason remains unchanged. Construction certifies no law or Validated value.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Constant closure creation plus reached callback work. Value must contain no affine owner because checking reuses it.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example constrain-codec test
+## ```rava
+## domain CodecExampleConstrainCodec
+## import Rava.Codec as Codecs
+##
+## def read(from value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def write(value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def positive(value of Int) ret Outcome of Unit because String =
+##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
+##
+## def main() ret Bool =
+##   let plain be Codecs.ValueCodec {decode: function read, encode: function write}
+##   let codec be call Codecs.constrain codec(using: plain, checking: function positive)
+##   return when call Codecs.encode value(value: 0, using: codec)
+##     is perfect with _ then
+##       yield false
+##     is imperfect with reason then
+##       yield reason is "positive required"
+## ```
+public def constrain codec with any Representation, Value, Reason(using codec of ValueCodec of (Representation, Value, Reason), checking check of Function(value of Value) ret (Outcome of Unit because Reason) requires []) ret ValueCodec of (Representation, Value, Reason) =
+  let decode be function(from source of Representation) ret Outcome of Value because Reason =
+    let value be (call decode value(from: source, using: codec))?
+    let checked be (call check(value: value))?
+    return perfect with value
+  let encode be function(value of Value) ret Outcome of Representation because Reason =
+    let checked be (call check(value: value))?
+    return call encode value(value: value, using: codec)
+  return ValueCodec {decode: decode, encode: encode}
+
+## @rava 1
+## Decode once, replace a perfect value with Unit and preserve an imperfect reason.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Decode once, replace a perfect value with Unit and preserve an imperfect reason.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Empty input has the decoder-defined meaning; validation neither inserts a default nor creates a certificate.
+## @failure
+## The decoder Reason remains unchanged.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## The same work and allocation as decoding. A successful Value must be non-affine and becomes unreachable except for shared storage.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example validate-representation test
+## ```rava
+## domain CodecExampleValidateRepresentation
+## import Rava.Codec as Codecs
+##
+## def read(from value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def write(value of Int) ret Outcome of Int because String =
+##   return perfect with value
+##
+## def positive(value of Int) ret Outcome of Unit because String =
+##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
+##
+## def main() ret Bool =
+##   let codec be Codecs.ValueCodec {decode: function read, encode: function write}
+##   return when call Codecs.validate representation(value: 42, using: codec)
+##     is perfect with _ then
+##       yield true
+##     is imperfect with _ then
+##       yield false
+## ```
+public def validate representation with any Representation, Value, Reason(value of Representation, using codec of ValueCodec of (Representation, Value, Reason)) ret Outcome of Unit because Reason =
+  return when call decode value(from: value, using: codec)
+    is perfect with _ then
+      yield perfect with ()
+    is imperfect with reason then
+      yield imperfect with reason
+
+## @rava 1
+## Reject repeated allowed names first, then require an object and reject its first scalar-ordered unknown key.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Reject repeated allowed names first, then require an object and reject its first scalar-ordered unknown key.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## An empty allow-list admits exactly an empty object. A null input is NullDisallowed.
+## @failure
+## DuplicateFields and UnknownField carry the exact field path; WrongKind expects Object. Raw keys remain protected evidence.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## For s allowed names and n fields, O(s squared E + nsE + n log n C) work and linear scratch, with scalar equality E and ordering C.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example record-fields test
+## ```rava
+## domain CodecExampleRecordFields
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   let node be DataNode.ObjectNode with (a dictionary of String to DataNode with {"ready": DataNode.BoolNode with false})
+##   return when call Codecs.record fields(from: node, allowing: ["ready"])
+##     is perfect with fields then
+##       yield call size(of: fields) is 1
+##     is imperfect with _ then
+##       yield false
+## ```
+public def record fields(from node of DataNode, allowing names of List of String) ret Outcome of (Dictionary of String to DataNode) because FieldFailure =
+  let repeated be call repeated name(in: names, seen: [])
+  let unique be when repeated
+    is present with name then
+      let failure be call field failure(reason: FieldIssue.DuplicateFields with DuplicateKey {key: name})
+      return imperfect with call at codec field(named: name, failure: failure)
+    is absent then
+      yield ()
+  let fields be when node
+    is DataNode.ObjectNode with values then
+      yield values
+    otherwise
+      return imperfect with call kind failure(expected: NodeKind.Object, from: node)
+  let unknown be call unknown name(in: call ordered entries(in: fields), allowing: names)
+  return when unknown
+    is present with name then
+      let failure be call field failure(reason: FieldIssue.UnknownField)
+      yield imperfect with call at codec field(named: name, failure: failure)
+    is absent then
+      yield perfect with fields
+
+## @rava 1
+## Look up an exact key and return its unchanged node, including NullNode.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Look up an exact key and return its unchanged node, including NullNode.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Missing gives Required at the supplied field. An empty key is valid and present null remains present.
+## @failure
+## Required is the only declared reason; the raw field key is protected evidence.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Up to n scalar equality comparisons and linear dictionary lookup scratch; the node shares immutable storage.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example required-field test
+## ```rava
+## domain CodecExampleRequiredField
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   let fields be a dictionary of String to DataNode with {"item": DataNode.NullNode}
+##   return when call Codecs.required field(named: "item", in: fields)
+##     is perfect with value then
+##       yield value is DataNode.NullNode
+##     is imperfect with _ then
+##       yield false
+## ```
+public def required field(named name of String, in fields of Dictionary of String to DataNode) ret Outcome of DataNode because FieldFailure =
+  return when extract value for name from fields
+    is present with node then
+      yield perfect with node
+    is absent then
+      let failure be call field failure(reason: FieldIssue.Required)
+      yield imperfect with call at codec field(named: name, failure: failure)
+
+## @rava 1
+## Select StringNode and retain its exact String scalars without normalization or Text conversion.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Select StringNode and retain its exact String scalars without normalization or Text conversion.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## The empty String succeeds. Null gives NullDisallowed.
+## @failure
+## WrongKind expects String; failures start at the root path.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Constant kind selection and immutable String sharing.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example decode-string test
+## ```rava
+## domain CodecExampleDecodeString
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   return when call Codecs.decode string(from: DataNode.StringNode with "")
+##     is perfect with value then
+##       yield value is ""
+##     is imperfect with _ then
+##       yield false
+## ```
+public def decode string(from node of DataNode) ret Outcome of String because FieldFailure =
+  return when node
+    is DataNode.StringNode with value then
+      yield perfect with value
+    otherwise
+      yield imperfect with call kind failure(expected: NodeKind.String, from: node)
+
+## @rava 1
+## Select BoolNode and return its exact Boolean value.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Select BoolNode and return its exact Boolean value.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## False succeeds. Null gives NullDisallowed.
+## @failure
+## WrongKind expects Boolean; failures start at the root path.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Constant wrapper work and no input copy.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example decode-boolean test
+## ```rava
+## domain CodecExampleDecodeBoolean
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   return when call Codecs.decode boolean(from: DataNode.BoolNode with false)
+##     is perfect with value then
+##       yield value is false
+##     is imperfect with _ then
+##       yield false
+## ```
+public def decode boolean(from node of DataNode) ret Outcome of Bool because FieldFailure =
+  return when node
+    is DataNode.BoolNode with value then
+      yield perfect with value
+    otherwise
+      yield imperfect with call kind failure(expected: NodeKind.Boolean, from: node)
+
+## @rava 1
+## Select NumberNode and expose its FiniteDecimal exact Number.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Select NumberNode and expose its FiniteDecimal exact Number.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Zero succeeds. Null gives NullDisallowed.
+## @failure
+## WrongKind expects Number; failures start at the root path.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Constant selection and exact Number sharing, under existing normalized-number accounting.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example decode-number test
+## ```rava
+## domain CodecExampleDecodeNumber
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   return when call finite decimal(value: call as number(value: 0))
+##     is perfect with decimal then
+##       yield when call Codecs.decode number(from: DataNode.NumberNode with decimal)
+##         is perfect with value then
+##           yield value is call as number(value: 0)
+##         is imperfect with _ then
+##           yield false
+##     is imperfect with _ then
+##       yield false
+## ```
+public def decode number(from node of DataNode) ret Outcome of Number because FieldFailure =
+  return when node
+    is DataNode.NumberNode with value then
+      yield perfect with value.value
+    otherwise
+      yield imperfect with call kind failure(expected: NodeKind.Number, from: node)
+
+## @rava 1
+## Decode a Number and admit it exactly when its reduced denominator is one.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Decode a Number and admit it exactly when its reduced denominator is one.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Zero and negative integers succeed; null retains NullDisallowed.
+## @failure
+## Kind errors precede FractionalNumber. There is no rounding; the root path is initially empty.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## O(b) numeric storage and work for b numerator/denominator bits under existing exact-number limits.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example decode-integer test
+## ```rava
+## domain CodecExampleDecodeInteger
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   return when call finite decimal(value: call as number(value: 42))
+##     is perfect with decimal then
+##       yield when call Codecs.decode integer(from: DataNode.NumberNode with decimal)
+##         is perfect with value then
+##           yield value is 42
+##         is imperfect with _ then
+##           yield false
+##     is imperfect with _ then
+##       yield false
+## ```
+public def decode integer(from node of DataNode) ret Outcome of Int because FieldFailure =
+  let number be (call decode number(from: node))?
+  return when call _rava_codec_integral_number(value: number)
+    is present with value then
+      yield perfect with value
+    is absent then
+      yield imperfect with call field failure(reason: FieldIssue.FractionalNumber)
+
+## @rava 1
+## Decode an exact integer, then reject a negative value.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Decode an exact integer, then reject a negative value.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Zero succeeds; empty and null are not numeric defaults.
+## @failure
+## FractionalNumber precedes NegativeNumber; kind and null failures retain their root path.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## O(b) exact numeric conversion work and storage; no approximate conversion.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example decode-natural test
+## ```rava
+## domain CodecExampleDecodeNatural
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   return when call finite decimal(value: call as number(value: 0))
+##     is perfect with decimal then
+##       yield when call Codecs.decode natural(from: DataNode.NumberNode with decimal)
+##         is perfect with value then
+##           yield when call as natural(value: 0)
+##             is perfect with zero then
+##               yield value is zero
+##             is imperfect with _ then
+##               yield false
+##         is imperfect with _ then
+##           yield false
+##     is imperfect with _ then
+##       yield false
+## ```
+public def decode natural(from node of DataNode) ret Outcome of Nat because FieldFailure =
+  let integer be (call decode integer(from: node))?
+  return when call as natural(value: integer)
+    is perfect with value then
+      yield perfect with value
+    is imperfect with _ then
+      yield imperfect with call field failure(reason: FieldIssue.NegativeNumber)
+
+## @rava 1
+## Prefix one exact Field segment while retaining the reason and the existing path tail.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Prefix one exact Field segment while retaining the reason and the existing path tail.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## An empty field key is valid; an empty path denotes the root.
+## @failure
+## No declared failure is added and no nested reason context is changed. Raw keys remain protected evidence.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## One new path spine node and one context/failure wrapper; the original tail and reason share storage.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example at-codec-field test
+## ```rava
+## domain CodecExampleAtCodecField
+## import Rava.Codec as Codecs
+## import Rava.Failure as Failures
+##
+## def main() ret Bool =
+##   let original be Failures.Failure {reason: "missing", context: Codecs.CodecContext {path: []}}
+##   let located be call Codecs.at codec field(named: "a.b", failure: original)
+##   return located.reason is "missing" and call size(of: located.context.path) is 1
+## ```
+public def at codec field with any Reason(named name of String, failure of Failures.Failure of (Reason, CodecContext)) ret Failures.Failure of (Reason, CodecContext) =
+  let path be call concatenate lists(left: [CodecPathSegment.Field with name], right: failure.context.path)
+  return Failures.Failure {reason: failure.reason, context: CodecContext {path: path}}
+
+## @rava 1
+## Prefix the caller-supplied zero-based Element index while retaining the exact reason.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Prefix the caller-supplied zero-based Element index while retaining the exact reason.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Index zero is valid; an empty existing path denotes the root.
+## @failure
+## No declared failure is added. The supplied index records caller context and implies no collection observation.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## One new path spine node and one context/failure wrapper; the original tail and reason share storage.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example at-codec-element test
+## ```rava
+## domain CodecExampleAtCodecElement
+## import Rava.Codec as Codecs
+## import Rava.Failure as Failures
+##
+## def main() ret Bool =
+##   let original be Failures.Failure {reason: "missing", context: Codecs.CodecContext {path: []}}
+##   return when call as natural(value: 0)
+##     is perfect with zero then
+##       let index be call index(value: zero)
+##       let located be call Codecs.at codec element(at: index, failure: original)
+##       yield located.reason is "missing" and call size(of: located.context.path) is 1
+##     is imperfect with _ then
+##       yield false
+## ```
+public def at codec element with any Reason(at index of Index, failure of Failures.Failure of (Reason, CodecContext)) ret Failures.Failure of (Reason, CodecContext) =
+  let path be call concatenate lists(left: [CodecPathSegment.Element with index], right: failure.context.path)
+  return Failures.Failure {reason: failure.reason, context: CodecContext {path: path}}
+
+## @rava 1
+## Admit root-first preorder in list/scalar-key order, checking Nodes, Depth, StringBytes, then NumberBits at each node.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Codec/1"]
+## @meaning
+## Admit root-first preorder in list/scalar-key order, checking Nodes, Depth, StringBytes, then NumberBits at each node.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Every bound accepts zero. Root has depth zero and counts as one; keys charge at the associated child before String content.
+## @failure
+## LimitExceeded retains the first exceeded kind, exact supplied maximum, observed prefix count and typed path. No suffix observation is implied.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Linear visited nodes and examined data plus per-object O(k log k C) sorting and linear scratch. NumberBits counts normalized numerator magnitude and positive denominator bits.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example check-tree-limits test
+## ```rava
+## domain CodecExampleCheckTreeLimits
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   let limits be Codecs.TreeLimits {maximum_nodes: 1, maximum_depth: 0, maximum_string_bytes: 0, maximum_number_bits: 0}
+##   return when call Codecs.check tree limits(value: DataTree {root: DataNode.NullNode}, within: limits)
+##     is perfect with _ then
+##       yield true
+##     is imperfect with _ then
+##       yield false
+## ```
+public def check tree limits(value of DataTree, within limits of TreeLimits) ret Outcome of Unit because FieldFailure =
+  return call _rava_codec_check_tree_limits(value: value, within: limits)
+
+def field failure(reason of FieldIssue) ret FieldFailure =
+  return Failures.Failure {reason: reason, context: CodecContext {path: []}}
+
+def kind failure(expected of NodeKind, from node of DataNode) ret FieldFailure =
+  return when node
+    is DataNode.NullNode then
+      yield call field failure(reason: FieldIssue.NullDisallowed)
+    otherwise
+      let actual be call node kind(from: node)
+      yield call field failure(reason: FieldIssue.WrongKind with NodeMismatch {expected: expected, actual: actual})
+
+def node kind(from node of DataNode) ret NodeKind =
+  return when node
+    is DataNode.NullNode then
+      yield NodeKind.Null
+    is DataNode.BoolNode with _ then
+      yield NodeKind.Boolean
+    is DataNode.NumberNode with _ then
+      yield NodeKind.Number
+    is DataNode.StringNode with _ then
+      yield NodeKind.String
+    is DataNode.ListNode with _ then
+      yield NodeKind.List
+    is DataNode.ObjectNode with _ then
+      yield NodeKind.Object
+
+def repeated name(in names of List of String, seen of List of String) ret Option of String =
+  return when names
+    is empty then
+      yield absent
+    has first as name and rest as remaining then
+      let fresh be all seen as previous satisfy previous is not name
+      yield when fresh then (call repeated name(in: remaining, seen: call concatenate lists(left: [name], right: seen))) otherwise (present with name)
+
+def unknown name(in entries of List of (Pair of String and DataNode), allowing names of List of String) ret Option of String =
+  return when entries
+    is empty then
+      yield absent
+    has first as entry and rest as remaining then
+      let unknown be all names as name satisfy name is not entry.left
+      yield when unknown then (present with entry.left) otherwise (call unknown name(in: remaining, allowing: names))

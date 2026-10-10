@@ -1,0 +1,88 @@
+domain Rava.Json
+
+## @rava 1
+## Expose eagerly checked public DataNode values from a validated Json document.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Json/1"]
+## @meaning
+## Expose eagerly checked public DataNode values from a validated Json document.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Null and empty containers remain their exact public node kinds.
+## @failure
+## There is no declared Outcome family. Invalid native representation is an execution fault.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Linear logical-node and examined string/numeric traversal; descendants may share input storage, including retained parent data.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example json-tree test
+## ```rava
+## domain CodecExampleJsonTree
+## import Rava.Json as Jsons
+##
+## def main() ret Bool =
+##   return when call parse json(from: "null")
+##     is perfect with document then
+##       let tree be call Jsons.json tree(from: document)
+##       yield tree.root is DataNode.NullNode
+##     is imperfect with _ then
+##       yield false
+## ```
+public def json tree(from value of Json) ret DataTree =
+  return call _rava_json_json_tree(from: value)
+
+## @rava 1
+## Validate a DataTree and construct Json with every object scalar-key ordered while preserving list order.
+## @capabilities ["FMT-02"]
+## @since "E02"
+## @profiles ["Rava.Json/1"]
+## @meaning
+## Validate a DataTree and construct Json with every object scalar-key ordered while preserving list order.
+## @origin
+## All inputs and callbacks come from the caller. Arguments evaluate once in written order; there is no ambient configuration.
+## @absence
+## Null and empty containers are valid; strings and finite decimals retain exact values.
+## @failure
+## There is no declared Outcome family. Invalid representations, format ceilings and allocation exhaustion remain R011.
+## @faults
+## R011 retains execution, exact-number and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants. Evidence exposes typed reasons and approved identities; input values and runtime field names remain protected.
+## @lifecycle
+## Immutable inputs may share storage. Ordinary affine and task-transfer rules remain; partial construction is released on outcome or execution failure.
+## @cancellation
+## No external commitment, retry or resource-close protocol. The owning runtime enforces execution and cancellation budgets.
+## @cost
+## Linear traversal plus the sum of O(k log k C) object sorting, output storage and bounded sort scratch. No parse/render String round trip; 1 MiB output, 128 container levels, 16384 nodes and 4096 numeric spelling/exponent hard limits remain.
+## @interoperability
+## Imported Rava source and the paired native/reference runtime preserve exact values, labels, outcomes and execution faults.
+## @compatibility
+## E02 additive module contract. Existing Core.Codec, TreeSchema, FiniteDecimal and Json operations retain their identities and behavior.
+## @verification
+## The executable example exercises this operation. Design 60 C01-C14 additionally require ordering, presence, law, limit, privacy and both-engine qualification.
+## @example make-json test
+## ```rava
+## domain CodecExampleMakeJson
+## import Rava.Json as Jsons
+##
+## def main() ret Bool =
+##   let fields be a dictionary of String to DataNode with {"z": DataNode.NullNode, "a": DataNode.BoolNode with false}
+##   let document be call Jsons.make json(from: DataTree {root: DataNode.ObjectNode with fields})
+##   return call render json(value: document) is "{\"a\":false,\"z\":null}"
+## ```
+public def make json(from value of DataTree) ret Json =
+  return call _rava_json_make_json(from: value)

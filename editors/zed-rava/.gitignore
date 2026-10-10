@@ -1,0 +1,4 @@
+extension.toml
+grammars/
+target/
+extension.wasm

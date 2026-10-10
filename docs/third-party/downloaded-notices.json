@@ -1,0 +1,30 @@
+{
+  "reason": "license text omitted from cached crate archives",
+  "files": [
+    {
+      "package": "symphonia-0.5.5",
+      "url": "https://raw.githubusercontent.com/pdeljanov/Symphonia/6d533f26150953a882a6a111ebd13f0abf7129d5/LICENSE",
+      "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+      "bytes": 16725,
+      "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30",
+      "path": "docs/third-party/symphonia-0.5.5/LICENSE"
+    },
+    {
+      "package": "defmt-parser-1.0.0",
+      "url": "https://raw.githubusercontent.com/knurling-rs/defmt/4a8cdb44891ed57b8ff5a023b6bec7137c48708f/LICENSE-MIT",
+      "revision": "4a8cdb44891ed57b8ff5a023b6bec7137c48708f",
+      "bytes": 1053,
+      "sha256": "2710a622a896bba67356913d4d0492cab5465f61b2ecce6d880aeb483834fb50",
+      "path": "docs/third-party/defmt-parser-1.0.0/LICENSE-MIT"
+    },
+    {
+      "package": "defmt-parser-1.0.0",
+      "url": "https://raw.githubusercontent.com/knurling-rs/defmt/4a8cdb44891ed57b8ff5a023b6bec7137c48708f/LICENSE-APACHE",
+      "revision": "4a8cdb44891ed57b8ff5a023b6bec7137c48708f",
+      "bytes": 10850,
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+      "path": "docs/third-party/defmt-parser-1.0.0/LICENSE-APACHE"
+    }
+  ],
+  "downloaded_bytes": 28628
+}

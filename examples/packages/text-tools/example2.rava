@@ -1,0 +1,22 @@
+domain Example2
+import Rava.String as Strings
+import Rava.Bytes as Bytes
+
+def scheme(of url of String) ret String =
+  when call Strings.remove prefix(from: url, prefix: "https://")
+    is present with rest then
+      return call Strings.pad end(value: rest, to: 16, filler: ".")
+    is absent then
+      return "no scheme"
+
+def hex byte(in payload of Bytes, at offset of Nat) ret String =
+  when call Bytes.byte at(in: payload, at: call index(value: offset))
+    is present with byte then
+      return call Strings.render natural(value: byte, base: Strings.NumberBase.Hexadecimal)
+    is absent then
+      return "absent"
+
+def main() ret String =
+  let payload be call encode utf8(from: "é")
+  let parts be [call scheme(of: "https://ravalang.org"), call scheme(of: "ravalang.org"), call hex byte(in: payload, at: 1), call hex byte(in: payload, at: 2)]
+  return call Strings.join strings(in: parts, separator: ", ")

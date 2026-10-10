@@ -1,0 +1,3 @@
+def bad() ret Unit =
+  let value as Outcome of Int because String be imperfect with "missing"
+  return ()

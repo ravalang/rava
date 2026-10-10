@@ -1,0 +1,2 @@
+def bad(flags of List of Bool) ret Bool =
+  return all flags as flag satisfy (perfect with flag)

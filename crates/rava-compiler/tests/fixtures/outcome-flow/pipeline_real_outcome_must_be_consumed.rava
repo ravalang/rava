@@ -1,0 +1,10 @@
+type Fault is either
+  Missing
+
+def source() ret Outcome of Int because Fault =
+  return perfect with 42
+
+def main() ret Int =
+  return take call source()
+    then 42
+    yield it

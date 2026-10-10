@@ -1,0 +1,5 @@
+import Rava.String as Strings
+
+def main() ret Nat =
+  let name be call Strings.uppercase string(from: "Straße")
+  return call Strings.scalar count(of: name)

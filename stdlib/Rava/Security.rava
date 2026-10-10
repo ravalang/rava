@@ -1,0 +1,1470 @@
+domain Rava.Security
+
+## @rava 1
+## A SHA-256 digest: exactly 32 bytes; equal digests have equal bytes.
+public alias Digest to KernelDigest
+
+## @rava 1
+## An HMAC-SHA256 tag: exactly 32 bytes; compare it only with verify authenticator.
+public alias Authenticator to KernelAuthenticator
+
+## @rava 1
+## An Ed25519 public key: 32 admitted bytes; equal keys have equal bytes.
+public alias VerificationKey to KernelVerificationKey
+
+## @rava 1
+## An Ed25519 signature: exactly 64 bytes; equality is not authentication.
+public alias Signature to KernelSignature
+
+## @rava 1
+## An authenticated `RVSB` envelope; equal envelopes have equal bytes.
+public alias SealedBytes to KernelSealedBytes
+
+## @rava 1
+## A 53-byte `RVPW` password verifier; it has no equality.
+public alias PasswordRecord to KernelPasswordRecord
+
+## @rava 1
+## 16 random bytes; equal identifiers have equal bytes and carry no authority.
+public alias Identifier to KernelIdentifier
+
+## @rava 1
+## Authority to draw operating-system entropy, within a byte and a call allowance.
+public alias EntropyGrant to KernelEntropyGrant
+
+## @rava 1
+## Authority over named secret slots and created secrets and keys, with their uses and budgets.
+public alias SecretGrant to KernelSecretGrant
+
+## @rava 1
+## Authority to export the resources of one secret grant, for the purposes it lists.
+public alias SecretExportGrant to KernelSecretExportGrant
+
+## @rava 1
+## Up to 65,536 secret bytes in host storage, owned by one task; destroy secret wipes them.
+public closed type Secret has
+  handle of Int
+
+## @rava 1
+## A 32-byte XChaCha20-Poly1305 key in host storage, owned by one task; destroy encryption key wipes it.
+public closed type EncryptionKey has
+  handle of Int
+
+## @rava 1
+## A 32-byte HMAC-SHA256 key in host storage, owned by one task; destroy authentication key wipes it.
+public closed type AuthenticationKey has
+  handle of Int
+
+## @rava 1
+## A 32-byte Ed25519 seed in host storage, owned by one task; destroy signing key wipes it.
+public closed type SigningKey has
+  handle of Int
+
+## @rava 1
+## Why entropy could not be supplied, in validation order.
+public type EntropyIssue is either
+  Denied
+  or TooLarge
+  or QuotaExceeded
+  or Unavailable
+  or Cancelled
+
+## @rava 1
+## Why a secret or key operation was refused, in validation order.
+public type SecretIssue is either
+  Denied
+  or Missing
+  or InvalidMaterial
+  or TooLarge
+  or QuotaExceeded
+  or Busy
+  or Cancelled
+
+## @rava 1
+## Why a security operation did not produce its value.
+public type SecurityIssue is either
+  Malformed
+  or UnsupportedProfile
+  or TooLarge
+  or AuthenticationFailed
+  or SecretFailure with SecretIssue
+  or EntropyFailure with EntropyIssue
+  or Cancelled
+
+## @rava 1
+## Compute the SHA-256 digest of exact bytes.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return SHA-256 of the content, including empty content, without any frame or encoding.
+## @origin
+## The content comes from the argument.
+## @absence
+## Empty content has the digest of zero bytes.
+## @failure
+## Content above 16,777,216 bytes gives TooLarge.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The Digest is an immutable value with byte equality.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the content.
+## @interoperability
+## Digests are raw SHA-256, equal to any other SHA-256 of the same bytes.
+## @compatibility
+## The label, the profile sha256-v1 and the failure are public.
+## @verification
+## Host tests check the FIPS 180 vectors; the example round-trips a digest.
+## @example digest-round-trip test
+## ```rava
+## domain DigestRoundTrip
+## import Rava.Security as Security
+## def main() ret Bool =
+##   return when call Security.digest bytes(from: call encode utf8(from: "abc"))
+##     is perfect with digest then
+##       yield when call Security.read digest(from: call Security.digest content(value: digest))
+##         is perfect with again then
+##           yield again == digest
+##         is imperfect with _ then
+##           yield false
+##     is imperfect with _ then
+##       yield false
+## ```
+public def digest bytes(from content of Bytes) ret Outcome of Digest because SecurityIssue =
+  return call _rava_security_digest_bytes(from: content)
+
+## @rava 1
+## Admit exactly 32 bytes as a Digest.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Check the bytes and return the Digest they encode.
+## @origin
+## The bytes come from the argument, for example from storage or another system.
+## @absence
+## Empty bytes are not a Digest and give the failure below.
+## @failure
+## Any length other than 32 gives Malformed.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The Digest is an immutable value that can be copied, stored and sent to tasks.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes checked and copied.
+## @interoperability
+## The exact bytes round-trip through the matching bytes operation.
+## @compatibility
+## The label, the accepted encoding and the failure cases are public.
+## @verification
+## Host and runtime tests check every length and grammar case.
+public def read digest(from bytes of Bytes) ret Outcome of Digest because SecurityIssue =
+  return call _rava_security_read_digest(from: bytes)
+
+## @rava 1
+## Return the exact bytes of a Digest.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the 32 bytes of the digest.
+## @origin
+## The Digest comes from the argument.
+## @absence
+## Every Digest has its bytes; there is no absent case.
+## @failure
+## No failure.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The returned Bytes are an ordinary copy; the value is unchanged.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes copied.
+## @interoperability
+## Reading the bytes back with the matching read operation gives an equal Digest.
+## @compatibility
+## The label and the byte layout are public.
+## @verification
+## Runtime tests check the round trip on both engines.
+public def digest content(value of Digest) ret Bytes =
+  return call _rava_security_digest_content(value: value)
+
+## @rava 1
+## Admit an Ed25519 public key as a VerificationKey.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Check the bytes and return the VerificationKey they encode.
+## The key is admitted only if it is not weak; strict verification decides each signature.
+## @origin
+## The bytes come from the argument, for example from storage or another system.
+## @absence
+## Empty bytes are not a VerificationKey and give the failure below.
+## @failure
+## Bytes that are not exactly 32, do not decode to a curve point, or decode to a point of small order give Malformed.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The VerificationKey is an immutable value that can be copied, stored and sent to tasks.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes checked and copied.
+## @interoperability
+## The exact bytes round-trip through the matching bytes operation.
+## @compatibility
+## The label, the accepted encoding and the failure cases are public.
+## @verification
+## Host and runtime tests check every length and grammar case.
+public def read verification key(from bytes of Bytes) ret Outcome of VerificationKey because SecurityIssue =
+  return call _rava_security_read_verification_key(from: bytes)
+
+## @rava 1
+## Return the exact bytes of a VerificationKey.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the original 32-byte encoding of the key.
+## @origin
+## The VerificationKey comes from the argument.
+## @absence
+## Every VerificationKey has its bytes; there is no absent case.
+## @failure
+## No failure.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The returned Bytes are an ordinary copy; the value is unchanged.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes copied.
+## @interoperability
+## Reading the bytes back with the matching read operation gives an equal VerificationKey.
+## @compatibility
+## The label and the byte layout are public.
+## @verification
+## Runtime tests check the round trip on both engines.
+public def verification key bytes(value of VerificationKey) ret Bytes =
+  return call _rava_security_verification_key_bytes(value: value)
+
+## @rava 1
+## Admit exactly 64 bytes as a Signature.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Check the bytes and return the Signature they encode.
+## @origin
+## The bytes come from the argument, for example from storage or another system.
+## @absence
+## Empty bytes are not a Signature and give the failure below.
+## @failure
+## Any length other than 64 gives Malformed; whether the signature is valid is decided by verify signature.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The Signature is an immutable value that can be copied, stored and sent to tasks.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes checked and copied.
+## @interoperability
+## The exact bytes round-trip through the matching bytes operation.
+## @compatibility
+## The label, the accepted encoding and the failure cases are public.
+## @verification
+## Host and runtime tests check every length and grammar case.
+public def read signature(from bytes of Bytes) ret Outcome of Signature because SecurityIssue =
+  return call _rava_security_read_signature(from: bytes)
+
+## @rava 1
+## Return the exact bytes of a Signature.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the 64 bytes of the signature.
+## @origin
+## The Signature comes from the argument.
+## @absence
+## Every Signature has its bytes; there is no absent case.
+## @failure
+## No failure.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The returned Bytes are an ordinary copy; the value is unchanged.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes copied.
+## @interoperability
+## Reading the bytes back with the matching read operation gives an equal Signature.
+## @compatibility
+## The label and the byte layout are public.
+## @verification
+## Runtime tests check the round trip on both engines.
+public def signature bytes(value of Signature) ret Bytes =
+  return call _rava_security_signature_bytes(value: value)
+
+## @rava 1
+## Verify an Ed25519 signature over content and context.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Strictly verify the signature over the frame of the context and content (Design 64 section 4).
+## A signature that is valid for other content, another context or another key is perfect false.
+## @origin
+## The signature, content, context and key come from the arguments; the application chooses which key it trusts.
+## @absence
+## Empty content and empty context are valid and still framed by their lengths.
+## @failure
+## Content above 16,777,216 bytes or context above 1,024 bytes gives TooLarge; an incorrect or malleable signature is perfect false, not a failure.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## Nothing is retained after the call.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the content and context, plus fixed curve work.
+## @interoperability
+## Signatures are ed25519-strict-v1 over the Rava frame; a raw Ed25519 signature of the content does not verify.
+## @compatibility
+## The labels, the frame, the profile and the failure cases are public.
+## @verification
+## Host tests check RFC 8032 vectors, the frame and every refusal; runtime tests check both engines.
+public def verify signature(value signature of Signature, for content of Bytes, context of Bytes, using key of VerificationKey) ret Outcome of Bool because SecurityIssue =
+  return call _rava_security_verify_signature(value: signature, for: content, context: context, using: key)
+
+## @rava 1
+## Admit exactly 32 bytes as a Authenticator.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Check the bytes and return the Authenticator they encode.
+## @origin
+## The bytes come from the argument, for example from storage or another system.
+## @absence
+## Empty bytes are not a Authenticator and give the failure below.
+## @failure
+## Any length other than 32 gives Malformed.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The Authenticator is an immutable value that can be copied, stored and sent to tasks.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes checked and copied.
+## @interoperability
+## The exact bytes round-trip through the matching bytes operation.
+## @compatibility
+## The label, the accepted encoding and the failure cases are public.
+## @verification
+## Host and runtime tests check every length and grammar case.
+public def read authenticator(from bytes of Bytes) ret Outcome of Authenticator because SecurityIssue =
+  return call _rava_security_read_authenticator(from: bytes)
+
+## @rava 1
+## Return the exact bytes of a Authenticator.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the 32 bytes of the tag, for storage or transmission.
+## @origin
+## The Authenticator comes from the argument.
+## @absence
+## Every Authenticator has its bytes; there is no absent case.
+## @failure
+## No failure.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The returned Bytes are an ordinary copy; the value is unchanged.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes copied.
+## @interoperability
+## Reading the bytes back with the matching read operation gives an equal Authenticator.
+## @compatibility
+## The label and the byte layout are public.
+## @verification
+## Runtime tests check the round trip on both engines.
+public def authenticator bytes(value of Authenticator) ret Bytes =
+  return call _rava_security_authenticator_bytes(value: value)
+
+## @rava 1
+## Admit an `RVSB` envelope as a SealedBytes.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Check the bytes and return the SealedBytes they encode.
+## The envelope structure is checked; its authenticity is decided only when it is opened.
+## @origin
+## The bytes come from the argument, for example from storage or another system.
+## @absence
+## Empty bytes are not a SealedBytes and give the failure below.
+## @failure
+## Bad magic, truncation, trailing bytes or a wrong length gives Malformed; another version gives UnsupportedProfile; a declared length above 16,777,216 gives TooLarge.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The SealedBytes is an immutable value that can be copied, stored and sent to tasks.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes checked and copied.
+## @interoperability
+## The exact bytes round-trip through the matching bytes operation.
+## @compatibility
+## The label, the accepted encoding and the failure cases are public.
+## @verification
+## Host and runtime tests check every length and grammar case.
+public def read sealed bytes(from bytes of Bytes) ret Outcome of SealedBytes because SecurityIssue =
+  return call _rava_security_read_sealed_bytes(from: bytes)
+
+## @rava 1
+## Return the exact bytes of a SealedBytes.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the complete envelope.
+## @origin
+## The SealedBytes comes from the argument.
+## @absence
+## Every SealedBytes has its bytes; there is no absent case.
+## @failure
+## No failure.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The returned Bytes are an ordinary copy; the value is unchanged.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes copied.
+## @interoperability
+## Reading the bytes back with the matching read operation gives an equal SealedBytes.
+## @compatibility
+## The label and the byte layout are public.
+## @verification
+## Runtime tests check the round trip on both engines.
+public def sealed bytes(value of SealedBytes) ret Bytes =
+  return call _rava_security_sealed_bytes(value: value)
+
+## @rava 1
+## Admit an `RVPW` password record as a PasswordRecord.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Check the bytes and return the PasswordRecord they encode.
+## No password work is done; the record is checked before any later verification.
+## @origin
+## The bytes come from the argument, for example from storage or another system.
+## @absence
+## Empty bytes are not a PasswordRecord and give the failure below.
+## @failure
+## Bad magic or any length other than 53 gives Malformed; another version gives UnsupportedProfile.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The PasswordRecord is an immutable value that can be copied, stored and sent to tasks.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes checked and copied.
+## @interoperability
+## The exact bytes round-trip through the matching bytes operation.
+## @compatibility
+## The label, the accepted encoding and the failure cases are public.
+## @verification
+## Host and runtime tests check every length and grammar case.
+## @example short-record test
+## ```rava
+## domain ShortRecord
+## import Rava.Security as Security
+## def main() ret Bool =
+##   return when call Security.read password record(from: call encode utf8(from: "RVPW"))
+##     is perfect with _ then
+##       yield false
+##     is imperfect with issue then
+##       yield when issue
+##         is Security.SecurityIssue.Malformed then
+##           yield true
+##         otherwise
+##           yield false
+## ```
+public def read password record(from bytes of Bytes) ret Outcome of PasswordRecord because SecurityIssue =
+  return call _rava_security_read_password_record(from: bytes)
+
+## @rava 1
+## Return the exact bytes of a PasswordRecord.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the salt and verifier bytes; storing them is an application disclosure decision.
+## @origin
+## The PasswordRecord comes from the argument.
+## @absence
+## Every PasswordRecord has its bytes; there is no absent case.
+## @failure
+## No failure.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The returned Bytes are an ordinary copy; the value is unchanged.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes copied.
+## @interoperability
+## Reading the bytes back with the matching read operation gives an equal PasswordRecord.
+## @compatibility
+## The label and the byte layout are public.
+## @verification
+## Runtime tests check the round trip on both engines.
+public def password record bytes(value of PasswordRecord) ret Bytes =
+  return call _rava_security_password_record_bytes(value: value)
+
+## @rava 1
+## Return the exact bytes of a Identifier.
+## @capabilities ["VAL-06"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the 16 bytes of the identifier.
+## @origin
+## The Identifier comes from the argument.
+## @absence
+## Every Identifier has its bytes; there is no absent case.
+## @failure
+## No failure.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The returned Bytes are an ordinary copy; the value is unchanged.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes copied.
+## @interoperability
+## Reading the bytes back with the matching read operation gives an equal Identifier.
+## @compatibility
+## The label and the byte layout are public.
+## @verification
+## Runtime tests check the round trip on both engines.
+public def identifier bytes(value of Identifier) ret Bytes =
+  return call _rava_security_identifier_bytes(value: value)
+
+## @rava 1
+## Admit exactly 16 bytes as an Identifier.
+## @capabilities ["VAL-06"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Check the bytes and return the Identifier they encode.
+## @origin
+## The bytes come from the argument, for example from storage or another system.
+## @absence
+## Empty bytes are not an Identifier and give the failure below.
+## @failure
+## Any length other than 16 gives Malformed; imported bytes do not certify randomness.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## No effect and no authority; the result is ordinary application data.
+## @lifecycle
+## The Identifier is an immutable value that can be copied, stored and sent to tasks.
+## @cancellation inapplicable
+## The call does fixed work on its argument and starts nothing external.
+## @cost
+## Linear in the bytes checked and copied.
+## @interoperability
+## The exact bytes round-trip through the matching bytes operation.
+## @compatibility
+## The label, the accepted encoding and the failure cases are public.
+## @verification
+## Host and runtime tests check every length and grammar case.
+public def read identifier(from bytes of Bytes) ret Outcome of Identifier because SecurityIssue =
+  return call _rava_security_read_identifier(from: bytes)
+
+## @rava 1
+## Draw exact bytes of operating-system entropy.
+## @capabilities ["VAL-06"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return `count` fresh bytes from the operating system's secure random source.
+## @origin
+## The bytes come from the host's entropy provider through the grant.
+## @absence
+## A count of zero checks the grant, spends one call and returns empty bytes without asking the provider.
+## @failure
+## A revoked or foreign grant gives Denied, then a count above 1,048,576 TooLarge, then the grant's byte or call allowance QuotaExceeded, then a failed operating-system source Unavailable, then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Random and the EntropyGrant; the full count is spent before the provider is asked, even if it fails.
+## @lifecycle
+## The returned Bytes are ordinary application data with no wiping.
+## @cancellation
+## Cancellation is checked before the provider is asked and before the bytes are returned; there is no partial result.
+## @cost
+## Linear in the count.
+## @interoperability
+## The bytes are suitable for keys and nonces of other protocols; Rava.Random's seeded generators are not.
+## @compatibility
+## The label, the profile os-entropy-v1 and the failure order are public.
+## @verification
+## Host tests check the allowances, zero counts and an unavailable provider; runtime tests run both engines.
+public def secure bytes(count of Nat, using grant of EntropyGrant) ret Outcome of Bytes because EntropyIssue requires [Random] =
+  return call _rava_security_secure_bytes(count: count, using: grant)
+
+## @rava 1
+## Create an Identifier of 16 fresh random bytes.
+## @capabilities ["VAL-06"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return an Identifier holding 16 bytes from the operating system's secure random source.
+## @origin
+## The bytes come from the host's entropy provider through the grant.
+## @absence
+## There is no absent case; every Identifier has 16 bytes.
+## @failure
+## A revoked or foreign grant gives Denied, then the grant's allowance QuotaExceeded, then a failed source Unavailable, then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Random and the EntropyGrant; one call and 16 bytes are spent.
+## @lifecycle
+## The Identifier is an immutable value with byte equality.
+## @cancellation
+## Cancellation is checked before the provider is asked and before the value is returned.
+## @cost
+## Constant.
+## @interoperability
+## All 128 bits are random; there are no UUID version bits and no global uniqueness promise.
+## @compatibility
+## The label, the profile random-id128-v1 and the failure order are public.
+## @verification
+## Runtime tests check the length and distinct values on both engines.
+public def new identifier(using grant of EntropyGrant) ret Outcome of Identifier because EntropyIssue requires [Random] =
+  return call _rava_security_new_identifier(using: grant)
+
+## @rava 1
+## Copy bytes into a new Secret.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Copy the bytes into exact-capacity host storage and return a Secret owning them.
+## @origin
+## The bytes come from the argument; earlier copies of them are not made confidential.
+## @absence
+## Empty bytes give an empty Secret.
+## @failure
+## A revoked or foreign grant, or one without a create record for purpose `secret`, gives Denied; then more than 65,536 bytes TooLarge; then the grant's handle, byte or operation budget QuotaExceeded; then concurrent capacity Busy; then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and the SecretGrant; the Secret inherits the create record's uses.
+## @lifecycle
+## The Secret belongs to the calling task until destroy secret consumes it; every exit that owns it must destroy it.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the bytes copied.
+## @interoperability
+## The Secret can be used as a password; export secret returns its bytes only with export authority.
+## @compatibility
+## The label, the purpose name and the failure order are public.
+## @verification
+## Host and runtime tests check purposes, budgets and destruction on both engines.
+public def protect bytes(value of Bytes, using grant of SecretGrant) ret Outcome of Secret because SecretIssue requires [Secret] =
+  return call _rava_security_protect_bytes(value: value, using: grant)
+
+## @rava 1
+## Open the named slot as a Secret.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Copy the launch snapshot of a slot declared with purpose `secret` into a new Secret.
+## @origin
+## The slot's bytes were read once at launch from its credential environment variable or installed by a test host.
+## @absence
+## A slot whose variable was not set gives Missing.
+## @failure
+## A revoked or foreign grant, a name the grant does not list or a slot of another purpose gives Denied, without revealing which; then an unset variable Missing; then invalid encoding InvalidMaterial; then the grant's budgets QuotaExceeded; then concurrent capacity Busy; then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and the SecretGrant; the Secret keeps the slot's uses.
+## @lifecycle
+## The Secret belongs to the calling task until destroy secret consumes it; revoking the grant wipes it, and destroying it is still required.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the slot's bytes.
+## @interoperability
+## Slots are declared in the launch manifest; the source names them but never reads the environment.
+## @compatibility
+## The label, the slot grammar and the failure order are public.
+## @verification
+## Host and runtime tests check missing, invalid and wrong-purpose slots on both engines.
+public def open secret(named name of String, using grant of SecretGrant) ret Outcome of Secret because SecretIssue requires [Secret] =
+  return call _rava_security_open_secret(named: name, using: grant)
+
+## @rava 1
+## Open the named slot as an EncryptionKey.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Copy the launch snapshot of a slot declared with purpose `encryption-key` into a new EncryptionKey.
+## @origin
+## The slot's bytes were read once at launch from its credential environment variable or installed by a test host.
+## @absence
+## A slot whose variable was not set gives Missing. A key slot needs exactly 32 decoded bytes.
+## @failure
+## A revoked or foreign grant, a name the grant does not list or a slot of another purpose gives Denied, without revealing which; then an unset variable Missing; then invalid encoding or length InvalidMaterial; then the grant's budgets QuotaExceeded; then concurrent capacity Busy; then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and the SecretGrant; the EncryptionKey keeps the slot's uses.
+## @lifecycle
+## The EncryptionKey belongs to the calling task until destroy encryption key consumes it; revoking the grant wipes it, and destroying it is still required.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the slot's bytes.
+## @interoperability
+## Slots are declared in the launch manifest; the source names them but never reads the environment.
+## @compatibility
+## The label, the slot grammar and the failure order are public.
+## @verification
+## Host and runtime tests check missing, invalid and wrong-purpose slots on both engines.
+public def open encryption key(named name of String, using grant of SecretGrant) ret Outcome of EncryptionKey because SecretIssue requires [Secret] =
+  return call _rava_security_open_encryption_key(named: name, using: grant)
+
+## @rava 1
+## Open the named slot as an AuthenticationKey.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Copy the launch snapshot of a slot declared with purpose `authentication-key` into a new AuthenticationKey.
+## @origin
+## The slot's bytes were read once at launch from its credential environment variable or installed by a test host.
+## @absence
+## A slot whose variable was not set gives Missing. A key slot needs exactly 32 decoded bytes.
+## @failure
+## A revoked or foreign grant, a name the grant does not list or a slot of another purpose gives Denied, without revealing which; then an unset variable Missing; then invalid encoding or length InvalidMaterial; then the grant's budgets QuotaExceeded; then concurrent capacity Busy; then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and the SecretGrant; the AuthenticationKey keeps the slot's uses.
+## @lifecycle
+## The AuthenticationKey belongs to the calling task until destroy authentication key consumes it; revoking the grant wipes it, and destroying it is still required.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the slot's bytes.
+## @interoperability
+## Slots are declared in the launch manifest; the source names them but never reads the environment.
+## @compatibility
+## The label, the slot grammar and the failure order are public.
+## @verification
+## Host and runtime tests check missing, invalid and wrong-purpose slots on both engines.
+public def open authentication key(named name of String, using grant of SecretGrant) ret Outcome of AuthenticationKey because SecretIssue requires [Secret] =
+  return call _rava_security_open_authentication_key(named: name, using: grant)
+
+## @rava 1
+## Open the named slot as a SigningKey.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Copy the launch snapshot of a slot declared with purpose `signing-key` into a new SigningKey.
+## @origin
+## The slot's bytes were read once at launch from its credential environment variable or installed by a test host.
+## @absence
+## A slot whose variable was not set gives Missing. A key slot needs exactly 32 decoded bytes.
+## @failure
+## A revoked or foreign grant, a name the grant does not list or a slot of another purpose gives Denied, without revealing which; then an unset variable Missing; then invalid encoding or length InvalidMaterial; then the grant's budgets QuotaExceeded; then concurrent capacity Busy; then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and the SecretGrant; the SigningKey keeps the slot's uses.
+## @lifecycle
+## The SigningKey belongs to the calling task until destroy signing key consumes it; revoking the grant wipes it, and destroying it is still required.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the slot's bytes.
+## @interoperability
+## Slots are declared in the launch manifest; the source names them but never reads the environment.
+## @compatibility
+## The label, the slot grammar and the failure order are public.
+## @verification
+## Host and runtime tests check missing, invalid and wrong-purpose slots on both engines.
+public def open signing key(named name of String, using grant of SecretGrant) ret Outcome of SigningKey because SecretIssue requires [Secret] =
+  return call _rava_security_open_signing_key(named: name, using: grant)
+
+## @rava 1
+## Generate a new EncryptionKey from operating-system entropy.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Draw 32 secure bytes and keep them in host storage as a new EncryptionKey.
+## @origin
+## The bytes come from the EntropyGrant's provider and never reach the managed heap.
+## @absence
+## There is no absent case; every key has 32 bytes.
+## @failure
+## A secret grant without a create record for purpose `encryption-key` gives SecretFailure with Denied, a revoked entropy grant EntropyFailure with Denied, both checked before any budget; then budgets give SecretFailure or EntropyFailure with QuotaExceeded; then a failed source EntropyFailure with Unavailable; then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and Random, the SecretGrant and the EntropyGrant; the key inherits the create record's uses, and both grants spend their quota.
+## @lifecycle
+## The EncryptionKey belongs to the calling task until destroy encryption key consumes it.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Constant.
+## @interoperability
+## Export requires a secret-export grant; otherwise the key bytes never leave the host.
+## @compatibility
+## The label, the purpose name and the failure order are public.
+## @verification
+## Runtime tests generate, use and destroy keys on both engines.
+public def new encryption key(using grant of SecretGrant, entropy source of EntropyGrant) ret Outcome of EncryptionKey because SecurityIssue requires [Random, Secret] =
+  return call _rava_security_new_encryption_key(using: grant, entropy: source)
+
+## @rava 1
+## Generate a new AuthenticationKey from operating-system entropy.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Draw 32 secure bytes and keep them in host storage as a new AuthenticationKey.
+## @origin
+## The bytes come from the EntropyGrant's provider and never reach the managed heap.
+## @absence
+## There is no absent case; every key has 32 bytes.
+## @failure
+## A secret grant without a create record for purpose `authentication-key` gives SecretFailure with Denied, a revoked entropy grant EntropyFailure with Denied, both checked before any budget; then budgets give SecretFailure or EntropyFailure with QuotaExceeded; then a failed source EntropyFailure with Unavailable; then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and Random, the SecretGrant and the EntropyGrant; the key inherits the create record's uses, and both grants spend their quota.
+## @lifecycle
+## The AuthenticationKey belongs to the calling task until destroy authentication key consumes it.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Constant.
+## @interoperability
+## Export requires a secret-export grant; otherwise the key bytes never leave the host.
+## @compatibility
+## The label, the purpose name and the failure order are public.
+## @verification
+## Runtime tests generate, use and destroy keys on both engines.
+public def new authentication key(using grant of SecretGrant, entropy source of EntropyGrant) ret Outcome of AuthenticationKey because SecurityIssue requires [Random, Secret] =
+  return call _rava_security_new_authentication_key(using: grant, entropy: source)
+
+## @rava 1
+## Generate a new SigningKey from operating-system entropy.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Draw 32 secure bytes and keep them in host storage as a new SigningKey. The bytes are an Ed25519 seed.
+## @origin
+## The bytes come from the EntropyGrant's provider and never reach the managed heap.
+## @absence
+## There is no absent case; every key has 32 bytes.
+## @failure
+## A secret grant without a create record for purpose `signing-key` gives SecretFailure with Denied, a revoked entropy grant EntropyFailure with Denied, both checked before any budget; then budgets give SecretFailure or EntropyFailure with QuotaExceeded; then a failed source EntropyFailure with Unavailable; then cancellation Cancelled.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and Random, the SecretGrant and the EntropyGrant; the key inherits the create record's uses, and both grants spend their quota.
+## @lifecycle
+## The SigningKey belongs to the calling task until destroy signing key consumes it.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Constant.
+## @interoperability
+## Export requires a secret-export grant; otherwise the key bytes never leave the host.
+## @compatibility
+## The label, the purpose name and the failure order are public.
+## @verification
+## Runtime tests generate, use and destroy keys on both engines.
+public def new signing key(using grant of SecretGrant, entropy source of EntropyGrant) ret Outcome of SigningKey because SecurityIssue requires [Random, Secret] =
+  return call _rava_security_new_signing_key(using: grant, entropy: source)
+
+## @rava 1
+## Return the public key of a SigningKey.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Derive the Ed25519 public key from the signing key's seed.
+## @origin
+## The SigningKey comes from the argument; it is borrowed for the call.
+## @absence
+## Every SigningKey has a public key; there is no absent case.
+## @failure
+## A key from a revoked grant or without the `verification-key` use gives SecretFailure with Denied; then the grant's operation budget SecretFailure with QuotaExceeded; then concurrent capacity SecretFailure with Busy; then cancellation Cancelled.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret; the key's origin grant spends one operation.
+## @lifecycle
+## The key stays with the caller; the VerificationKey is ordinary public data.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Constant curve work.
+## @interoperability
+## The result verifies signatures from sign bytes with verify signature.
+## @compatibility
+## The label and the failure order are public.
+## @verification
+## Runtime tests sign and verify with the derived key on both engines.
+public def verification key(for key of SigningKey) ret Outcome of VerificationKey because SecurityIssue requires [Secret] =
+  return call _rava_security_verification_key(for: key)
+
+## @rava 1
+## Authenticate bytes with HMAC-SHA256 under a context.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return HMAC-SHA256 of Rava's length-delimited frame of the context and the content.
+## @origin
+## The content and context come from the arguments; the key is borrowed for the call.
+## @absence
+## Empty content and an empty context are valid and stay length-delimited.
+## @failure
+## A key from a revoked grant or without the `authenticate` use gives SecretFailure with Denied; then Content above 16,777,216 bytes or context above 1,024 bytes gives TooLarge; then budgets SecretFailure with QuotaExceeded or Busy; then cancellation Cancelled.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret; the key's origin grant spends one operation.
+## @lifecycle
+## The key stays with the caller; the Authenticator is ordinary data without equality.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the content and the context.
+## @interoperability
+## The frame starts `RAVA-SECURITY`, 0x00, 0x01; raw HMAC of other protocols is not this operation.
+## @compatibility
+## The label, the profile hmac-sha256-v1 and the frame are public.
+## @verification
+## Runtime tests compare with an independent HMAC of the frame on both engines.
+public def authenticate bytes(content of Bytes, context of Bytes, using key of AuthenticationKey) ret Outcome of Authenticator because SecurityIssue requires [Secret] =
+  return call _rava_security_authenticate_bytes(content: content, context: context, using: key)
+
+## @rava 1
+## Check an Authenticator against content and context.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Recompute the HMAC-SHA256 of the frame and compare it with the Authenticator in constant time.
+## @origin
+## The Authenticator, content and context come from the arguments; the key is borrowed for the call.
+## @absence
+## Empty content and an empty context are valid.
+## @failure
+## A key from a revoked grant or without the `verify-authenticator` use gives SecretFailure with Denied; then Content above 16,777,216 bytes or context above 1,024 bytes gives TooLarge; then budgets SecretFailure with QuotaExceeded or Busy; then cancellation Cancelled. A wrong tag is `perfect false`, never a failure.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret; the key's origin grant spends one operation.
+## @lifecycle
+## The key stays with the caller.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the content and the context.
+## @interoperability
+## Only tags from authenticate bytes with the same key and context verify.
+## @compatibility
+## The label and the failure order are public.
+## @verification
+## Runtime tests check correct, changed and foreign tags on both engines.
+public def verify authenticator(value tag of Authenticator, for content of Bytes, context of Bytes, using key of AuthenticationKey) ret Outcome of Bool because SecurityIssue requires [Secret] =
+  return call _rava_security_verify_authenticator(value: tag, for: content, context: context, using: key)
+
+## @rava 1
+## Sign bytes with Ed25519 under a context.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the deterministic Ed25519 signature of Rava's frame of the context and the content.
+## @origin
+## The content and context come from the arguments; the key is borrowed for the call.
+## @absence
+## Empty content and an empty context are valid and stay length-delimited.
+## @failure
+## A key from a revoked grant or without the `sign` use gives SecretFailure with Denied; then Content above 16,777,216 bytes or context above 1,024 bytes gives TooLarge; then budgets SecretFailure with QuotaExceeded or Busy; then cancellation Cancelled.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret; the key's origin grant spends one operation.
+## @lifecycle
+## The key stays with the caller; the Signature is ordinary public data.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the content and the context, plus fixed curve work.
+## @interoperability
+## The frame starts `RAVA-SECURITY`, 0x00, 0x02; verify signature checks it. This is neither Ed25519ph nor Ed25519ctx.
+## @compatibility
+## The label, the profile ed25519-strict-v1 and the frame are public.
+## @verification
+## Runtime tests verify the signature and compare with the backend on both engines.
+public def sign bytes(content of Bytes, context of Bytes, using key of SigningKey) ret Outcome of Signature because SecurityIssue requires [Secret] =
+  return call _rava_security_sign_bytes(content: content, context: context, using: key)
+
+## @rava 1
+## Encrypt and authenticate bytes under a context.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Seal the content with XChaCha20-Poly1305 under a fresh 24-byte nonce, authenticating the context, and return the RVSB envelope.
+## @origin
+## The content and context come from the arguments; the key is borrowed; the nonce comes from the EntropyGrant.
+## @absence
+## Empty content is sealed and still carries a tag that authenticates the context.
+## @failure
+## A key from a revoked grant or without the `seal` use gives SecretFailure with Denied, and a revoked entropy grant EntropyFailure with Denied; then Content above 16,777,216 bytes or context above 1,024 bytes gives TooLarge; then budgets SecretFailure or EntropyFailure with QuotaExceeded, or Busy; then a failed source EntropyFailure with Unavailable; then cancellation Cancelled.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and Random; the key's origin spends one operation and one of its 2^32 seals, and the entropy grant 24 bytes.
+## @lifecycle
+## The key stays with the caller; the SealedBytes are ordinary data.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the content and the context.
+## @interoperability
+## The envelope carries no key identifier; open bytes needs the same key and context.
+## @compatibility
+## The label, the profile xchacha20-poly1305-v1 and the envelope grammar are public.
+## @verification
+## Runtime tests round-trip, change the context and the ciphertext, and check fresh nonces on both engines.
+public def seal bytes(content of Bytes, context of Bytes, using key of EncryptionKey, entropy source of EntropyGrant) ret Outcome of SealedBytes because SecurityIssue requires [Random, Secret] =
+  return call _rava_security_seal_bytes(content: content, context: context, using: key, entropy: source)
+
+## @rava 1
+## Authenticate and decrypt SealedBytes under a context.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Check the envelope's tag against the key and the context, then return the plaintext.
+## @origin
+## The SealedBytes and context come from the arguments; the key is borrowed for the call.
+## @absence
+## An envelope of empty content opens to empty bytes.
+## @failure
+## A key from a revoked grant or without the `open` use gives SecretFailure with Denied; then context above 1,024 bytes TooLarge; then budgets SecretFailure with QuotaExceeded or Busy; then a wrong key, context or ciphertext AuthenticationFailed, with no plaintext; then cancellation Cancelled.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret; the key's origin grant spends one operation.
+## @lifecycle
+## The key stays with the caller; the plaintext is ordinary Bytes released to the caller.
+## @cancellation
+## Cancellation is checked before the backend call and before the result is published; a cancelled call publishes nothing.
+## @cost
+## Linear in the envelope and the context.
+## @interoperability
+## Only envelopes from seal bytes with the same key and context open.
+## @compatibility
+## The label and the single AuthenticationFailed case are public.
+## @verification
+## Runtime tests round-trip and check every authentication failure on both engines.
+public def open bytes(from sealed of SealedBytes, context of Bytes, using key of EncryptionKey) ret Outcome of Bytes because SecurityIssue requires [Secret] =
+  return call _rava_security_open_bytes(from: sealed, context: context, using: key)
+
+## @rava 1
+## Derive a password record from a Secret.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Draw a 16-byte salt and derive Argon2id (m=65536 KiB, t=3, p=4) of the Secret's bytes into a 53-byte RVPW record.
+## @origin
+## The password is the borrowed Secret; the salt comes from the EntropyGrant.
+## @absence
+## An empty password is representable; applications decide whether to accept it.
+## @failure
+## A key from a revoked grant or without the `password-record` use gives SecretFailure with Denied, and a revoked entropy grant EntropyFailure with Denied; then a password above 1,024 bytes TooLarge; then budgets, including the password operation budget, SecretFailure or EntropyFailure with QuotaExceeded, or Busy beyond two concurrent password calls; then a failed source EntropyFailure with Unavailable; then cancellation Cancelled.
+## @faults
+## A runtime whose logical heap cannot hold the 64 MiB workspace faults before any work; configure at least 128 MiB. A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret and Random; the origin spends one operation and one password operation, and the entropy grant 16 bytes.
+## @lifecycle
+## The Secret stays with the caller; the workspace is wiped before release.
+## @cancellation
+## Cancellation is checked before the derivation and before the record is returned; a running derivation finishes and its result is discarded.
+## @cost
+## Fixed: three passes over 64 MiB.
+## @interoperability
+## The record is not a PHC string; its parameters are fixed by its version byte.
+## @compatibility
+## The label, the profile argon2id-64m-v1 and the record grammar are public.
+## @verification
+## Host tests check RFC 9106's vector; runtime tests derive and verify on both engines.
+public def password record(for password of Secret, entropy source of EntropyGrant) ret Outcome of PasswordRecord because SecurityIssue requires [Random, Secret] =
+  return call _rava_security_password_record(for: password, entropy: source)
+
+## @rava 1
+## Check a password Secret against a password record.
+## @capabilities ["SEC-01"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Derive Argon2id with the record's salt and compare with its verifier in constant time.
+## @origin
+## The password is the borrowed Secret; the record comes from the argument.
+## @absence
+## An empty password verifies only against a record made from an empty password.
+## @failure
+## A key from a revoked grant or without the `verify-password` use gives SecretFailure with Denied; then a password above 1,024 bytes TooLarge; then budgets SecretFailure with QuotaExceeded, or Busy beyond two concurrent password calls; then cancellation Cancelled. A wrong password is `perfect false`.
+## @faults
+## A runtime whose logical heap cannot hold the 64 MiB workspace faults before any work; configure at least 128 MiB. A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret; the origin spends one operation and one password operation.
+## @lifecycle
+## The Secret stays with the caller; the workspace is wiped before release.
+## @cancellation
+## Cancellation is checked before the derivation and before the result is returned; a running derivation finishes and its result is discarded.
+## @cost
+## Fixed: three passes over 64 MiB.
+## @interoperability
+## Records from password record of this profile verify; there is no silent rehash.
+## @compatibility
+## The label and the failure order are public.
+## @verification
+## Runtime tests check correct and wrong passwords on both engines.
+public def verify password(value password of Secret, against record of PasswordRecord) ret Outcome of Bool because SecurityIssue requires [Secret] =
+  return call _rava_security_verify_password(value: password, against: record)
+
+## @rava 1
+## Export the bytes of a Secret.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the exact bytes of the Secret as ordinary Bytes.
+## @origin
+## The Secret is borrowed for the call; the export grant must name its origin grant and purpose `secret`.
+## @absence
+## An empty Secret exports empty bytes.
+## @failure
+## A Secret from a revoked grant or without the `export` use, or an export grant that is revoked, names another origin or lacks the purpose, gives Denied; then the export grant's byte or call allowance or the origin's budget QuotaExceeded; then concurrent capacity Busy; then cancellation Cancelled.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret, the origin's `export` use and the SecretExportGrant; the origin spends one operation and the export grant one call and the bytes.
+## @lifecycle
+## The Secret stays with the caller; the returned Bytes are ordinary data that are never wiped.
+## @cancellation
+## Cancellation is checked before the copy and before the bytes are returned.
+## @cost
+## Linear in the bytes exported.
+## @interoperability
+## Exported bytes can be stored or sent; treat them as the secret they are.
+## @compatibility
+## The label and the failure order are public.
+## @verification
+## Runtime tests check both authorities and every refusal on both engines.
+public def export secret(value of Secret, using grant of SecretExportGrant) ret Outcome of Bytes because SecretIssue requires [Secret] =
+  return call _rava_security_export_secret(value: value, using: grant)
+
+## @rava 1
+## Export the bytes of an EncryptionKey.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the exact 32 key bytes as ordinary Bytes.
+## @origin
+## The EncryptionKey is borrowed for the call; the export grant must name its origin grant and purpose `encryption-key`.
+## @absence
+## Every key exports 32 bytes.
+## @failure
+## A EncryptionKey from a revoked grant or without the `export` use, or an export grant that is revoked, names another origin or lacks the purpose, gives Denied; then the export grant's byte or call allowance or the origin's budget QuotaExceeded; then concurrent capacity Busy; then cancellation Cancelled.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret, the origin's `export` use and the SecretExportGrant; the origin spends one operation and the export grant one call and the bytes.
+## @lifecycle
+## The EncryptionKey stays with the caller; the returned Bytes are ordinary data that are never wiped.
+## @cancellation
+## Cancellation is checked before the copy and before the bytes are returned.
+## @cost
+## Linear in the bytes exported.
+## @interoperability
+## Exported bytes can be stored or sent; treat them as the secret they are.
+## @compatibility
+## The label and the failure order are public.
+## @verification
+## Runtime tests check both authorities and every refusal on both engines.
+public def export encryption key(value of EncryptionKey, using grant of SecretExportGrant) ret Outcome of Bytes because SecretIssue requires [Secret] =
+  return call _rava_security_export_encryption_key(value: value, using: grant)
+
+## @rava 1
+## Export the bytes of an AuthenticationKey.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the exact 32 key bytes as ordinary Bytes.
+## @origin
+## The AuthenticationKey is borrowed for the call; the export grant must name its origin grant and purpose `authentication-key`.
+## @absence
+## Every key exports 32 bytes.
+## @failure
+## A AuthenticationKey from a revoked grant or without the `export` use, or an export grant that is revoked, names another origin or lacks the purpose, gives Denied; then the export grant's byte or call allowance or the origin's budget QuotaExceeded; then concurrent capacity Busy; then cancellation Cancelled.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret, the origin's `export` use and the SecretExportGrant; the origin spends one operation and the export grant one call and the bytes.
+## @lifecycle
+## The AuthenticationKey stays with the caller; the returned Bytes are ordinary data that are never wiped.
+## @cancellation
+## Cancellation is checked before the copy and before the bytes are returned.
+## @cost
+## Linear in the bytes exported.
+## @interoperability
+## Exported bytes can be stored or sent; treat them as the secret they are.
+## @compatibility
+## The label and the failure order are public.
+## @verification
+## Runtime tests check both authorities and every refusal on both engines.
+public def export authentication key(value of AuthenticationKey, using grant of SecretExportGrant) ret Outcome of Bytes because SecretIssue requires [Secret] =
+  return call _rava_security_export_authentication_key(value: value, using: grant)
+
+## @rava 1
+## Export the bytes of a SigningKey.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return the exact 32-byte seed, never an expanded key as ordinary Bytes.
+## @origin
+## The SigningKey is borrowed for the call; the export grant must name its origin grant and purpose `signing-key`.
+## @absence
+## Every key exports 32 bytes.
+## @failure
+## A SigningKey from a revoked grant or without the `export` use, or an export grant that is revoked, names another origin or lacks the purpose, gives Denied; then the export grant's byte or call allowance or the origin's budget QuotaExceeded; then concurrent capacity Busy; then cancellation Cancelled.
+## @faults
+## A forged or destroyed handle is an execution fault. Managed allocation limits produce R011 runtime faults.
+## @authority
+## Requires Secret, the origin's `export` use and the SecretExportGrant; the origin spends one operation and the export grant one call and the bytes.
+## @lifecycle
+## The SigningKey stays with the caller; the returned Bytes are ordinary data that are never wiped.
+## @cancellation
+## Cancellation is checked before the copy and before the bytes are returned.
+## @cost
+## Linear in the bytes exported.
+## @interoperability
+## Exported bytes can be stored or sent; treat them as the secret they are.
+## @compatibility
+## The label and the failure order are public.
+## @verification
+## Runtime tests check both authorities and every refusal on both engines.
+public def export signing key(value of SigningKey, using grant of SecretExportGrant) ret Outcome of Bytes because SecretIssue requires [Secret] =
+  return call _rava_security_export_signing_key(value: value, using: grant)
+
+## @rava 1
+## Destroy a Secret, wiping its bytes.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Consume the Secret, wipe its host storage and release its budget.
+## @origin
+## The Secret comes from the argument.
+## @absence
+## There is no absent case.
+## @failure
+## No failure; destroying is allowed after revocation.
+## @faults
+## A forged or already destroyed handle is an execution fault.
+## @authority
+## Requires Secret; no grant is checked and no quota is spent.
+## @lifecycle
+## The Secret cannot be used again; its live handle and bytes return to the grant.
+## @cancellation inapplicable
+## Destroying is admitted during cancellation and waits for nothing external.
+## @cost
+## Linear in the bytes wiped.
+## @interoperability
+## Copies made by export or by the caller's own Bytes are not wiped.
+## @compatibility
+## The label is public.
+## @verification
+## Host and runtime tests check wiping, budgets and destruction after revocation.
+public def destroy secret(value of Secret) ret Unit requires [Secret] =
+  return call _rava_security_destroy_secret(value: value)
+
+## @rava 1
+## Destroy an EncryptionKey, wiping its bytes.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Consume the EncryptionKey, wipe its host storage and release its budget.
+## @origin
+## The EncryptionKey comes from the argument.
+## @absence
+## There is no absent case.
+## @failure
+## No failure; destroying is allowed after revocation.
+## @faults
+## A forged or already destroyed handle is an execution fault.
+## @authority
+## Requires Secret; no grant is checked and no quota is spent.
+## @lifecycle
+## The EncryptionKey cannot be used again; its live handle and bytes return to the grant.
+## @cancellation inapplicable
+## Destroying is admitted during cancellation and waits for nothing external.
+## @cost
+## Linear in the bytes wiped.
+## @interoperability
+## Copies made by export or by the caller's own Bytes are not wiped.
+## @compatibility
+## The label is public.
+## @verification
+## Host and runtime tests check wiping, budgets and destruction after revocation.
+public def destroy encryption key(value of EncryptionKey) ret Unit requires [Secret] =
+  return call _rava_security_destroy_encryption_key(value: value)
+
+## @rava 1
+## Destroy an AuthenticationKey, wiping its bytes.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Consume the AuthenticationKey, wipe its host storage and release its budget.
+## @origin
+## The AuthenticationKey comes from the argument.
+## @absence
+## There is no absent case.
+## @failure
+## No failure; destroying is allowed after revocation.
+## @faults
+## A forged or already destroyed handle is an execution fault.
+## @authority
+## Requires Secret; no grant is checked and no quota is spent.
+## @lifecycle
+## The AuthenticationKey cannot be used again; its live handle and bytes return to the grant.
+## @cancellation inapplicable
+## Destroying is admitted during cancellation and waits for nothing external.
+## @cost
+## Linear in the bytes wiped.
+## @interoperability
+## Copies made by export or by the caller's own Bytes are not wiped.
+## @compatibility
+## The label is public.
+## @verification
+## Host and runtime tests check wiping, budgets and destruction after revocation.
+public def destroy authentication key(value of AuthenticationKey) ret Unit requires [Secret] =
+  return call _rava_security_destroy_authentication_key(value: value)
+
+## @rava 1
+## Destroy a SigningKey, wiping its bytes.
+## @capabilities ["SEC-02"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Consume the SigningKey, wipe its host storage and release its budget.
+## @origin
+## The SigningKey comes from the argument.
+## @absence
+## There is no absent case.
+## @failure
+## No failure; destroying is allowed after revocation.
+## @faults
+## A forged or already destroyed handle is an execution fault.
+## @authority
+## Requires Secret; no grant is checked and no quota is spent.
+## @lifecycle
+## The SigningKey cannot be used again; its live handle and bytes return to the grant.
+## @cancellation inapplicable
+## Destroying is admitted during cancellation and waits for nothing external.
+## @cost
+## Linear in the bytes wiped.
+## @interoperability
+## Copies made by export or by the caller's own Bytes are not wiped.
+## @compatibility
+## The label is public.
+## @verification
+## Host and runtime tests check wiping, budgets and destruction after revocation.
+public def destroy signing key(value of SigningKey) ret Unit requires [Secret] =
+  return call _rava_security_destroy_signing_key(value: value)

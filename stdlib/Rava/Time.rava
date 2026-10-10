@@ -1,0 +1,1070 @@
+domain Rava.Time
+import Rava.IO as IO
+import Rava.String as Strings
+
+public closed type CivilDate has
+  ordinal of Int
+  supports order using function date key
+
+public type CivilParts has
+  year of Int
+  month of Nat
+  day of Nat
+  hour of Nat
+  minute of Nat
+  second of Nat
+  nanosecond of Nat
+
+public type DateParts has
+  year of Int
+  month of Nat
+  day of Nat
+
+public type MissedTicks is either
+  Skip
+  or Burst
+
+public closed type Schedule has
+  domain of Int
+  next of Int
+  interval of Int
+  missed of MissedTicks
+
+public closed type Stopwatch has
+  domain of Int
+  instant of Int
+
+public type Tick has
+  schedule of Schedule
+  missed of Nat
+
+public type TimeTextIssue is either
+  Unexpected with Strings.UnexpectedScalar
+  or LeapSecond
+  or OutOfRange
+
+public type TimerIssue is either
+  Denied
+  or Unavailable
+  or Cancelled
+  or InvalidLimit
+
+public type Weekday is either
+  Monday
+  or Tuesday
+  or Wednesday
+  or Thursday
+  or Friday
+  or Saturday
+  or Sunday
+
+def date key(from value of CivilDate) ret Int =
+  return value.ordinal
+
+## @rava 1
+## Capture a reading in the selected monotonic clock domain.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Capture a reading in the selected monotonic clock domain.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Requires an explicit Clock grant and verifies its host domain.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example start-stopwatch check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(using argument0 of Clock) ret Outcome of (Times.Stopwatch) because (Times.TimerIssue) requires [Clock] =
+##   return call Times.start stopwatch(using: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def start stopwatch(using argument0 of Clock) ret Outcome of (Stopwatch) because (TimerIssue) requires [Clock] =
+  return call _rava_time_start_stopwatch(using: argument0)
+
+## @rava 1
+## Measure elapsed exact nanoseconds since a stopwatch reading.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Measure elapsed exact nanoseconds since a stopwatch reading.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Requires an explicit Clock grant and verifies its host domain.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example elapsed-time check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(of argument0 of Times.Stopwatch, using argument1 of Clock) ret Outcome of (Duration) because (Times.TimerIssue) requires [Clock] =
+##   return call Times.elapsed time(of: argument0, using: argument1)
+## def main() ret Int =
+##   return 0
+## ```
+public def elapsed time(of argument0 of Stopwatch, using argument1 of Clock) ret Outcome of (Duration) because (TimerIssue) requires [Clock] =
+  return call _rava_time_elapsed_time(of: argument0, using: argument1)
+
+## @rava 1
+## Wait for a duration while releasing task execution capacity.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Wait for a duration while releasing task execution capacity.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Requires an explicit Clock grant and verifies its host domain.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example wait check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(for argument0 of Duration, using argument1 of Clock) ret Outcome of (Unit) because (Times.TimerIssue) requires [Clock] =
+##   return call Times.wait(for: argument0, using: argument1)
+## def main() ret Int =
+##   return 0
+## ```
+public def wait(for argument0 of Duration, using argument1 of Clock) ret Outcome of (Unit) because (TimerIssue) requires [Clock] =
+  return call _rava_time_wait(for: argument0, using: argument1)
+
+## @rava 1
+## Wait until a deadline issued by this clock domain.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Wait until a deadline issued by this clock domain.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Requires an explicit Clock grant and verifies its host domain.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example wait-until check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(deadline argument0 of IO.Deadline, using argument1 of Clock) ret Outcome of (Unit) because (Times.TimerIssue) requires [Clock] =
+##   return call Times.wait until(deadline: argument0, using: argument1)
+## def main() ret Int =
+##   return 0
+## ```
+public def wait until(deadline argument0 of IO.Deadline, using argument1 of Clock) ret Outcome of (Unit) because (TimerIssue) requires [Clock] =
+  return call _rava_time_wait_until(deadline: argument0, using: argument1)
+
+## @rava 1
+## Create an immutable periodic schedule with an explicit missed-tick policy.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Create an immutable periodic schedule with an explicit missed-tick policy.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Requires an explicit Clock grant and verifies its host domain.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example start-schedule check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(every argument0 of Duration, missed argument1 of Times.MissedTicks, using argument2 of Clock) ret Outcome of (Times.Schedule) because (Times.TimerIssue) requires [Clock] =
+##   return call Times.start schedule(every: argument0, missed: argument1, using: argument2)
+## def main() ret Int =
+##   return 0
+## ```
+public def start schedule(every argument0 of Duration, missed argument1 of MissedTicks, using argument2 of Clock) ret Outcome of (Schedule) because (TimerIssue) requires [Clock] =
+  return call _rava_time_start_schedule(every: argument0, missed: argument1, using: argument2)
+
+## @rava 1
+## Deliver the next scheduled tick and its successor schedule.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Deliver the next scheduled tick and its successor schedule.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Requires an explicit Clock grant and verifies its host domain.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example wait-for-next-tick check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(of argument0 of Times.Schedule, using argument1 of Clock) ret Outcome of (Times.Tick) because (Times.TimerIssue) requires [Clock] =
+##   return call Times.wait for next tick(of: argument0, using: argument1)
+## def main() ret Int =
+##   return 0
+## ```
+public def wait for next tick(of argument0 of Schedule, using argument1 of Clock) ret Outcome of (Tick) because (TimerIssue) requires [Clock] =
+  return call _rava_time_wait_for_next_tick(of: argument0, using: argument1)
+
+## @rava 1
+## Validate a zone against the pinned database and select calendar policies.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Validate a zone against the pinned database and select calendar policies.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example calendar-context check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(zone argument0 of String, gap argument1 of GapPolicy, overlap argument2 of OverlapPolicy, month_end argument3 of MonthEndPolicy) ret Outcome of (CalendarContext) because (CalendarIssue) =
+##   return call Times.calendar context(zone: argument0, gap: argument1, overlap: argument2, month_end: argument3)
+## def main() ret Int =
+##   return 0
+## ```
+public def calendar context(zone argument0 of String, gap argument1 of GapPolicy, overlap argument2 of OverlapPolicy, month_end argument3 of MonthEndPolicy) ret Outcome of (CalendarContext) because (CalendarIssue) =
+  return call _rava_time_calendar_context(zone: argument0, gap: argument1, overlap: argument2, month_end: argument3)
+
+## @rava 1
+## Convert an instant to local calendar components in the selected zone.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Convert an instant to local calendar components in the selected zone.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example as-civil-time check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(value argument0 of Instant, using argument1 of CalendarContext) ret Outcome of (CivilTime) because (CalendarIssue) =
+##   return call Times.as civil time(value: argument0, using: argument1)
+## def main() ret Int =
+##   return 0
+## ```
+public def as civil time(value argument0 of Instant, using argument1 of CalendarContext) ret Outcome of (CivilTime) because (CalendarIssue) =
+  return call _rava_time_as_civil_time(value: argument0, using: argument1)
+
+## @rava 1
+## Resolve local calendar components using explicit gap and overlap policies.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Resolve local calendar components using explicit gap and overlap policies.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example as-instant check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(value argument0 of CivilTime, using argument1 of CalendarContext) ret Outcome of (Instant) because (CalendarIssue) =
+##   return call Times.as instant(value: argument0, using: argument1)
+## def main() ret Int =
+##   return 0
+## ```
+public def as instant(value argument0 of CivilTime, using argument1 of CalendarContext) ret Outcome of (Instant) because (CalendarIssue) =
+  return call _rava_time_as_instant(value: argument0, using: argument1)
+
+## @rava 1
+## Parse a signed four-digit Gregorian date.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Parse a signed four-digit Gregorian date.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example civil-date check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(value argument0 of String) ret Outcome of (Times.CivilDate) because (CalendarIssue) =
+##   return call Times.civil date(value: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def civil date(value argument0 of String) ret Outcome of (CivilDate) because (CalendarIssue) =
+  return call _rava_time_civil_date(value: argument0)
+
+## @rava 1
+## Validate Gregorian year, month and day components.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Validate Gregorian year, month and day components.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example make-civil-date check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(year argument0 of Int, month argument1 of Nat, day argument2 of Nat) ret Outcome of (Times.CivilDate) because (CalendarIssue) =
+##   return call Times.make civil date(year: argument0, month: argument1, day: argument2)
+## def main() ret Int =
+##   return 0
+## ```
+public def make civil date(year argument0 of Int, month argument1 of Nat, day argument2 of Nat) ret Outcome of (CivilDate) because (CalendarIssue) =
+  return call _rava_time_make_civil_date(year: argument0, month: argument1, day: argument2)
+
+## @rava 1
+## Extract the date from a civil time.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Extract the date from a civil time.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example date-part check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(of argument0 of CivilTime) ret Times.CivilDate =
+##   return call Times.date part(of: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def date part(of argument0 of CivilTime) ret CivilDate =
+  return call _rava_time_date_part(of: argument0)
+
+## @rava 1
+## Expose the exact civil date and time components.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Expose the exact civil date and time components.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example civil-parts check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(of argument0 of CivilTime) ret Times.CivilParts =
+##   return call Times.civil parts(of: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def civil parts(of argument0 of CivilTime) ret CivilParts =
+  return call _rava_time_civil_parts(of: argument0)
+
+## @rava 1
+## Expose the year, month and day of a civil date.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Expose the year, month and day of a civil date.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example date-parts check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(of argument0 of Times.CivilDate) ret Times.DateParts =
+##   return call Times.date parts(of: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def date parts(of argument0 of CivilDate) ret DateParts =
+  return call _rava_time_date_parts(of: argument0)
+
+## @rava 1
+## Return the Gregorian weekday of a civil date.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Return the Gregorian weekday of a civil date.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example weekday check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(of argument0 of Times.CivilDate) ret Times.Weekday =
+##   return call Times.weekday(of: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def weekday(of argument0 of CivilDate) ret Weekday =
+  return call _rava_time_weekday(of: argument0)
+
+## @rava 1
+## Return the signed number of days from one date to another.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Return the signed number of days from one date to another.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example days-between check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(from argument0 of Times.CivilDate, to argument1 of Times.CivilDate) ret Int =
+##   return call Times.days between(from: argument0, to: argument1)
+## def main() ret Int =
+##   return 0
+## ```
+public def days between(from argument0 of CivilDate, to argument1 of CivilDate) ret Int =
+  return call _rava_time_days_between(from: argument0, to: argument1)
+
+## @rava 1
+## Apply months followed by days under an explicit month-end policy.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Apply months followed by days under an explicit month-end policy.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example advance-date check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(from argument0 of Times.CivilDate, months argument1 of Int, days argument2 of Int, month_end argument3 of MonthEndPolicy) ret Outcome of (Times.CivilDate) because (CalendarIssue) =
+##   return call Times.advance date(from: argument0, months: argument1, days: argument2, month_end: argument3)
+## def main() ret Int =
+##   return 0
+## ```
+public def advance date(from argument0 of CivilDate, months argument1 of Int, days argument2 of Int, month_end argument3 of MonthEndPolicy) ret Outcome of (CivilDate) because (CalendarIssue) =
+  return call _rava_time_advance_date(from: argument0, months: argument1, days: argument2, month_end: argument3)
+
+## @rava 1
+## Render an instant as exact UTC RFC 3339 text.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Render an instant as exact UTC RFC 3339 text.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example render-instant check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(value argument0 of Instant) ret Outcome of (String) because (Times.TimeTextIssue) =
+##   return call Times.render instant(value: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def render instant(value argument0 of Instant) ret Outcome of (String) because (TimeTextIssue) =
+  return call _rava_time_render_instant(value: argument0)
+
+## @rava 1
+## Parse RFC 3339 text into exact POSIX nanoseconds.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Parse RFC 3339 text into exact POSIX nanoseconds.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example parse-instant check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(from argument0 of String) ret Outcome of (Instant) because (Times.TimeTextIssue) =
+##   return call Times.parse instant(from: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def parse instant(from argument0 of String) ret Outcome of (Instant) because (TimeTextIssue) =
+  return call _rava_time_parse_instant(from: argument0)
+
+## @rava 1
+## Render canonical civil date and time text.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Render canonical civil date and time text.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example render-civil-time check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(value argument0 of CivilTime) ret String =
+##   return call Times.render civil time(value: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def render civil time(value argument0 of CivilTime) ret String =
+  return call _rava_time_render_civil_time(value: argument0)
+
+## @rava 1
+## Render the signed Gregorian date in canonical form.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Render the signed Gregorian date in canonical form.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example render-civil-date check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(value argument0 of Times.CivilDate) ret String =
+##   return call Times.render civil date(value: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def render civil date(value argument0 of CivilDate) ret String =
+  return call _rava_time_render_civil_date(value: argument0)
+
+## @rava 1
+## Render an exact duration in decreasing integral units.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Render an exact duration in decreasing integral units.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example render-duration check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(value argument0 of Duration) ret String =
+##   return call Times.render duration(value: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def render duration(value argument0 of Duration) ret String =
+  return call _rava_time_render_duration(value: argument0)
+
+## @rava 1
+## Sum nonnegative integral duration terms exactly.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Sum nonnegative integral duration terms exactly.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example parse-duration check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example(from argument0 of String) ret Outcome of (Duration) because (Times.TimeTextIssue) =
+##   return call Times.parse duration(from: argument0)
+## def main() ret Int =
+##   return 0
+## ```
+public def parse duration(from argument0 of String) ret Outcome of (Duration) because (TimeTextIssue) =
+  return call _rava_time_parse_duration(from: argument0)
+
+## @rava 1
+## Name the timezone database used by this library.
+## @capabilities ["SYS-04"]
+## @since "stdlib-evolution"
+## @profiles ["rava-time-0.0.2"]
+## @meaning
+## Name the timezone database used by this library.
+## @origin
+## Arguments evaluate in written order. Clock operations use the supplied Clock grant. Calendar and text operations use only their values and the bundled timezone database.
+## @absence
+## Empty time text is Unexpected at scalar zero. Zero duration renders as 0 seconds. Past deadlines return promptly; a schedule interval must be positive.
+## @failure
+## TimerIssue is Denied, Unavailable, Cancelled or InvalidLimit. CalendarIssue identifies invalid components, version, zone, gap, overlap, month-end and range. TimeTextIssue records Unexpected at a Unicode scalar index, LeapSecond or OutOfRange.
+## @faults
+## Integer bits, heap storage, live values, String length, execution steps and process-guard admission use the shared execution limits.
+## @authority
+## Pure; host locale, timezone and wall clock do not participate.
+## @lifecycle
+## Stopwatch and Schedule are immutable closed values. Task copies share the issuing clock domain. CivilDate is closed and supports order through its day ordinal. Returned values need no close operation.
+## @cancellation
+## Text and arithmetic work polls the execution token. Waits poll authority and cancellation at most every 5 ms, settle their host guard before scheduler reacquisition, then recheck authority and cancellation.
+## @cost
+## Text work is bounded by input and output sizes. Arbitrary-precision work charges integer scratch and bit-dependent work. Zone decoding admits 32 times its pinned byte length plus 64 KiB before backend allocation.
+## @interoperability
+## Gregorian dates include years -9999 through 9999 and year zero. RFC 3339 rendering uses UTC years 0000 through 9999. Zone conversion uses the narrower jiff Timestamp range. Timezone data is jiff-tzdb 0.1.8, IANA 2026c.
+## @compatibility
+## Grammar errors precede LeapSecond, which precedes component ranges. Duration units run from weeks through nanoseconds; parsing accepts repeated integral terms. Skip selects the first future missed tick; Burst advances one tick.
+## @verification
+## Both engines exercise public compositions. Focused checks cover every Gregorian day, timestamp endpoints, DST gaps and folds, shared virtual clocks, scheduler suspension, cancellation and resource limits.
+## @example time-data-version check
+## ```rava
+## domain TimeExample
+## import Rava.Time as Times
+## import Rava.IO as IO
+## def example() ret String =
+##   return call Times.time data version()
+## def main() ret Int =
+##   return 0
+## ```
+public def time data version() ret String =
+  return "jiff-tzdb-0.1.8"

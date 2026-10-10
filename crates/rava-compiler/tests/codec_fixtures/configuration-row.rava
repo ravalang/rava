@@ -1,0 +1,117 @@
+domain Application
+import Rava.Codec as Codecs
+
+# patch/1 validates every supplied source before merge. Missing members express
+# no override; the closed configuration then requires one positive limit.
+type Patch has
+  limit of Option of Int
+
+type Configuration has
+  limit of Int
+
+type DomainIssue is either
+  Field with Codecs.FieldFailure
+  or NonPositive
+  or Missing
+
+def positive(value of Int) ret Outcome of Unit because DomainIssue =
+  return when value > 0 then (perfect with ()) otherwise (imperfect with DomainIssue.NonPositive)
+
+def read patch(from node of DataNode) ret Outcome of Patch because DomainIssue =
+  let fields be when call Codecs.record fields(from: node, allowing: ["limit"])
+    is perfect with value then
+      yield value
+    is imperfect with failure then
+      return imperfect with DomainIssue.Field with failure
+  let limit be when extract value for "limit" from fields
+    is absent then
+      yield absent
+    is present with raw then
+      let number be when call Codecs.decode integer(from: raw)
+        is perfect with value then
+          yield value
+        is imperfect with failure then
+          return imperfect with DomainIssue.Field with (call Codecs.at codec field(named: "limit", failure: failure))
+      let checked be (call positive(value: number))?
+      yield present with number
+  return perfect with Patch {limit: limit}
+
+def configuration(low of DataNode, high of DataNode) ret Outcome of Configuration because DomainIssue =
+  let first be (call read patch(from: low))?
+  let second be (call read patch(from: high))?
+  let merged be when second.limit
+    is present with value then
+      yield present with value
+    is absent then
+      yield first.limit
+  return when merged
+    is present with value then
+      yield perfect with Configuration {limit: value}
+    is absent then
+      yield imperfect with DomainIssue.Missing
+
+# local-row/1 keeps exact Int, Bytes and nullable String without a JSON carrier.
+# Column-duplicate and driver-specific conversion policy belongs to its caller.
+type Row has
+  number of Int
+  payload of Bytes
+  note of Option of String
+
+type Account has
+  number of Int
+  payload of Bytes
+  note of Option of String
+
+def read row(from row of Row) ret Outcome of Account because DomainIssue =
+  let checked be (call positive(value: row.number))?
+  return perfect with Account {number: row.number, payload: row.payload, note: row.note}
+
+def write row(value of Account) ret Outcome of Row because DomainIssue =
+  let checked be (call positive(value: value.number))?
+  return perfect with Row {number: value.number, payload: value.payload, note: value.note}
+
+def main() ret Bool =
+  let empty be DataNode.ObjectNode with (a dictionary of String to DataNode with {})
+  let ten be when call finite decimal(value: 10.0)
+    is perfect with value then
+      yield value
+    is imperfect with _ then
+      return false
+  let supplied be DataNode.ObjectNode with (a dictionary of String to DataNode with {"limit": DataNode.NumberNode with ten})
+  let invalid_low be DataNode.ObjectNode with (a dictionary of String to DataNode with {"limit": DataNode.StringNode with "bad"})
+  let invalid_before_merge be when call configuration(low: invalid_low, high: supplied)
+    is perfect with _ then
+      yield false
+    is imperfect with reason then
+      yield when reason
+        is DomainIssue.Field with failure then
+          yield failure.context.path is [Codecs.CodecPathSegment.Field with "limit"]
+        otherwise
+          yield false
+  let absent_source be when call configuration(low: supplied, high: empty)
+    is perfect with value then
+      yield value.limit is 10
+    is imperfect with _ then
+      yield false
+  let missing_required be when call configuration(low: empty, high: empty)
+    is perfect with _ then
+      yield false
+    is imperfect with reason then
+      yield reason is DomainIssue.Missing
+  let codec be Codecs.ValueCodec {decode: function read row, encode: function write row}
+  let row be Row {number: 123456789012345678901234567890, payload: call encode utf8(from: "row payload"), note: absent}
+  let roundtrip be when call Codecs.decode value(from: row, using: codec)
+    is perfect with value then
+      yield when call Codecs.encode value(value: value, using: codec)
+        is perfect with encoded then
+          yield encoded is row
+        is imperfect with _ then
+          yield false
+    is imperfect with _ then
+      yield false
+  let rejected_row be when call Codecs.decode value(from: Row {number: 0, payload: row.payload, note: present with ""}, using: codec)
+    is perfect with _ then
+      yield false
+    is imperfect with reason then
+      yield reason is DomainIssue.NonPositive
+  return invalid_before_merge and absent_source and missing_required and roundtrip and rejected_row

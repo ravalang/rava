@@ -1,0 +1,4 @@
+def bad(values of List of Int) ret Option of Int =
+  let answer be from values as value
+    then take first 1
+  return answer

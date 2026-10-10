@@ -1,0 +1,16 @@
+def main() ret Bool =
+  let start be when call civil time(value: "2023-01-31T12:00:00")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let expected be when call civil time(value: "2023-02-28T12:00:00")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  return when call calendar advance(from: start, by: CalendarPeriod { months: 1, days: 0, nanoseconds: 0 }, using: CalendarContext { version: "jiff-tzdb-0.1.8", calendar: Calendar.Gregorian, zone: "UTC", gap: GapPolicy.Reject, overlap: OverlapPolicy.Reject, month_end: MonthEndPolicy.Constrain })
+    is perfect with value then
+      yield value is expected
+    is imperfect with reason then
+      yield false

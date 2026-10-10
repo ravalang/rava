@@ -1,0 +1,92 @@
+[
+  {
+    "name": "empty",
+    "source": "def main() ret String =\n  return call plain text(from: text\"\")\n",
+    "expected": "\n"
+  },
+  {
+    "name": "scalar_text",
+    "source": "def main() ret String =\n  return call plain text(from: text\"ação 😀 é\")\n",
+    "expected": "ação 😀 é\n"
+  },
+  {
+    "name": "line_breaks",
+    "source": "def main() ret String =\n  return call plain text(from: text\"first\\n\\nsecond\\r\\nthird\")\n",
+    "expected": "first\n\nsecond\r\nthird\n"
+  },
+  {
+    "name": "controls",
+    "source": "def main() ret String =\n  return call plain text(from: text\"\\t\\u{0}\\u{8}\")\n",
+    "expected": "\t\u0000\b\n"
+  },
+  {
+    "name": "literal_markup",
+    "source": "def main() ret String =\n  return call plain text(from: text\"<script>alert(1)</script> ${binding} $$\")\n",
+    "expected": "<script>alert(1)</script> ${binding} $$\n"
+  },
+  {
+    "name": "generic_Text",
+    "source": "def identity with any T(value of T) ret T =\n  return value\n\ndef main() ret String =\n  let content be call identity(value: text\"generic\")\n  return call plain text(from: content)\n",
+    "expected": "generic\n"
+  },
+  {
+    "name": "captured_Text",
+    "source": "def main() ret String =\n  let content be text\"captured\"\n  let read be function() ret String =\n    return call plain text(from: content)\n  return call read()\n",
+    "expected": "captured\n"
+  },
+  {
+    "name": "Text_in_record",
+    "source": "type Message has\n  content of Text\n\ndef main() ret String =\n  let message be Message { content: text\"record\" }\n  return call plain text(from: message.content)\n",
+    "expected": "record\n"
+  },
+  {
+    "name": "Text_in_list",
+    "source": "def main() ret String =\n  let texts be [text\"first\", text\"second\"]\n  return when texts\n    is empty then\n      yield \"missing\"\n    has first as head and rest as tail then\n      yield call plain text(from: head)\n",
+    "expected": "first\n"
+  },
+  {
+    "name": "pipeline_Text",
+    "source": "def main() ret String =\n  return take text\"pipeline\"\n    then call plain text(from: it)\n    yield it\n",
+    "expected": "pipeline\n"
+  },
+  {
+    "name": "loop_outer_Text_survives",
+    "source": "def main() ret String =\n  let content be text\"retained\"\n  let result be repeat with state be 0\n    when state\n      is 1000 then\n        finish with content\n      otherwise\n        next with state + 1\n  return call plain text(from: result)\n",
+    "expected": "retained\n"
+  },
+  {
+    "name": "Text_value_equality",
+    "source": "def main() ret Bool =\n  return text\"same\" is text\"same\"\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "scalar_identity_preserved",
+    "source": "def main() ret Bool =\n  return text\"é\" is text\"e\\u{301}\"\n",
+    "expected": "false\n"
+  },
+  {
+    "name": "Text_rule",
+    "source": "rule ready for Text =\n  (call plain text(from: it)) is \"ready\"\n\ndef main() ret Bool =\n  return text\"ready\" satisfies ready\n",
+    "expected": "true\n"
+  },
+  {
+    "name": "Text_String_distinct",
+    "source": "def main() ret String =\n  return text\"value\"\n",
+    "diagnostic": "E_TYPE"
+  },
+  {
+    "name": "raw_Text_construction",
+    "source": "def main() ret String =\n  let content be Text { content: \"value\" }\n  return call plain text(from: content)\n",
+    "diagnostic": "E_TYPE"
+  },
+  {
+    "name": "private_Text_projection",
+    "source": "def main() ret String =\n  let content be text\"value\"\n  return content.content\n",
+    "diagnostic": "E_TYPE"
+  },
+  {
+    "name": "Text_JSON_needs_encoder",
+    "source": "def main() ret String =\n  let content be text\"value\"\n  return call render json(value: json\"\"\"${content}\"\"\")\n",
+    "diagnostic": "E_TYPE"
+  }
+]

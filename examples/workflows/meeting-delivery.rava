@@ -1,0 +1,143 @@
+domain MeetingDelivery
+
+type MeetingAnalysis has
+  transcript of Transcript
+  summary of Summary
+
+type PreparedMeeting has
+  analysis of MeetingAnalysis
+  document of EmailDocument
+  rendered of String
+
+type SavedMeeting has
+  prepared of PreparedMeeting
+  receipt of WriteReceipt
+
+type DeliveredMeeting has
+  saved of SavedMeeting
+  delivery of DeliveryReport
+
+type InitializationFailure has
+  stage of String
+  issue of InitializationIssue
+
+type SummaryFailure has
+  transcript of Transcript
+  issue of TextServiceIssue
+
+type DocumentFailure has
+  analysis of MeetingAnalysis
+  issue of MailIssue
+
+type PersistenceFailure has
+  prepared of PreparedMeeting
+  issue of FileWriteIssue
+
+type DeliveryFailure has
+  saved of SavedMeeting
+  issue of MailIssue
+
+type WorkflowIssue is either
+  Initialization with InitializationFailure
+  or Recipients with MailIssue
+  or Location with PathIssue
+  or Input with FileReadIssue
+  or Media with AudioIssue
+  or Transcription with SpeechIssue
+  or Summarization with SummaryFailure
+  or Document with DocumentFailure
+  or Persistence with PersistenceFailure
+  or Delivery with DeliveryFailure
+
+public def prepare delivery(from analysis of MeetingAnalysis, subject subject of String) ret Outcome of PreparedMeeting because MailIssue =
+  let content be analysis.summary.content
+  let page be html"""<article><h1>${subject}</h1><p>${content}</p></article>"""
+  let attachment be call mail attachment(
+    name: "report.txt", content: call encode utf8(from: call plain text(from: content)),
+    type: "text/plain"
+  )?
+  let document be call make email(
+    subject: subject, body: content, html: present with page, attachments: [attachment]
+  )?
+  return perfect with PreparedMeeting {
+    analysis: analysis, document: document, rendered: call render html(value: page)
+  }
+
+public def process recording(from audio of Audio, using speech of SpeechProvider, through language of TextProvider, to destination of RelativePath, via writer of FileWrite, recipients recipients of List of Recipient, delivery mail of MailProvider) ret Outcome of DeliveredMeeting because WorkflowIssue requires [Network, FileWrite] =
+  let transcript be when call transcribe audio(from: audio, using: speech)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Transcription with issue
+  let summary be when call summarize text(from: transcript.content, using: language)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Summarization with SummaryFailure { transcript: transcript, issue: issue }
+  let analysis be MeetingAnalysis { transcript: transcript, summary: summary }
+  let prepared be when call prepare delivery(from: analysis, subject: "Meeting report")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Document with DocumentFailure { analysis: analysis, issue: issue }
+  let receipt be when call save file(content: call encode utf8(from: prepared.rendered), to: destination, using: writer)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Persistence with PersistenceFailure { prepared: prepared, issue: issue }
+  let saved be SavedMeeting { prepared: prepared, receipt: receipt }
+  let delivery be when call send message(to: recipients, content: prepared.document, using: mail)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Delivery with DeliveryFailure { saved: saved, issue: issue }
+  return perfect with DeliveredMeeting { saved: saved, delivery: delivery }
+
+def main(input reader of FileRead, speech speech_grant of ProviderGrant, language text_grant of ProviderGrant, output writer of FileWrite, delivery mail_grant of ProviderGrant) ret Outcome of DeliveredMeeting because WorkflowIssue requires [FileRead, FileWrite, Network] =
+  let speech be when call configure speech(using: speech_grant)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Initialization with InitializationFailure { stage: "speech", issue: issue }
+  let language be when call configure text(using: text_grant)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Initialization with InitializationFailure { stage: "text", issue: issue }
+  let mail be when call configure mail(using: mail_grant)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Initialization with InitializationFailure { stage: "mail", issue: issue }
+  let input be when call path(value: "input.wav")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Location with issue
+  let destination be when call path(value: "report.html")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Location with issue
+  let bytes be when call read file(from: input, using: reader)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Input with issue
+  let audio be when call decode audio(from: bytes)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Media with issue
+  let first be when call recipient(from: "recipient@example.test")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Recipients with issue
+  let second be when call recipient(from: "review@example.test")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with WorkflowIssue.Recipients with issue
+  let recipients be [first, second]
+  return call process recording(from: audio, using: speech, through: language, to: destination, via: writer, recipients: recipients, delivery: mail)

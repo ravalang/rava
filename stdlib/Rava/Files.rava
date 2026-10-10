@@ -1,0 +1,1127 @@
+domain Rava.Files
+import Rava.IO as IO
+
+public type EntryName is either
+  Text with String
+  or Raw with Bytes
+
+public type EntryKind is either
+  File
+  or Directory
+  or Link
+  or Other
+
+public type DirectoryEntry has
+  name of EntryName
+  kind of EntryKind
+
+public type WalkEntry has
+  parent of List of EntryName
+  name of EntryName
+  kind of EntryKind
+  depth of Nat
+
+public type FileInfo has
+  kind of EntryKind
+  size of Nat
+  modified of Option of Instant
+
+public type Progress has
+  completed of Nat
+  uncertain of Bool
+
+public type FilesIssue is either
+  Missing
+  or Denied
+  or AlreadyExists
+  or NotADirectory
+  or IsADirectory
+  or NotEmpty
+  or LinkInPath
+  or TooManyEntries
+  or UnsupportedGuarantee
+  or Interrupted with Progress
+  or Other with SafeDiagnostic
+  or InvalidSnapshot
+
+public type ChangeReceipt has
+  path of RelativePath
+  entries of Nat
+  persistence of Persistence
+
+public type SnapshotEntry has
+  parent of List of EntryName
+  name of EntryName
+  kind of EntryKind
+  size of Nat
+  modified of Option of Instant
+
+public type DirectorySnapshot has
+  entries of List of SnapshotEntry
+
+public type ChangeKind is either
+  Added
+  or Removed
+  or Modified
+
+public type Change has
+  kind of ChangeKind
+  parent of List of EntryName
+  name of EntryName
+
+public closed type TemporaryDirectory has
+  handle of Int
+
+## @rava 1
+## Return the file grant root as a relative path.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return the file grant root as a relative path.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Pure value operation; temporary path additionally validates its live owner and original grant.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Value traversal polls charged work.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example root-path test
+## ```rava
+## domain FilesExampleRootPath
+## import Rava.Files as Files
+## def main() ret Bool =
+##   return (call Files.render path(value: call Files.root path())) == "."
+## ```
+public def root path() ret RelativePath =
+  return call _rava_files_root_path()
+
+## @rava 1
+## Append one portable child name to a relative path.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Append one portable child name to a relative path.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Pure value operation; temporary path additionally validates its live owner and original grant.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Value traversal polls charged work.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example child-path check
+## ```rava
+## domain FilesExampleChildPath
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(of folder of RelativePath, name entry of String) ret Outcome of RelativePath because PathIssue =
+##   return call Files.child path(of: folder, name: entry)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def child path(of folder of RelativePath, name entry of String) ret Outcome of RelativePath because PathIssue =
+  return call _rava_files_child_path(of: folder, name: entry)
+
+## @rava 1
+## Return the parent of a non-root path.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return the parent of a non-root path.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Pure value operation; temporary path additionally validates its live owner and original grant.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Value traversal polls charged work.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example parent-path check
+## ```rava
+## domain FilesExampleParentPath
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(of item of RelativePath) ret Option of RelativePath =
+##   return call Files.parent path(of: item)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def parent path(of item of RelativePath) ret Option of RelativePath =
+  return call _rava_files_parent_path(of: item)
+
+## @rava 1
+## Return the final name of a non-root path.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return the final name of a non-root path.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Pure value operation; temporary path additionally validates its live owner and original grant.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Value traversal polls charged work.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example file-name check
+## ```rava
+## domain FilesExampleFileName
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(of item of RelativePath) ret Option of String =
+##   return call Files.file name(of: item)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def file name(of item of RelativePath) ret Option of String =
+  return call _rava_files_file_name(of: item)
+
+## @rava 1
+## Return path components in order.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return path components in order.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Pure value operation; temporary path additionally validates its live owner and original grant.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Value traversal polls charged work.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example path-segments check
+## ```rava
+## domain FilesExamplePathSegments
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(of item of RelativePath) ret List of String =
+##   return call Files.path segments(of: item)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def path segments(of item of RelativePath) ret List of String =
+  return call _rava_files_path_segments(of: item)
+
+## @rava 1
+## Render the root as a dot and other paths with slash separators.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Render the root as a dot and other paths with slash separators.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Pure value operation; temporary path additionally validates its live owner and original grant.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Value traversal polls charged work.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example render-path check
+## ```rava
+## domain FilesExampleRenderPath
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(value item of RelativePath) ret String =
+##   return call Files.render path(value: item)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def render path(value item of RelativePath) ret String =
+  return call _rava_files_render_path(value: item)
+
+## @rava 1
+## Capture narrower read authority for an existing directory.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Capture narrower read authority for an existing directory.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileRead and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example narrow-file-read check
+## ```rava
+## domain FilesExampleNarrowFileRead
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(to folder of RelativePath, from reads of FileRead) ret Outcome of FileRead because Files.FilesIssue requires [FileRead] =
+##   return call Files.narrow file read(to: folder, from: reads)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def narrow file read(to folder of RelativePath, from reads of FileRead) ret Outcome of FileRead because FilesIssue requires [FileRead] =
+  return call _rava_files_narrow_file_read(to: folder, from: reads)
+
+## @rava 1
+## Capture narrower write authority for an existing directory.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Capture narrower write authority for an existing directory.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example narrow-file-write check
+## ```rava
+## domain FilesExampleNarrowFileWrite
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(to folder of RelativePath, from writes of FileWrite) ret Outcome of FileWrite because Files.FilesIssue requires [FileWrite] =
+##   return call Files.narrow file write(to: folder, from: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def narrow file write(to folder of RelativePath, from writes of FileWrite) ret Outcome of FileWrite because FilesIssue requires [FileWrite] =
+  return call _rava_files_narrow_file_write(to: folder, from: writes)
+
+## @rava 1
+## List direct child entries in ascending unsigned byte order.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## List direct child entries in ascending unsigned byte order.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileRead and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example list-directory check
+## ```rava
+## domain FilesExampleListDirectory
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(at folder of RelativePath, using reads of FileRead) ret Outcome of (List of Files.DirectoryEntry) because Files.FilesIssue requires [FileRead] =
+##   return call Files.list directory(at: folder, using: reads)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def list directory(at folder of RelativePath, using reads of FileRead) ret Outcome of (List of DirectoryEntry) because FilesIssue requires [FileRead] =
+  return call _rava_files_list_directory(at: folder, using: reads)
+
+## @rava 1
+## Walk child entries depth-first in sorted-name order.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Walk child entries depth-first in sorted-name order.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileRead and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example walk-directory check
+## ```rava
+## domain FilesExampleWalkDirectory
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(at folder of RelativePath, depth levels of Nat, using reads of FileRead) ret Outcome of (List of Files.WalkEntry) because Files.FilesIssue requires [FileRead] =
+##   return call Files.walk directory(at: folder, depth: levels, using: reads)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def walk directory(at folder of RelativePath, depth levels of Nat, using reads of FileRead) ret Outcome of (List of WalkEntry) because FilesIssue requires [FileRead] =
+  return call _rava_files_walk_directory(at: folder, depth: levels, using: reads)
+
+## @rava 1
+## Read metadata of an entry itself, preserving link identity.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Read metadata of an entry itself, preserving link identity.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileRead and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example file-info check
+## ```rava
+## domain FilesExampleFileInfo
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(at item of RelativePath, using reads of FileRead) ret Outcome of Files.FileInfo because Files.FilesIssue requires [FileRead] =
+##   return call Files.file info(at: item, using: reads)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def file info(at item of RelativePath, using reads of FileRead) ret Outcome of FileInfo because FilesIssue requires [FileRead] =
+  return call _rava_files_file_info(at: item, using: reads)
+
+## @rava 1
+## Capture the visited tree as ordinary immutable observations.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Capture the visited tree as ordinary immutable observations.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileRead and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example directory-snapshot check
+## ```rava
+## domain FilesExampleDirectorySnapshot
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(at folder of RelativePath, depth levels of Nat, using reads of FileRead) ret Outcome of Files.DirectorySnapshot because Files.FilesIssue requires [FileRead] =
+##   return call Files.directory snapshot(at: folder, depth: levels, using: reads)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def directory snapshot(at folder of RelativePath, depth levels of Nat, using reads of FileRead) ret Outcome of DirectorySnapshot because FilesIssue requires [FileRead] =
+  return call _rava_files_directory_snapshot(at: folder, depth: levels, using: reads)
+
+## @rava 1
+## Compare validated snapshots by exact byte path and observable metadata.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Compare validated snapshots by exact byte path and observable metadata.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Pure value operation; temporary path additionally validates its live owner and original grant.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Value traversal polls charged work.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example snapshot-changes check
+## ```rava
+## domain FilesExampleSnapshotChanges
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(from earlier of Files.DirectorySnapshot, to later of Files.DirectorySnapshot) ret Outcome of (List of Files.Change) because Files.FilesIssue =
+##   return call Files.snapshot changes(from: earlier, to: later)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def snapshot changes(from earlier of DirectorySnapshot, to later of DirectorySnapshot) ret Outcome of (List of Change) because FilesIssue =
+  return call _rava_files_snapshot_changes(from: earlier, to: later)
+
+## @rava 1
+## Open a task-owned byte reader for a regular file.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Open a task-owned byte reader for a regular file.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileRead and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Readers, writers and temporary owners are task-local affine resources. Closing and finishing consume the owner on every result; fault and scope settlement invoke captured cleanup. Temporary finish is admitted after revocation.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example open-file-reader check
+## ```rava
+## domain FilesExampleOpenFileReader
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(from item of RelativePath, using reads of FileRead) ret Outcome of (IO.Reader of (FileReadIssue, CloseIssue)) because FileReadIssue requires [FileRead] =
+##   return call Files.open file reader(from: item, using: reads)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def open file reader(from item of RelativePath, using reads of FileRead) ret Outcome of (IO.Reader of (FileReadIssue, CloseIssue)) because FileReadIssue requires [FileRead] =
+  return call _rava_files_open_file_reader(from: item, using: reads)
+
+## @rava 1
+## Create one directory without replacing an existing entry.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Create one directory without replacing an existing entry.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example create-directory check
+## ```rava
+## domain FilesExampleCreateDirectory
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(at folder of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+##   return call Files.create directory(at: folder, using: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def create directory(at folder of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+  return call _rava_files_create_directory(at: folder, using: writes)
+
+## @rava 1
+## Create missing parent directories and count each new directory.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Create missing parent directories and count each new directory.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example create-directories check
+## ```rava
+## domain FilesExampleCreateDirectories
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(at folder of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+##   return call Files.create directories(at: folder, using: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def create directories(at folder of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+  return call _rava_files_create_directories(at: folder, using: writes)
+
+## @rava 1
+## Remove a non-directory entry, including a link itself.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Remove a non-directory entry, including a link itself.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example remove-file check
+## ```rava
+## domain FilesExampleRemoveFile
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(at item of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+##   return call Files.remove file(at: item, using: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def remove file(at item of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+  return call _rava_files_remove_file(at: item, using: writes)
+
+## @rava 1
+## Remove an empty directory.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Remove an empty directory.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example remove-empty-directory check
+## ```rava
+## domain FilesExampleRemoveEmptyDirectory
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(at folder of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+##   return call Files.remove empty directory(at: folder, using: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def remove empty directory(at folder of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+  return call _rava_files_remove_empty_directory(at: folder, using: writes)
+
+## @rava 1
+## Preflight and remove a tree children-first without following links.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Preflight and remove a tree children-first without following links.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example remove-directory-tree check
+## ```rava
+## domain FilesExampleRemoveDirectoryTree
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(at folder of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+##   return call Files.remove directory tree(at: folder, using: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def remove directory tree(at folder of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+  return call _rava_files_remove_directory_tree(at: folder, using: writes)
+
+## @rava 1
+## Move one entry using atomic no-replace rename.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Move one entry using atomic no-replace rename.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Returned values are immutable. Narrowed grants retain shared quotas and ancestor revocation. Snapshots retain observations from traversal rather than an atomic tree image.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example move-path check
+## ```rava
+## domain FilesExampleMovePath
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(from source of RelativePath, to target of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+##   return call Files.move path(from: source, to: target, using: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def move path(from source of RelativePath, to target of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+  return call _rava_files_move_path(from: source, to: target, using: writes)
+
+## @rava 1
+## Open a task-owned create-only staged byte writer.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Open a task-owned create-only staged byte writer.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Readers, writers and temporary owners are task-local affine resources. Closing and finishing consume the owner on every result; fault and scope settlement invoke captured cleanup. Temporary finish is admitted after revocation.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example open-file-writer check
+## ```rava
+## domain FilesExampleOpenFileWriter
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(to item of RelativePath, using writes of FileWrite) ret Outcome of (IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) because FileWriteIssue requires [FileWrite] =
+##   return call Files.open file writer(to: item, using: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def open file writer(to item of RelativePath, using writes of FileWrite) ret Outcome of (IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) because FileWriteIssue requires [FileWrite] =
+  return call _rava_files_open_file_writer(to: item, using: writes)
+
+## @rava 1
+## Create and own one private temporary directory.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Create and own one private temporary directory.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Readers, writers and temporary owners are task-local affine resources. Closing and finishing consume the owner on every result; fault and scope settlement invoke captured cleanup. Temporary finish is admitted after revocation.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example make-temporary-directory check
+## ```rava
+## domain FilesExampleMakeTemporaryDirectory
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(inside folder of RelativePath, using writes of FileWrite) ret Outcome of Files.TemporaryDirectory because Files.FilesIssue requires [FileWrite] =
+##   return call Files.make temporary directory(inside: folder, using: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def make temporary directory(inside folder of RelativePath, using writes of FileWrite) ret Outcome of TemporaryDirectory because FilesIssue requires [FileWrite] =
+  return call _rava_files_make_temporary_directory(inside: folder, using: writes)
+
+## @rava 1
+## Borrow the path of a live temporary owner.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Borrow the path of a live temporary owner.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Pure value operation; temporary path additionally validates its live owner and original grant.
+## @lifecycle
+## Readers, writers and temporary owners are task-local affine resources. Closing and finishing consume the owner on every result; fault and scope settlement invoke captured cleanup. Temporary finish is admitted after revocation.
+## @cancellation
+## Value traversal polls charged work.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example temporary-path check
+## ```rava
+## domain FilesExampleTemporaryPath
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(using writes of FileWrite) ret Outcome of RelativePath because Files.FilesIssue requires [FileWrite] =
+##   let temp be call Files.make temporary directory(inside: call Files.root path(), using: writes)?
+##   let path be call Files.temporary path(of: temp)
+##   let finished be call Files.finish temporary directory(directory: temp, using: writes)?
+##   return perfect with path
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def temporary path(of scratch of TemporaryDirectory) ret RelativePath =
+  return call _rava_files_temporary_path(of: scratch)
+
+## @rava 1
+## Consume a temporary owner and report its one captured cleanup attempt.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Consume a temporary owner and report its one captured cleanup attempt.
+## @origin
+## Arguments evaluate in written order. Relative paths are interpreted inside the explicitly supplied grant root. EntryName preserves exact bytes as Text or Raw.
+## @absence
+## The root has no parent or file name and has an empty segment list. Empty listings and snapshots are valid. Depth zero observes no children.
+## @failure
+## Paths return InvalidPath for invalid child names. FilesIssue distinguishes missing, denied, conflicting, wrong-kind, nonempty, entry-limit and host failures; Interrupted retains completed changes. InvalidSnapshot rejects invalid names or duplicate identities. File streams use the existing typed Core read/write issues.
+## @faults
+## Heap, managed values, collection size, steps, traversal depth and process-guard admission remain execution faults. Traversal has a 128-level ceiling.
+## @authority
+## Requires FileWrite and revalidates the selected grant and every ancestor. Removal and temporary creation require remove=true.
+## @lifecycle
+## Readers, writers and temporary owners are task-local affine resources. Closing and finishing consume the owner on every result; fault and scope settlement invoke captured cleanup. Temporary finish is admitted after revocation.
+## @cancellation
+## Host traversal polls between visits; blocking calls use the process settlement guard. Cleanup uses its reserved grace and completes one bounded attempt after cancellation.
+## @cost
+## Path and metadata work is charged before copying. Enumeration uses bounded buffers and metered name sorting; snapshots compare sorted byte-segment paths. Each live temporary retains a 1 MiB cleanup reservation and a 1000000-step cleanup ceiling. Resource charges remain until settlement; handle metadata capacity is retained for reuse.
+## @interoperability
+## Unix access uses descriptors, no-follow components and no-replace namespace changes. Raw names remain byte exact. The memory host follows the same entry and captured-root rules. File stream waits support Unbounded; Immediate and finite waits fail UnsupportedWait before effects.
+## @compatibility
+## Write flush publishes once and then freezes content, including when durability needs retry. Unpublished accepted bytes yield a typed close failure after discard. Snapshot equality compares kind, size and optional modification time.
+## @verification
+## Focused real/memory host tests, cancellation and ownership regressions, public value and grant compositions on reference/native engines, and independent source review.
+## @example finish-temporary-directory check
+## ```rava
+## domain FilesExampleFinishTemporaryDirectory
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(directory scratch of Files.TemporaryDirectory, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+##   return call Files.finish temporary directory(directory: scratch, using: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def finish temporary directory(directory scratch of TemporaryDirectory, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+  return call _rava_files_finish_temporary_directory(directory: scratch, using: writes)

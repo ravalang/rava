@@ -1,0 +1,27 @@
+[project]
+name = "provider-initialization"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[modules]
+Providers = "initialize.rava"
+
+[grants.speech]
+kind = "provider"
+operations = ["transcribe"]
+endpoints = ["https://speech.example.invalid"]
+credential_env = "RAVA_PROVIDER_EXAMPLE_KEY"
+maximum_bytes = 20000000
+timeout_nanoseconds = 60000000000
+
+[adapters.speech]
+implementation = "openai-speech"
+version = "1.0.0"
+grant = "speech"
+
+[adapters.speech.config]
+model = "whisper-1"
+language = "auto"
+timestamps = true
+diarization = false

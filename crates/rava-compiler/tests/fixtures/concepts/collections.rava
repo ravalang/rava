@@ -1,0 +1,82 @@
+closed type Token has
+  rank of Int
+  serial of Int
+  supports order using function token key
+
+def token key(from token of Token) ret Int =
+  return token.rank
+
+def serials(from values of List of Token) ret List of Int =
+  return from values as token
+    then transform each to token.serial as serial
+
+def matched serial(from value of Option of Token) ret Int =
+  return when value
+    is present with token then
+      yield token.serial
+    is absent then
+      yield -1
+
+def main() ret List of Bool =
+  let a be Token {rank: 2, serial: 10}
+  let b be Token {rank: 1, serial: 20}
+  let c be Token {rank: 2, serial: 30}
+  let d be Token {rank: 3, serial: 40}
+  let left be a set of Token with [a, b]
+  let right be a set of Token with [c, d]
+  let union be call combined sets(left: left, right: right)
+  let intersection be call shared values(left: left, right: right)
+  let difference be call excluding values(from: left, in: right)
+  let dictionary be a dictionary of Token to Int with {a: 10, b: 20, c: 30}
+  let duplicate be when call checked dictionary(in: [(a, 10), (c, 30)])
+    is perfect with _ then
+      yield false
+    is imperfect with issue then
+      yield issue.key is c
+  let checked be when call checked dictionary(in: [(a, 10), (b, 20)])
+    is perfect with values then
+      yield (extract value for c from values) is (present with 10)
+    is imperfect with _ then
+      yield false
+  let groups be from [a, b, c, d] as token
+    then group by token as group
+  let grouped be from groups as group
+    then transform each to call serials(from: group.items) as members
+  let unique be from [a, b, c, d] as token
+    then unique by token
+  let descending be from [a, b, c, d] as token
+    then sort by token descending
+  let ascending be from [a, b, c, d] as token
+    then sort by token ascending
+  let joined be from [a, b] as token
+    then join with [c, d] as other on token is other into pair
+    then transform each to pair.left.serial plus pair.right.serial as serial
+  let outer be from [a, b] as token
+    then left join with [c, d] as other on token is other into pair
+    then transform each to call matched serial(from: pair.right) as serial
+  let entries be from call ordered entries(in: dictionary) as entry
+    then transform each to entry.right as amount
+  let left_outcome as Outcome of Token because String be perfect with a
+  let right_outcome as Outcome of Token because String be perfect with c
+  return [
+    call contains(value: c, in: left),
+    not call contains(value: d, in: left),
+    call serials(from: call ordered values(in: union)) is [20, 10, 40],
+    call serials(from: call ordered values(in: intersection)) is [10],
+    call serials(from: call ordered values(in: difference)) is [20],
+    (extract value for c from dictionary) is (present with 30),
+    (extract value for d from dictionary) is absent,
+    entries is [20, 30],
+    duplicate,
+    checked,
+    grouped is [[10, 30], [20], [40]],
+    call serials(from: unique) is [10, 20, 40],
+    call serials(from: descending) is [40, 10, 30, 20],
+    call serials(from: ascending) is [20, 10, 30, 40],
+    joined is [40],
+    outer is [30, -1],
+    left is (a set of Token with [b, c]),
+    dictionary is (a dictionary of Token to Int with {b: 20, c: 30}),
+    (present with a) is (present with c),
+    left_outcome is right_outcome
+  ]

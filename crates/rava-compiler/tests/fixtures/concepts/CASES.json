@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "source": "collections.rava",
+      "output": "[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]\n",
+      "covers": [
+        "B03",
+        "B04",
+        "B07"
+      ]
+    },
+    {
+      "source": "generic-recursion.rava",
+      "output": "true\n",
+      "covers": [
+        "S05",
+        "S06",
+        "B07"
+      ]
+    },
+    {
+      "source": "validated-storage.rava",
+      "output": "true\n",
+      "covers": [
+        "S04",
+        "B07"
+      ]
+    },
+    {
+      "source": "operand-order.rava",
+      "output": "true\n",
+      "covers": [
+        "B03",
+        "B07"
+      ]
+    },
+    {
+      "source": "immutable-transfer.rava",
+      "output": "42\n",
+      "covers": [
+        "B05",
+        "B07"
+      ],
+      "launch": {
+        "entry_labels": [
+          "using"
+        ],
+        "grants": [
+          {
+            "name": "workers",
+            "kind": "task",
+            "maximum_tasks": 1
+          }
+        ]
+      }
+    },
+    {
+      "source": "key-fault-order.rava",
+      "runtime_bits": 32,
+      "reference_instructions": 1000,
+      "failure": "integer multiplication resource limit",
+      "original_expression": "65536 times 65536",
+      "covers": [
+        "B03",
+        "B06",
+        "B07"
+      ]
+    },
+    {
+      "source": "same-handle-key.rava",
+      "reference_instructions": 200,
+      "failure": "reference instruction limit",
+      "original_function": "token key",
+      "covers": [
+        "B03",
+        "B06",
+        "B07"
+      ]
+    }
+  ]
+}

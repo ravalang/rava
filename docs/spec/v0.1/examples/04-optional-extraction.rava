@@ -1,0 +1,12 @@
+def first or zero(in numbers of List of Int) ret Int =
+  let first be when extract first from numbers
+    is present with value then
+      yield value
+    is absent then
+      yield 0
+  return first
+
+def first batch(in numbers of List of Int) ret List of Int =
+  let batch be from numbers as number
+    then take first 1
+  return batch

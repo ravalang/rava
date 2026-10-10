@@ -1,0 +1,15 @@
+[project]
+name = 'value-witness'
+language = '0.0.1'
+unicode = '16.0.0'
+markdown = 'commonmark-0.31.2-safe'
+
+[grants]
+
+[modules]
+Witness = 'witness.rava'
+WitnessChecks = 'checks.rava'
+
+[native]
+declarations = ['native/adapter.json']
+inputs = ['native/Cargo.lock', 'native/Cargo.toml', 'native/adapter.json', 'native/notices.json', 'native/src/lib.rs']

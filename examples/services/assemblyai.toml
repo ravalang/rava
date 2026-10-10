@@ -1,0 +1,29 @@
+# Set the explicit model before live execution. Credential values stay in the host.
+[project]
+name = "rava-assemblyai-example"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.reader]
+kind = "file-read"
+root = "./input"
+maximum_bytes = 20000000
+[grants.speech]
+kind = "provider"
+operations = ["transcribe"]
+endpoints = ["https://api.assemblyai.com"]
+credential_env = "RAVA_ASSEMBLYAI_KEY"
+maximum_bytes = 24000000
+timeout_nanoseconds = 300000000000
+[adapters.speech]
+implementation = "assemblyai-speech"
+version = "1.0.0"
+grant = "speech"
+[adapters.speech.config]
+model = "YOUR_ASSEMBLYAI_MODEL"
+language = "auto"
+timestamps = true
+diarization = true
+poll_interval_milliseconds = 1000
+[modules]
+SpeechExample = "transcribe.rava"

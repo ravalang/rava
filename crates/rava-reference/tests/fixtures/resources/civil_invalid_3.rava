@@ -1,0 +1,6 @@
+def main() ret Bool =
+  return when call civil time(value: "2016-12-31T23:59:60")
+    is perfect with value then
+      yield false
+    is imperfect with reason then
+      yield reason is CalendarIssue.InvalidCivilTime

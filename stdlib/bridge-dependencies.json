@@ -1,0 +1,305 @@
+{
+  "schema": 1,
+  "dependencies": [
+    {
+      "name": "caseless",
+      "version": "0.2.2",
+      "url": "https://static.crates.io/crates/caseless/caseless-0.2.2.crate",
+      "bytes": 29309,
+      "sha256": "8b6fd507454086c8edfd769ca6ada439193cdb209c7681712ef6275cccbfe5d8"
+    },
+    {
+      "name": "equivalent",
+      "version": "1.0.2",
+      "url": "https://static.crates.io/crates/equivalent/equivalent-1.0.2.crate",
+      "bytes": 7419,
+      "sha256": "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
+    },
+    {
+      "name": "form_urlencoded",
+      "version": "1.2.2",
+      "url": "https://static.crates.io/crates/form_urlencoded/form_urlencoded-1.2.2.crate",
+      "bytes": 9347,
+      "sha256": "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+    },
+    {
+      "name": "hashbrown",
+      "version": "0.17.1",
+      "url": "https://static.crates.io/crates/hashbrown/hashbrown-0.17.1.crate",
+      "bytes": 155512,
+      "sha256": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+    },
+    {
+      "name": "icu_collections",
+      "version": "2.0.0",
+      "url": "https://static.crates.io/crates/icu_collections/icu_collections-2.0.0.crate",
+      "bytes": 83033,
+      "sha256": "200072f5d0e3614556f94a9930d5dc3e0662a652823904c3a75dc3b0af7fee47"
+    },
+    {
+      "name": "icu_locale_core",
+      "version": "2.3.0",
+      "url": "https://static.crates.io/crates/icu_locale_core/icu_locale_core-2.3.0.crate",
+      "bytes": 80250,
+      "sha256": "d56e28588da92eee5c3201a6eff33fabdd49b62269c8938d4ff050ce4d900deb"
+    },
+    {
+      "name": "icu_normalizer",
+      "version": "2.0.1",
+      "url": "https://static.crates.io/crates/icu_normalizer/icu_normalizer-2.0.1.crate",
+      "bytes": 61620,
+      "sha256": "8b24a59706036ba941c9476a55cd57b82b77f38a3c667d637ee7cabbc85eaedc"
+    },
+    {
+      "name": "icu_normalizer_data",
+      "version": "2.0.0",
+      "url": "https://static.crates.io/crates/icu_normalizer_data/icu_normalizer_data-2.0.0.crate",
+      "bytes": 68101,
+      "sha256": "00210d6893afc98edb752b664b8890f0ef174c8adbb8d0be9710fa66fbbf72d3"
+    },
+    {
+      "name": "icu_properties",
+      "version": "2.0.2",
+      "url": "https://static.crates.io/crates/icu_properties/icu_properties-2.0.2.crate",
+      "bytes": 58231,
+      "sha256": "f5a97b8ac6235e69506e8dacfb2adf38461d2ce6d3e9bd9c94c4cbc3cd4400a4"
+    },
+    {
+      "name": "icu_properties_data",
+      "version": "2.0.1",
+      "url": "https://static.crates.io/crates/icu_properties_data/icu_properties_data-2.0.1.crate",
+      "bytes": 159735,
+      "sha256": "298459143998310acd25ffe6810ed544932242d3f07083eee1084d83a71bd632"
+    },
+    {
+      "name": "icu_provider",
+      "version": "2.3.1",
+      "url": "https://static.crates.io/crates/icu_provider/icu_provider-2.3.1.crate",
+      "bytes": 52447,
+      "sha256": "d27bbb9d3abbefac45d55f647c9de1d44aafcd1186eb91879afef17c396c3e73"
+    },
+    {
+      "name": "idna",
+      "version": "1.1.0",
+      "url": "https://static.crates.io/crates/idna/idna-1.1.0.crate",
+      "bytes": 148747,
+      "sha256": "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de"
+    },
+    {
+      "name": "idna_adapter",
+      "version": "1.2.1",
+      "url": "https://static.crates.io/crates/idna_adapter/idna_adapter-1.2.1.crate",
+      "bytes": 10389,
+      "sha256": "3acae9609540aa318d1bc588455225fb2085b9ed0c4f6bd0d9d5bcd86f1a0344"
+    },
+    {
+      "name": "indexmap",
+      "version": "2.14.2",
+      "url": "https://static.crates.io/crates/indexmap/indexmap-2.14.2.crate",
+      "bytes": 103014,
+      "sha256": "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
+    },
+    {
+      "name": "libm",
+      "version": "0.2.16",
+      "url": "https://static.crates.io/crates/libm/libm-0.2.16.crate",
+      "bytes": 164243,
+      "sha256": "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
+    },
+    {
+      "name": "num-bigint",
+      "version": "0.4.8",
+      "url": "https://static.crates.io/crates/num-bigint/num-bigint-0.4.8.crate",
+      "bytes": 109961,
+      "sha256": "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+    },
+    {
+      "name": "num-integer",
+      "version": "0.1.47",
+      "url": "https://static.crates.io/crates/num-integer/num-integer-0.1.47.crate",
+      "bytes": 23502,
+      "sha256": "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
+    },
+    {
+      "name": "num-rational",
+      "version": "0.4.2",
+      "url": "https://static.crates.io/crates/num-rational/num-rational-0.4.2.crate",
+      "bytes": 28159,
+      "sha256": "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
+    },
+    {
+      "name": "num-traits",
+      "version": "0.2.19",
+      "url": "https://static.crates.io/crates/num-traits/num-traits-0.2.19.crate",
+      "bytes": 51631,
+      "sha256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
+    },
+    {
+      "name": "percent-encoding",
+      "version": "2.3.2",
+      "url": "https://static.crates.io/crates/percent-encoding/percent-encoding-2.3.2.crate",
+      "bytes": 11583,
+      "sha256": "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+    },
+    {
+      "name": "regex-automata",
+      "version": "0.4.18",
+      "url": "https://static.crates.io/crates/regex-automata/regex-automata-0.4.18.crate",
+      "bytes": 628707,
+      "sha256": "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2"
+    },
+    {
+      "name": "regex-syntax",
+      "version": "0.8.11",
+      "url": "https://static.crates.io/crates/regex-syntax/regex-syntax-0.8.11.crate",
+      "bytes": 359055,
+      "sha256": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+    },
+    {
+      "name": "serde_spanned",
+      "version": "0.6.9",
+      "url": "https://static.crates.io/crates/serde_spanned/serde_spanned-0.6.9.crate",
+      "bytes": 10210,
+      "sha256": "bf41e0cfaf7226dca15e8197172c295a782857fcb97fad1808a166870dee75a3"
+    },
+    {
+      "name": "toml_datetime",
+      "version": "0.6.11",
+      "url": "https://static.crates.io/crates/toml_datetime/toml_datetime-0.6.11.crate",
+      "bytes": 16125,
+      "sha256": "22cddaf88f4fbc13c51aebbf5f8eceb5c7c5a9da2ac40a13519eb5b0a0e8f11c"
+    },
+    {
+      "name": "toml_edit",
+      "version": "0.20.2",
+      "url": "https://static.crates.io/crates/toml_edit/toml_edit-0.20.2.crate",
+      "bytes": 96487,
+      "sha256": "396e4d48bbb2b7554c944bde63101b5ae446cff6ec4a24227428f15eb72ef338"
+    },
+    {
+      "name": "unicode-case-mapping",
+      "version": "1.0.0",
+      "url": "https://static.crates.io/crates/unicode-case-mapping/unicode-case-mapping-1.0.0.crate",
+      "bytes": 41157,
+      "sha256": "4e9026503b74f3207a4c04e6bf4ea735daa8edf6c0bbfa044cae597bb947a9db"
+    },
+    {
+      "name": "unicode-normalization",
+      "version": "0.1.24",
+      "url": "https://static.crates.io/crates/unicode-normalization/unicode-normalization-0.1.24.crate",
+      "bytes": 126536,
+      "sha256": "5033c97c4262335cded6d6fc3e5c18ab755e1a3dc96376350f3d8e9f009ad956"
+    },
+    {
+      "name": "unicode-segmentation",
+      "version": "1.12.0",
+      "url": "https://static.crates.io/crates/unicode-segmentation/unicode-segmentation-1.12.0.crate",
+      "bytes": 106323,
+      "sha256": "f6ccf251212114b54433ec949fd6a7841275f9ada20dddd2f29e9ceea4501493"
+    },
+    {
+      "name": "unicode-width",
+      "version": "0.2.2",
+      "url": "https://static.crates.io/crates/unicode-width/unicode-width-0.2.2.crate",
+      "bytes": 282768,
+      "sha256": "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
+    },
+    {
+      "name": "url",
+      "version": "2.5.8",
+      "url": "https://static.crates.io/crates/url/url-2.5.8.crate",
+      "bytes": 86512,
+      "sha256": "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+    },
+    {
+      "name": "winnow",
+      "version": "0.5.40",
+      "url": "https://static.crates.io/crates/winnow/winnow-0.5.40.crate",
+      "bytes": 159316,
+      "sha256": "f593a95398737aeed53e489c785df13f3618e41dbcd6718c6addbf1395aa6876"
+    }
+  ],
+  "profiles": [
+    {
+      "module": "Rava.Pattern",
+      "profile": "rava-pattern-0.1",
+      "unicode": "16.0.0",
+      "engines": [
+        {
+          "name": "regex-automata",
+          "version": "0.4.18"
+        },
+        {
+          "name": "regex-syntax",
+          "version": "0.8.11"
+        }
+      ]
+    },
+    {
+      "module": "Rava.Url",
+      "profile": "rava-url-0.1",
+      "unicode": "16.0.0",
+      "engines": [
+        {
+          "name": "url",
+          "version": "2.5.8"
+        },
+        {
+          "name": "idna",
+          "version": "1.1.0"
+        },
+        {
+          "name": "idna_adapter",
+          "version": "1.2.1"
+        },
+        {
+          "name": "icu_normalizer",
+          "version": "2.0.1"
+        },
+        {
+          "name": "icu_normalizer_data",
+          "version": "2.0.0"
+        },
+        {
+          "name": "icu_properties",
+          "version": "2.0.2"
+        },
+        {
+          "name": "icu_properties_data",
+          "version": "2.0.1"
+        },
+        {
+          "name": "icu_collections",
+          "version": "2.0.0"
+        },
+        {
+          "name": "icu_provider",
+          "version": "2.3.1"
+        },
+        {
+          "name": "icu_locale_core",
+          "version": "2.3.0"
+        },
+        {
+          "name": "percent-encoding",
+          "version": "2.3.2"
+        },
+        {
+          "name": "form_urlencoded",
+          "version": "1.2.2"
+        }
+      ]
+    },
+    {
+      "module": "Rava.Console",
+      "profile": "Unicode17Narrow",
+      "unicode": "17.0.0",
+      "engines": [
+        {
+          "name": "unicode-width",
+          "version": "0.2.2"
+        }
+      ]
+    }
+  ]
+}

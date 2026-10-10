@@ -1,0 +1,2 @@
+def bad() ret Int =
+  return call add(1, 2)

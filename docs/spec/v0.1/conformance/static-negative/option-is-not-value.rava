@@ -1,0 +1,2 @@
+def bad(value of Option of Int) ret Int =
+  return value + 1

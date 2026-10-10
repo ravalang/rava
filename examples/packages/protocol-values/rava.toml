@@ -1,0 +1,16 @@
+[project]
+name = "protocol-values"
+language = "0.0.2"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[standard]
+modules = ["Rava.Url", "Rava.Http", "Rava.String"]
+
+[modules]
+Example1 = "example1.rava"
+Example2 = "example2.rava"
+Example3 = "example3.rava"
+Example4 = "example4.rava"

@@ -1,0 +1,5355 @@
+{
+  "source_commit": "8cce64a3e41d69d4e431beab9baab47c35f9a5bc",
+  "method": "Lexical inventory of all Rust files under crates/*/src, including inline tests; code occurrences are not producer counts.",
+  "sources": [
+    {
+      "path": "crates/rava-cli/src/explanation.rs",
+      "sha256": "ac3dae268c274a576cd6cda269b7755cb0a0f763bc369154d1578a59ec7703cc"
+    },
+    {
+      "path": "crates/rava-cli/src/formatting.rs",
+      "sha256": "c59c68caa6134297b3bcc390d3c79a06d847fee4ae4d5dfd286155b7050716c6"
+    },
+    {
+      "path": "crates/rava-cli/src/lib.rs",
+      "sha256": "8a407928cf5019efcb9a36ab6e2e7010ecbb2159719e72519b1e09a72ba7ddd5"
+    },
+    {
+      "path": "crates/rava-cli/src/main.rs",
+      "sha256": "5a5f7d047f88958a853d09bcb1749de80ad37c556559a57b0813eaf10aa7349b"
+    },
+    {
+      "path": "crates/rava-cli/src/package.rs",
+      "sha256": "6f45b527b057f5b7c8fdfeae506b9ee9db2728c2f7413b5a0add9d69a308275f"
+    },
+    {
+      "path": "crates/rava-cli/src/reference.rs",
+      "sha256": "744748d145a185ba903e32f0b407be9fbd24a1e42d0837bcdf57e25b3a5a4494"
+    },
+    {
+      "path": "crates/rava-codegen/src/lib.rs",
+      "sha256": "cf8dedcfe17c07868c13ef3be76230b8e72e873eab63d5340c86f9a04ef848b3"
+    },
+    {
+      "path": "crates/rava-compiler/src/catalog.rs",
+      "sha256": "e67b999367f99332d2efc003b4188cc2d1774642f6fbc61c25d2fe57e23f75eb"
+    },
+    {
+      "path": "crates/rava-compiler/src/control.rs",
+      "sha256": "0a11c767661b719f34aa438b5e6863db8eecd05d85de964ad9feeca78f6726b0"
+    },
+    {
+      "path": "crates/rava-compiler/src/editor.rs",
+      "sha256": "c6618f2286478df33a3f5af659b9ead5dd53ef6e457c6103a006fdfea3387c9a"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/check.rs",
+      "sha256": "9e95e0767e9d812dda8a4b6b8e284a5194a38cf92cb72becf6cb9ebf547c6515"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/constants.rs",
+      "sha256": "5e5dd9706a97633a1413531c66e0427fd530a49b637a2f5fee297baa36c1cb9c"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/markup.rs",
+      "sha256": "4f24ee9e1b542eb5b4fcc52beca3ac0a023c248a1aa494f2d1840807ca11374c"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/mod.rs",
+      "sha256": "c79878c2a2d4125988a7af1ffcf2495a8de55b755020decd8b116755ce521130"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+      "sha256": "eac28aeab3102aabb327358f5584bcfb54b3de0c82485a9615af3ef900124528"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/normalize/batch.rs",
+      "sha256": "c48fcd1996275e5df8c2851f869b36392502b6ae75e3c0c65e47670a54624e19"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/normalize/narrative.rs",
+      "sha256": "454a8d2ee767ebd383f3ff8ec62e6a456773d40f21143c56a5500be83ebda2d5"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+      "sha256": "2abc33247c613cf43d9caa84b04082fe6ac6cf227ba9e02757a8354903339b4f"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+      "sha256": "a401df661395179da1fe1eaf7d3d15e8a253708c53ff08261038d0979ae1c31c"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/obligations.rs",
+      "sha256": "5743904eb2d8ae452fb88458dc8d6914cbefd331306bbb6efb66f4e9896ba03e"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/ownership.rs",
+      "sha256": "945b488ace7b3bdf5f69ab44bf0364b2fbdff51fab4ffbe29e56df880e8ef7eb"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/primitives.rs",
+      "sha256": "8bcd889c29a5f347810534b1044153584c7e06b2a90c7523ec7d81b48fdd6764"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/resources.rs",
+      "sha256": "2137a23c78d49a8fca52d0b5202e581e97a9daff0e66b9848217f7f8a6c3c07f"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/rule_identity.rs",
+      "sha256": "b4b0bf91b74badcd3b237cc2fb32212c056aa2483f81f633bee9d6666a1fbc84"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/semantic.rs",
+      "sha256": "ef635f74f406b158e0328f53c416a3792e6fb36cf49549332ce9a19f504c1e84"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/task_ownership.rs",
+      "sha256": "f9b0e28fa3c37ee6a3d2cbdaf61137430300f536f17213b8b93ad2112f5cf4d2"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/tree.rs",
+      "sha256": "f5a33b8124496197c020d0ba4ab288454bee8b784914f0894a6fdfeaf8484795"
+    },
+    {
+      "path": "crates/rava-compiler/src/elaboration/types.rs",
+      "sha256": "12d96c24b4060c1c7c5bdb5c3a14b7da511f6060d73978cf2fb4c9a0481717d6"
+    },
+    {
+      "path": "crates/rava-compiler/src/functional.rs",
+      "sha256": "17fb66f23e036809c8fb8e06d24ac2f1237ea97968ddce17993915cf2657bf6c"
+    },
+    {
+      "path": "crates/rava-compiler/src/lib.rs",
+      "sha256": "5457f69488f0a8a255881d75b7e6b27b3e911f484e94086f7cc4e05aae522b91"
+    },
+    {
+      "path": "crates/rava-compiler/src/package/interface.rs",
+      "sha256": "210454d6bfb0d457f254b3b68c908553cf40c078a37cdb6a48d3e41cd6041b0e"
+    },
+    {
+      "path": "crates/rava-compiler/src/package/lock.rs",
+      "sha256": "d385c82f896cc906a4960ee50aa13c3ac4b484486dc767543c471ac0035355c3"
+    },
+    {
+      "path": "crates/rava-compiler/src/package/manifest.rs",
+      "sha256": "e1c227f059cb52fdeece099dd038675a24e88c033ded4d660e9cbd5f7b7f656a"
+    },
+    {
+      "path": "crates/rava-compiler/src/package/mod.rs",
+      "sha256": "da91c31d3cd7b66d2d93f9d37354e2525a7f5787455970442c7a0ec898b1edaf"
+    },
+    {
+      "path": "crates/rava-compiler/src/package/resolve.rs",
+      "sha256": "cb6ea6993856d990374ca554a67f4ba9c2b70d6cf36834ad87dcb0b26d117e9a"
+    },
+    {
+      "path": "crates/rava-compiler/src/records.rs",
+      "sha256": "17418e141d2e9fae8b3b4fcd56263d115f7088a61de172df364a452a4afda112"
+    },
+    {
+      "path": "crates/rava-compiler/src/variants.rs",
+      "sha256": "14670851ec01f9a596587bdb93c1911052c0e44e60ed44e0a9e11bb6c8d50a7c"
+    },
+    {
+      "path": "crates/rava-core/src/allocation.rs",
+      "sha256": "97e1b5ebf6479c632805a79e3e72c7a9e73ca7ab0c1a1dbe157a205a87937720"
+    },
+    {
+      "path": "crates/rava-core/src/collections.rs",
+      "sha256": "90d5efc6506cc31667466ba479965cd7d6c71ea44aeaefe50531012910b0c491"
+    },
+    {
+      "path": "crates/rava-core/src/data.rs",
+      "sha256": "f17e6fabef36146bd7092c4fb8d066b3a2c1218d572b815e5de2e63231398cb5"
+    },
+    {
+      "path": "crates/rava-core/src/lib.rs",
+      "sha256": "efb15a7581aa5e7a3c9a8771f0d567c2d62786494cd07df6fc6c24f35ce030cd"
+    },
+    {
+      "path": "crates/rava-core/src/metadata.rs",
+      "sha256": "928ba197d333ac8d7a5aa4b49f8f98754a9928df94e63a7bf5d07d8297a3c63e"
+    },
+    {
+      "path": "crates/rava-core/src/records.rs",
+      "sha256": "57a1f49c2728627074e6186cb9a637430e95de17d01ce809497e35a7cb9cdf17"
+    },
+    {
+      "path": "crates/rava-core/src/resource_flow.rs",
+      "sha256": "84fec31513ba2332a964869b9a5cbf8f2c16797b88584c5c3f4c4331e5f04c15"
+    },
+    {
+      "path": "crates/rava-core/src/resources.rs",
+      "sha256": "449b406b9aa82d19562e1de1e23718eebae6fb97addce6df1554fe6996d1f35b"
+    },
+    {
+      "path": "crates/rava-core/src/variants.rs",
+      "sha256": "7aea41f373d82cde7211b0ef89ce1cd8bde8ff5fb20556afaa0f2f4b5c5ef80c"
+    },
+    {
+      "path": "crates/rava-format/src/lib.rs",
+      "sha256": "6e7d0785cbcc8691e38919ca9cefc77d838036ee8dcc00c01e4b9f8b3e909a40"
+    },
+    {
+      "path": "crates/rava-format/src/markup/html.rs",
+      "sha256": "ff7fc843b031b43a3aa224a6a5eb7148f961045cee4bba598e5aa3b813f57c3f"
+    },
+    {
+      "path": "crates/rava-format/src/markup/markdown.rs",
+      "sha256": "8dcf37230248cea16f7ba7dfbd30bb9dade1f83c2cb21c3bdfdda4f4b6ae6045"
+    },
+    {
+      "path": "crates/rava-format/src/markup.rs",
+      "sha256": "d1506d3b60d4ccf636e230d0a07e3eda68ade65b01a2f2e265c166003fe11a08"
+    },
+    {
+      "path": "crates/rava-format/src/text.rs",
+      "sha256": "f2f8ca863064d04f624f37702add933843c78ca24983dcbd869471fe5305fd53"
+    },
+    {
+      "path": "crates/rava-host/src/intelligence.rs",
+      "sha256": "c7606ceb341166195162491fc9065702360b76016102bcb88b08bef7356af5a7"
+    },
+    {
+      "path": "crates/rava-host/src/lib.rs",
+      "sha256": "0ca5565d2a768037ac7eb176de6702bc8f8815682e69871d66d8b229bc09dbcb"
+    },
+    {
+      "path": "crates/rava-host/src/mail.rs",
+      "sha256": "1a2356a43e8c5f58923055574fa48a4958daa9c4512574df6c9fd581eca284a2"
+    },
+    {
+      "path": "crates/rava-host/src/providers.rs",
+      "sha256": "48d106ed534f1f71ab8cb844c5594562376a635780e1f4cd4cbf6cef3bf2806f"
+    },
+    {
+      "path": "crates/rava-host/src/queued_write_tests.rs",
+      "sha256": "14e56932ed9d441f4f69938d8f4bb301b15ec5aad6b4fbbfbda9709bc860b0f9"
+    },
+    {
+      "path": "crates/rava-host/src/smtp.rs",
+      "sha256": "9769341607e5192c0826fb7c0f7d2c50adc7aa5238ea215b6d9d6e270cc8d71a"
+    },
+    {
+      "path": "crates/rava-host/src/streams.rs",
+      "sha256": "56c1edc347e155bf8bce9d17ceeeccab1f5fd793639417dce48d62ed0d2e2004"
+    },
+    {
+      "path": "crates/rava-host/src/tasks.rs",
+      "sha256": "859e747aab99ac7c8c25dc3c2df07d3e8fe04d16d560222b1eae4918a5b7c8f6"
+    },
+    {
+      "path": "crates/rava-host/src/transport.rs",
+      "sha256": "97c6c905b8ac123da056afbb6ba1f18a3b287fb1f70bc00316d9911026cd42f6"
+    },
+    {
+      "path": "crates/rava-host/src/unix.rs",
+      "sha256": "8b370ffcf0d078db394f987dd950cb0c7532104b6ecf963ea15528b6f5a5354f"
+    },
+    {
+      "path": "crates/rava-lsp/src/lib.rs",
+      "sha256": "c0edb4e4010ddbc28109a275dd3c2d4ee69714710d3eda40540599dd32a8bd5a"
+    },
+    {
+      "path": "crates/rava-lsp/src/main.rs",
+      "sha256": "547c283792be8e85ac57f3b05677f296c9cf323c0afed964efef2931a25701fc"
+    },
+    {
+      "path": "crates/rava-media/src/lib.rs",
+      "sha256": "b85ece3711d764ae40d2bc63766ffab95b76bab4488ce170406f340d228a0c35"
+    },
+    {
+      "path": "crates/rava-media/src/preflight.rs",
+      "sha256": "7430cc1a4fd1c6132e11229a002f5b7e0547f5277b209feb13544d59f69c49c7"
+    },
+    {
+      "path": "crates/rava-reference/src/lib.rs",
+      "sha256": "c3cebefa52c1841e462d9444feed3633c6f96b459ce3df9224e938f2fce4f8b7"
+    },
+    {
+      "path": "crates/rava-runtime/src/collections.rs",
+      "sha256": "0940a56255e785ea58b37d02aec48ad1806ac06a69b526deddd93e57aa5f5419"
+    },
+    {
+      "path": "crates/rava-runtime/src/data.rs",
+      "sha256": "81ac2880e9b37a00281a573894e73849f9bb8731e7c65e57efd7c3c995f032f7"
+    },
+    {
+      "path": "crates/rava-runtime/src/data_shapes.rs",
+      "sha256": "cc11711c4c3d51e3bf341c67aa75baa80e96072eaf6e67ec1f584b66a2c51668"
+    },
+    {
+      "path": "crates/rava-runtime/src/equality.rs",
+      "sha256": "5057ba2a345af26917d16926455c0f1d2b2a10dfb3a22c4060548d9cb9169e23"
+    },
+    {
+      "path": "crates/rava-runtime/src/intelligence.rs",
+      "sha256": "ea4a538b040181e30f1f998153283e25ea528f39935983512f96db3181efe022"
+    },
+    {
+      "path": "crates/rava-runtime/src/json.rs",
+      "sha256": "473f5beab77085f61a0ade52f2ac5db5deba5830e959d7d10cae63cb36722b45"
+    },
+    {
+      "path": "crates/rava-runtime/src/launch.rs",
+      "sha256": "9c396afd91458f13ecba406153beec2c495bf563d5ddb606c73fd52e69eb1501"
+    },
+    {
+      "path": "crates/rava-runtime/src/lib.rs",
+      "sha256": "77ec8a6814544775c84ed87917c0d461cadd42b348e0759d70d079f928cdac7d"
+    },
+    {
+      "path": "crates/rava-runtime/src/mail.rs",
+      "sha256": "dea60aaa4842bd831b07ba9fa5de0413b17981ba4ebd85c398b6eee6a74d61fa"
+    },
+    {
+      "path": "crates/rava-runtime/src/markup.rs",
+      "sha256": "e95c2016df0e911d4be88d43ebb64056a6bb6e2d1181dd77102511d79167d11b"
+    },
+    {
+      "path": "crates/rava-runtime/src/media.rs",
+      "sha256": "e645824d1948a511eb63af3a9821cae432555e2e3d5c3981cd2312c3966ccdfe"
+    },
+    {
+      "path": "crates/rava-runtime/src/metadata.rs",
+      "sha256": "5d074a3eb061c13c3c7c6c3b4c82e8ad9ee6e80f8ddf7ec2cec8f82cc6ee7405"
+    },
+    {
+      "path": "crates/rava-runtime/src/providers.rs",
+      "sha256": "08c91b46c3b14e906341d3e0a88f47e6f992cbbeb28387bd9a6f017204350022"
+    },
+    {
+      "path": "crates/rava-runtime/src/records.rs",
+      "sha256": "19f211f9b75f5ce329791025626598be8a1a7e3e2fbf011b2cfb5a8aebc2ca1a"
+    },
+    {
+      "path": "crates/rava-runtime/src/resource_roots.rs",
+      "sha256": "ef11c0330e079728602142d88e75d1eb9aad73e7ab0e8449dbb8738625b11cd8"
+    },
+    {
+      "path": "crates/rava-runtime/src/resources.rs",
+      "sha256": "3eec3a0826875e238cf620f175df1cfe12f9baa254a7980680a3305677b10b66"
+    },
+    {
+      "path": "crates/rava-runtime/src/task_transfer.rs",
+      "sha256": "17fb2e36fa025bc627ed8d86748f1911582828f9a5036f52ae5cc7019633fccd"
+    },
+    {
+      "path": "crates/rava-runtime/src/tasks.rs",
+      "sha256": "378224430c6e7062456b10092bc6c9f7baf40ed5842d00d7d9cbdb5c6e6660b7"
+    },
+    {
+      "path": "crates/rava-runtime/src/text.rs",
+      "sha256": "a35c2449efb58e08443c85344dd6e73b0b8abf1fb1bca7b9811d124608918704"
+    },
+    {
+      "path": "crates/rava-runtime/src/variants.rs",
+      "sha256": "37bf4f4a96ae86b493cc0b0c0a57d9982e24129d506c7b04469fb27f865665ad"
+    },
+    {
+      "path": "crates/rava-services/src/contracts.rs",
+      "sha256": "2518acf9586bb403b0429ee61b34a4ecd83868b77c720852c564f78f9a65970a"
+    },
+    {
+      "path": "crates/rava-services/src/intelligence/mod.rs",
+      "sha256": "c4add8ff3331093c1838cf57d524d73d3768930f0d3e5ac344ad1de22ff12b26"
+    },
+    {
+      "path": "crates/rava-services/src/intelligence/recorded.rs",
+      "sha256": "c0341d3a5f653deb653f69a4be1d0e4e34a31795dd1c715bd6d64c7addca3fa8"
+    },
+    {
+      "path": "crates/rava-services/src/intelligence/speech.rs",
+      "sha256": "b4f107ce7b91cfc747ee7a6f79b70d8508bbf6a9033bb329e594cf9481605760"
+    },
+    {
+      "path": "crates/rava-services/src/intelligence/summary.rs",
+      "sha256": "d82562c11b285956dd2d34534e3600bbf873cd1cdb93fe221a169744c0388f7c"
+    },
+    {
+      "path": "crates/rava-services/src/intelligence/text_providers.rs",
+      "sha256": "953da42abe3517940c5621789d7a6410ab5c5aca730c5fb1b1bc278ae4dd5318"
+    },
+    {
+      "path": "crates/rava-services/src/lib.rs",
+      "sha256": "3aa7570149dfe08b640cca4afd5fdc3a6983d9af619843de6f065761a27348b8"
+    },
+    {
+      "path": "crates/rava-services/src/mail.rs",
+      "sha256": "68b1036c11d61837d42777af6b552c295bc994f07c0c43e2d35d4d9161219141"
+    },
+    {
+      "path": "crates/rava-services/src/provider.rs",
+      "sha256": "2eb43f6d6552183051d70e961577ef8a646887710f0b73edcee7ad98531a277a"
+    },
+    {
+      "path": "crates/rava-services/src/routes.rs",
+      "sha256": "eed0f7986cfd925c8400a16b8a0c322b8de3c8e0fcb5d01950463ed4c010f7a5"
+    },
+    {
+      "path": "crates/rava-source/src/lib.rs",
+      "sha256": "0813288b103491168017800042f9a42a0d06e33fe4f67fa54b617b8e2ff37e9d"
+    },
+    {
+      "path": "crates/rava-syntax/src/functional.rs",
+      "sha256": "48cd56201ae4e7f836623545ab66b672cf0b2a1291cb689348c3b8cd65c6f969"
+    },
+    {
+      "path": "crates/rava-syntax/src/lib.rs",
+      "sha256": "2001d5e046ac11b31ad83ebaaab4f970701cae3221ec9008cebc4c0c3fe23a8c"
+    },
+    {
+      "path": "crates/rava-syntax/src/narrative.rs",
+      "sha256": "397ad14fc22c1a89f35bb21ff1708c77ce753e9cf75c4653fd3cfc98b83f061b"
+    },
+    {
+      "path": "crates/rava-syntax/src/records.rs",
+      "sha256": "e37ce47b7d2c4fae1a50518e8ef4ad6b2d928602e8d37db080d69ffb451f1e1b"
+    },
+    {
+      "path": "crates/rava-syntax/src/variants.rs",
+      "sha256": "2292c94ef5ee27600eecfcd6e4bb43b3f080d45e22dfd5032e572071ef368ac2"
+    },
+    {
+      "path": "crates/rava-tooling/src/cache.rs",
+      "sha256": "c5d1a5916db1e25aaf0acf8ec7424d23f85bf19701ec20394974a000014c7332"
+    },
+    {
+      "path": "crates/rava-tooling/src/editor.rs",
+      "sha256": "dc6b5016fb2083ca7c80137910bf40243345d40c10f36a9078d5496eda8ad0f8"
+    },
+    {
+      "path": "crates/rava-tooling/src/jsx.rs",
+      "sha256": "5765a6250efc81fd887f19f91e464b65de418b1b7ea382a6e23be692cc6dfd7d"
+    },
+    {
+      "path": "crates/rava-tooling/src/lib.rs",
+      "sha256": "a5f467de736cf2c5243b60c5ef210f113e4201175d319541de4d505ca6e5a468"
+    },
+    {
+      "path": "crates/rava-tooling/src/workspace.rs",
+      "sha256": "01f9d8ef8b0c5d8f93ec5c5b005c875e1883e83b7d5b737233c63afde605a14d"
+    }
+  ],
+  "code_occurrences": {
+    "E_AMBIGUOUS_CONSTRUCTOR": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 672
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 96
+      },
+      {
+        "path": "crates/rava-compiler/src/variants.rs",
+        "line": 10
+      },
+      {
+        "path": "crates/rava-tooling/src/editor.rs",
+        "line": 1021
+      }
+    ],
+    "E_CONFIG": [
+      {
+        "path": "crates/rava-cli/src/reference.rs",
+        "line": 50
+      }
+    ],
+    "E_CORE": [
+      {
+        "path": "crates/rava-cli/src/reference.rs",
+        "line": 74
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 70
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 81
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 98
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 269
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 286
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 368
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 380
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 424
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 535
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 972
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1301
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1486
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1828
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1838
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/constants.rs",
+        "line": 21
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 26
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 195
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 502
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/narrative.rs",
+        "line": 27
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/narrative.rs",
+        "line": 37
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/narrative.rs",
+        "line": 168
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/narrative.rs",
+        "line": 246
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/narrative.rs",
+        "line": 265
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/narrative.rs",
+        "line": 617
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/narrative.rs",
+        "line": 622
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 86
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 252
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 286
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 328
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 351
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 385
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 389
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 501
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 505
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 588
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 594
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 612
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 526
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 604
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 617
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 637
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 640
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 693
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 696
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 720
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 1217
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 1578
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 1590
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 1599
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/rule_identity.rs",
+        "line": 222
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/semantic.rs",
+        "line": 202
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/semantic.rs",
+        "line": 204
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/task_ownership.rs",
+        "line": 459
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/tree.rs",
+        "line": 185
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/tree.rs",
+        "line": 312
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 340
+      },
+      {
+        "path": "crates/rava-compiler/src/functional.rs",
+        "line": 37
+      },
+      {
+        "path": "crates/rava-compiler/src/functional.rs",
+        "line": 45
+      },
+      {
+        "path": "crates/rava-compiler/src/functional.rs",
+        "line": 93
+      },
+      {
+        "path": "crates/rava-compiler/src/functional.rs",
+        "line": 116
+      },
+      {
+        "path": "crates/rava-compiler/src/functional.rs",
+        "line": 136
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 288
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 304
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 318
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 405
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 700
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 708
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 729
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 217
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 242
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 488
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 155
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 163
+      }
+    ],
+    "E_EFFECT": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 607
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 984
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 455
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/mod.rs",
+        "line": 371
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/mod.rs",
+        "line": 380
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 123
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 643
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 652
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 934
+      }
+    ],
+    "E_ENCODING": [
+      {
+        "path": "crates/rava-cli/src/lib.rs",
+        "line": 371
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 187
+      }
+    ],
+    "E_ENTRY": [
+      {
+        "path": "crates/rava-cli/src/package.rs",
+        "line": 96
+      },
+      {
+        "path": "crates/rava-cli/src/reference.rs",
+        "line": 71
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 105
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 120
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 426
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 434
+      }
+    ],
+    "E_EXECUTE": [
+      {
+        "path": "crates/rava-cli/src/lib.rs",
+        "line": 595
+      }
+    ],
+    "E_EXHAUSTIVE": [
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 149
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1147
+      }
+    ],
+    "E_EXIT_TARGET": [
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 361
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 436
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1249
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1370
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1394
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1409
+      }
+    ],
+    "E_FORMAT": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 16
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/tree.rs",
+        "line": 200
+      }
+    ],
+    "E_GRANT": [
+      {
+        "path": "crates/rava-cli/src/package.rs",
+        "line": 122
+      },
+      {
+        "path": "crates/rava-cli/src/package.rs",
+        "line": 132
+      },
+      {
+        "path": "crates/rava-runtime/src/lib.rs",
+        "line": 928
+      }
+    ],
+    "E_HOST_RUNTIME": [
+      {
+        "path": "crates/rava-runtime/src/lib.rs",
+        "line": 1040
+      },
+      {
+        "path": "crates/rava-runtime/src/lib.rs",
+        "line": 1045
+      },
+      {
+        "path": "crates/rava-runtime/src/lib.rs",
+        "line": 1156
+      }
+    ],
+    "E_IMPORT": [
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 565
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 346
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 354
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 156
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 554
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 586
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 601
+      }
+    ],
+    "E_INIT_CYCLE": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 381
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/constants.rs",
+        "line": 262
+      }
+    ],
+    "E_IO": [
+      {
+        "path": "crates/rava-cli/src/formatting.rs",
+        "line": 13
+      },
+      {
+        "path": "crates/rava-cli/src/lib.rs",
+        "line": 372
+      },
+      {
+        "path": "crates/rava-cli/src/lib.rs",
+        "line": 438
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 51
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 57
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 151
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 188
+      },
+      {
+        "path": "crates/rava-lsp/src/lib.rs",
+        "line": 125
+      }
+    ],
+    "E_LABEL": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 214
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 650
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 659
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 671
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 322
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 137
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 145
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 163
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 195
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 203
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 221
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 610
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 903
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 1001
+      },
+      {
+        "path": "crates/rava-syntax/src/functional.rs",
+        "line": 120
+      },
+      {
+        "path": "crates/rava-tooling/src/editor.rs",
+        "line": 1001
+      }
+    ],
+    "E_LIMIT": [
+      {
+        "path": "crates/rava-cli/src/lib.rs",
+        "line": 370
+      },
+      {
+        "path": "crates/rava-cli/src/reference.rs",
+        "line": 72
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 99
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/constants.rs",
+        "line": 6
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/constants.rs",
+        "line": 207
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 14
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 346
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 427
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 834
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize/prelude.rs",
+        "line": 75
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 238
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 287
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 295
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 685
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 968
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/ownership.rs",
+        "line": 21
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/ownership.rs",
+        "line": 141
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/ownership.rs",
+        "line": 683
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/semantic.rs",
+        "line": 43
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/semantic.rs",
+        "line": 908
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/task_ownership.rs",
+        "line": 139
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/task_ownership.rs",
+        "line": 154
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/task_ownership.rs",
+        "line": 177
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/tree.rs",
+        "line": 198
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/tree.rs",
+        "line": 261
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 12
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 24
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 51
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 95
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 133
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 178
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 226
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 311
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 360
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 480
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 709
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 869
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 58
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 81
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 817
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 827
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 971
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 973
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 186
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 201
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 283
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 291
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 133
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 356
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 448
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 473
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 548
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 631
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 697
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1031
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1875
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 2052
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 2096
+      }
+    ],
+    "E_LOCK": [
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 10
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 17
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 24
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 26
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 41
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 76
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 80
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 104
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 109
+      }
+    ],
+    "E_LOCK_CONFLICT": [
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 62
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 89
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 92
+      },
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 99
+      }
+    ],
+    "E_LOCK_MISSING": [
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 35
+      }
+    ],
+    "E_LOCK_STALE": [
+      {
+        "path": "crates/rava-compiler/src/package/lock.rs",
+        "line": 45
+      }
+    ],
+    "E_MANIFEST": [
+      {
+        "path": "crates/rava-compiler/src/package/manifest.rs",
+        "line": 75
+      },
+      {
+        "path": "crates/rava-compiler/src/package/manifest.rs",
+        "line": 85
+      },
+      {
+        "path": "crates/rava-compiler/src/package/manifest.rs",
+        "line": 93
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 155
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 160
+      }
+    ],
+    "E_MISSING_RETURN": [
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 338
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 558
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 422
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1034
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1127
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1222
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 774
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 874
+      }
+    ],
+    "E_MODULE_CYCLE": [
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 362
+      }
+    ],
+    "E_MODULE_DOMAIN": [
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 303
+      }
+    ],
+    "E_MODULE_PATH": [
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 172
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 174
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 222
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 231
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 235
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 251
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 259
+      },
+      {
+        "path": "crates/rava-compiler/src/package/mod.rs",
+        "line": 270
+      }
+    ],
+    "E_OUTPUT": [
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 732
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 748
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 752
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 796
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 802
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 807
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 810
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 826
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 831
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 854
+      },
+      {
+        "path": "crates/rava-runtime/src/lib.rs",
+        "line": 1403
+      }
+    ],
+    "E_PARSE": [
+      {
+        "path": "crates/rava-syntax/src/functional.rs",
+        "line": 527
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 322
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1028
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1270
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1300
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1580
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1605
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1690
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1727
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1846
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1933
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1951
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1975
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 2037
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 2064
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 2096
+      },
+      {
+        "path": "crates/rava-syntax/src/records.rs",
+        "line": 75
+      },
+      {
+        "path": "crates/rava-syntax/src/records.rs",
+        "line": 178
+      },
+      {
+        "path": "crates/rava-syntax/src/variants.rs",
+        "line": 91
+      },
+      {
+        "path": "crates/rava-syntax/src/variants.rs",
+        "line": 117
+      },
+      {
+        "path": "crates/rava-syntax/src/variants.rs",
+        "line": 147
+      },
+      {
+        "path": "crates/rava-tooling/src/editor.rs",
+        "line": 1001
+      },
+      {
+        "path": "crates/rava-tooling/src/lib.rs",
+        "line": 685
+      }
+    ],
+    "E_PRIVATE": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 446
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 69
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 271
+      }
+    ],
+    "E_QUERY_TERMINAL": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 986
+      }
+    ],
+    "E_RANGE": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 700
+      }
+    ],
+    "E_RESOURCE": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 314
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/ownership.rs",
+        "line": 10
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/task_ownership.rs",
+        "line": 463
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/task_ownership.rs",
+        "line": 476
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/task_ownership.rs",
+        "line": 491
+      }
+    ],
+    "E_RUNTIME": [
+      {
+        "path": "crates/rava-cli/src/reference.rs",
+        "line": 73
+      }
+    ],
+    "E_SCOPE": [
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 244
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 38
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 66
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 90
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 143
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 167
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 187
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 222
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 506
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 549
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 757
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1345
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1454
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1506
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 438
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/mod.rs",
+        "line": 453
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 477
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/primitives.rs",
+        "line": 228
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 372
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 635
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 655
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 680
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 116
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 352
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 587
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 598
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 618
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 679
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 910
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 1010
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 42
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 52
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 61
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 80
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 106
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 515
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 47
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 59
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 69
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 81
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 233
+      },
+      {
+        "path": "crates/rava-compiler/src/variants.rs",
+        "line": 16
+      },
+      {
+        "path": "crates/rava-compiler/src/variants.rs",
+        "line": 121
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1064
+      }
+    ],
+    "E_SUBJECT": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 751
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 352
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 909
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 1095
+      }
+    ],
+    "E_TOOLCHAIN": [
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 715
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 717
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 770
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 776
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 814
+      },
+      {
+        "path": "crates/rava-codegen/src/lib.rs",
+        "line": 822
+      }
+    ],
+    "E_TYPE": [
+      {
+        "path": "crates/rava-cli/src/lib.rs",
+        "line": 678
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 27
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 40
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 53
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 71
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 84
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 97
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 110
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 123
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 136
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 153
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 171
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 184
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 197
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 210
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 223
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 236
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 249
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 262
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 275
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 288
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 301
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 314
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 327
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 340
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 353
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 366
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 379
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 392
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 405
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 418
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 431
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 444
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 461
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 474
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 487
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 500
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 513
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 526
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 543
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 556
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 569
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 582
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 595
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 608
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 621
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 634
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 647
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 660
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 673
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 686
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 699
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 712
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 725
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 738
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 751
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 764
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 777
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 790
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 803
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 816
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 832
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 845
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 858
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 871
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 884
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 897
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 910
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 923
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 936
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 949
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 962
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 975
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 988
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1001
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1019
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1036
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1049
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1062
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1087
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1112
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1125
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1138
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1155
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1168
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1181
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1194
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1212
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1229
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1246
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1263
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1289
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1315
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1332
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1345
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1358
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1371
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1384
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1397
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1410
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1423
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1436
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1449
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1466
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1479
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1492
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1505
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1518
+      },
+      {
+        "path": "crates/rava-compiler/src/catalog.rs",
+        "line": 1531
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 240
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 248
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 256
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 324
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 521
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 577
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 599
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 711
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 776
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 802
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 829
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 836
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 846
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 859
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 871
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1258
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1266
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1534
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1598
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1611
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1622
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 220
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 466
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 483
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 491
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 514
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/markup.rs",
+        "line": 592
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 298
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 536
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 768
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 777
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 786
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 799
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/tree.rs",
+        "line": 351
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 189
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 215
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 403
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 414
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 422
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 439
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 443
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 510
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 539
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 565
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 600
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 820
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 105
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 180
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 427
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 802
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 867
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 885
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 921
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 925
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 979
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 1042
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 1049
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 1120
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 99
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 177
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 194
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 213
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 225
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 241
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 267
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 275
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 290
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 298
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 313
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 334
+      },
+      {
+        "path": "crates/rava-compiler/src/records.rs",
+        "line": 347
+      },
+      {
+        "path": "crates/rava-compiler/src/variants.rs",
+        "line": 32
+      },
+      {
+        "path": "crates/rava-compiler/src/variants.rs",
+        "line": 63
+      }
+    ],
+    "E_UNAVAILABLE": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/mod.rs",
+        "line": 443
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 394
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 282
+      },
+      {
+        "path": "crates/rava-compiler/src/package/resolve.rs",
+        "line": 292
+      }
+    ],
+    "E_UNCONSUMED_RESULT": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/obligations.rs",
+        "line": 30
+      }
+    ],
+    "E_UNDETERMINED_TYPE": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/normalize.rs",
+        "line": 274
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 235
+      }
+    ],
+    "E_UNREACHABLE": [
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 121
+      },
+      {
+        "path": "crates/rava-compiler/src/control.rs",
+        "line": 230
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1102
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 1331
+      },
+      {
+        "path": "crates/rava-compiler/src/lib.rs",
+        "line": 878
+      }
+    ],
+    "E_UNSUPPORTED_FEATURE": [
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1034
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1292
+      },
+      {
+        "path": "crates/rava-syntax/src/lib.rs",
+        "line": 1572
+      }
+    ],
+    "E_USAGE": [
+      {
+        "path": "crates/rava-cli/src/main.rs",
+        "line": 11
+      }
+    ],
+    "E_VOCABULARY": [
+      {
+        "path": "crates/rava-compiler/src/elaboration/check.rs",
+        "line": 349
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 135
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 144
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 158
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 167
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 179
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 188
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 199
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 228
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 253
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 264
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 281
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/narrative.rs",
+        "line": 622
+      },
+      {
+        "path": "crates/rava-compiler/src/elaboration/types.rs",
+        "line": 465
+      }
+    ]
+  },
+  "public_error_enums": [
+    {
+      "name": "ErrorKind",
+      "path": "crates/rava-format/src/lib.rs",
+      "line": 27,
+      "variants": [
+        "Syntax",
+        "DuplicateKey",
+        "Limit",
+        "NonTerminatingNumber",
+        "UnsupportedValue"
+      ]
+    },
+    {
+      "name": "Issue",
+      "path": "crates/rava-format/src/markup.rs",
+      "line": 7,
+      "variants": [
+        "MalformedSyntax",
+        "UnsupportedContent",
+        "UnsafeUrl",
+        "Limit"
+      ]
+    },
+    {
+      "name": "ReadIssue",
+      "path": "crates/rava-host/src/lib.rs",
+      "line": 81,
+      "variants": [
+        "Missing",
+        "Denied",
+        "TooLarge",
+        "InvalidPath",
+        "Interrupted",
+        "Other"
+      ]
+    },
+    {
+      "name": "WriteIssue",
+      "path": "crates/rava-host/src/lib.rs",
+      "line": 90,
+      "variants": [
+        "Denied",
+        "AlreadyExists",
+        "Conflict",
+        "TooLarge",
+        "UnsupportedGuarantee",
+        "Interrupted",
+        "Other"
+      ]
+    },
+    {
+      "name": "CredentialIssue",
+      "path": "crates/rava-host/src/providers.rs",
+      "line": 49,
+      "variants": [
+        "InvalidEncoding",
+        "Unavailable"
+      ]
+    },
+    {
+      "name": "PullIssue",
+      "path": "crates/rava-host/src/streams.rs",
+      "line": 10,
+      "variants": [
+        "Closed",
+        "Interrupted",
+        "Denied"
+      ]
+    },
+    {
+      "name": "TransportIssue",
+      "path": "crates/rava-host/src/transport.rs",
+      "line": 219,
+      "variants": [
+        "Denied",
+        "Revoked",
+        "InvalidRequest",
+        "RequestTooLarge",
+        "ResponseTooLarge",
+        "HeaderTooLarge",
+        "Busy",
+        "Unavailable",
+        "InvalidResponse",
+        "Redirected",
+        "UnsupportedEncoding",
+        "Cancelled",
+        "DeadlineExceeded"
+      ]
+    },
+    {
+      "name": "AudioIssue",
+      "path": "crates/rava-media/src/lib.rs",
+      "line": 11,
+      "variants": [
+        "UnsupportedContainer",
+        "UnsupportedCodec",
+        "MalformedMedia",
+        "LimitExceeded",
+        "AmbiguousTracks"
+      ]
+    },
+    {
+      "name": "Failure",
+      "path": "crates/rava-reference/src/lib.rs",
+      "line": 39,
+      "variants": [
+        "Entry",
+        "Limit",
+        "Runtime",
+        "InvalidCore",
+        "InvalidFunction"
+      ]
+    },
+    {
+      "name": "RuntimeError",
+      "path": "crates/rava-runtime/src/lib.rs",
+      "line": 61,
+      "variants": [
+        "Host",
+        "InvalidHandle",
+        "MissingFrame",
+        "InvalidDigit",
+        "InvalidKind",
+        "Limit",
+        "Reentrant",
+        "TaskCancelled",
+        "Internal"
+      ]
+    },
+    {
+      "name": "InitializationIssue",
+      "path": "crates/rava-services/src/contracts.rs",
+      "line": 87,
+      "variants": [
+        "AdapterUnavailable",
+        "MissingCredential",
+        "IncompatibleVersion",
+        "InvalidConfiguration",
+        "Denied",
+        "UnsupportedFeature"
+      ]
+    },
+    {
+      "name": "SpeechIssue",
+      "path": "crates/rava-services/src/contracts.rs",
+      "line": 96,
+      "variants": [
+        "UnsupportedFeature",
+        "UnsupportedLanguage",
+        "InvalidCredential",
+        "Denied",
+        "RateLimited",
+        "Unavailable",
+        "DeadlineExceeded",
+        "Cancelled",
+        "Incomplete",
+        "InvalidResponse",
+        "Other",
+        "Pending"
+      ]
+    },
+    {
+      "name": "PendingSpeechIssue",
+      "path": "crates/rava-services/src/contracts.rs",
+      "line": 116,
+      "variants": [
+        "RateLimited",
+        "Unavailable",
+        "InvalidResponse",
+        "Other"
+      ]
+    },
+    {
+      "name": "TextServiceIssue",
+      "path": "crates/rava-services/src/contracts.rs",
+      "line": 123,
+      "variants": [
+        "UnsupportedFeature",
+        "UnsupportedLanguage",
+        "InvalidCredential",
+        "Denied",
+        "RateLimited",
+        "Unavailable",
+        "DeadlineExceeded",
+        "Cancelled",
+        "Incomplete",
+        "Refused",
+        "InvalidResponse",
+        "Other"
+      ]
+    },
+    {
+      "name": "MailIssue",
+      "path": "crates/rava-services/src/contracts.rs",
+      "line": 170,
+      "variants": [
+        "InvalidRecipient",
+        "InvalidDocument",
+        "InvalidCredential",
+        "Denied",
+        "RateLimited",
+        "Unavailable",
+        "DeadlineExceeded",
+        "Cancelled",
+        "Incomplete",
+        "InvalidResponse",
+        "Other",
+        "UnsupportedFeature",
+        "IdempotencyConflict"
+      ]
+    },
+    {
+      "name": "SourceError",
+      "path": "crates/rava-source/src/lib.rs",
+      "line": 110,
+      "variants": [
+        "TooLarge",
+        "InvalidUtf8",
+        "InvalidRange",
+        "MidCodepoint",
+        "InvalidUtf16Position",
+        "UnknownFile",
+        "UnknownRevision",
+        "WrongSnapshot",
+        "IdentityExhausted",
+        "RevisionExhausted",
+        "InvalidLimit",
+        "Io"
+      ]
+    }
+  ],
+  "normative_library_situation_names": [
+    "ArithmeticIssue",
+    "AssessmentIssue",
+    "AudioIssue",
+    "CalendarIssue",
+    "ClockIssue",
+    "CloseIssue",
+    "ConfidenceIssue",
+    "DecodeIssue",
+    "FileReadIssue",
+    "FileWriteIssue",
+    "FloatIssue",
+    "FormatIssue",
+    "InitializationIssue",
+    "JsonIssue",
+    "MailIssue",
+    "PathIssue",
+    "PendingSpeechIssue",
+    "RangeIssue",
+    "RuleViolation",
+    "SchemaIssue",
+    "SelectionIssue",
+    "SelectorIssue",
+    "SeriesIssue",
+    "SpeechIssue",
+    "TaskIssue",
+    "TextIssue",
+    "TextServiceIssue",
+    "TimeIssue"
+  ],
+  "resource_situation_schemas": [
+    {
+      "name": "TaskIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 91,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "InvalidLimit",
+          ""
+        ],
+        [
+          "AdmissionDenied",
+          ""
+        ],
+        [
+          "Cancelled",
+          "PartialBatch<T,E>"
+        ],
+        [
+          "HostInterruption",
+          "InterruptedBatch<T,E>"
+        ]
+      ]
+    },
+    {
+      "name": "AudioIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 182,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "UnsupportedContainer",
+          ""
+        ],
+        [
+          "UnsupportedCodec",
+          ""
+        ],
+        [
+          "MalformedMedia",
+          ""
+        ],
+        [
+          "LimitExceeded",
+          ""
+        ],
+        [
+          "AmbiguousTracks",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "ConfidenceIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 195,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "OutOfRange",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "InitializationIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 214,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "AdapterUnavailable",
+          ""
+        ],
+        [
+          "MissingCredential",
+          ""
+        ],
+        [
+          "IncompatibleVersion",
+          ""
+        ],
+        [
+          "InvalidConfiguration",
+          ""
+        ],
+        [
+          "Denied",
+          ""
+        ],
+        [
+          "UnsupportedFeature",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "PendingSpeechIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 373,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "RateLimited",
+          "RetryAdvice"
+        ],
+        [
+          "Unavailable",
+          ""
+        ],
+        [
+          "InvalidResponse",
+          ""
+        ],
+        [
+          "Other",
+          "SafeDiagnostic"
+        ]
+      ]
+    },
+    {
+      "name": "SpeechIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 385,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "UnsupportedFeature",
+          ""
+        ],
+        [
+          "UnsupportedLanguage",
+          ""
+        ],
+        [
+          "InvalidCredential",
+          ""
+        ],
+        [
+          "Denied",
+          ""
+        ],
+        [
+          "RateLimited",
+          "RetryAdvice"
+        ],
+        [
+          "Unavailable",
+          ""
+        ],
+        [
+          "DeadlineExceeded",
+          "CommitState"
+        ],
+        [
+          "Cancelled",
+          "CommitState"
+        ],
+        [
+          "Incomplete",
+          "PartialTranscript"
+        ],
+        [
+          "InvalidResponse",
+          ""
+        ],
+        [
+          "Other",
+          "SafeDiagnostic"
+        ],
+        [
+          "Pending",
+          "PendingTranscription"
+        ]
+      ]
+    },
+    {
+      "name": "TextServiceIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 405,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "UnsupportedFeature",
+          ""
+        ],
+        [
+          "UnsupportedLanguage",
+          ""
+        ],
+        [
+          "InvalidCredential",
+          ""
+        ],
+        [
+          "Denied",
+          ""
+        ],
+        [
+          "RateLimited",
+          "RetryAdvice"
+        ],
+        [
+          "Unavailable",
+          ""
+        ],
+        [
+          "DeadlineExceeded",
+          "CommitState"
+        ],
+        [
+          "Cancelled",
+          "CommitState"
+        ],
+        [
+          "Incomplete",
+          "PartialSummary"
+        ],
+        [
+          "Refused",
+          ""
+        ],
+        [
+          "InvalidResponse",
+          ""
+        ],
+        [
+          "Other",
+          "SafeDiagnostic"
+        ]
+      ]
+    },
+    {
+      "name": "MailIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 425,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "InvalidRecipient",
+          ""
+        ],
+        [
+          "InvalidDocument",
+          ""
+        ],
+        [
+          "InvalidCredential",
+          ""
+        ],
+        [
+          "Denied",
+          ""
+        ],
+        [
+          "RateLimited",
+          "RetryAdvice"
+        ],
+        [
+          "Unavailable",
+          ""
+        ],
+        [
+          "DeadlineExceeded",
+          "CommitState"
+        ],
+        [
+          "Cancelled",
+          "CommitState"
+        ],
+        [
+          "Incomplete",
+          "PartialDelivery"
+        ],
+        [
+          "InvalidResponse",
+          ""
+        ],
+        [
+          "Other",
+          "SafeDiagnostic"
+        ],
+        [
+          "UnsupportedFeature",
+          ""
+        ],
+        [
+          "IdempotencyConflict",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "FormatIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 560,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "MalformedSyntax",
+          ""
+        ],
+        [
+          "UnsupportedContent",
+          ""
+        ],
+        [
+          "UnsafeUrl",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "TextIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 636,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "InvalidLanguage",
+          ""
+        ],
+        [
+          "InvalidAnnotation",
+          ""
+        ],
+        [
+          "InvalidProvenance",
+          ""
+        ],
+        [
+          "LanguageConflict",
+          "Pair<String,String>"
+        ]
+      ]
+    },
+    {
+      "name": "BatchIssues",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 773,
+      "kind": "record",
+      "fields_or_cases": [
+        [
+          "issues",
+          "List<Indexed<E>>"
+        ]
+      ]
+    },
+    {
+      "name": "SafeDiagnostic",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 822,
+      "kind": "record",
+      "fields_or_cases": [
+        [
+          "code",
+          "String"
+        ]
+      ]
+    },
+    {
+      "name": "FloatIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 868,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "Overflow",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "DecodeIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 875,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "MalformedUtf8",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "TimeIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 882,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "NegativeDuration",
+          ""
+        ],
+        [
+          "ReversedBounds",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "SeriesIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 889,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "DuplicateEventKey",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "PathIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 896,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "InvalidPath",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "ClockIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 903,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "Unavailable",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "CalendarIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 938,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "InvalidCivilTime",
+          ""
+        ],
+        [
+          "UnknownVersion",
+          ""
+        ],
+        [
+          "UnknownZone",
+          ""
+        ],
+        [
+          "Gap",
+          ""
+        ],
+        [
+          "Overlap",
+          ""
+        ],
+        [
+          "MonthEnd",
+          ""
+        ],
+        [
+          "OutOfRange",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "FileReadIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 960,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "Missing",
+          ""
+        ],
+        [
+          "Denied",
+          ""
+        ],
+        [
+          "TooLarge",
+          ""
+        ],
+        [
+          "InvalidPath",
+          ""
+        ],
+        [
+          "Interrupted",
+          "PartialRead"
+        ],
+        [
+          "Other",
+          "SafeDiagnostic"
+        ]
+      ]
+    },
+    {
+      "name": "FileWriteIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 985,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "Denied",
+          ""
+        ],
+        [
+          "AlreadyExists",
+          ""
+        ],
+        [
+          "Conflict",
+          ""
+        ],
+        [
+          "TooLarge",
+          ""
+        ],
+        [
+          "UnsupportedGuarantee",
+          ""
+        ],
+        [
+          "Interrupted",
+          "WriteState"
+        ],
+        [
+          "Other",
+          "SafeDiagnostic"
+        ]
+      ]
+    },
+    {
+      "name": "StreamIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 1000,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "Closed",
+          ""
+        ],
+        [
+          "Interrupted",
+          ""
+        ],
+        [
+          "Denied",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "OpenIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 1007,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "Denied",
+          ""
+        ],
+        [
+          "TooLarge",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "CloseIssue",
+      "path": "crates/rava-core/src/resources.rs",
+      "line": 1014,
+      "kind": "variant",
+      "fields_or_cases": [
+        [
+          "Failed",
+          ""
+        ]
+      ]
+    }
+  ],
+  "rule_registry": [
+    {
+      "rule": "R001",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/check_registry.py"
+      ]
+    },
+    {
+      "rule": "R002",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-cli/tests/cli.rs"
+      ]
+    },
+    {
+      "rule": "R003",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-source/src/lib.rs",
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R004",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-core/tests/verification_cases.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-runtime/src/lib.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py"
+      ]
+    },
+    {
+      "rule": "R005",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/native_qualification.py",
+        "crates/rava-core/tests/verification_cases.rs",
+        "crates/rava-runtime/tests/lifecycle_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R006",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R007",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-source/src/lib.rs",
+        "crates/rava-syntax/src/lib.rs",
+        "tools/native_qualification.py",
+        "crates/rava-syntax/tests/records.rs",
+        "tools/test_record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-syntax/tests/canonical_complete.rs"
+      ]
+    },
+    {
+      "rule": "R008",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-syntax/tests/canonical_complete.rs",
+        "crates/rava-compiler/tests/modules.rs"
+      ]
+    },
+    {
+      "rule": "R009",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/numeric_qualification.py",
+        "tools/native_qualification.py",
+        "crates/rava-runtime/tests/number_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ]
+    },
+    {
+      "rule": "R010",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "crates/rava-runtime/tests/number_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ]
+    },
+    {
+      "rule": "R011",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/native_qualification.py",
+        "crates/rava-runtime/src/lib.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R012",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "tools/value_qualification.py",
+        "crates/rava-runtime/tests/string_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs",
+        "crates/rava-compiler/tests/text.rs",
+        "crates/rava-cli/tests/text.rs",
+        "crates/rava-runtime/src/text.rs"
+      ]
+    },
+    {
+      "rule": "R013",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/tests/records.rs",
+        "crates/rava-core/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs"
+      ]
+    },
+    {
+      "rule": "R014",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-compiler/tests/modules.rs"
+      ]
+    },
+    {
+      "rule": "R015",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "crates/rava-compiler/tests/records.rs",
+        "crates/rava-runtime/tests/record_values.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ]
+    },
+    {
+      "rule": "R016",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "crates/rava-core/tests/verification_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R017",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/value_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/modules.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-cli/tests/packages.rs"
+      ]
+    },
+    {
+      "rule": "R018",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "crates/rava-compiler/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R019",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "crates/rava-runtime/tests/lifecycle_cases.rs",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-runtime/tests/record_values.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-runtime/tests/variant_graph_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs"
+      ]
+    },
+    {
+      "rule": "R020",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-compiler/tests/completion_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs"
+      ]
+    },
+    {
+      "rule": "R021",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-compiler/tests/completion_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ]
+    },
+    {
+      "rule": "R022",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R023",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-compiler/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py"
+      ]
+    },
+    {
+      "rule": "R024",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R025",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R026",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R027",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ]
+    },
+    {
+      "rule": "R028",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ]
+    },
+    {
+      "rule": "R029",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py"
+      ]
+    },
+    {
+      "rule": "R030",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py"
+      ]
+    },
+    {
+      "rule": "R031",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs",
+        "crates/rava-compiler/tests/modules.rs"
+      ]
+    },
+    {
+      "rule": "R032",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ]
+    },
+    {
+      "rule": "R033",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py"
+      ]
+    },
+    {
+      "rule": "R034",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ]
+    },
+    {
+      "rule": "R035",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py",
+        "crates/rava-compiler/tests/modules.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-cli/tests/packages.rs"
+      ]
+    },
+    {
+      "rule": "R036",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ]
+    },
+    {
+      "rule": "R037",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ]
+    },
+    {
+      "rule": "R038",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs"
+      ]
+    },
+    {
+      "rule": "R039",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ]
+    },
+    {
+      "rule": "R040",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs"
+      ]
+    },
+    {
+      "rule": "R041",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ]
+    },
+    {
+      "rule": "R042",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs"
+      ]
+    },
+    {
+      "rule": "R043",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ]
+    },
+    {
+      "rule": "R044",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-compiler/tests/records.rs",
+        "crates/rava-core/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py"
+      ]
+    },
+    {
+      "rule": "R045",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ]
+    },
+    {
+      "rule": "R046",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_tree_cases.py",
+        "tools/narrative_tree_oracle.py",
+        "tools/narrative_selector_model.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-compiler/tests/narrative_core.rs",
+        "crates/rava-core/tests/narrative_tree_core_qualification.rs",
+        "crates/rava-runtime/tests/narrative_tree_runtime_qualification.rs"
+      ]
+    },
+    {
+      "rule": "R047",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ]
+    },
+    {
+      "rule": "R048",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-core/tests/allocation_qualification.rs",
+        "crates/rava-runtime/tests/renewal_qualification.rs",
+        "examples/native/record-counter.rava",
+        "crates/rava-runtime/tests/record_values.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-runtime/tests/variant_graph_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ]
+    },
+    {
+      "rule": "R049",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ]
+    },
+    {
+      "rule": "R050",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ]
+    },
+    {
+      "rule": "R051",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ]
+    },
+    {
+      "rule": "R052",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ]
+    },
+    {
+      "rule": "R053",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-cli/tests/cli.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ]
+    },
+    {
+      "rule": "R054",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs",
+        "crates/rava-media/tests/audio.rs",
+        "crates/rava-cli/tests/audio_services.rs",
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-runtime/src/providers.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ]
+    },
+    {
+      "rule": "R055",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-cli/tests/service_workflows.rs"
+      ]
+    },
+    {
+      "rule": "R056",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ]
+    },
+    {
+      "rule": "R057",
+      "existing_diagnostic_status": "planned",
+      "tests": []
+    },
+    {
+      "rule": "R058",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-host/tests/tasks.rs",
+        "crates/rava-compiler/tests/tasks.rs",
+        "crates/rava-cli/tests/tasks.rs",
+        "crates/rava-cli/tests/task_services.rs",
+        "crates/rava-runtime/src/task_transfer.rs",
+        "crates/rava-compiler/tests/task_ownership_flows.rs",
+        "crates/rava-host/tests/task_review.rs",
+        "crates/rava-host/src/queued_write_tests.rs",
+        "tools/verification/tasks/run_source.py",
+        "tools/verification/tasks/run_regressions.py"
+      ]
+    },
+    {
+      "rule": "R059",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-compiler/tests/markup.rs",
+        "crates/rava-compiler/tests/markup_runtime.rs",
+        "crates/rava-format/tests/markup.rs",
+        "crates/rava-format/tests/markup_boundaries.rs",
+        "crates/rava-host/tests/application_urls.rs",
+        "crates/rava-compiler/tests/json.rs",
+        "crates/rava-format/tests/markup_review.rs"
+      ]
+    },
+    {
+      "rule": "R060",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-compiler/tests/markup.rs",
+        "crates/rava-compiler/tests/markup_runtime.rs",
+        "crates/rava-format/tests/markup.rs",
+        "crates/rava-format/tests/markup_boundaries.rs",
+        "crates/rava-host/tests/application_urls.rs",
+        "crates/rava-compiler/tests/json.rs",
+        "crates/rava-format/tests/markup_review.rs"
+      ]
+    },
+    {
+      "rule": "R061",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-compiler/tests/markup.rs",
+        "crates/rava-compiler/tests/markup_runtime.rs",
+        "crates/rava-format/tests/markup.rs",
+        "crates/rava-format/tests/markup_boundaries.rs",
+        "crates/rava-host/tests/application_urls.rs",
+        "crates/rava-compiler/tests/json.rs",
+        "crates/rava-format/tests/markup_review.rs"
+      ]
+    },
+    {
+      "rule": "R062",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-services/tests/contracts.rs",
+        "crates/rava-compiler/tests/audio_services.rs",
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-runtime/src/providers.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ]
+    },
+    {
+      "rule": "R063",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-services/tests/contracts.rs",
+        "crates/rava-compiler/tests/audio_services.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ]
+    },
+    {
+      "rule": "R064",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-services/tests/contracts.rs",
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-runtime/src/providers.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ]
+    },
+    {
+      "rule": "R065",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-syntax/tests/canonical_complete.rs"
+      ]
+    },
+    {
+      "rule": "R066",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-cli/tests/audio_services.rs"
+      ]
+    },
+    {
+      "rule": "R067",
+      "existing_diagnostic_status": "covered",
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs",
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-runtime/src/providers.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ]
+    },
+    {
+      "rule": "R068",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-core/tests/verification_cases.rs",
+        "crates/rava-cli/tests/cli.rs",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-core/tests/records.rs",
+        "crates/rava-compiler/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-core/tests/source_maps.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "crates/rava-core/tests/linked_origins_qualification.rs",
+        "tools/module_origin_qualification.py",
+        "crates/rava-core/tests/resource_schema_qualification.rs",
+        "crates/rava-runtime/src/media.rs",
+        "crates/rava-tooling/tests/workspace.rs",
+        "crates/rava-cli/tests/explanation.rs"
+      ]
+    },
+    {
+      "rule": "R069",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-core/tests/verification_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ]
+    },
+    {
+      "rule": "R070",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-core/tests/verification_cases.rs",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-core/tests/allocation_qualification.rs",
+        "crates/rava-runtime/tests/renewal_qualification.rs",
+        "crates/rava-runtime/tests/record_values.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py",
+        "crates/rava-compiler/tests/canonical_m04_classification.rs"
+      ]
+    },
+    {
+      "rule": "R071",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-source/src/lib.rs",
+        "crates/rava-cli/tests/cli.rs",
+        "tools/native_qualification.py",
+        "crates/rava-compiler/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "crates/rava-core/tests/linked_origins_qualification.rs",
+        "tools/module_origin_qualification.py",
+        "crates/rava-lsp/tests/protocol.rs",
+        "crates/rava-tooling/tests/workspace.rs"
+      ]
+    },
+    {
+      "rule": "R072",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-cli/tests/cli.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "crates/rava-core/tests/linked_origins_qualification.rs",
+        "tools/module_origin_qualification.py",
+        "crates/rava-tooling/src/lib.rs",
+        "crates/rava-tooling/src/jsx.rs",
+        "crates/rava-format/tests/jsx_layout.rs",
+        "crates/rava-cli/tests/formatting.rs",
+        "editors/tree-sitter-rava/grammar.js",
+        "editors/zed-rava/languages/rava/runnables.scm",
+        "crates/rava-cli/tests/explanation.rs",
+        "crates/rava-lsp/tests/protocol.rs",
+        "crates/rava-tooling/tests/workspace.rs",
+        "crates/rava-tooling/tests/cache.rs",
+        "tools/verify_zed.py",
+        "crates/rava-tooling/tests/highlights.rs"
+      ]
+    },
+    {
+      "rule": "R073",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "crates/rava-codegen/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "crates/rava-core/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-runtime/tests/variant_graph_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs"
+      ]
+    },
+    {
+      "rule": "R074",
+      "existing_diagnostic_status": "planned",
+      "tests": [
+        "tools/native_smoke.py",
+        "xtask/src/main.rs"
+      ]
+    },
+    {
+      "rule": "R075",
+      "existing_diagnostic_status": "partial",
+      "tests": [
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "tools/native_smoke.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "crates/rava-runtime/tests/variant_graph_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py",
+        "tools/complete_programs.py",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "crates/rava-tooling/tests/cache.rs"
+      ]
+    },
+    {
+      "rule": "R076",
+      "existing_diagnostic_status": "planned",
+      "tests": [
+        "tools/check_registry.py",
+        "tools/qualify_m07.py",
+        "tools/complete_programs.py"
+      ]
+    }
+  ],
+  "primitive_registry": [
+    {
+      "name": "recipient",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Recipient,MailIssue>"
+    },
+    {
+      "name": "recipient address",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "mail attachment",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<MailAttachment,MailIssue>"
+    },
+    {
+      "name": "make email",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<EmailDocument,MailIssue>"
+    },
+    {
+      "name": "email subject",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "email text",
+      "diagnostic": "E_TYPE",
+      "result": "Text"
+    },
+    {
+      "name": "email html",
+      "diagnostic": "E_TYPE",
+      "result": "Option<Html>"
+    },
+    {
+      "name": "email attachments",
+      "diagnostic": "E_TYPE",
+      "result": "List<MailAttachment>"
+    },
+    {
+      "name": "delivery key",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<DeliveryKey,MailIssue>"
+    },
+    {
+      "name": "send message",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<DeliveryReport,MailIssue>"
+    },
+    {
+      "name": "send keyed message",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<DeliveryReport,MailIssue>"
+    },
+    {
+      "name": "audio info",
+      "diagnostic": "E_TYPE",
+      "result": "AudioInfo"
+    },
+    {
+      "name": "audio bytes",
+      "diagnostic": "E_TYPE",
+      "result": "Bytes"
+    },
+    {
+      "name": "confidence",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Confidence,ConfidenceIssue>"
+    },
+    {
+      "name": "confidence value",
+      "diagnostic": "E_TYPE",
+      "result": "Number"
+    },
+    {
+      "name": "render ui",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "ui to html",
+      "diagnostic": "E_TYPE",
+      "result": "Html"
+    },
+    {
+      "name": "ui from html",
+      "diagnostic": "E_TYPE",
+      "result": "Ui"
+    },
+    {
+      "name": "ui fragment",
+      "diagnostic": "E_TYPE",
+      "result": "Ui"
+    },
+    {
+      "name": "ui text",
+      "diagnostic": "E_TYPE",
+      "result": "Ui"
+    },
+    {
+      "name": "markdown to application html",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Html,FormatIssue>"
+    },
+    {
+      "name": "markdown to html",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Html,FormatIssue>"
+    },
+    {
+      "name": "render markdown",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "parse markdown",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Markdown,FormatIssue>"
+    },
+    {
+      "name": "parse application html",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Html,FormatIssue>"
+    },
+    {
+      "name": "url text",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "safe application url",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<SafeUrl,FormatIssue>"
+    },
+    {
+      "name": "safe url",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<SafeUrl,FormatIssue>"
+    },
+    {
+      "name": "add duration",
+      "diagnostic": "E_TYPE",
+      "result": "Instant"
+    },
+    {
+      "name": "append",
+      "diagnostic": "E_TYPE",
+      "result": "List<T>"
+    },
+    {
+      "name": "approximate",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Float64,FloatIssue>"
+    },
+    {
+      "name": "approximate add",
+      "diagnostic": "E_TYPE",
+      "result": "Float64"
+    },
+    {
+      "name": "approximately equal",
+      "diagnostic": "E_TYPE",
+      "result": "Bool"
+    },
+    {
+      "name": "as index",
+      "diagnostic": "E_TYPE",
+      "result": "Index"
+    },
+    {
+      "name": "as natural",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Nat,RangeIssue>"
+    },
+    {
+      "name": "as number",
+      "diagnostic": "E_TYPE",
+      "result": "Number"
+    },
+    {
+      "name": "as position",
+      "diagnostic": "E_TYPE",
+      "result": "Position"
+    },
+    {
+      "name": "average",
+      "diagnostic": "E_TYPE",
+      "result": "Option<Number>"
+    },
+    {
+      "name": "calendar advance",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<CivilTime,CalendarIssue>"
+    },
+    {
+      "name": "checked dictionary",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Dictionary<K,V>,DuplicateKey<K>>"
+    },
+    {
+      "name": "close stream",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Unit,CloseIssue>"
+    },
+    {
+      "name": "collect perfect",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<List<T>,BatchIssues<E>>"
+    },
+    {
+      "name": "combine assessments",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Assessment<T>,AssessmentIssue>"
+    },
+    {
+      "name": "combined sets",
+      "diagnostic": "E_TYPE",
+      "result": "Set<T>"
+    },
+    {
+      "name": "compile selector",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Selector,SelectorIssue>"
+    },
+    {
+      "name": "concatenate",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "concatenate lists",
+      "diagnostic": "E_TYPE",
+      "result": "List<T>"
+    },
+    {
+      "name": "configure mail",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<MailProvider,InitializationIssue>"
+    },
+    {
+      "name": "configure speech",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<SpeechProvider,InitializationIssue>"
+    },
+    {
+      "name": "configure text",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<TextProvider,InitializationIssue>"
+    },
+    {
+      "name": "contains",
+      "diagnostic": "E_TYPE",
+      "result": "Bool"
+    },
+    {
+      "name": "decode audio",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Audio,AudioIssue>"
+    },
+    {
+      "name": "decode node",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<T,SchemaIssue>"
+    },
+    {
+      "name": "decode utf8",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<String,DecodeIssue>"
+    },
+    {
+      "name": "elapsed",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Duration,TimeIssue>"
+    },
+    {
+      "name": "encode utf8",
+      "diagnostic": "E_TYPE",
+      "result": "Bytes"
+    },
+    {
+      "name": "excluding values",
+      "diagnostic": "E_TYPE",
+      "result": "Set<T>"
+    },
+    {
+      "name": "finite decimal",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<FiniteDecimal,JsonIssue>"
+    },
+    {
+      "name": "index",
+      "diagnostic": "E_TYPE",
+      "result": "Index"
+    },
+    {
+      "name": "make series",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Series<T>,SeriesIssue>"
+    },
+    {
+      "name": "map outcomes",
+      "diagnostic": "E_TYPE",
+      "result": "List<Outcome<B,E>>"
+    },
+    {
+      "name": "maximum",
+      "diagnostic": "E_TYPE",
+      "result": "Option<T>"
+    },
+    {
+      "name": "minimum",
+      "diagnostic": "E_TYPE",
+      "result": "Option<T>"
+    },
+    {
+      "name": "new cell",
+      "diagnostic": "E_TYPE",
+      "result": "Cell<T>"
+    },
+    {
+      "name": "next item",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Option<T>,E>"
+    },
+    {
+      "name": "now",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Instant,ClockIssue>"
+    },
+    {
+      "name": "open stream",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Stream<T,StreamIssue>,OpenIssue>"
+    },
+    {
+      "name": "ordered entries",
+      "diagnostic": "E_TYPE",
+      "result": "List<Pair<K,V>>"
+    },
+    {
+      "name": "ordered values",
+      "diagnostic": "E_TYPE",
+      "result": "List<T>"
+    },
+    {
+      "name": "parse html",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Html,FormatIssue>"
+    },
+    {
+      "name": "parse json",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Json,JsonIssue>"
+    },
+    {
+      "name": "partition outcomes",
+      "diagnostic": "E_TYPE",
+      "result": "PartitionedOutcomes<T,E>"
+    },
+    {
+      "name": "path",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<RelativePath,PathIssue>"
+    },
+    {
+      "name": "make plain text",
+      "diagnostic": "E_TYPE",
+      "result": "Text"
+    },
+    {
+      "name": "make text",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Text,TextIssue>"
+    },
+    {
+      "name": "compose text",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Text,TextIssue>"
+    },
+    {
+      "name": "plain text",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "position",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Position,RangeIssue>"
+    },
+    {
+      "name": "process sequentially",
+      "diagnostic": "E_TYPE",
+      "result": "List<Outcome<B,E>>"
+    },
+    {
+      "name": "process until imperfect",
+      "diagnostic": "E_TYPE",
+      "result": "SequentialReport<A,B,E>"
+    },
+    {
+      "name": "read cell",
+      "diagnostic": "E_TYPE",
+      "result": "T"
+    },
+    {
+      "name": "read file",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Bytes,FileReadIssue>"
+    },
+    {
+      "name": "recent events",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Series<T>,TimeIssue>"
+    },
+    {
+      "name": "render canonical json",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "render html",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "render json",
+      "diagnostic": "E_TYPE",
+      "result": "String"
+    },
+    {
+      "name": "replace file",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<WriteReceipt,FileWriteIssue>"
+    },
+    {
+      "name": "replace one",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<DataTree,SelectionIssue>"
+    },
+    {
+      "name": "round number",
+      "diagnostic": "E_TYPE",
+      "result": "Number"
+    },
+    {
+      "name": "round with receipt",
+      "diagnostic": "E_TYPE",
+      "result": "RoundingReceipt"
+    },
+    {
+      "name": "run tasks",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<List<Outcome<T,E>>,TaskIssue<T,E>>"
+    },
+    {
+      "name": "run until imperfect",
+      "diagnostic": "E_TYPE",
+      "result": "TaskReport<T,E>"
+    },
+    {
+      "name": "save file",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<WriteReceipt,FileWriteIssue>"
+    },
+    {
+      "name": "select nodes",
+      "diagnostic": "E_TYPE",
+      "result": "List<DataNode>"
+    },
+    {
+      "name": "select one",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Option<DataNode>,SelectionIssue>"
+    },
+    {
+      "name": "shared values",
+      "diagnostic": "E_TYPE",
+      "result": "Set<T>"
+    },
+    {
+      "name": "size",
+      "diagnostic": "E_TYPE",
+      "result": "Nat"
+    },
+    {
+      "name": "summarize text",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Summary,TextServiceIssue>"
+    },
+    {
+      "name": "total",
+      "diagnostic": "E_TYPE",
+      "result": "Int|Number"
+    },
+    {
+      "name": "transcribe audio",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Transcript,SpeechIssue>"
+    },
+    {
+      "name": "unique values",
+      "diagnostic": "E_TYPE",
+      "result": "Set<T>"
+    },
+    {
+      "name": "validate tree",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<ValidatedTree,SchemaIssue>"
+    },
+    {
+      "name": "window events",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Series<T>,TimeIssue>"
+    },
+    {
+      "name": "write cell",
+      "diagnostic": "E_TYPE",
+      "result": "Unit"
+    },
+    {
+      "name": "instant",
+      "diagnostic": "E_TYPE",
+      "result": "Instant"
+    },
+    {
+      "name": "duration",
+      "diagnostic": "E_TYPE",
+      "result": "Duration"
+    },
+    {
+      "name": "civil time",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<CivilTime,CalendarIssue>"
+    },
+    {
+      "name": "open file stream",
+      "diagnostic": "E_TYPE",
+      "result": "Outcome<Stream<Bytes,StreamIssue>,FileReadIssue>"
+    }
+  ]
+}

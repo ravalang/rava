@@ -1,0 +1,3431 @@
+{
+  "profile": "rava-toml-1.0",
+  "independent": "Python tomllib; generated seed123. Exact Rava normalization witnesses are separate.",
+  "cases": [
+    {
+      "name": "python-0",
+      "wire": "",
+      "tree": [
+        "table",
+        []
+      ],
+      "canonical": "",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-1",
+      "wire": "title=\"Rava\"\nactive=true\ncount=42",
+      "tree": [
+        "table",
+        [
+          [
+            "active",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "count",
+            [
+              "integer",
+              42
+            ]
+          ],
+          [
+            "title",
+            [
+              "string",
+              "Rava"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"active\" = true\n\"count\" = 42\n\"title\" = \"Rava\"\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-2",
+      "wire": "a.b.c=1",
+      "tree": [
+        "table",
+        [
+          [
+            "a",
+            [
+              "table",
+              [
+                [
+                  "b",
+                  [
+                    "table",
+                    [
+                      [
+                        "c",
+                        [
+                          "integer",
+                          1
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"a\" = {\"b\" = {\"c\" = 1}}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-3",
+      "wire": "[a.b]\nc=1",
+      "tree": [
+        "table",
+        [
+          [
+            "a",
+            [
+              "table",
+              [
+                [
+                  "b",
+                  [
+                    "table",
+                    [
+                      [
+                        "c",
+                        [
+                          "integer",
+                          1
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"a\" = {\"b\" = {\"c\" = 1}}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-4",
+      "wire": "[[products]]\nname=\"Hammer\"\n[[products]]\nname=\"Nail\"",
+      "tree": [
+        "table",
+        [
+          [
+            "products",
+            [
+              "array",
+              [
+                [
+                  "table",
+                  [
+                    [
+                      "name",
+                      [
+                        "string",
+                        "Hammer"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "table",
+                  [
+                    [
+                      "name",
+                      [
+                        "string",
+                        "Nail"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"products\" = [{\"name\" = \"Hammer\"}, {\"name\" = \"Nail\"}]\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-5",
+      "wire": "a=[1,\"s\",false,{x=[2,3]}]",
+      "tree": [
+        "table",
+        [
+          [
+            "a",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  1
+                ],
+                [
+                  "string",
+                  "s"
+                ],
+                [
+                  "bool",
+                  false
+                ],
+                [
+                  "table",
+                  [
+                    [
+                      "x",
+                      [
+                        "array",
+                        [
+                          [
+                            "integer",
+                            2
+                          ],
+                          [
+                            "integer",
+                            3
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"a\" = [1, \"s\", false, {\"x\" = [2, 3]}]\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-6",
+      "wire": "empty={}\narray=[]",
+      "tree": [
+        "table",
+        [
+          [
+            "array",
+            [
+              "array",
+              []
+            ]
+          ],
+          [
+            "empty",
+            [
+              "table",
+              []
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"array\" = []\n\"empty\" = {}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-7",
+      "wire": "a='literal\\n'\nb='''\nline one\nline two'''",
+      "tree": [
+        "table",
+        [
+          [
+            "a",
+            [
+              "string",
+              "literal\\n"
+            ]
+          ],
+          [
+            "b",
+            [
+              "string",
+              "line one\nline two"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"a\" = \"literal\\\\n\"\n\"b\" = \"line one\\nline two\"\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-8",
+      "wire": "a=\"\"\"\nline\\\n  continued\"\"\"",
+      "tree": [
+        "table",
+        [
+          [
+            "a",
+            [
+              "string",
+              "linecontinued"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"a\" = \"linecontinued\"\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-9",
+      "wire": "\"a.b\"={\"\u00e9\"=\"\ud83d\ude00\",\"\"=\"\\u0000\"}",
+      "tree": [
+        "table",
+        [
+          [
+            "a.b",
+            [
+              "table",
+              [
+                [
+                  "",
+                  [
+                    "string",
+                    "\u0000"
+                  ]
+                ],
+                [
+                  "\u00e9",
+                  [
+                    "string",
+                    "\ud83d\ude00"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"a.b\" = {\"\" = \"\\u0000\", \"\u00e9\" = \"\ud83d\ude00\"}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-10",
+      "wire": "min=-9223372036854775808\nmax=9223372036854775807",
+      "tree": [
+        "table",
+        [
+          [
+            "max",
+            [
+              "integer",
+              9223372036854775807
+            ]
+          ],
+          [
+            "min",
+            [
+              "integer",
+              -9223372036854775808
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"max\" = 9223372036854775807\n\"min\" = -9223372036854775808\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-11",
+      "wire": "hex=0xDEAD_BEEF\noct=0o755\nbin=0b1010",
+      "tree": [
+        "table",
+        [
+          [
+            "bin",
+            [
+              "integer",
+              10
+            ]
+          ],
+          [
+            "hex",
+            [
+              "integer",
+              3735928559
+            ]
+          ],
+          [
+            "oct",
+            [
+              "integer",
+              493
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"bin\" = 10\n\"hex\" = 3735928559\n\"oct\" = 493\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-12",
+      "wire": "f=1.25\nz=-0.0\np=+inf\nn=-inf\nnan=-nan",
+      "tree": [
+        "table",
+        [
+          [
+            "f",
+            [
+              "float",
+              "3ff4000000000000"
+            ]
+          ],
+          [
+            "n",
+            [
+              "float",
+              "fff0000000000000"
+            ]
+          ],
+          [
+            "nan",
+            [
+              "float",
+              "fff8000000000000"
+            ]
+          ],
+          [
+            "p",
+            [
+              "float",
+              "7ff0000000000000"
+            ]
+          ],
+          [
+            "z",
+            [
+              "float",
+              "8000000000000000"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"f\" = 1.25\n\"n\" = -inf\n\"nan\" = nan\n\"p\" = inf\n\"z\" = -0.0\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-13",
+      "wire": "date=2024-02-29\ntime=12:34:56.123456\nlocal=1979-05-27 07:32:00\noffset=1979-05-27t07:32:00z",
+      "tree": [
+        "table",
+        [
+          [
+            "date",
+            [
+              "temporal",
+              2,
+              "2024-02-29"
+            ]
+          ],
+          [
+            "local",
+            [
+              "temporal",
+              1,
+              "1979-05-27T07:32:00"
+            ]
+          ],
+          [
+            "offset",
+            [
+              "temporal",
+              0,
+              "1979-05-27T07:32:00Z"
+            ]
+          ],
+          [
+            "time",
+            [
+              "temporal",
+              3,
+              "12:34:56.123456"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"date\" = 2024-02-29\n\"local\" = 1979-05-27T07:32:00\n\"offset\" = 1979-05-27T07:32:00Z\n\"time\" = 12:34:56.123456\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-14",
+      "wire": "s=\"quote: \\\" slash: \\\\ tab: \\t\"",
+      "tree": [
+        "table",
+        [
+          [
+            "s",
+            [
+              "string",
+              "quote: \" slash: \\ tab: \t"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"s\" = \"quote: \\\" slash: \\\\ tab: \\t\"\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-15",
+      "wire": "s=\"\\u007F\\u0001\\b\\f\"",
+      "tree": [
+        "table",
+        [
+          [
+            "s",
+            [
+              "string",
+              "\u007f\u0001\b\f"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"s\" = \"\\u007F\\u0001\\b\\f\"\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-16",
+      "wire": "[a]\nx=1\n[a.b]\ny=2",
+      "tree": [
+        "table",
+        [
+          [
+            "a",
+            [
+              "table",
+              [
+                [
+                  "b",
+                  [
+                    "table",
+                    [
+                      [
+                        "y",
+                        [
+                          "integer",
+                          2
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "x",
+                  [
+                    "integer",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"a\" = {\"b\" = {\"y\" = 2}, \"x\" = 1}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-17",
+      "wire": "[[a]]\nx=1\n[a.b]\ny=2\n[[a]]\nx=3",
+      "tree": [
+        "table",
+        [
+          [
+            "a",
+            [
+              "array",
+              [
+                [
+                  "table",
+                  [
+                    [
+                      "b",
+                      [
+                        "table",
+                        [
+                          [
+                            "y",
+                            [
+                              "integer",
+                              2
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "x",
+                      [
+                        "integer",
+                        1
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "table",
+                  [
+                    [
+                      "x",
+                      [
+                        "integer",
+                        3
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"a\" = [{\"b\" = {\"y\" = 2}, \"x\" = 1}, {\"x\" = 3}]\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-18",
+      "wire": "value=[\n1,#comment\n2,\n]",
+      "tree": [
+        "table",
+        [
+          [
+            "value",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  1
+                ],
+                [
+                  "integer",
+                  2
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"value\" = [1, 2]\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-19",
+      "wire": "x=0.0000000000000005",
+      "tree": [
+        "table",
+        [
+          [
+            "x",
+            [
+              "float",
+              "3cc203af9ee75616"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"x\" = 0.0000000000000005\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-20",
+      "wire": "\"enabled\" = false\n\"items\" = [-822, 574]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 0}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -822
+                ],
+                [
+                  "integer",
+                  574
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [-822, 574]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 0}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-21",
+      "wire": "\"enabled\" = true\n\"items\" = [-780, 717]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 1}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -780
+                ],
+                [
+                  "integer",
+                  717
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "a.b"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [-780, 717]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 1}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-22",
+      "wire": "\"enabled\" = false\n\"items\" = [98, 151, -320]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 2}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  98
+                ],
+                [
+                  "integer",
+                  151
+                ],
+                [
+                  "integer",
+                  -320
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [98, 151, -320]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 2}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-23",
+      "wire": "\"enabled\" = true\n\"items\" = []\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 3}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              []
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "\u00e9\ud83d\ude00"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    3
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = []\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 3}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-24",
+      "wire": "\"enabled\" = false\n\"items\" = [-310]\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 4}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -310
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "Rava"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    4
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [-310]\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 4}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-25",
+      "wire": "\"enabled\" = true\n\"items\" = [437, -498]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 5}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  437
+                ],
+                [
+                  "integer",
+                  -498
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "line\n"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    5
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [437, -498]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 5}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-26",
+      "wire": "\"enabled\" = false\n\"items\" = []\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 6}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              []
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "Rava"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    6
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = []\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 6}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-27",
+      "wire": "\"enabled\" = true\n\"items\" = []\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 7}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              []
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "a.b"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    7
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = []\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 7}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-28",
+      "wire": "\"enabled\" = false\n\"items\" = [-857, -987, -354]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 8}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -857
+                ],
+                [
+                  "integer",
+                  -987
+                ],
+                [
+                  "integer",
+                  -354
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "line\n"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    8
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [-857, -987, -354]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 8}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-29",
+      "wire": "\"enabled\" = true\n\"items\" = []\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 9}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              []
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "a.b"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    9
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = []\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 9}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-30",
+      "wire": "\"enabled\" = false\n\"items\" = []\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 10}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              []
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    10
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = []\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 10}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-31",
+      "wire": "\"enabled\" = true\n\"items\" = [618]\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 11}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  618
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "Rava"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    11
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [618]\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 11}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-32",
+      "wire": "\"enabled\" = false\n\"items\" = [866, -119]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 12}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  866
+                ],
+                [
+                  "integer",
+                  -119
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    12
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [866, -119]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 12}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-33",
+      "wire": "\"enabled\" = true\n\"items\" = [-457, -39, 715]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 13}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -457
+                ],
+                [
+                  "integer",
+                  -39
+                ],
+                [
+                  "integer",
+                  715
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "line\n"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    13
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [-457, -39, 715]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 13}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-34",
+      "wire": "\"enabled\" = false\n\"items\" = [-297, 68]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 14}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -297
+                ],
+                [
+                  "integer",
+                  68
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    14
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [-297, 68]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 14}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-35",
+      "wire": "\"enabled\" = true\n\"items\" = [681]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 15}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  681
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "a.b"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    15
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [681]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 15}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-36",
+      "wire": "\"enabled\" = false\n\"items\" = [79, 156, 657, 967, -355]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 16}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  79
+                ],
+                [
+                  "integer",
+                  156
+                ],
+                [
+                  "integer",
+                  657
+                ],
+                [
+                  "integer",
+                  967
+                ],
+                [
+                  "integer",
+                  -355
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "line\n"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    16
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [79, 156, 657, 967, -355]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 16}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-37",
+      "wire": "\"enabled\" = true\n\"items\" = [828, 575, 323]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 17}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  828
+                ],
+                [
+                  "integer",
+                  575
+                ],
+                [
+                  "integer",
+                  323
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    17
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [828, 575, 323]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 17}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-38",
+      "wire": "\"enabled\" = false\n\"items\" = [402, 102, 307]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 18}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  402
+                ],
+                [
+                  "integer",
+                  102
+                ],
+                [
+                  "integer",
+                  307
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "line\n"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    18
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [402, 102, 307]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 18}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-39",
+      "wire": "\"enabled\" = true\n\"items\" = [66, 369, -141]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 19}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  66
+                ],
+                [
+                  "integer",
+                  369
+                ],
+                [
+                  "integer",
+                  -141
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "line\n"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    19
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [66, 369, -141]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 19}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-40",
+      "wire": "\"enabled\" = false\n\"items\" = [-935, 735, 544, 321]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 20}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -935
+                ],
+                [
+                  "integer",
+                  735
+                ],
+                [
+                  "integer",
+                  544
+                ],
+                [
+                  "integer",
+                  321
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "\u00e9\ud83d\ude00"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    20
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [-935, 735, 544, 321]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 20}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-41",
+      "wire": "\"enabled\" = true\n\"items\" = [679, -831, 871, -3, 347]\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 21}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  679
+                ],
+                [
+                  "integer",
+                  -831
+                ],
+                [
+                  "integer",
+                  871
+                ],
+                [
+                  "integer",
+                  -3
+                ],
+                [
+                  "integer",
+                  347
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "Rava"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    21
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [679, -831, 871, -3, 347]\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 21}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-42",
+      "wire": "\"enabled\" = false\n\"items\" = [-315]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 22}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -315
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "\u00e9\ud83d\ude00"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    22
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [-315]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 22}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-43",
+      "wire": "\"enabled\" = true\n\"items\" = [-199, 810, -850, 480]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 23}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -199
+                ],
+                [
+                  "integer",
+                  810
+                ],
+                [
+                  "integer",
+                  -850
+                ],
+                [
+                  "integer",
+                  480
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "\u00e9\ud83d\ude00"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    23
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [-199, 810, -850, 480]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 23}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-44",
+      "wire": "\"enabled\" = false\n\"items\" = [173, 594, -312]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 24}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  173
+                ],
+                [
+                  "integer",
+                  594
+                ],
+                [
+                  "integer",
+                  -312
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "a.b"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    24
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [173, 594, -312]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 24}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-45",
+      "wire": "\"enabled\" = true\n\"items\" = [200]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 25}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  200
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    25
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [200]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 25}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-46",
+      "wire": "\"enabled\" = false\n\"items\" = [-256, -974, 835, -280, -531]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 26}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -256
+                ],
+                [
+                  "integer",
+                  -974
+                ],
+                [
+                  "integer",
+                  835
+                ],
+                [
+                  "integer",
+                  -280
+                ],
+                [
+                  "integer",
+                  -531
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    26
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [-256, -974, 835, -280, -531]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 26}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-47",
+      "wire": "\"enabled\" = true\n\"items\" = [26, 482, 687, 861]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 27}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  26
+                ],
+                [
+                  "integer",
+                  482
+                ],
+                [
+                  "integer",
+                  687
+                ],
+                [
+                  "integer",
+                  861
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "a.b"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    27
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [26, 482, 687, 861]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 27}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-48",
+      "wire": "\"enabled\" = false\n\"items\" = [-411, 13, 974, 565, 290]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 28}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -411
+                ],
+                [
+                  "integer",
+                  13
+                ],
+                [
+                  "integer",
+                  974
+                ],
+                [
+                  "integer",
+                  565
+                ],
+                [
+                  "integer",
+                  290
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    28
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [-411, 13, 974, 565, 290]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 28}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-49",
+      "wire": "\"enabled\" = true\n\"items\" = [-10, -637, -686, 98]\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 29}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -10
+                ],
+                [
+                  "integer",
+                  -637
+                ],
+                [
+                  "integer",
+                  -686
+                ],
+                [
+                  "integer",
+                  98
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "Rava"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    29
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [-10, -637, -686, 98]\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 29}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-50",
+      "wire": "\"enabled\" = false\n\"items\" = [539, -56, -910]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 30}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  539
+                ],
+                [
+                  "integer",
+                  -56
+                ],
+                [
+                  "integer",
+                  -910
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "a.b"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    30
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [539, -56, -910]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 30}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-51",
+      "wire": "\"enabled\" = true\n\"items\" = [-66]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 31}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -66
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    31
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [-66]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 31}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-52",
+      "wire": "\"enabled\" = false\n\"items\" = []\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 32}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              []
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "Rava"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    32
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = []\n\"name\" = \"Rava\"\n\"nested\" = {\"empty\" = {}, \"i\" = 32}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-53",
+      "wire": "\"enabled\" = true\n\"items\" = [402, -444]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 33}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  402
+                ],
+                [
+                  "integer",
+                  -444
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "\u00e9\ud83d\ude00"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    33
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [402, -444]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 33}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-54",
+      "wire": "\"enabled\" = false\n\"items\" = [-140, -1000, -778, 264, -872]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 34}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -140
+                ],
+                [
+                  "integer",
+                  -1000
+                ],
+                [
+                  "integer",
+                  -778
+                ],
+                [
+                  "integer",
+                  264
+                ],
+                [
+                  "integer",
+                  -872
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "a.b"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    34
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [-140, -1000, -778, 264, -872]\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 34}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-55",
+      "wire": "\"enabled\" = true\n\"items\" = [448, -819]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 35}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  448
+                ],
+                [
+                  "integer",
+                  -819
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "line\n"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    35
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [448, -819]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 35}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-56",
+      "wire": "\"enabled\" = false\n\"items\" = [838, -983, 629]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 36}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  838
+                ],
+                [
+                  "integer",
+                  -983
+                ],
+                [
+                  "integer",
+                  629
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              ""
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    36
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = [838, -983, 629]\n\"name\" = \"\"\n\"nested\" = {\"empty\" = {}, \"i\" = 36}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-57",
+      "wire": "\"enabled\" = true\n\"items\" = [-850, 119, 421]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 37}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  -850
+                ],
+                [
+                  "integer",
+                  119
+                ],
+                [
+                  "integer",
+                  421
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "line\n"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    37
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [-850, 119, 421]\n\"name\" = \"line\\n\"\n\"nested\" = {\"empty\" = {}, \"i\" = 37}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-58",
+      "wire": "\"enabled\" = false\n\"items\" = []\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 38}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              false
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              []
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "a.b"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    38
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = false\n\"items\" = []\n\"name\" = \"a.b\"\n\"nested\" = {\"empty\" = {}, \"i\" = 38}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "python-59",
+      "wire": "\"enabled\" = true\n\"items\" = [957, -33]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 39}\n",
+      "tree": [
+        "table",
+        [
+          [
+            "enabled",
+            [
+              "bool",
+              true
+            ]
+          ],
+          [
+            "items",
+            [
+              "array",
+              [
+                [
+                  "integer",
+                  957
+                ],
+                [
+                  "integer",
+                  -33
+                ]
+              ]
+            ]
+          ],
+          [
+            "name",
+            [
+              "string",
+              "\u00e9\ud83d\ude00"
+            ]
+          ],
+          [
+            "nested",
+            [
+              "table",
+              [
+                [
+                  "empty",
+                  [
+                    "table",
+                    []
+                  ]
+                ],
+                [
+                  "i",
+                  [
+                    "integer",
+                    39
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"enabled\" = true\n\"items\" = [957, -33]\n\"name\" = \"\u00e9\ud83d\ude00\"\n\"nested\" = {\"empty\" = {}, \"i\" = 39}\n",
+      "oracle": "Python tomllib"
+    },
+    {
+      "name": "profile-60",
+      "wire": "x=12:34:56.123456789",
+      "tree": [
+        "table",
+        [
+          [
+            "x",
+            [
+              "temporal",
+              3,
+              "12:34:56.123456789"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"x\" = 12:34:56.123456789\n",
+      "oracle": "rava-toml-1.0 exact"
+    },
+    {
+      "name": "profile-61",
+      "wire": "x=12:34:56.123456789999",
+      "tree": [
+        "table",
+        [
+          [
+            "x",
+            [
+              "temporal",
+              3,
+              "12:34:56.123456789"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"x\" = 12:34:56.123456789\n",
+      "oracle": "rava-toml-1.0 exact"
+    },
+    {
+      "name": "profile-62",
+      "wire": "x=1979-05-27T07:32:60.000000001Z",
+      "tree": [
+        "table",
+        [
+          [
+            "x",
+            [
+              "temporal",
+              0,
+              "1979-05-27T07:32:60.000000001Z"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"x\" = 1979-05-27T07:32:60.000000001Z\n",
+      "oracle": "rava-toml-1.0 exact"
+    },
+    {
+      "name": "profile-63",
+      "wire": "x=1979-05-27T07:32:00-00:00",
+      "tree": [
+        "table",
+        [
+          [
+            "x",
+            [
+              "temporal",
+              0,
+              "1979-05-27T07:32:00-00:00"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"x\" = 1979-05-27T07:32:00-00:00\n",
+      "oracle": "rava-toml-1.0 exact"
+    },
+    {
+      "name": "profile-64",
+      "wire": "x=1979-05-27T07:32:00+00:00",
+      "tree": [
+        "table",
+        [
+          [
+            "x",
+            [
+              "temporal",
+              0,
+              "1979-05-27T07:32:00Z"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"x\" = 1979-05-27T07:32:00Z\n",
+      "oracle": "rava-toml-1.0 exact"
+    },
+    {
+      "name": "profile-65",
+      "wire": "x=0000-02-29",
+      "tree": [
+        "table",
+        [
+          [
+            "x",
+            [
+              "temporal",
+              2,
+              "0000-02-29"
+            ]
+          ]
+        ]
+      ],
+      "canonical": "\"x\" = 0000-02-29\n",
+      "oracle": "rava-toml-1.0 exact"
+    }
+  ],
+  "invalid": [
+    "a=1\na=2",
+    "a=",
+    "a=[",
+    "a={x=1,}",
+    "a=\"unterminated",
+    "a=9223372036854775808",
+    "a=-9223372036854775809",
+    "a=01",
+    "a=0x_1",
+    "a=\"\\q\"",
+    "a=2024-13-01",
+    "a=25:00:00",
+    "[a]\nx=1\n[a]\ny=2",
+    "a={b=1}\na.c=2",
+    "a=true false",
+    "a=1e",
+    "a=1e9999",
+    "a=-1e9999",
+    "a=-1e9_999",
+    "\ufeffa=1"
+  ],
+  "labels": [
+    "python-0",
+    "python-1",
+    "python-2",
+    "python-3",
+    "python-4",
+    "python-5",
+    "python-6",
+    "python-7",
+    "python-8",
+    "python-9",
+    "python-10",
+    "python-11",
+    "python-12",
+    "python-13",
+    "python-14",
+    "python-15",
+    "python-16",
+    "python-17",
+    "python-18",
+    "python-19",
+    "python-20",
+    "python-21",
+    "python-22",
+    "python-23",
+    "python-24",
+    "python-25",
+    "python-26",
+    "python-27",
+    "python-28",
+    "python-29",
+    "python-30",
+    "python-31",
+    "python-32",
+    "python-33",
+    "python-34",
+    "python-35",
+    "python-36",
+    "python-37",
+    "python-38",
+    "python-39",
+    "python-40",
+    "python-41",
+    "python-42",
+    "python-43",
+    "python-44",
+    "python-45",
+    "python-46",
+    "python-47",
+    "python-48",
+    "python-49",
+    "python-50",
+    "python-51",
+    "python-52",
+    "python-53",
+    "python-54",
+    "python-55",
+    "python-56",
+    "python-57",
+    "python-58",
+    "python-59",
+    "profile-60",
+    "profile-61",
+    "profile-62",
+    "profile-63",
+    "profile-64",
+    "profile-65",
+    "syntax-0",
+    "syntax-1",
+    "syntax-2",
+    "syntax-3",
+    "syntax-4",
+    "syntax-5",
+    "syntax-6",
+    "syntax-7",
+    "syntax-8",
+    "syntax-9",
+    "syntax-10",
+    "syntax-11",
+    "syntax-12",
+    "syntax-13",
+    "syntax-14",
+    "syntax-15",
+    "syntax-16",
+    "syntax-17",
+    "syntax-18",
+    "syntax-19",
+    "codec-composition",
+    "shared-context-path"
+  ],
+  "source": "domain TomlCases\nimport Rava.Toml as Tomls\nimport Rava.Codec as Codecs\nimport Rava.Binary as Binary\n\ndef float bits(hex of String) ret Float64 =\n  return when call Binary.decode hex(from: hex)\n    is perfect with bytes then\n      yield when call Binary.read float(from: bytes, order: Binary.ByteOrder.BigEndian)\n        is perfect with number then\n          yield number\n        is anything then\n          yield call float bits(hex: \"0000000000000000\")\n    is anything then\n      yield call float bits(hex: \"0000000000000000\")\n\ndef case0() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {}}\n  return when call Tomls.parse toml(from: \"\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case1() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"active\": Tomls.TomlValue.BoolValue with true, \"count\": Tomls.TomlValue.IntegerValue with 42, \"title\": Tomls.TomlValue.StringValue with \"Rava\"}}\n  return when call Tomls.parse toml(from: \"title=\\\"Rava\\\"\\nactive=true\\ncount=42\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"active\\\" = true\\n\\\"count\\\" = 42\\n\\\"title\\\" = \\\"Rava\\\"\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case2() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"a\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"b\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"c\": Tomls.TomlValue.IntegerValue with 1})})}}\n  return when call Tomls.parse toml(from: \"a.b.c=1\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"a\\\" = {\\\"b\\\" = {\\\"c\\\" = 1}}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case3() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"a\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"b\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"c\": Tomls.TomlValue.IntegerValue with 1})})}}\n  return when call Tomls.parse toml(from: \"[a.b]\\nc=1\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"a\\\" = {\\\"b\\\" = {\\\"c\\\" = 1}}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case4() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"products\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"name\": Tomls.TomlValue.StringValue with \"Hammer\"}), Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"name\": Tomls.TomlValue.StringValue with \"Nail\"})]}}\n  return when call Tomls.parse toml(from: \"[[products]]\\nname=\\\"Hammer\\\"\\n[[products]]\\nname=\\\"Nail\\\"\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"products\\\" = [{\\\"name\\\" = \\\"Hammer\\\"}, {\\\"name\\\" = \\\"Nail\\\"}]\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case5() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"a\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 1, Tomls.TomlValue.StringValue with \"s\", Tomls.TomlValue.BoolValue with false, Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"x\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 2, Tomls.TomlValue.IntegerValue with 3]})]}}\n  return when call Tomls.parse toml(from: \"a=[1,\\\"s\\\",false,{x=[2,3]}]\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"a\\\" = [1, \\\"s\\\", false, {\\\"x\\\" = [2, 3]}]\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case6() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"array\": Tomls.TomlValue.ArrayValue with [], \"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {})}}\n  return when call Tomls.parse toml(from: \"empty={}\\narray=[]\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"array\\\" = []\\n\\\"empty\\\" = {}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case7() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"a\": Tomls.TomlValue.StringValue with \"literal\\\\n\", \"b\": Tomls.TomlValue.StringValue with \"line one\\nline two\"}}\n  return when call Tomls.parse toml(from: \"a='literal\\\\n'\\nb='''\\nline one\\nline two'''\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"a\\\" = \\\"literal\\\\\\\\n\\\"\\n\\\"b\\\" = \\\"line one\\\\nline two\\\"\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case8() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"a\": Tomls.TomlValue.StringValue with \"linecontinued\"}}\n  return when call Tomls.parse toml(from: \"a=\\\"\\\"\\\"\\nline\\\\\\n  continued\\\"\\\"\\\"\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"a\\\" = \\\"linecontinued\\\"\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case9() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"a.b\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"\": Tomls.TomlValue.StringValue with \"\\u{0}\", \"\\u{e9}\": Tomls.TomlValue.StringValue with \"\\u{1f600}\"})}}\n  return when call Tomls.parse toml(from: \"\\\"a.b\\\"={\\\"\\u{e9}\\\"=\\\"\\u{1f600}\\\",\\\"\\\"=\\\"\\\\u0000\\\"}\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"a.b\\\" = {\\\"\\\" = \\\"\\\\u0000\\\", \\\"\\u{e9}\\\" = \\\"\\u{1f600}\\\"}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case10() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"max\": Tomls.TomlValue.IntegerValue with 9223372036854775807, \"min\": Tomls.TomlValue.IntegerValue with -9223372036854775808}}\n  return when call Tomls.parse toml(from: \"min=-9223372036854775808\\nmax=9223372036854775807\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"max\\\" = 9223372036854775807\\n\\\"min\\\" = -9223372036854775808\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case11() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"bin\": Tomls.TomlValue.IntegerValue with 10, \"hex\": Tomls.TomlValue.IntegerValue with 3735928559, \"oct\": Tomls.TomlValue.IntegerValue with 493}}\n  return when call Tomls.parse toml(from: \"hex=0xDEAD_BEEF\\noct=0o755\\nbin=0b1010\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"bin\\\" = 10\\n\\\"hex\\\" = 3735928559\\n\\\"oct\\\" = 493\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case12() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"f\": Tomls.TomlValue.FloatValue with (call float bits(hex: \"3ff4000000000000\")), \"n\": Tomls.TomlValue.FloatValue with (call float bits(hex: \"fff0000000000000\")), \"nan\": Tomls.TomlValue.FloatValue with (call float bits(hex: \"fff8000000000000\")), \"p\": Tomls.TomlValue.FloatValue with (call float bits(hex: \"7ff0000000000000\")), \"z\": Tomls.TomlValue.FloatValue with (call float bits(hex: \"8000000000000000\"))}}\n  return when call Tomls.parse toml(from: \"f=1.25\\nz=-0.0\\np=+inf\\nn=-inf\\nnan=-nan\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"f\\\" = 1.25\\n\\\"n\\\" = -inf\\n\\\"nan\\\" = nan\\n\\\"p\\\" = inf\\n\\\"z\\\" = -0.0\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case13() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"date\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.LocalDate with \"2024-02-29\"), \"local\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.LocalDateTime with \"1979-05-27T07:32:00\"), \"offset\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.OffsetDateTime with \"1979-05-27T07:32:00Z\"), \"time\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.LocalTime with \"12:34:56.123456\")}}\n  return when call Tomls.parse toml(from: \"date=2024-02-29\\ntime=12:34:56.123456\\nlocal=1979-05-27 07:32:00\\noffset=1979-05-27t07:32:00z\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"date\\\" = 2024-02-29\\n\\\"local\\\" = 1979-05-27T07:32:00\\n\\\"offset\\\" = 1979-05-27T07:32:00Z\\n\\\"time\\\" = 12:34:56.123456\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case14() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"s\": Tomls.TomlValue.StringValue with \"quote: \\\" slash: \\\\ tab: \\t\"}}\n  return when call Tomls.parse toml(from: \"s=\\\"quote: \\\\\\\" slash: \\\\\\\\ tab: \\\\t\\\"\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"s\\\" = \\\"quote: \\\\\\\" slash: \\\\\\\\ tab: \\\\t\\\"\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case15() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"s\": Tomls.TomlValue.StringValue with \"\\u{7f}\\u{1}\\u{8}\\u{c}\"}}\n  return when call Tomls.parse toml(from: \"s=\\\"\\\\u007F\\\\u0001\\\\b\\\\f\\\"\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"s\\\" = \\\"\\\\u007F\\\\u0001\\\\b\\\\f\\\"\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case16() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"a\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"b\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"y\": Tomls.TomlValue.IntegerValue with 2}), \"x\": Tomls.TomlValue.IntegerValue with 1})}}\n  return when call Tomls.parse toml(from: \"[a]\\nx=1\\n[a.b]\\ny=2\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"a\\\" = {\\\"b\\\" = {\\\"y\\\" = 2}, \\\"x\\\" = 1}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case17() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"a\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"b\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"y\": Tomls.TomlValue.IntegerValue with 2}), \"x\": Tomls.TomlValue.IntegerValue with 1}), Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"x\": Tomls.TomlValue.IntegerValue with 3})]}}\n  return when call Tomls.parse toml(from: \"[[a]]\\nx=1\\n[a.b]\\ny=2\\n[[a]]\\nx=3\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"a\\\" = [{\\\"b\\\" = {\\\"y\\\" = 2}, \\\"x\\\" = 1}, {\\\"x\\\" = 3}]\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case18() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"value\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 1, Tomls.TomlValue.IntegerValue with 2]}}\n  return when call Tomls.parse toml(from: \"value=[\\n1,#comment\\n2,\\n]\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"value\\\" = [1, 2]\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case19() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"x\": Tomls.TomlValue.FloatValue with (call float bits(hex: \"3cc203af9ee75616\"))}}\n  return when call Tomls.parse toml(from: \"x=0.0000000000000005\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"x\\\" = 0.0000000000000005\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case20() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -822, Tomls.TomlValue.IntegerValue with 574], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 0})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-822, 574]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 0}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-822, 574]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 0}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case21() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -780, Tomls.TomlValue.IntegerValue with 717], \"name\": Tomls.TomlValue.StringValue with \"a.b\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 1})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-780, 717]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 1}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-780, 717]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 1}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case22() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 98, Tomls.TomlValue.IntegerValue with 151, Tomls.TomlValue.IntegerValue with -320], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 2})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [98, 151, -320]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 2}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [98, 151, -320]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 2}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case23() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [], \"name\": Tomls.TomlValue.StringValue with \"\\u{e9}\\u{1f600}\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 3})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 3}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 3}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case24() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -310], \"name\": Tomls.TomlValue.StringValue with \"Rava\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 4})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-310]\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 4}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-310]\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 4}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case25() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 437, Tomls.TomlValue.IntegerValue with -498], \"name\": Tomls.TomlValue.StringValue with \"line\\n\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 5})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [437, -498]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 5}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [437, -498]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 5}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case26() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [], \"name\": Tomls.TomlValue.StringValue with \"Rava\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 6})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 6}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 6}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case27() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [], \"name\": Tomls.TomlValue.StringValue with \"a.b\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 7})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 7}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 7}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case28() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -857, Tomls.TomlValue.IntegerValue with -987, Tomls.TomlValue.IntegerValue with -354], \"name\": Tomls.TomlValue.StringValue with \"line\\n\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 8})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-857, -987, -354]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 8}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-857, -987, -354]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 8}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case29() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [], \"name\": Tomls.TomlValue.StringValue with \"a.b\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 9})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 9}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 9}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case30() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 10})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 10}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 10}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case31() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 618], \"name\": Tomls.TomlValue.StringValue with \"Rava\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 11})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [618]\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 11}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [618]\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 11}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case32() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 866, Tomls.TomlValue.IntegerValue with -119], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 12})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [866, -119]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 12}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [866, -119]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 12}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case33() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -457, Tomls.TomlValue.IntegerValue with -39, Tomls.TomlValue.IntegerValue with 715], \"name\": Tomls.TomlValue.StringValue with \"line\\n\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 13})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-457, -39, 715]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 13}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-457, -39, 715]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 13}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case34() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -297, Tomls.TomlValue.IntegerValue with 68], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 14})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-297, 68]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 14}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-297, 68]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 14}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case35() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 681], \"name\": Tomls.TomlValue.StringValue with \"a.b\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 15})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [681]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 15}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [681]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 15}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case36() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 79, Tomls.TomlValue.IntegerValue with 156, Tomls.TomlValue.IntegerValue with 657, Tomls.TomlValue.IntegerValue with 967, Tomls.TomlValue.IntegerValue with -355], \"name\": Tomls.TomlValue.StringValue with \"line\\n\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 16})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [79, 156, 657, 967, -355]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 16}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [79, 156, 657, 967, -355]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 16}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case37() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 828, Tomls.TomlValue.IntegerValue with 575, Tomls.TomlValue.IntegerValue with 323], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 17})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [828, 575, 323]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 17}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [828, 575, 323]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 17}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case38() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 402, Tomls.TomlValue.IntegerValue with 102, Tomls.TomlValue.IntegerValue with 307], \"name\": Tomls.TomlValue.StringValue with \"line\\n\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 18})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [402, 102, 307]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 18}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [402, 102, 307]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 18}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case39() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 66, Tomls.TomlValue.IntegerValue with 369, Tomls.TomlValue.IntegerValue with -141], \"name\": Tomls.TomlValue.StringValue with \"line\\n\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 19})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [66, 369, -141]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 19}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [66, 369, -141]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 19}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case40() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -935, Tomls.TomlValue.IntegerValue with 735, Tomls.TomlValue.IntegerValue with 544, Tomls.TomlValue.IntegerValue with 321], \"name\": Tomls.TomlValue.StringValue with \"\\u{e9}\\u{1f600}\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 20})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-935, 735, 544, 321]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 20}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-935, 735, 544, 321]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 20}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case41() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 679, Tomls.TomlValue.IntegerValue with -831, Tomls.TomlValue.IntegerValue with 871, Tomls.TomlValue.IntegerValue with -3, Tomls.TomlValue.IntegerValue with 347], \"name\": Tomls.TomlValue.StringValue with \"Rava\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 21})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [679, -831, 871, -3, 347]\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 21}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [679, -831, 871, -3, 347]\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 21}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case42() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -315], \"name\": Tomls.TomlValue.StringValue with \"\\u{e9}\\u{1f600}\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 22})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-315]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 22}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-315]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 22}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case43() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -199, Tomls.TomlValue.IntegerValue with 810, Tomls.TomlValue.IntegerValue with -850, Tomls.TomlValue.IntegerValue with 480], \"name\": Tomls.TomlValue.StringValue with \"\\u{e9}\\u{1f600}\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 23})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-199, 810, -850, 480]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 23}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-199, 810, -850, 480]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 23}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case44() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 173, Tomls.TomlValue.IntegerValue with 594, Tomls.TomlValue.IntegerValue with -312], \"name\": Tomls.TomlValue.StringValue with \"a.b\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 24})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [173, 594, -312]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 24}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [173, 594, -312]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 24}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case45() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 200], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 25})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [200]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 25}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [200]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 25}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case46() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -256, Tomls.TomlValue.IntegerValue with -974, Tomls.TomlValue.IntegerValue with 835, Tomls.TomlValue.IntegerValue with -280, Tomls.TomlValue.IntegerValue with -531], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 26})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-256, -974, 835, -280, -531]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 26}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-256, -974, 835, -280, -531]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 26}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case47() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 26, Tomls.TomlValue.IntegerValue with 482, Tomls.TomlValue.IntegerValue with 687, Tomls.TomlValue.IntegerValue with 861], \"name\": Tomls.TomlValue.StringValue with \"a.b\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 27})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [26, 482, 687, 861]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 27}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [26, 482, 687, 861]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 27}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case48() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -411, Tomls.TomlValue.IntegerValue with 13, Tomls.TomlValue.IntegerValue with 974, Tomls.TomlValue.IntegerValue with 565, Tomls.TomlValue.IntegerValue with 290], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 28})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-411, 13, 974, 565, 290]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 28}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-411, 13, 974, 565, 290]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 28}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case49() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -10, Tomls.TomlValue.IntegerValue with -637, Tomls.TomlValue.IntegerValue with -686, Tomls.TomlValue.IntegerValue with 98], \"name\": Tomls.TomlValue.StringValue with \"Rava\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 29})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-10, -637, -686, 98]\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 29}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-10, -637, -686, 98]\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 29}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case50() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 539, Tomls.TomlValue.IntegerValue with -56, Tomls.TomlValue.IntegerValue with -910], \"name\": Tomls.TomlValue.StringValue with \"a.b\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 30})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [539, -56, -910]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 30}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [539, -56, -910]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 30}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case51() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -66], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 31})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-66]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 31}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-66]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 31}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case52() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [], \"name\": Tomls.TomlValue.StringValue with \"Rava\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 32})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 32}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"Rava\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 32}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case53() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 402, Tomls.TomlValue.IntegerValue with -444], \"name\": Tomls.TomlValue.StringValue with \"\\u{e9}\\u{1f600}\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 33})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [402, -444]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 33}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [402, -444]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 33}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case54() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -140, Tomls.TomlValue.IntegerValue with -1000, Tomls.TomlValue.IntegerValue with -778, Tomls.TomlValue.IntegerValue with 264, Tomls.TomlValue.IntegerValue with -872], \"name\": Tomls.TomlValue.StringValue with \"a.b\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 34})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-140, -1000, -778, 264, -872]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 34}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [-140, -1000, -778, 264, -872]\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 34}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case55() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 448, Tomls.TomlValue.IntegerValue with -819], \"name\": Tomls.TomlValue.StringValue with \"line\\n\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 35})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [448, -819]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 35}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [448, -819]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 35}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case56() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 838, Tomls.TomlValue.IntegerValue with -983, Tomls.TomlValue.IntegerValue with 629], \"name\": Tomls.TomlValue.StringValue with \"\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 36})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = [838, -983, 629]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 36}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = [838, -983, 629]\\n\\\"name\\\" = \\\"\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 36}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case57() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with -850, Tomls.TomlValue.IntegerValue with 119, Tomls.TomlValue.IntegerValue with 421], \"name\": Tomls.TomlValue.StringValue with \"line\\n\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 37})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-850, 119, 421]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 37}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [-850, 119, 421]\\n\\\"name\\\" = \\\"line\\\\n\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 37}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case58() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with false, \"items\": Tomls.TomlValue.ArrayValue with [], \"name\": Tomls.TomlValue.StringValue with \"a.b\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 38})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = false\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 38}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = false\\n\\\"items\\\" = []\\n\\\"name\\\" = \\\"a.b\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 38}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case59() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"enabled\": Tomls.TomlValue.BoolValue with true, \"items\": Tomls.TomlValue.ArrayValue with [Tomls.TomlValue.IntegerValue with 957, Tomls.TomlValue.IntegerValue with -33], \"name\": Tomls.TomlValue.StringValue with \"\\u{e9}\\u{1f600}\", \"nested\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"empty\": Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {}), \"i\": Tomls.TomlValue.IntegerValue with 39})}}\n  return when call Tomls.parse toml(from: \"\\\"enabled\\\" = true\\n\\\"items\\\" = [957, -33]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 39}\\n\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"enabled\\\" = true\\n\\\"items\\\" = [957, -33]\\n\\\"name\\\" = \\\"\\u{e9}\\u{1f600}\\\"\\n\\\"nested\\\" = {\\\"empty\\\" = {}, \\\"i\\\" = 39}\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case60() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"x\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.LocalTime with \"12:34:56.123456789\")}}\n  return when call Tomls.parse toml(from: \"x=12:34:56.123456789\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"x\\\" = 12:34:56.123456789\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case61() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"x\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.LocalTime with \"12:34:56.123456789\")}}\n  return when call Tomls.parse toml(from: \"x=12:34:56.123456789999\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"x\\\" = 12:34:56.123456789\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case62() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"x\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.OffsetDateTime with \"1979-05-27T07:32:60.000000001Z\")}}\n  return when call Tomls.parse toml(from: \"x=1979-05-27T07:32:60.000000001Z\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"x\\\" = 1979-05-27T07:32:60.000000001Z\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case63() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"x\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.OffsetDateTime with \"1979-05-27T07:32:00-00:00\")}}\n  return when call Tomls.parse toml(from: \"x=1979-05-27T07:32:00-00:00\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"x\\\" = 1979-05-27T07:32:00-00:00\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case64() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"x\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.OffsetDateTime with \"1979-05-27T07:32:00Z\")}}\n  return when call Tomls.parse toml(from: \"x=1979-05-27T07:32:00+00:00\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"x\\\" = 1979-05-27T07:32:00Z\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case65() ret Bool =\n  let expected be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"x\": Tomls.TomlValue.TemporalValue with (Tomls.TomlTemporal.LocalDate with \"0000-02-29\")}}\n  return when call Tomls.parse toml(from: \"x=0000-02-29\")\n    is perfect with parsed then\n      let rendered be call Tomls.render toml(value: expected)\n      yield rendered == (perfect with \"\\\"x\\\" = 0000-02-29\\n\") and (call Tomls.render toml(value: parsed)) == rendered\n    is anything then\n      yield false\n\ndef case66() ret Bool =\n  return when call Tomls.parse toml(from: \"a=1\\na=2\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case67() ret Bool =\n  return when call Tomls.parse toml(from: \"a=\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case68() ret Bool =\n  return when call Tomls.parse toml(from: \"a=[\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case69() ret Bool =\n  return when call Tomls.parse toml(from: \"a={x=1,}\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case70() ret Bool =\n  return when call Tomls.parse toml(from: \"a=\\\"unterminated\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case71() ret Bool =\n  return when call Tomls.parse toml(from: \"a=9223372036854775808\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case72() ret Bool =\n  return when call Tomls.parse toml(from: \"a=-9223372036854775809\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case73() ret Bool =\n  return when call Tomls.parse toml(from: \"a=01\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case74() ret Bool =\n  return when call Tomls.parse toml(from: \"a=0x_1\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case75() ret Bool =\n  return when call Tomls.parse toml(from: \"a=\\\"\\\\q\\\"\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case76() ret Bool =\n  return when call Tomls.parse toml(from: \"a=2024-13-01\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case77() ret Bool =\n  return when call Tomls.parse toml(from: \"a=25:00:00\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case78() ret Bool =\n  return when call Tomls.parse toml(from: \"[a]\\nx=1\\n[a]\\ny=2\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case79() ret Bool =\n  return when call Tomls.parse toml(from: \"a={b=1}\\na.c=2\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case80() ret Bool =\n  return when call Tomls.parse toml(from: \"a=true false\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case81() ret Bool =\n  return when call Tomls.parse toml(from: \"a=1e\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case82() ret Bool =\n  return when call Tomls.parse toml(from: \"a=1e9999\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case83() ret Bool =\n  return when call Tomls.parse toml(from: \"a=-1e9999\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case84() ret Bool =\n  return when call Tomls.parse toml(from: \"a=-1e9_999\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef case85() ret Bool =\n  return when call Tomls.parse toml(from: \"\\u{feff}a=1\")\n    is imperfect with Tomls.TomlIssue.Syntax with at then\n      yield true\n    is anything then\n      yield false\n\ndef composed() ret Bool =\n  let codec be call Tomls.toml codec()\n  return when call Codecs.decode value(from: \"x=1\", using: codec)\n    is perfect with doc then\n      yield (call Codecs.encode value(value: doc, using: codec)) == (perfect with \"\\\"x\\\" = 1\\n\")\n    is anything then\n      yield false\n\ndef invalid path() ret Bool =\n  let value be Tomls.TomlValue.TableValue with (a dictionary of String to Tomls.TomlValue with {\"bad\": Tomls.TomlValue.IntegerValue with 9223372036854775808})\n  let doc be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {\"items\": Tomls.TomlValue.ArrayValue with [value]}}\n  return when call Tomls.render toml(value: doc)\n    is imperfect with Tomls.TomlIssue.InvalidValue with problem then\n      let context be Codecs.CodecContext {path: problem's at}\n      yield context's path == [Codecs.CodecPathSegment.Field with \"items\", Codecs.CodecPathSegment.Element with call index(value: 0), Codecs.CodecPathSegment.Field with \"bad\"] and problem's reason is Tomls.TomlValueIssue.IntegerRange\n    is anything then\n      yield false\n\ndef main() ret List of Bool =\n  return [\n    call case0(),\n    call case1(),\n    call case2(),\n    call case3(),\n    call case4(),\n    call case5(),\n    call case6(),\n    call case7(),\n    call case8(),\n    call case9(),\n    call case10(),\n    call case11(),\n    call case12(),\n    call case13(),\n    call case14(),\n    call case15(),\n    call case16(),\n    call case17(),\n    call case18(),\n    call case19(),\n    call case20(),\n    call case21(),\n    call case22(),\n    call case23(),\n    call case24(),\n    call case25(),\n    call case26(),\n    call case27(),\n    call case28(),\n    call case29(),\n    call case30(),\n    call case31(),\n    call case32(),\n    call case33(),\n    call case34(),\n    call case35(),\n    call case36(),\n    call case37(),\n    call case38(),\n    call case39(),\n    call case40(),\n    call case41(),\n    call case42(),\n    call case43(),\n    call case44(),\n    call case45(),\n    call case46(),\n    call case47(),\n    call case48(),\n    call case49(),\n    call case50(),\n    call case51(),\n    call case52(),\n    call case53(),\n    call case54(),\n    call case55(),\n    call case56(),\n    call case57(),\n    call case58(),\n    call case59(),\n    call case60(),\n    call case61(),\n    call case62(),\n    call case63(),\n    call case64(),\n    call case65(),\n    call case66(),\n    call case67(),\n    call case68(),\n    call case69(),\n    call case70(),\n    call case71(),\n    call case72(),\n    call case73(),\n    call case74(),\n    call case75(),\n    call case76(),\n    call case77(),\n    call case78(),\n    call case79(),\n    call case80(),\n    call case81(),\n    call case82(),\n    call case83(),\n    call case84(),\n    call case85(),\n    call composed(),\n    call invalid path()\n  ]\n",
+  "output": "[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]\n"
+}

@@ -1,0 +1,831 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "utf8 byte count",
+      "operation": "utf8 byte count",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.utf8 byte count(of: \"é\")) == (3)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "utf8 byte count empty",
+      "operation": "utf8 byte count",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.utf8 byte count(of: \"\")) == (0)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "scalar count",
+      "operation": "scalar count",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.scalar count(of: \"é\")) == (2)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "scalar count empty",
+      "operation": "scalar count",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.scalar count(of: \"\")) == (0)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "grapheme count",
+      "operation": "grapheme count",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.grapheme count(of: \"é\")) == (1)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "grapheme count empty",
+      "operation": "grapheme count",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.grapheme count(of: \"\")) == (0)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "scalar at 1",
+      "operation": "scalar at",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.scalar at(in: \"éx\", at: call index(value: 1))) == (present with \"́\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "scalar at 2",
+      "operation": "scalar at",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.scalar at(in: \"éx\", at: call index(value: 2))) == (present with \"x\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "scalar at 100000000000000000000000000000000000000000000000000",
+      "operation": "scalar at",
+      "kind": "absence",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.scalar at(in: \"éx\", at: call index(value: 100000000000000000000000000000000000000000000000000))) == (absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "scalar at empty",
+      "operation": "scalar at",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.scalar at(in: \"\", at: call index(value: 0))) == (absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "grapheme at 1",
+      "operation": "grapheme at",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.grapheme at(in: \"éx\", at: call index(value: 1))) == (present with \"x\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "grapheme at 2",
+      "operation": "grapheme at",
+      "kind": "absence",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.grapheme at(in: \"éx\", at: call index(value: 2))) == (absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "grapheme at 100000000000000000000000000000000000000000000000000",
+      "operation": "grapheme at",
+      "kind": "absence",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.grapheme at(in: \"éx\", at: call index(value: 100000000000000000000000000000000000000000000000000))) == (absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "grapheme at empty",
+      "operation": "grapheme at",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.grapheme at(in: \"\", at: call index(value: 0))) == (absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice scalars 1:2",
+      "operation": "slice scalars",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice scalars(from: \"éx\", range: Strings.ScalarRange {start: call index(value: 1), until: call index(value: 2)})) == (perfect with \"́\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice scalars 0:0",
+      "operation": "slice scalars",
+      "kind": "empty_range",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice scalars(from: \"éx\", range: Strings.ScalarRange {start: call index(value: 0), until: call index(value: 0)})) == (perfect with \"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice scalars 5:2",
+      "operation": "slice scalars",
+      "kind": "failure",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice scalars(from: \"éx\", range: Strings.ScalarRange {start: call index(value: 5), until: call index(value: 2)})) == (imperfect with Strings.StringRangeIssue.ReversedRange with Strings.ReversedStringRange {start: call index(value: 5), until: call index(value: 2)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice scalars 0:4",
+      "operation": "slice scalars",
+      "kind": "failure",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice scalars(from: \"éx\", range: Strings.ScalarRange {start: call index(value: 0), until: call index(value: 4)})) == (imperfect with Strings.StringRangeIssue.OutsideString with Strings.OutsideStringRange {start: call index(value: 0), until: call index(value: 4), length: 3})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice scalars empty",
+      "operation": "slice scalars",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice scalars(from: \"\", range: Strings.ScalarRange {start: call index(value: 0), until: call index(value: 0)})) == (perfect with \"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice graphemes 1:2",
+      "operation": "slice graphemes",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice graphemes(from: \"éx\", range: Strings.GraphemeRange {start: call index(value: 1), until: call index(value: 2)})) == (perfect with \"x\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice graphemes 0:0",
+      "operation": "slice graphemes",
+      "kind": "empty_range",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice graphemes(from: \"éx\", range: Strings.GraphemeRange {start: call index(value: 0), until: call index(value: 0)})) == (perfect with \"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice graphemes 5:2",
+      "operation": "slice graphemes",
+      "kind": "failure",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice graphemes(from: \"éx\", range: Strings.GraphemeRange {start: call index(value: 5), until: call index(value: 2)})) == (imperfect with Strings.StringRangeIssue.ReversedRange with Strings.ReversedStringRange {start: call index(value: 5), until: call index(value: 2)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice graphemes 0:4",
+      "operation": "slice graphemes",
+      "kind": "failure",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice graphemes(from: \"éx\", range: Strings.GraphemeRange {start: call index(value: 0), until: call index(value: 4)})) == (imperfect with Strings.StringRangeIssue.OutsideString with Strings.OutsideStringRange {start: call index(value: 0), until: call index(value: 4), length: 2})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "slice graphemes empty",
+      "operation": "slice graphemes",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.slice graphemes(from: \"\", range: Strings.GraphemeRange {start: call index(value: 0), until: call index(value: 0)})) == (perfect with \"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "scalars",
+      "operation": "scalars",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.scalars(of: \"éx\")) == ([\"e\", \"́\", \"x\"])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "scalars empty",
+      "operation": "scalars",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.scalars(of: \"\")) == ([])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "graphemes",
+      "operation": "graphemes",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.graphemes(of: \"éx\")) == ([\"é\", \"x\"])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "graphemes empty",
+      "operation": "graphemes",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.graphemes(of: \"\")) == ([])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "word segments",
+      "operation": "word segments",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.word segments(of: \"Hi, 42!\")) == ([\"Hi\", \",\", \" \", \"42\", \"!\"])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "word segments empty",
+      "operation": "word segments",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.word segments(of: \"\")) == ([])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "words",
+      "operation": "words",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.words(of: \"Hi, 42!\")) == ([\"Hi\", \"42\"])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "words empty",
+      "operation": "words",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.words(of: \"\")) == ([])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "search 32",
+      "operation": "find substring",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find substring(in: \"banana\", matching: \"ana\", starting: call index(value: 0))) == (perfect with present with Strings.ScalarRange {start: call index(value: 1), until: call index(value: 4)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "search 33",
+      "operation": "find substring",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find substring(in: \"banana\", matching: \"ana\", starting: call index(value: 2))) == (perfect with present with Strings.ScalarRange {start: call index(value: 3), until: call index(value: 6)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "search 34",
+      "operation": "find substring",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find substring(in: \"é\", matching: \"́\", starting: call index(value: 0))) == (perfect with present with Strings.ScalarRange {start: call index(value: 1), until: call index(value: 2)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "search 35",
+      "operation": "find substring",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find substring(in: \"abc\", matching: \"\", starting: call index(value: 3))) == (perfect with present with Strings.ScalarRange {start: call index(value: 3), until: call index(value: 3)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "search 36",
+      "operation": "find substring",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find substring(in: \"\", matching: \"\", starting: call index(value: 0))) == (perfect with present with Strings.ScalarRange {start: call index(value: 0), until: call index(value: 0)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "search 37",
+      "operation": "find substring",
+      "kind": "absence",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find substring(in: \"abc\", matching: \"z\", starting: call index(value: 0))) == (perfect with absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "search outside",
+      "operation": "find substring",
+      "kind": "failure",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find substring(in: \"abc\", matching: \"\", starting: call index(value: 4))) == (imperfect with Strings.StringSearchIssue.SearchStartOutsideString with Strings.OutsideStringSearch {start: call index(value: 4), length: 3})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "normalize NFC",
+      "operation": "normalize string",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.normalize string(from: \"é\", form: Strings.NormalizationForm.NFC)) == (\"é\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "normalize NFC empty",
+      "operation": "normalize string",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.normalize string(from: \"\", form: Strings.NormalizationForm.NFC)) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "normalize NFD",
+      "operation": "normalize string",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.normalize string(from: \"é\", form: Strings.NormalizationForm.NFD)) == (\"é\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "normalize NFD empty",
+      "operation": "normalize string",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.normalize string(from: \"\", form: Strings.NormalizationForm.NFD)) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "normalize NFKC",
+      "operation": "normalize string",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.normalize string(from: \"ﬀ\", form: Strings.NormalizationForm.NFKC)) == (\"ff\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "normalize NFKC empty",
+      "operation": "normalize string",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.normalize string(from: \"\", form: Strings.NormalizationForm.NFKC)) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "normalize NFKD",
+      "operation": "normalize string",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.normalize string(from: \"ﬀ\", form: Strings.NormalizationForm.NFKD)) == (\"ff\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "normalize NFKD empty",
+      "operation": "normalize string",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.normalize string(from: \"\", form: Strings.NormalizationForm.NFKD)) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "uppercase string",
+      "operation": "uppercase string",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.uppercase string(from: \"Straße\")) == (\"STRASSE\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "uppercase string empty",
+      "operation": "uppercase string",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.uppercase string(from: \"\")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "lowercase string",
+      "operation": "lowercase string",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.lowercase string(from: \"ΟΣ\")) == (\"ος\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "lowercase string empty",
+      "operation": "lowercase string",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.lowercase string(from: \"\")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "fold string case",
+      "operation": "fold string case",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.fold string case(from: \"Straße\")) == (\"strasse\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "fold string case empty",
+      "operation": "fold string case",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.fold string case(from: \"\")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "default dotted I",
+      "operation": "lowercase string",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.lowercase string(from: \"İ\")) == (\"i̇\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "emoji ZWJ",
+      "operation": "grapheme count",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.grapheme count(of: \"👩‍👩‍👧‍👦\")) == (1)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "CRLF",
+      "operation": "grapheme count",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.grapheme count(of: \"\\r\\n\")) == (1)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "Angola flag",
+      "operation": "grapheme count",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.grapheme count(of: \"🇦🇴\")) == (1)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "nominal range through aliases functions and records",
+      "operation": "slice scalars",
+      "kind": "success",
+      "source": "import Rava.String as Strings\nimport Rava.String as Other\n\ntype Saved has\n  range of Strings.ScalarRange\n\ndef preserve(value of Other.ScalarRange) ret Strings.ScalarRange =\n  return value\n\ndef main() ret Bool =\n  let selected be Strings.ScalarRange {start: call index(value: 0), until: call index(value: 2)}\n  let saved be Saved {range: call preserve(value: selected)}\n  return (call Other.slice scalars(from: \"éx\", range: saved's range)) == (perfect with \"é\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "written label order",
+      "operation": "find substring",
+      "kind": "success",
+      "source": "import Rava.String as Strings\ndef main() ret Bool =\n  return (call Strings.find substring(matching: \"needle\", in: \"haystack\", starting: call index(value: 0))) == (perfect with absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "split string",
+      "operation": "split string",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.split string(of: \"a,b,,c\", separator: \",\")) == ([\"a\", \"b\", \"\", \"c\"])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "split string empty",
+      "operation": "split string",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.split string(of: \"\", separator: \",\")) == ([\"\"])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "split string absence",
+      "operation": "split string",
+      "kind": "absence",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.split string(of: \"abc\", separator: \"\")) == ([\"\", \"a\", \"b\", \"c\", \"\"])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "split string once",
+      "operation": "split string once",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.split string once(of: \"a=b=c\", separator: \"=\")) == (present with (\"a\", \"b=c\"))\n",
+      "output": "true\n"
+    },
+    {
+      "name": "split string once empty",
+      "operation": "split string once",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.split string once(of: \"\", separator: \"=\")) == (absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "split lines",
+      "operation": "split lines",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.split lines(of: \"a\\r\\n\\nb\")) == ([\"a\", \"\", \"b\"])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "split lines empty",
+      "operation": "split lines",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.split lines(of: \"\")) == ([])\n",
+      "output": "true\n"
+    },
+    {
+      "name": "trim whitespace",
+      "operation": "trim whitespace",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.trim whitespace(from: \"\\u{3000} a b \\u{85}\")) == (\"a b\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "trim whitespace empty",
+      "operation": "trim whitespace",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.trim whitespace(from: \"\")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "trim leading whitespace",
+      "operation": "trim leading whitespace",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.trim leading whitespace(from: \"\\t a \")) == (\"a \")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "trim leading whitespace empty",
+      "operation": "trim leading whitespace",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.trim leading whitespace(from: \"\")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "trim trailing whitespace",
+      "operation": "trim trailing whitespace",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.trim trailing whitespace(from: \" a\\u{200b}\\n\")) == (\" a\\u{200b}\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "trim trailing whitespace empty",
+      "operation": "trim trailing whitespace",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.trim trailing whitespace(from: \"\")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "remove prefix",
+      "operation": "remove prefix",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.remove prefix(from: \"unhappy\", prefix: \"un\")) == (present with \"happy\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "remove prefix empty",
+      "operation": "remove prefix",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.remove prefix(from: \"\", prefix: \"\")) == (present with \"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "remove prefix absence",
+      "operation": "remove prefix",
+      "kind": "absence",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.remove prefix(from: \"happy\", prefix: \"un\")) == (absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "remove suffix",
+      "operation": "remove suffix",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.remove suffix(from: \"report.txt\", suffix: \".txt\")) == (present with \"report\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "remove suffix empty",
+      "operation": "remove suffix",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.remove suffix(from: \"\", suffix: \"x\")) == (absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "has prefix",
+      "operation": "has prefix",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return call Strings.has prefix(in: \"rava.toml\", prefix: \"rava\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "has prefix empty",
+      "operation": "has prefix",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return call Strings.has prefix(in: \"\", prefix: \"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "has suffix",
+      "operation": "has suffix",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return call Strings.has suffix(in: \"rava.toml\", suffix: \".toml\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "has suffix empty",
+      "operation": "has suffix",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return call Strings.has suffix(in: \"abc\", suffix: \"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "replace all",
+      "operation": "replace all",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.replace all(in: \"aaa\", matching: \"aa\", with: \"b\")) == (\"ba\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "replace all empty",
+      "operation": "replace all",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.replace all(in: \"abc\", matching: \"\", with: \"-\")) == (\"-a-b-c-\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "replace first",
+      "operation": "replace first",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.replace first(in: \"a-b-c\", matching: \"-\", with: \"+\")) == (\"a+b-c\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "replace first empty",
+      "operation": "replace first",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.replace first(in: \"\", matching: \"x\", with: \"y\")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "join strings",
+      "operation": "join strings",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.join strings(in: [\"a\", \"b\", \"c\"], separator: \", \")) == (\"a, b, c\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "join strings empty",
+      "operation": "join strings",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.join strings(in: [], separator: \", \")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "repeat string",
+      "operation": "repeat string",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.repeat string(value: \"ab\", times: 3)) == (\"ababab\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "repeat string empty",
+      "operation": "repeat string",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.repeat string(value: \"ab\", times: 0)) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "pad start",
+      "operation": "pad start",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.pad start(value: \"\", to: 3, filler: \"ab\")) == (\"aba\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "pad start empty",
+      "operation": "pad start",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.pad start(value: \"abc\", to: 9, filler: \"\")) == (\"abc\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "pad end",
+      "operation": "pad end",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.pad end(value: \"e\\u{301}\", to: 3, filler: \".\")) == (\"e\\u{301}..\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "pad end empty",
+      "operation": "pad end",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.pad end(value: \"\", to: 0, filler: \".\")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "reverse graphemes",
+      "operation": "reverse graphemes",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.reverse graphemes(of: \"ae\\u{301}b\")) == (\"be\\u{301}a\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "reverse graphemes empty",
+      "operation": "reverse graphemes",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.reverse graphemes(of: \"\")) == (\"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "equal ignoring case",
+      "operation": "equal ignoring case",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return call Strings.equal ignoring case(left: \"Straße\", right: \"STRASSE\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "equal ignoring case empty",
+      "operation": "equal ignoring case",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return call Strings.equal ignoring case(left: \"\", right: \"\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "find ignoring case",
+      "operation": "find ignoring case",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find ignoring case(in: \"Straße\", matching: \"STRASSE\", starting: call index(value: 0))) == (perfect with present with Strings.ScalarRange {start: call index(value: 0), until: call index(value: 6)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "find ignoring case empty",
+      "operation": "find ignoring case",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find ignoring case(in: \"\", matching: \"\", starting: call index(value: 0))) == (perfect with present with Strings.ScalarRange {start: call index(value: 0), until: call index(value: 0)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "find ignoring case absence",
+      "operation": "find ignoring case",
+      "kind": "absence",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.find ignoring case(in: \"Straße\", matching: \"stras\", starting: call index(value: 0))) == (perfect with absent)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "parse integer",
+      "operation": "parse integer",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.parse integer(from: \"-0x1_F\")) == (perfect with -31)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "parse integer empty",
+      "operation": "parse integer",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.parse integer(from: \"\")) == (imperfect with Strings.IntegerParseIssue.Unexpected with Strings.UnexpectedScalar {at: call index(value: 0)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "parse integer failure",
+      "operation": "parse integer",
+      "kind": "failure",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.parse integer(from: \"1__0\")) == (imperfect with Strings.IntegerParseIssue.Unexpected with Strings.UnexpectedScalar {at: call index(value: 2)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "parse natural",
+      "operation": "parse natural",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.parse natural(from: \"+1_000\")) == (perfect with 1000)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "parse natural empty",
+      "operation": "parse natural",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.parse natural(from: \"\")) == (imperfect with Strings.NaturalParseIssue.Unexpected with Strings.UnexpectedScalar {at: call index(value: 0)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "parse natural failure",
+      "operation": "parse natural",
+      "kind": "failure",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.parse natural(from: \"-3\")) == (imperfect with Strings.NaturalParseIssue.Negative)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "parse number",
+      "operation": "parse number",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.parse number(from: \"2/4\")) == (perfect with 0.5)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "parse number empty",
+      "operation": "parse number",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.parse number(from: \"\")) == (imperfect with Strings.NumberParseIssue.Unexpected with Strings.UnexpectedScalar {at: call index(value: 0)})\n",
+      "output": "true\n"
+    },
+    {
+      "name": "parse number failure",
+      "operation": "parse number",
+      "kind": "failure",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.parse number(from: \"1/0\")) == (imperfect with Strings.NumberParseIssue.ZeroDenominator)\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render integer",
+      "operation": "render integer",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render integer(value: -255, base: Strings.NumberBase.Hexadecimal)) == (\"-0xff\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render integer empty",
+      "operation": "render integer",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render integer(value: 0, base: Strings.NumberBase.Decimal)) == (\"0\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render natural",
+      "operation": "render natural",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render natural(value: 4096, base: Strings.NumberBase.Decimal)) == (\"4096\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render natural empty",
+      "operation": "render natural",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render natural(value: 0, base: Strings.NumberBase.Hexadecimal)) == (\"0x0\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render fraction",
+      "operation": "render fraction",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render fraction(value: -0.75)) == (\"-3/4\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render fraction empty",
+      "operation": "render fraction",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render fraction(value: 0.0)) == (\"0\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render decimal",
+      "operation": "render decimal",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render decimal(value: 1.5, places: 2)) == (perfect with \"1.50\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render decimal empty",
+      "operation": "render decimal",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render decimal(value: 0.0, places: 0)) == (perfect with \"0\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render decimal failure",
+      "operation": "render decimal",
+      "kind": "failure",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render decimal(value: 0.125, places: 2)) == (imperfect with Strings.DecimalRenderingIssue.MorePlacesNeeded with Strings.PlacesNeeded {needed: 3})\n",
+      "output": "true\n"
+    }
+  ]
+}

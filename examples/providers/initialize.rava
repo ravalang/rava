@@ -1,0 +1,4 @@
+domain Providers
+
+def main(using grant of ProviderGrant) ret Outcome of SpeechProvider because InitializationIssue =
+  return call configure speech(using: grant)

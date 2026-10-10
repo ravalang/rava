@@ -1,0 +1,17 @@
+type Fault is either
+  Missing
+
+def accepts(from result of Outcome of Int because Fault) ret Bool =
+  return when result
+    is perfect with value then
+      yield value > 0
+    is imperfect with reason then
+      yield false
+
+def main() ret Int =
+  let result as Outcome of Int because Fault be perfect with 42
+  return when ()
+    is () where call accepts(from: result) then
+      yield 42
+    otherwise
+      yield 0

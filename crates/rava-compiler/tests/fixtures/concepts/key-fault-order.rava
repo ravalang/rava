@@ -1,0 +1,18 @@
+closed type Token has
+  rank of Int
+  supports equality using function token key
+
+def right never finishes(from value of Int) ret Int =
+  return call right never finishes(from: value plus 1)
+
+def token key(from token of Token) ret Int =
+  return when token.rank
+    is 0 then
+      yield 65536 times 65536
+    otherwise
+      yield call right never finishes(from: 0)
+
+def main() ret Bool =
+  let left be Token {rank: 0}
+  let right be Token {rank: 1}
+  return left is right

@@ -1,0 +1,9 @@
+type Issue is either
+  Bad with Int
+def main() ret Bool =
+  let outcomes as List of (Outcome of Int because Issue) be [perfect with 10, imperfect with Issue.Bad with 20, perfect with 30, imperfect with Issue.Bad with 40]
+  return when call collect perfect(in: outcomes)
+    is perfect with value then
+      yield false
+    is imperfect with reason then
+      yield reason.issues is [Indexed { index: call index(value: call size(of: [0])), value: Issue.Bad with 20 }, Indexed { index: call index(value: call size(of: [0, 0, 0])), value: Issue.Bad with 40 }]

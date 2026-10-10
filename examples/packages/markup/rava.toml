@@ -1,0 +1,9 @@
+[project]
+name = "markup-components"
+language = "0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants]
+[modules]
+Cards = "cards.rava"
+App = "app.rava"

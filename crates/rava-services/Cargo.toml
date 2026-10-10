@@ -1,0 +1,20 @@
+[package]
+name = "rava-services"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+[lints]
+workspace = true
+[dependencies]
+rava-source.workspace = true
+num-rational.workspace = true
+num-traits.workspace = true
+serde_json.workspace = true
+sha2 = "=0.10.9"
+url = "=2.5.8"
+rava-format.workspace = true
+num-bigint.workspace = true
+httpdate = "=1.0.3"
+base64 = "=0.22.1"

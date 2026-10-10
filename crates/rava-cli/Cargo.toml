@@ -1,0 +1,41 @@
+[package]
+name = "rava-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "rava"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+rava-runtime = { path = "../rava-runtime" }
+rava-diagnostics.workspace = true
+rava-host.workspace = true
+rava-source.workspace = true
+rava-compiler.workspace = true
+rava-codegen.workspace = true
+rava-tooling.workspace = true
+serde_json.workspace = true
+serde = { workspace = true, features = ["derive"] }
+rava-core = { path = "../rava-core" }
+rava-reference = { path = "../rava-reference" }
+
+rava-syntax.workspace = true
+
+rava-stdlib.workspace = true
+
+[dev-dependencies]
+rava-services.workspace = true
+rava-media.workspace = true
+rustls = { version = "=0.23.45", default-features = false, features = ["ring", "std", "tls12"] }
+base64 = "=0.22.1"
+sha2 = "=0.10.9"
+rava-adapter-sdk = { path = "../rava-adapter-sdk" }
+# Signs test inputs for Rava.Security's verification (the admitted backend).
+ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["fast", "zeroize"] }

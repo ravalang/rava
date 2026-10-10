@@ -1,0 +1,21 @@
+domain TimeHost
+import Rava.Time as Times
+import Rava.IO as IO
+
+def timers(using clock of Clock) ret Outcome of Bool because Times.TimerIssue requires [Clock] =
+  let watch be call Times.start stopwatch(using: clock)?
+  let _ be call Times.wait(for: 1 millisecond, using: clock)?
+  let elapsed be call Times.elapsed time(of: watch, using: clock)?
+  let schedule be call Times.start schedule(every: 1 millisecond, missed: Times.MissedTicks.Burst, using: clock)?
+  let delayed be call Times.wait(for: 2 milliseconds, using: clock)?
+  let tick be call Times.wait for next tick(of: schedule, using: clock)?
+  let deadline be call IO.deadline after(duration: 1 millisecond, using: clock)
+  return when deadline
+    is perfect with limit then
+      let _ be call Times.wait until(deadline: limit, using: clock)?
+      yield perfect with (elapsed >= 1 millisecond and tick.missed == 0)
+    is anything then
+      yield perfect with false
+
+def main(using clock of Clock) ret Bool requires [Clock] =
+  return (call timers(using: clock)) == (perfect with true)

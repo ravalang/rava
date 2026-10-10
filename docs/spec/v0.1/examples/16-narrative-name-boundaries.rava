@@ -1,0 +1,14 @@
+def first or zero(in numbers of List of Int) ret Int =
+  return 0
+
+def orders by customer(value of Int) ret Int =
+  return value
+
+def `names with spaces`(value of Int) ret Int =
+  return value
+
+def name boundaries() ret Int =
+  let lookup be function `first or zero`
+  let value be call first or zero(in: [])
+  let next be call orders by customer(value: value)
+  return call names with spaces(value: next)

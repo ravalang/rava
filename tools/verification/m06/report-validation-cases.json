@@ -1,0 +1,255 @@
+[
+  {
+    "name": "control_complete",
+    "input": {
+      "status": "passed",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      },
+      "results": [
+        {
+          "name": "first",
+          "status": "passed"
+        },
+        {
+          "name": "second",
+          "status": "passed"
+        }
+      ]
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "counts",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": true
+  },
+  {
+    "name": "counts_empty_results",
+    "input": {
+      "status": "passed",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      },
+      "results": []
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "counts",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": false
+  },
+  {
+    "name": "counts_missing_results",
+    "input": {
+      "status": "passed",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "counts",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": false
+  },
+  {
+    "name": "counts_truncated_results",
+    "input": {
+      "status": "passed",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      },
+      "results": [
+        {
+          "name": "first",
+          "status": "passed"
+        }
+      ]
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "counts",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": false
+  },
+  {
+    "name": "counts_duplicate_result",
+    "input": {
+      "status": "passed",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      },
+      "results": [
+        {
+          "name": "first",
+          "status": "passed"
+        },
+        {
+          "name": "first",
+          "status": "passed"
+        }
+      ]
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "counts",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": false
+  },
+  {
+    "name": "counts_nonobject_results",
+    "input": {
+      "status": "passed",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      },
+      "results": [
+        null,
+        17
+      ]
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "counts",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": false
+  },
+  {
+    "name": "counts_running_result",
+    "input": {
+      "status": "passed",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      },
+      "results": [
+        {
+          "name": "first",
+          "status": "running"
+        },
+        {
+          "name": "second",
+          "status": "passed"
+        }
+      ]
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "counts",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": false
+  },
+  {
+    "name": "checks_empty_results",
+    "input": {
+      "success": true,
+      "checks": 2,
+      "passed": 2,
+      "results": []
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "checks",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": false
+  },
+  {
+    "name": "program_failed_package",
+    "input": {
+      "success": true,
+      "total_programs": 2,
+      "results": [
+        {
+          "status": "passed"
+        }
+      ],
+      "package_examples": [
+        {
+          "status": "failed"
+        }
+      ],
+      "runtime_examples": []
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "programs",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": false
+  },
+  {
+    "name": "program_failed_runtime",
+    "input": {
+      "success": true,
+      "total_programs": 2,
+      "results": [
+        {
+          "status": "passed"
+        }
+      ],
+      "package_examples": [],
+      "runtime_examples": [
+        {
+          "success": false
+        }
+      ]
+    },
+    "stage": {
+      "name": "review",
+      "script": "script.py",
+      "arguments": [],
+      "schema": "programs",
+      "expected_passed": 2,
+      "timeout_seconds": 30
+    },
+    "expected_accepted": false
+  }
+]

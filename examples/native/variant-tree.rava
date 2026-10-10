@@ -1,0 +1,17 @@
+type Tree is either
+  Leaf with Int
+  or Fork with Children
+
+type Children has
+  left of Tree
+  right of Tree
+
+def sum(for tree of Tree) ret Int =
+  return when tree
+    is Leaf with value then
+      yield value
+    is Fork with children then
+      yield call sum(for: children.left) + call sum(for: children.right)
+
+def main() ret Int =
+  return call sum(for: Fork with Children { left: Leaf with 3, right: Leaf with 4 })

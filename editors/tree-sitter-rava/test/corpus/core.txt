@@ -1,0 +1,143 @@
+==================
+Executable entry
+==================
+def main() ret Int =
+  return 42
+
+---
+
+(source_file
+  (declaration
+    (function_definition
+      (definition_phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (suite
+        (statement
+          (return_statement
+            (rhs
+              (expression
+                (or_expression
+                  (and_expression
+                    (not_expression
+                      (comparison_expression
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (literal
+                                    (integer)))))))))))))))))))
+
+==================
+Labelled multiplication
+==================
+def multiply(value of Int, by factor of Int) ret Int =
+  return value times factor
+
+def main() ret Int =
+  return call multiply(value: 6, by: 7)
+
+---
+
+(source_file
+  (declaration
+    (function_definition
+      (definition_phrase
+        (name_word
+          (identifier)))
+      (parameters
+        (parameter
+          (label
+            (identifier))
+          (type
+            (capital_path
+              (type_identifier))))
+        (parameter
+          (label)
+          (identifier)
+          (type
+            (capital_path
+              (type_identifier)))))
+      (type
+        (capital_path
+          (type_identifier)))
+      (suite
+        (statement
+          (return_statement
+            (rhs
+              (expression
+                (or_expression
+                  (and_expression
+                    (not_expression
+                      (comparison_expression
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (identifier))))
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (identifier)))))))))))))))))
+  (declaration
+    (function_definition
+      (definition_phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (suite
+        (statement
+          (return_statement
+            (rhs
+              (expression
+                (or_expression
+                  (and_expression
+                    (not_expression
+                      (comparison_expression
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (call_expression
+                                    (qualified_call_name
+                                      (call_phrase
+                                        (name_word
+                                          (identifier))))
+                                    (arguments
+                                      (argument
+                                        (label
+                                          (identifier))
+                                        (expression
+                                          (or_expression
+                                            (and_expression
+                                              (not_expression
+                                                (comparison_expression
+                                                  (sum_expression
+                                                    (product_expression
+                                                      (unary_expression
+                                                        (postfix_expression
+                                                          (atom
+                                                            (literal
+                                                              (integer)))))))))))))
+                                      (argument
+                                        (label)
+                                        (expression
+                                          (or_expression
+                                            (and_expression
+                                              (not_expression
+                                                (comparison_expression
+                                                  (sum_expression
+                                                    (product_expression
+                                                      (unary_expression
+                                                        (postfix_expression
+                                                          (atom
+                                                            (literal
+                                                              (integer))))))))))))))))))))))))))))))))

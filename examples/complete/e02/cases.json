@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "profile": "E02-17",
+  "modules": ["App", "Checks", "Configuration"],
+  "standard_modules": ["Rava.Arguments", "Rava.Codec", "Rava.Failure", "Rava.Json", "Rava.String"],
+  "application": [
+    {"name": "success", "arguments_hex": ["7b226c696d6974223a377d"], "output": "7\n"},
+    {"name": "invalid-argument-encoding", "arguments_hex": ["ff"], "output": "-1\n"},
+    {"name": "malformed-json", "arguments_hex": ["7b"], "output": "-2\n"},
+    {"name": "missing-field", "arguments_hex": ["7b7d"], "output": "-3\n"},
+    {"name": "unknown-field", "arguments_hex": ["7b226c696d6974223a372c22756e6b6e6f776e223a307d"], "output": "-4\n"},
+    {"name": "wrong-kind-field", "arguments_hex": ["7b226c696d6974223a22736563726574227d"], "output": "-5\n"},
+    {"name": "domain-validation", "arguments_hex": ["7b226c696d6974223a307d"], "output": "-6\n"},
+    {"name": "argument-count", "arguments_hex": [], "output": "-7\n"}
+  ],
+  "tests": [
+    {"name": "accepted assessment", "assertion": "assessment", "status": "passed"},
+    {"name": "accepted rule", "assertion": "rule", "status": "passed"},
+    {"name": "domain rejection remains typed", "assertion": "bool", "status": "passed"},
+    {"name": "missing field remains typed", "assertion": "bool", "status": "passed"},
+    {"name": "rejected assessment", "assertion": "assessment", "status": "failed", "reason": "test.concerns"},
+    {"name": "rejected rule", "assertion": "rule", "status": "failed", "reason": "test.rule_violation"},
+    {"name": "valid configuration", "assertion": "bool", "status": "passed"}
+  ],
+  "examples": ["positive-settings"]
+}

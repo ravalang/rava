@@ -1,0 +1,2 @@
+def bad(left of Int, right of Int) ret Int =
+  return it

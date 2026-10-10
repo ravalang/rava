@@ -1,0 +1,24 @@
+domain Workaround
+import Rava.String as Strings
+
+def split once(from line of String) ret Option of (Pair of String and String) =
+  when call Strings.find substring(in: line, matching: "=", starting: call index(value: 0))
+    is imperfect with issue then
+      return absent
+    is perfect with found then
+      when found
+        is absent then
+          return absent
+        is present with range then
+          let length be call Strings.scalar count(of: line)
+          let head be call Strings.slice scalars(from: line, range: Strings.ScalarRange { start: call index(value: 0), until: range's start })
+          when head
+            is imperfect with issue then
+              return absent
+            is perfect with name then
+              let tail be call Strings.slice scalars(from: line, range: Strings.ScalarRange { start: range's until, until: call index(value: length) })
+              when tail
+                is imperfect with issue then
+                  return absent
+                is perfect with value then
+                  return present with (name, value)

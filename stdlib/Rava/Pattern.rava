@@ -1,0 +1,987 @@
+domain Rava.Pattern
+import Rava.String as Strings
+
+public type UnsupportedConstruct is either
+  Backreference
+  or Lookaround
+  or ByteMode
+  or LineEndingFlag
+
+public type UnsupportedPattern has
+  construct of UnsupportedConstruct
+  range of Strings.ScalarRange
+
+public type PatternPart is either
+  Escape
+  or Class
+  or Property
+  or Group
+  or GroupName
+  or Repetition
+  or Flags
+  or WordBoundary
+
+public type MalformedPattern has
+  part of PatternPart
+  range of Strings.ScalarRange
+
+public type NestingExceeded has
+  maximum of Nat
+  at of Index
+
+public type GroupsExceeded has
+  maximum of Nat
+  at of Index
+
+public type SourceLimit has
+  requested of Nat
+  maximum of Nat
+
+public type ProgramBound is either
+  ProgramBytes
+  or CaptureStates
+  or UnicodeClasses
+
+public type BoundExceeded has
+  bound of ProgramBound
+  maximum of Nat
+
+public type PatternIssue is either
+  Unsupported with UnsupportedPattern
+  or Malformed with MalformedPattern
+  or TooDeep with NestingExceeded
+  or TooManyGroups with GroupsExceeded
+  or TooLong with SourceLimit
+  or TooLarge with BoundExceeded
+
+public type ReplacementIssue is either
+  UnknownGroup with Strings.ScalarRange
+  or InvalidHole with Strings.ScalarRange
+  or UnclosedHole with Strings.ScalarRange
+  or StrayDollar with Strings.ScalarRange
+
+public type Capture has
+  range of Strings.ScalarRange
+  text of String
+
+public type Match has
+  range of Strings.ScalarRange
+  text of String
+  groups of List of (Option of Capture)
+  named of Dictionary of String to (Option of Capture)
+
+public alias Pattern to KernelPattern
+public alias Replacement to KernelReplacement
+
+## @rava 1
+## Compile pattern.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Compile the bounded Unicode pattern profile, returning the first typed syntax or size issue.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## Compilation, template validation and out-of-range search starts use their declared typed Outcome reasons.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example compile-pattern check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       return true
+## ```
+public def compile pattern(from source of String) ret Outcome of Pattern because PatternIssue =
+  return call _rava_pattern_compile_pattern(from: source)
+
+## @rava 1
+## Pattern source.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Copy the exact source from which the immutable Pattern was compiled.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example pattern-source check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       return (call Patterns.pattern source(of: pattern)) == ""
+## ```
+public def pattern source(of pattern of Pattern) ret String =
+  return call _rava_pattern_pattern_source(of: pattern)
+
+## @rava 1
+## Group names.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return source capture names in opening-parenthesis order, including absent group zero and eliminated groups.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example group-names check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       return (call Patterns.group names(of: pattern)) == [absent]
+## ```
+public def group names(of pattern of Pattern) ret List of (Option of String) =
+  return call _rava_pattern_group_names(of: pattern)
+
+## @rava 1
+## Has match.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Determine whether any match exists without constructing Match values.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example has-match check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       return (call Patterns.has match(in: "", using: pattern)) == true
+## ```
+public def has match(in text of String, using pattern of Pattern) ret Bool =
+  return call _rava_pattern_has_match(in: text, using: pattern)
+
+## @rava 1
+## First match.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Find the leftmost-first match at or after a scalar index, retaining whole-input anchor context.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## Compilation, template validation and out-of-range search starts use their declared typed Outcome reasons.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example first-match check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "é")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       when call Patterns.first match(in: "aé🙂é", using: pattern, starting: call index(value: 1))
+##         is imperfect with reason then
+##           return false
+##         is perfect with value then
+##           when value
+##             is absent then
+##               return false
+##             is present with found then
+##               return found's text == "é" and found's range == Strings.ScalarRange {start: call index(value: 1), until: call index(value: 2)}
+## ```
+public def first match(in text of String, using pattern of Pattern, starting start of Index) ret Outcome of (Option of Match) because Strings.StringSearchIssue =
+  return call _rava_pattern_first_match(in: text, using: pattern, starting: start)
+
+## @rava 1
+## All matches.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return non-overlapping matches in input order. Empty matches advance by one scalar and retain the terminal empty match.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example all-matches check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "a*")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       return (call texts(values: call Patterns.all matches(in: "baab", using: pattern))) == ["", "aa", "", ""]
+## ```
+public def all matches(in text of String, using pattern of Pattern) ret List of Match =
+  return call _rava_pattern_all_matches(in: text, using: pattern)
+
+## @rava 1
+## Split by pattern.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return text between successive matches, retaining leading, trailing and adjacent empty fields.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example split-by-pattern check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: ",")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       return (call Patterns.split by pattern(of: ",a,,", using: pattern)) == ["", "a", "", ""]
+## ```
+public def split by pattern(of text of String, using pattern of Pattern) ret List of String =
+  return call _rava_pattern_split_by_pattern(of: text, using: pattern)
+
+## @rava 1
+## Replacement.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Validate template holes against the Pattern before constructing an immutable replacement.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## Compilation, template validation and out-of-range search starts use their declared typed Outcome reasons.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example replacement check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "a")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       when call Patterns.replacement(for: pattern, template: "X")
+##         is imperfect with reason then
+##           return false
+##         is perfect with rewrite then
+##           return true
+## ```
+public def replacement(for pattern of Pattern, template of String) ret Outcome of Replacement because ReplacementIssue =
+  return call _rava_pattern_replacement(for: pattern, template: template)
+
+## @rava 1
+## Replacement pattern.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return the Pattern retained by this replacement.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example replacement-pattern check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "a")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       when call Patterns.replacement(for: pattern, template: "X")
+##         is imperfect with reason then
+##           return false
+##         is perfect with rewrite then
+##           return (call Patterns.replacement pattern(of: rewrite)) == pattern
+## ```
+public def replacement pattern(of rewrite of Replacement) ret Pattern =
+  return call _rava_pattern_replacement_pattern(of: rewrite)
+
+## @rava 1
+## Replacement template.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Copy the exact template source.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example replacement-template check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "a")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       when call Patterns.replacement(for: pattern, template: "X")
+##         is imperfect with reason then
+##           return false
+##         is perfect with rewrite then
+##           return (call Patterns.replacement template(of: rewrite)) == "X"
+## ```
+public def replacement template(of rewrite of Replacement) ret String =
+  return call _rava_pattern_replacement_template(of: rewrite)
+
+## @rava 1
+## Replace all matches.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Replace every match using the validated template; unmatched groups expand to empty text.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example replace-all-matches check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "a")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       when call Patterns.replacement(for: pattern, template: "X")
+##         is imperfect with reason then
+##           return false
+##         is perfect with rewrite then
+##           return (call Patterns.replace all matches(in: "aba", using: rewrite)) == "XbX"
+## ```
+public def replace all matches(in text of String, using rewrite of Replacement) ret String =
+  return call _rava_pattern_replace_all_matches(in: text, using: rewrite)
+
+## @rava 1
+## Replace first match.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Replace the first match using the validated template, retaining the remaining input.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example replace-first-match check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "a")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       when call Patterns.replacement(for: pattern, template: "X")
+##         is imperfect with reason then
+##           return false
+##         is perfect with rewrite then
+##           return (call Patterns.replace first match(in: "aba", using: rewrite)) == "Xba"
+## ```
+public def replace first match(in text of String, using rewrite of Replacement) ret String =
+  return call _rava_pattern_replace_first_match(in: text, using: rewrite)
+
+## @rava 1
+## Group count.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Count all capture slots, including group zero and groups eliminated during optimization.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example group-count check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       return (call Patterns.group count(of: pattern)) == 1
+## ```
+public def group count(of pattern of Pattern) ret Nat =
+  return call size(of: call group names(of: pattern))
+
+## @rava 1
+## Replace each match.
+## @capabilities ["DAT-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Call the pure callback once per match in order and splice its returned text into the original input.
+## @origin
+## The caller supplies immutable text, compiled patterns, scalar indexes and templates explicitly.
+## @absence
+## Empty patterns and inputs are valid. Option represents absence; unmatched capture slots remain absent.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Pattern work, String, scratch and managed-value limits produce R011. Search caches and capture arrays are admitted together before construction.
+## @authority inapplicable
+## These pure operations use no host authority. Automatic reasons contain ranges and case identities rather than input contents.
+## @lifecycle
+## Inputs are borrowed. Returned text owns its storage; immutable compiled programs are retained across scopes and task snapshots.
+## @cancellation inapplicable
+## No external resource or commit is involved. Metered searches, template scans and output work poll task cancellation.
+## @cost
+## Design 120 specifies cache and capture scratch. Search work counts engine byte/state visits, scalar-coordinate scans and output bytes; managed constructors retain their ordinary ticks.
+## @interoperability
+## Reference and native engines use the pinned rava-pattern-0.1 profile with Unicode 16.0.0. Public positions count Unicode scalars.
+## @compatibility
+## Signatures, case order, progression, template grammar and bounded syntax follow Designs 73 and 120.
+## @verification
+## Public execution cases cover every operation, Unicode, empty-match progression, eliminated captures and precise typed failures.
+## @example replace-each-match check
+## ```rava
+## domain PatternExample
+## import Rava.Pattern as Patterns
+## import Rava.String as Strings
+##
+## def bracket(match found of Patterns.Match) ret String =
+##   return call Strings.join strings(in: ["[", found's text, "]"], separator: "")
+##
+## def texts(values of List of Patterns.Match) ret List of String =
+##   return from values as found
+##     then transform each to found's text as text
+##
+## def named(name of String, found of Patterns.Match) ret Option of String =
+##   return when extract value for name from found's named
+##     is absent then
+##       yield absent
+##     is present with value then
+##       yield when value
+##         is absent then
+##           yield absent
+##         is present with capture then
+##           yield present with capture's text
+##
+## def main() ret Bool =
+##   when call Patterns.compile pattern(from: "a")
+##     is imperfect with reason then
+##       return false
+##     is perfect with pattern then
+##       return (call Patterns.replace each match(in: "aba", using: pattern, with: function bracket)) == "[a]b[a]"
+## ```
+public def replace each match(in text of String, using pattern of Pattern, with rewrite of Function(match of Match) ret (String) requires []) ret String =
+  let matches be call all matches(in: text, using: pattern)
+  let pieces be from matches as found
+    then transform each to call rewrite(match: found) as piece
+  return call _rava_pattern_splice_matches(in: text, using: pattern, with: pieces)

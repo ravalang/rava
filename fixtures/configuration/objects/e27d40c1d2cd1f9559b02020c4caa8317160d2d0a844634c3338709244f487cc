@@ -1,0 +1,1 @@
+{"aliases":[{"kind":"file","path":"current-sysroot","target":"lib/sysroot"}],"files":[{"digest":"a48fba08c46f76b7d941ecfd4ddc50ce86c9b647446917094dd16fc76e5d87a4","executable":false,"length":31,"path":"lib/sysroot"}],"role":"sysroot","schema":"rava.tool-data-inventory","searches":[],"target":"aarch64-unknown-linux-gnu","version":1}

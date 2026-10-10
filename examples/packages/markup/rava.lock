@@ -1,0 +1,39 @@
+{
+  "adapters": null,
+  "compiler_profile": "M06-04-tasks",
+  "graph_hash": "9dcb3e1a913ca3ade41110b35e6c6e3a7b4d93e4b97c5877fe7ffe79e8de0873",
+  "language": "0.0.1",
+  "lock_version": 1,
+  "manifest_hash": "210cba9fa284ce2881de9eff65a7f7948510f30ce6cdca018531a360d489ae4d",
+  "modules": {
+    "App": {
+      "dependency_hash": "6ddbaf9626bcc079e9c18d659a3ed133a960c8b1160b7610927659fe11c8cb0b",
+      "imports": {
+        "Cards": "Cards"
+      },
+      "interface_hash": "a1445fa9ae4ef0f5d4110f83d4ef8dcf37651e03ab23feab95f38421c60b267d",
+      "path": "app.rava",
+      "source_hash": "b30b9c5bb6be07d2f5f44c5eea9e26189c8543729e5160f4e29a5e2a3bffee65"
+    },
+    "Cards": {
+      "dependency_hash": "d6d19f5882fb4ead443e1c5b1405a0e1c19c8e15ee0e256792048f4554c4e2ec",
+      "imports": {},
+      "interface_hash": "af4014683abee79844091223435b5768e7685abe275000055ed238748edf3432",
+      "path": "cards.rava",
+      "source_hash": "0be6adb7af45dda91df620ee4fbdbb093b5a68f20556374f026aa7c59de7829e"
+    }
+  },
+  "profiles": {
+    "concepts": "rava.concepts/1",
+    "entities": "web_atoms-0.2.6",
+    "html": "rava-safe-0.1-m06-02",
+    "json": "rfc8259-rava-exact-1",
+    "jsx": "rava-safe-0.1-m06-02",
+    "markdown": "commonmark-0.31.2-safe",
+    "markdown_parser": "pulldown-cmark-0.13.4",
+    "markdown_serializer": "pulldown-cmark-to-cmark-22.0.0",
+    "time_data": "jiff-tzdb-0.1.8/2026c",
+    "unicode": "16.0.0",
+    "url": "url-2.5.8"
+  }
+}

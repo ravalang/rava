@@ -1,0 +1,62 @@
+[package]
+name = "rava-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Design 125 terminal profile; already present in the offline cache.
+unicode-width = { version = "=0.2.2", default-features = false }
+toml_edit = "=0.20.2"
+toml_datetime = "=0.6.11"
+url = { version = "=2.5.8" }
+idna = { version = "=1.1.0" }
+idna_adapter = { version = "=1.2.1" }
+icu_normalizer = { version = "=2.0.1", default-features = false }
+icu_normalizer_data = { version = "=2.0.0", default-features = false }
+icu_properties = { version = "=2.0.2", default-features = false }
+icu_properties_data = { version = "=2.0.1", default-features = false }
+icu_collections = { version = "=2.0.0", default-features = false }
+icu_provider = { version = "=2.3.1", default-features = false }
+icu_locale_core = { version = "=2.3.0", default-features = false }
+percent-encoding = { version = "=2.3.2" }
+form_urlencoded = { version = "=1.2.2" }
+regex-automata = { version = "=0.4.18", default-features = false, features = ["std", "syntax", "unicode", "nfa-thompson", "hybrid"] }
+regex-syntax = { version = "=0.8.11", default-features = false, features = ["std", "unicode"] }
+libm.workspace = true
+num-integer.workspace = true
+rava-stdlib.workspace = true
+rava-adapter-sdk = { path = "../rava-adapter-sdk" }
+unicode-segmentation = "=1.12.0"
+unicode-normalization = "=0.1.24"
+unicode-case-mapping = "=1.0.0"
+caseless = "=0.2.2"
+rava-media.workspace = true
+rava-services.workspace = true
+rava-format.workspace = true
+rava-host.workspace = true
+num-bigint.workspace = true
+num-rational.workspace = true
+num-traits.workspace = true
+rava-core.workspace = true
+rava-source.workspace = true
+rava-diagnostics.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+jiff-tzdb.workspace = true
+# Rava.Random's stream (Design 64 section 7; admission record stdlib/backends.json).
+chacha20 = { version = "=0.10.2", default-features = false, features = ["cipher", "zeroize"] }
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+regex-automata = { version = "=0.4.18", default-features = false, features = ["nfa-pikevm"] }

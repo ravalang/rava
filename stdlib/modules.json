@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "modules": [
+    {
+      "domain": "Rava.Arguments",
+      "path": "Rava/Arguments.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Binary",
+      "path": "Rava/Binary.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Bytes",
+      "path": "Rava/Bytes.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Codec",
+      "path": "Rava/Codec.rava",
+      "dependencies": [
+        "Rava.Failure"
+      ]
+    },
+    {
+      "domain": "Rava.Console",
+      "path": "Rava/Console.rava",
+      "dependencies": [
+        "Rava.IO"
+      ]
+    },
+    {
+      "domain": "Rava.Csv",
+      "path": "Rava/Csv.rava",
+      "dependencies": [
+        "Rava.Codec"
+      ]
+    },
+    {
+      "domain": "Rava.Environment",
+      "path": "Rava/Environment.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Failure",
+      "path": "Rava/Failure.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Files",
+      "path": "Rava/Files.rava",
+      "dependencies": [
+        "Rava.IO"
+      ]
+    },
+    {
+      "domain": "Rava.Http",
+      "path": "Rava/Http.rava",
+      "dependencies": [
+        "Rava.String"
+      ]
+    },
+    {
+      "domain": "Rava.IO",
+      "path": "Rava/IO.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Json",
+      "path": "Rava/Json.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.List",
+      "path": "Rava/List.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Mathematics",
+      "path": "Rava/Mathematics.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Pattern",
+      "path": "Rava/Pattern.rava",
+      "dependencies": [
+        "Rava.String"
+      ]
+    },
+    {
+      "domain": "Rava.Random",
+      "path": "Rava/Random.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Security",
+      "path": "Rava/Security.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Statistics",
+      "path": "Rava/Statistics.rava",
+      "dependencies": [
+        "Rava.List",
+        "Rava.Mathematics"
+      ]
+    },
+    {
+      "domain": "Rava.String",
+      "path": "Rava/String.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Text",
+      "path": "Rava/Text.rava",
+      "dependencies": []
+    },
+    {
+      "domain": "Rava.Time",
+      "path": "Rava/Time.rava",
+      "dependencies": [
+        "Rava.IO",
+        "Rava.String"
+      ]
+    },
+    {
+      "domain": "Rava.Toml",
+      "path": "Rava/Toml.rava",
+      "dependencies": [
+        "Rava.Codec"
+      ]
+    },
+    {
+      "domain": "Rava.Url",
+      "path": "Rava/Url.rava",
+      "dependencies": [
+        "Rava.String"
+      ]
+    },
+    {
+      "domain": "Rava.Work",
+      "path": "Rava/Work.rava",
+      "dependencies": [
+        "Rava.IO"
+      ]
+    }
+  ]
+}

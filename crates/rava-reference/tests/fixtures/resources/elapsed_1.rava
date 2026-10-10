@@ -1,0 +1,6 @@
+def main() ret Bool =
+  return when call elapsed(from: call instant(nanoseconds: -1), to: call instant(nanoseconds: 0))
+    is perfect with value then
+      yield value is 1 nanoseconds
+    is imperfect with reason then
+      yield false

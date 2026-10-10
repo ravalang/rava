@@ -1,0 +1,9 @@
+domain Rava.Text
+
+public def paragraph strings(of document of Text) ret List of String =
+  return [call plain text(from: document)]
+
+public def make paragraph text(from items of List of String, language of String) ret Outcome of Text because TextIssue =
+  let blocks be from items as item
+    then transform each to (TextBlock.Paragraph with [TextInline.Literal with item]) as block
+  return call make text(content: blocks, language: language, annotations: [], provenance: [])

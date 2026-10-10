@@ -1,0 +1,11 @@
+[project]
+name = "qualified-modules-example"
+language = "0.0.1"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[modules]
+"Application" = "18-qualified-types.rava"
+"Domain.Models" = "19-exported-model.rava"

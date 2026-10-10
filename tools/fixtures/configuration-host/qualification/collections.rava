@@ -1,0 +1,8 @@
+type Line has
+  amount of Int
+
+def main() ret Int =
+  let lines be [Line {amount: 6}, Line {amount: 7}, Line {amount: 29}]
+  let total be from lines as line
+    then calculate sum of line's amount
+  return total

@@ -1,0 +1,160 @@
+[
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is equal to 7\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is not equal to 8\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is 7\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is (-1)\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > (0 + 1) and is not 8\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > call threshold(value: (0)) and is not 8\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  (it > 0 and is not 8)\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 or it < 0 and is not 8\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and true and it < 10 and is not 8\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it is equal\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it is not equal\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is == true\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is is true\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is - 1 == 0\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is plus 1 == 2\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is.value\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is?\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  (it > 0) and is not 8\n",
+    "accepted": false
+  },
+  {
+    "source": "rule accepted for Int =\n  (it > 0 and it < 10) and is not 8\n",
+    "accepted": false
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and true and is not 8\n",
+    "accepted": false
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 or is not 8\n",
+    "accepted": false
+  },
+  {
+    "source": "rule accepted for Int =\n  it.value > 0 and is not 8\n",
+    "accepted": false
+  },
+  {
+    "source": "rule accepted for Int =\n  not it > 0 and is not 8\n",
+    "accepted": false
+  },
+  {
+    "source": "rule accepted for Int =\n  is equal to 8\n",
+    "accepted": false
+  },
+  {
+    "source": "rule accepted for Int =\n  it is equal to\n",
+    "accepted": false
+  },
+  {
+    "source": "rule accepted for Int =\n  it > 0 and is equal to\n",
+    "accepted": false
+  },
+  {
+    "source": "def main() ret Bool =\n  return 7 is equal to 7 and 8 is not equal to 7\n",
+    "accepted": true
+  },
+  {
+    "source": "def main() ret Bool =\n  return 7 > 0 and is not 8\n",
+    "accepted": false
+  },
+  {
+    "source": "let is be true\nrule valid for Int =\n  it > 0 and is\ndef main() ret Bool =\n  return 7 satisfies valid\n",
+    "accepted": true
+  },
+  {
+    "source": "let is be true\nrule valid for Int =\n  it > 0 and is # binding at the end of a line\ndef main() ret Bool =\n  return 7 satisfies valid\n",
+    "accepted": true
+  },
+  {
+    "source": "rule valid for Int =\n  it is equal to -1 and is not equal to +1\n",
+    "accepted": true
+  },
+  {
+    "source": "rule valid for Int =\n  call use(value: function(item of Int) ret Bool =\n    return it > 0 and is not 8\n  )\n",
+    "accepted": false
+  },
+  {
+    "name": "narrative_shared_reached_operand",
+    "source": "def expected() ret String =\n  return \"Ana\"\nrule accepted for String =\n  it is not \"\" and is equal to call expected() and is not equal to \"Bia\"\ndef main() ret Bool =\n  return \"Ana\" satisfies accepted\n",
+    "accepted": true,
+    "expected_output": "true"
+  },
+  {
+    "name": "narrative_shared_first_guard_short_circuit",
+    "source": "def wait forever() ret Int =\n  return call wait forever()\nrule accepted for Int =\n  it > 0 and is equal to call wait forever()\ndef main() ret Bool =\n  return 0 satisfies accepted\n",
+    "accepted": true,
+    "expected_output": "false"
+  },
+  {
+    "name": "narrative_shared_later_guard_short_circuit",
+    "source": "def wait forever() ret Int =\n  return call wait forever()\nrule accepted for Int =\n  it > 0 and is not equal to 7 and is equal to call wait forever()\ndef main() ret Bool =\n  return 7 satisfies accepted\n",
+    "accepted": true,
+    "expected_output": "false"
+  },
+  {
+    "source": "rule accepted for Int =\n  (it > 0 and is\n    equal to 7)\n",
+    "accepted": true
+  },
+  {
+    "source": "rule accepted for Int =\n  (it is not # comment\n    equal # comment\n    to 8 and is\n    (7))\n",
+    "accepted": true
+  }
+]

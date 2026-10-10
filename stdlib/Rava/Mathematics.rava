@@ -1,0 +1,2844 @@
+domain Rava.Mathematics
+
+public type Sign is either
+  Negative
+  or Zero
+  or Positive
+
+public type DivisionPolicy is either
+  TowardZero
+  or Floor
+  or NonNegativeRemainder
+
+public type IntegerDivision has
+  quotient of Int
+  remainder of Int
+
+public type WholeNumberIssue is either
+  FractionalNumber
+
+public type RoundingIssue is either
+  NonPositiveMultiple
+
+public type Comparison is either
+  Less
+  or Equal
+  or Greater
+
+public type NonFiniteIssue is either
+  NotANumber
+  or PositiveInfinity
+  or NegativeInfinity
+
+
+## @rava 1
+## Natural difference.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `as natural` of the integer difference `of − minus`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## `minus > of`: `imperfect with RangeIssue.Negative`, Core's existing case. `ZeroPosition` and
+## `OutOfRange` are unreachable from this operation, exactly as from `as natural`; callers cover
+## them with `otherwise`.
+## @failure
+## `minus > of`: `imperfect with RangeIssue.Negative`, Core's existing case. `ZeroPosition` and
+## `OutOfRange` are unreachable from this operation, exactly as from `as natural`; callers cover
+## them with `otherwise`.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## `O(b)`; one subtraction and one checked conversion. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example natural-difference check
+## ```rava
+## domain MathematicsNaturalDifferenceExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.natural difference(of: 7, minus: 2)) == (perfect with 5)
+## ```
+public def natural difference(of value of Nat, minus other of Nat) ret Outcome of Nat because RangeIssue =
+  return call as natural(value: call as integer(value: value) - call as integer(value: other))
+
+## @rava 1
+## Absolute integer.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `of` when non-negative, otherwise `0 − of`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## `O(b)`; the result shares storage when unchanged. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example absolute-integer check
+## ```rava
+## domain MathematicsAbsoluteIntegerExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.absolute integer(of: -7)) == (7)
+## ```
+public def absolute integer(of value of Int) ret Int =
+  return when value < 0 then 0 - value otherwise value
+
+## @rava 1
+## Integer sign.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `Negative` below zero, `Zero` at zero, `Positive` above.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Two comparisons, `O(b)`. Whole-program measurements additionally include managed tracing and
+## rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example integer-sign check
+## ```rava
+## domain MathematicsIntegerSignExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.integer sign(of: -7)) == (Math.Sign.Negative)
+## ```
+public def integer sign(of value of Int) ret Sign =
+  return when value < 0 then Sign.Negative otherwise (when value is 0 then Sign.Zero otherwise Sign.Positive)
+
+## @rava 1
+## Absolute number.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `of` when non-negative, otherwise `0.0 − of`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## `O(b)`. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example absolute-number check
+## ```rava
+## domain MathematicsAbsoluteNumberExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.absolute number(of: -3.5)) == (3.5)
+## ```
+public def absolute number(of value of Number) ret Number =
+  return when value < 0.0 then 0.0 - value otherwise value
+
+## @rava 1
+## Number sign.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Sign of the reduced numerator.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## `O(b)`. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example number-sign check
+## ```rava
+## domain MathematicsNumberSignExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.number sign(of: 0.0)) == (Math.Sign.Zero)
+## ```
+public def number sign(of value of Number) ret Sign =
+  return when value < 0.0 then Sign.Negative otherwise (when value is 0.0 then Sign.Zero otherwise Sign.Positive)
+
+## @rava 1
+## Whole number.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## The numerator when the denominator is one.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## Denominator not one: `imperfect with WholeNumberIssue.FractionalNumber`.
+## @failure
+## Denominator not one: `imperfect with WholeNumberIssue.FractionalNumber`.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Copy the denominator and, when whole, numerator; work scales with their bit lengths. Whole-
+## program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example whole-number check
+## ```rava
+## domain MathematicsWholeNumberExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.whole number(value: 12.0)) == (perfect with 12)
+## ```
+public def whole number(value of Number) ret Outcome of Int because WholeNumberIssue =
+  when call as integer(value: call denominator(of: value)) is 1
+    is true then
+      return perfect with call numerator(of: value)
+    is false then
+      return imperfect with WholeNumberIssue.FractionalNumber
+
+## @rava 1
+## Round to multiple.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `round number(value / multiple, 0, mode) × multiple`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## `multiple ≤ 0.0`: `imperfect with RoundingIssue.NonPositiveMultiple`; the zero case is detected
+## by the division's `DivisionByZero`, the negative case by comparison after it.
+## @failure
+## `multiple ≤ 0.0`: `imperfect with RoundingIssue.NonPositiveMultiple`; the zero case is detected
+## by the division's `DivisionByZero`, the negative case by comparison after it.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Two rational operations and one rounding, `O(b²)`; three intermediate values. Whole-program
+## measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example round-to-multiple check
+## ```rava
+## domain MathematicsRoundToMultipleExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.round to multiple(value: 9.53, multiple: 0.05, mode: RoundingMode.NearestTiesEven)) == (perfect with 9.55)
+## ```
+public def round to multiple(value of Number, multiple of Number, mode of RoundingMode) ret Outcome of Number because RoundingIssue =
+  when value / multiple
+    is imperfect with reason then
+      return imperfect with RoundingIssue.NonPositiveMultiple
+    is perfect with scaled then
+      when multiple < 0.0
+        is true then
+          return imperfect with RoundingIssue.NonPositiveMultiple
+        is false then
+          let rounded be call round number(value: scaled, places: 0, mode: mode)
+          return perfect with rounded * multiple
+
+## @rava 1
+## Natural sum.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Exact sum.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Exact Nat arithmetic with the same numeric budgets as the corresponding Core operator. Whole-
+## program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example natural-sum check
+## ```rava
+## domain MathematicsNaturalSumExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.natural sum(of: 2, and: 3)) == (5)
+## ```
+public def natural sum(of left of Nat, and right of Nat) ret Nat =
+  return left + right
+
+## @rava 1
+## Natural product.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Exact product.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Exact Nat arithmetic with the same numeric budgets as the corresponding Core operator. Whole-
+## program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example natural-product check
+## ```rava
+## domain MathematicsNaturalProductExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.natural product(of: 7, and: 6)) == (42)
+## ```
+public def natural product(of left of Nat, and right of Nat) ret Nat =
+  return left * right
+
+## @rava 1
+## Divide integers.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Quotient and remainder with `quotient × divisor + remainder = dividend`. `TowardZero`: quotient
+## rounded toward zero, remainder has the dividend's sign or is zero (`Integer::div_rem`). `Floor`:
+## quotient rounded toward negative infinity, remainder has the divisor's sign or is zero
+## (`Integer::div_mod_floor`). `NonNegativeRemainder`: remainder in `[0, |divisor|)`; take the
+## floor pair `(q, r)`; when `r < 0`, which is possible only for a negative divisor, the result is
+## `(q + 1, r + |divisor|)`, otherwise `(q, r)`; for `(−7, −2)` the floor pair `(3, −1)` becomes
+## `(4, 1)`, and `4 × (−2) + 1 = −7`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## Zero divisor: `imperfect with ArithmeticIssue.DivisionByZero`, for every policy and dividend,
+## before any work.
+## @failure
+## Zero divisor: `imperfect with ArithmeticIssue.DivisionByZero`, for every policy and dividend,
+## before any work.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## `O(b²)` division plus one `O(b)` adjustment; two new values. Whole-program measurements
+## additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example divide-integers check
+## ```rava
+## domain MathematicsDivideIntegersExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.divide integers(dividend: -7, divisor: 3, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: 2})
+## ```
+public def divide integers(dividend of Int, divisor of Int, policy of DivisionPolicy) ret Outcome of IntegerDivision because ArithmeticIssue =
+  return call _rava_mathematics_divide_integers(dividend: dividend, divisor: divisor, policy: policy)
+
+## @rava 1
+## Greatest common divisor.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## The non-negative gcd; `gcd(0, 0) = 0`; `gcd(x, 0) = |x|`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Euclidean remainders with cancellation polls between divisions; work scales with operand bit
+## lengths. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example greatest-common-divisor check
+## ```rava
+## domain MathematicsGreatestCommonDivisorExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.greatest common divisor(of: -18, and: 24)) == (6)
+## ```
+public def greatest common divisor(of left of Int, and right of Int) ret Nat =
+  return call _rava_mathematics_greatest_common_divisor(of: left, and: right)
+
+## @rava 1
+## Least common multiple.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `(|of| / gcd(of, and)) × |and|`, the form `Integer::lcm` computes; zero when either operand is
+## zero. The operands' product is never formed.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Divide by the gcd before multiplying. Check integer multiplication work bits before the product,
+## then integer bit length at publication. Whole-program measurements additionally include managed
+## tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example least-common-multiple check
+## ```rava
+## domain MathematicsLeastCommonMultipleExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.least common multiple(of: -18, and: 24)) == (72)
+## ```
+public def least common multiple(of left of Int, and right of Int) ret Nat =
+  return call _rava_mathematics_least_common_multiple(of: left, and: right)
+
+## @rava 1
+## Integer power.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `base` to the `exponent`; `0^0 = 1`; `(−1)^k` alternates.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None. Two-stage limit for `|base| ≥ 2` with `b` the bit length of `|base|`: before any
+## multiplication the kernel faults on `integer bit length` when `exponent × (b − 1) + 1`, formed
+## in arbitrary precision, exceeds the budget (1,048,576 by default); then each square or multiply
+## runs the existing `*` check (fault when `bits(x) + bits(y)` exceeds the budget plus one) and the
+## existing publication check (fault when the product's bits exceed the budget). Bases 0 and ±1
+## skip both stages.
+## @failure
+## None. Two-stage limit for `|base| ≥ 2` with `b` the bit length of `|base|`: before any
+## multiplication the kernel faults on `integer bit length` when `exponent × (b − 1) + 1`, formed
+## in arbitrary precision, exceeds the budget (1,048,576 by default); then each square or multiply
+## runs the existing `*` check (fault when `bits(x) + bits(y)` exceeds the budget plus one) and the
+## existing publication check (fault when the product's bits exceed the budget). Bases 0 and ±1
+## skip both stages.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Square-and-multiply: `O(M(r))` with `r` the result bits; at most `⌈log₂(exponent + 1)⌉`
+## intermediate values, released as they are superseded. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example integer-power check
+## ```rava
+## domain MathematicsIntegerPowerExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.integer power(base: -3, exponent: 5)) == (-243)
+## ```
+public def integer power(base of Int, exponent of Nat) ret Int =
+  return call _rava_mathematics_integer_power(base: base, exponent: exponent)
+
+## @rava 1
+## Integer square root.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `⌊√of⌋`. The input type excludes the negative domain; the name keeps the established term
+## although the carrier is `Nat`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Integer Newton iteration with cancellation polls between steps; division cost scales with
+## operand bits. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example integer-square-root check
+## ```rava
+## domain MathematicsIntegerSquareRootExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.integer square root(of: 18446744073709551616)) == (4294967296)
+## ```
+public def integer square root(of value of Nat) ret Nat =
+  return call _rava_mathematics_integer_square_root(of: value)
+
+## @rava 1
+## Denominator.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## The denominator `q ≥ 1` of the reduced form, a magnitude; `as integer` brings it into
+## arithmetic.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## `O(b)`: copies `q` into one new integer value inside the `Nat` record. Whole-program
+## measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example denominator check
+## ```rava
+## domain MathematicsDenominatorExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.denominator(of: -2.5)) == (2)
+## ```
+public def denominator(of value of Number) ret Nat =
+  return call _rava_mathematics_denominator(of: value)
+
+## @rava 1
+## Numerator.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## The numerator `p` of the reduced form `p/q`, `q > 0`, sign carried by `p`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## `O(b)`: copies `p` into one new `Int` value, because a `Number` holds its pair inside one
+## rational value. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example numerator check
+## ```rava
+## domain MathematicsNumeratorExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.numerator(of: -2.5)) == (-5)
+## ```
+public def numerator(of value of Number) ret Int =
+  return call _rava_mathematics_numerator(of: value)
+
+## @rava 1
+## Number power.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `base` to the `exponent`; `0.0^0 = 1`; a negative exponent inverts: the pair is swapped and the
+## sign moved to the numerator so the denominator stays positive.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## Zero base with negative exponent: `imperfect with ArithmeticIssue.DivisionByZero`, before any
+## work.
+## @failure
+## Zero base with negative exponent: `imperfect with ArithmeticIssue.DivisionByZero`, before any
+## work.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## The numerator is powered first, then the denominator, each with `|exponent|` under the two-stage
+## limit of `integer power`, so a fault names the component that reached the limit first; the
+## result is constructed without reduction (`Ratio::new_raw`), valid because the powered pair of a
+## coprime pair is coprime. Whole-program measurements additionally include managed tracing and
+## rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example number-power check
+## ```rava
+## domain MathematicsNumberPowerExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.number power(base: -2.0, exponent: -3)) == (perfect with -0.125)
+## ```
+public def number power(base of Number, exponent of Int) ret Outcome of Number because ArithmeticIssue =
+  return call _rava_mathematics_number_power(base: base, exponent: exponent)
+
+## @rava 1
+## Round to integer.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## The integer selected by the mode: `TowardZero` truncates, `Floor` and `Ceiling` as named,
+## `NearestTiesEven` to the nearest with ties to the even integer. Equal to `whole number` of
+## `round number` with zero places.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## `O(b²)` one division; one new value. Whole-program measurements additionally include managed
+## tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example round-to-integer check
+## ```rava
+## domain MathematicsRoundToIntegerExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.round to integer(value: -2.5, mode: RoundingMode.NearestTiesEven)) == (-2)
+## ```
+public def round to integer(value of Number, mode of RoundingMode) ret Int =
+  return call _rava_mathematics_round_to_integer(value: value, mode: mode)
+
+## @rava 1
+## Approximate subtract.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## IEEE 754 `of − minus`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant; one new value. Whole-program measurements additionally include managed tracing and
+## rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-subtract check
+## ```rava
+## domain MathematicsApproximateSubtractExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate subtract(of: call float(value: 5.0), minus: call float(value: 2.0)))) == (perfect with 3.0)
+## ```
+public def approximate subtract(of left of Float64, minus right of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_subtract(of: left, minus: right)
+
+## @rava 1
+## Approximate multiply.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## IEEE 754 `left × right`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-multiply check
+## ```rava
+## domain MathematicsApproximateMultiplyExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate multiply(left: call float(value: 3.0), right: call float(value: 4.0)))) == (perfect with 12.0)
+## ```
+public def approximate multiply(left of Float64, right of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_multiply(left: left, right: right)
+
+## @rava 1
+## Approximate divide.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## IEEE 754 `dividend ÷ divisor`; `x ÷ ±0` is `±∞` for nonzero `x` and NaN for zero.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-divide check
+## ```rava
+## domain MathematicsApproximateDivideExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate divide(dividend: call float(value: 3.0), divisor: call float(value: 4.0)))) == (perfect with 0.75)
+## ```
+public def approximate divide(dividend of Float64, divisor of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_divide(dividend: dividend, divisor: divisor)
+
+## @rava 1
+## Approximate negate.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Sign flipped, including on zero, infinity and NaN.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-negate check
+## ```rava
+## domain MathematicsApproximateNegateExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate negate(of: call float(value: 2.0)))) == (perfect with -2.0)
+## ```
+public def approximate negate(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_negate(of: value)
+
+## @rava 1
+## Approximate absolute.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Sign cleared.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-absolute check
+## ```rava
+## domain MathematicsApproximateAbsoluteExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate absolute(of: call float(value: -2.0)))) == (perfect with 2.0)
+## ```
+public def approximate absolute(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_absolute(of: value)
+
+## @rava 1
+## Approximate compare.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `Less`, `Equal` or `Greater` under IEEE ordering; `−0.0` equals `+0.0`; `−∞` is less than every
+## finite value.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## Either operand NaN: absent.
+## @failure
+## Either operand NaN: absent.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-compare check
+## ```rava
+## domain MathematicsApproximateCompareExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.approximate compare(left: call float(value: 2.0), right: call float(value: 3.0))) == (present with Math.Comparison.Less)
+## ```
+public def approximate compare(left of Float64, right of Float64) ret Option of Comparison =
+  return call _rava_mathematics_approximate_compare(left: left, right: right)
+
+## @rava 1
+## Exact number.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## The exact rational `m × 2^e` of a finite value; `−0.0` gives `0`. Matching this outcome is the
+## classification of a Float64.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## NaN: `NotANumber`; `+∞`: `PositiveInfinity`; `−∞`: `NegativeInfinity`.
+## @failure
+## NaN: `NotANumber`; `+∞`: `PositiveInfinity`; `−∞`: `NegativeInfinity`.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Decode binary64 and construct the exact reduced rational; up to 1024 numerator bits or 1075
+## denominator bits. Whole-program measurements additionally include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example exact-number check
+## ```rava
+## domain MathematicsExactNumberExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call float(value: 2.5))) == (perfect with 2.5)
+## ```
+public def exact number(value of Float64) ret Outcome of Number because NonFiniteIssue =
+  return call _rava_mathematics_exact_number(value: value)
+
+## @rava 1
+## Approximate square root.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `[0, ∞)`; negative gives NaN, `−0.0` gives `−0.0`, `+∞` gives `+∞`, NaN gives NaN.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-square-root check
+## ```rava
+## domain MathematicsApproximateSquareRootExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate square root(of: call float(value: 4.0)))) == (perfect with 2.0)
+## ```
+public def approximate square root(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_square_root(of: value)
+
+## @rava 1
+## Approximate cube root.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## All reals; infinities and zeros keep their sign; NaN gives NaN.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-cube-root check
+## ```rava
+## domain MathematicsApproximateCubeRootExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate cube root(of: call float(value: 8.0)))) == (perfect with 2.0)
+## ```
+public def approximate cube root(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_cube_root(of: value)
+
+## @rava 1
+## Approximate exponential.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## All reals; overflow gives `+∞`, `−∞` gives `+0.0`, underflow gives a subnormal or `+0.0`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-exponential check
+## ```rava
+## domain MathematicsApproximateExponentialExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate exponential(of: call float(value: 0.0)))) == (perfect with 1.0)
+## ```
+public def approximate exponential(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_exponential(of: value)
+
+## @rava 1
+## Approximate natural logarithm.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `(0, ∞)`; `±0.0` gives `−∞`, negative gives NaN, `+∞` gives `+∞`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-natural-logarithm check
+## ```rava
+## domain MathematicsApproximateNaturalLogarithmExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate natural logarithm(of: call float(value: 1.0)))) == (perfect with 0.0)
+## ```
+public def approximate natural logarithm(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_natural_logarithm(of: value)
+
+## @rava 1
+## Approximate binary logarithm.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## As `approximate natural logarithm`; exact on powers of two.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-binary-logarithm check
+## ```rava
+## domain MathematicsApproximateBinaryLogarithmExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate binary logarithm(of: call float(value: 8.0)))) == (perfect with 3.0)
+## ```
+public def approximate binary logarithm(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_binary_logarithm(of: value)
+
+## @rava 1
+## Approximate decimal logarithm.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## As `approximate natural logarithm`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-decimal-logarithm check
+## ```rava
+## domain MathematicsApproximateDecimalLogarithmExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate decimal logarithm(of: call float(value: 100.0)))) == (perfect with 2.0)
+## ```
+public def approximate decimal logarithm(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_decimal_logarithm(of: value)
+
+## @rava 1
+## Approximate power.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## C99 Annex F.10.4.4: `power(x, ±0) = 1` for every `x` including NaN, `power(1, y) = 1` for every
+## `y` including NaN, a negative base with a non-integer exponent gives NaN, overflow gives `±∞`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-power check
+## ```rava
+## domain MathematicsApproximatePowerExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: 3.0)))) == (perfect with 8.0)
+## ```
+public def approximate power(base of Float64, exponent of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_power(base: base, exponent: exponent)
+
+## @rava 1
+## Approximate sine.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## All finite reals with exact argument reduction; `±∞` gives NaN.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-sine check
+## ```rava
+## domain MathematicsApproximateSineExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate sine(of: call float(value: 0.0)))) == (perfect with 0.0)
+## ```
+public def approximate sine(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_sine(of: value)
+
+## @rava 1
+## Approximate cosine.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## As `approximate sine`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-cosine check
+## ```rava
+## domain MathematicsApproximateCosineExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate cosine(of: call float(value: 0.0)))) == (perfect with 1.0)
+## ```
+public def approximate cosine(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_cosine(of: value)
+
+## @rava 1
+## Approximate tangent.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## As `approximate sine`; no finite binary64 reaches a pole exactly.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-tangent check
+## ```rava
+## domain MathematicsApproximateTangentExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate tangent(of: call float(value: 0.0)))) == (perfect with 0.0)
+## ```
+public def approximate tangent(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_tangent(of: value)
+
+## @rava 1
+## Approximate arc sine.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `[−1, 1]`; outside gives NaN; `±∞` gives NaN.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-arc-sine check
+## ```rava
+## domain MathematicsApproximateArcSineExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate arc sine(of: call float(value: 0.0)))) == (perfect with 0.0)
+## ```
+public def approximate arc sine(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_arc_sine(of: value)
+
+## @rava 1
+## Approximate arc cosine.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `[−1, 1]`; outside gives NaN.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-arc-cosine check
+## ```rava
+## domain MathematicsApproximateArcCosineExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate arc cosine(of: call float(value: 1.0)))) == (perfect with 0.0)
+## ```
+public def approximate arc cosine(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_arc_cosine(of: value)
+
+## @rava 1
+## Approximate arc tangent.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## All reals; `±∞` gives `±π/2`.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-arc-tangent check
+## ```rava
+## domain MathematicsApproximateArcTangentExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate arc tangent(of: call float(value: 0.0)))) == (perfect with 0.0)
+## ```
+public def approximate arc tangent(of value of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_arc_tangent(of: value)
+
+## @rava 1
+## Approximate arc tangent of ratio.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## All pairs; the signed quadrant angle of `numerator/denominator` with the C99 zero and infinity
+## rules (`atan2(±0, −0) = ±π`).
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-arc-tangent-of-ratio check
+## ```rava
+## domain MathematicsApproximateArcTangentOfRatioExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate arc tangent of ratio(numerator: call float(value: 0.0), denominator: call float(value: 1.0)))) == (perfect with 0.0)
+## ```
+public def approximate arc tangent of ratio(numerator top of Float64, denominator bottom of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_arc_tangent_of_ratio(numerator: top, denominator: bottom)
+
+## @rava 1
+## Approximate hypotenuse.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## `√(of² + and²)` without intermediate overflow or underflow; an infinite operand gives `+∞` even
+## beside NaN.
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-hypotenuse check
+## ```rava
+## domain MathematicsApproximateHypotenuseExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.exact number(value: call Math.approximate hypotenuse(of: call float(value: 3.0), and: call float(value: 4.0)))) == (perfect with 5.0)
+## ```
+public def approximate hypotenuse(of left of Float64, and right of Float64) ret Float64 =
+  return call _rava_mathematics_approximate_hypotenuse(of: left, and: right)
+
+## @rava 1
+## Approximate pi.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## The binary64 nearest to π (`0x400921FB54442D18`).
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-pi check
+## ```rava
+## domain MathematicsApproximatePiExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.approximate compare(left: call Math.approximate pi(), right: call float(value: 3.141592653589793))) == (present with Math.Comparison.Equal)
+## ```
+public def approximate pi() ret Float64 =
+  return call _rava_mathematics_approximate_pi()
+
+## @rava 1
+## Approximate euler number.
+## @capabilities ["VAL-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## The binary64 nearest to e (`0x4005BF0A8B145769`).
+## @origin
+## The caller supplies the values and every policy explicitly.
+## @absence
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @failure
+## The operation returns the IEEE value, including signed zero, infinity or NaN; no declared
+## failure.
+## @faults
+## Numeric, collection, managed-value and heap exhaustion produces R011 with the applicable limit.
+## Scratch is admitted before work and partial outputs are released.
+## @authority inapplicable
+## Pure value operations require no host grant.
+## @lifecycle
+## Inputs and results are immutable; no external resource is opened.
+## @cancellation inapplicable
+## There is no external commit or retry. Kernels poll task cancellation between long-loop steps;
+## one backend arithmetic primitive is indivisible.
+## @cost
+## Constant binary64 work and one immutable Float64 result. Whole-program measurements additionally
+## include managed tracing and rendering.
+## @interoperability
+## Reference and native execution dispatch to the same numeric kernels. Binary64 uses pinned libm
+## 0.2.16, with compensated finite atan2; NaN results are canonical except explicit sign-only
+## operations.
+## @compatibility
+## Names, labels, types, absence and failures follow Designs 71 and 118. Approximate overflow and
+## underflow follow the stated IEEE computation; exact operations preserve rational results.
+## @verification
+## The public composition fixture covers this operation on both engines. The retained MPFR fixture
+## checks 20000 random cases per transcendental function plus boundary and exceptional cases.
+## @example approximate-euler-number check
+## ```rava
+## domain MathematicsApproximateEulerNumberExample
+## import Rava.Mathematics as Math
+##
+## def float(value of Number) ret Float64 =
+##   return when call approximate(value: value)
+##     is perfect with result then
+##       yield result
+##     is imperfect with reason then
+##       yield call float(value: 0.0)
+##
+## def exact option(value of Option of Float64) ret Option of Number =
+##   return when value
+##     is absent then
+##       yield absent
+##     is present with approximate then
+##       yield when call Math.exact number(value: approximate)
+##         is perfect with exact then
+##           yield present with exact
+##         is imperfect with reason then
+##           yield absent
+##
+## def main() ret Bool =
+##   return (call Math.approximate compare(left: call Math.approximate euler number(), right: call float(value: 2.718281828459045))) == (present with Math.Comparison.Equal)
+## ```
+public def approximate euler number() ret Float64 =
+  return call _rava_mathematics_approximate_euler_number()

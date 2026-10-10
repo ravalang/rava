@@ -1,0 +1,76 @@
+domain Checks
+import App as App
+import Configuration as Config
+import Rava.Arguments as Args
+import Rava.Codec as Codecs
+
+## @rava 1
+## @test
+def valid configuration() ret Bool =
+  let arguments be when call Args.arguments(from: [call encode utf8(from: "{\"limit\":7}")])
+    is perfect with value then
+      yield value
+    is imperfect with _ then
+      return false
+  return when call App.consume(from: arguments)
+    is perfect with value then
+      yield value is 7
+    is imperfect with _ then
+      yield false
+
+## @rava 1
+## @test
+def missing field remains typed() ret Bool =
+  let arguments be when call Args.arguments(from: [call encode utf8(from: "{}")])
+    is perfect with value then
+      yield value
+    is imperfect with _ then
+      return false
+  return when call App.consume(from: arguments)
+    is perfect with _ then
+      yield false
+    is imperfect with issue then
+      yield when issue
+        is App.Issue.Configuration with reason then
+          yield when reason
+            is Config.Issue.Field with failure then
+              let retained be call Config.retained field(failure: failure)
+              yield retained.reason is Codecs.FieldIssue.Required and retained.context.path is [Codecs.CodecPathSegment.Field with "limit"]
+            otherwise
+              yield false
+        otherwise
+          yield false
+
+## @rava 1
+## @test
+def domain rejection remains typed() ret Bool =
+  let arguments be when call Args.arguments(from: [call encode utf8(from: "{\"limit\":0}")])
+    is perfect with value then
+      yield value
+    is imperfect with _ then
+      return false
+  return when call App.consume(from: arguments)
+    is perfect with _ then
+      yield false
+    is imperfect with issue then
+      yield issue is (App.Issue.Configuration with Config.Issue.NonPositive)
+
+## @rava 1
+## @test
+def accepted rule() ret Outcome of Validated of Int by Config.positive because RuleViolation of (Int) =
+  return 7 must satisfy Config.positive
+
+## @rava 1
+## @test
+def accepted assessment() ret Assessment of (Int) =
+  return 7 should satisfy Config.positive
+
+## @rava 1
+## @test
+def rejected rule() ret Outcome of Validated of Int by Config.positive because RuleViolation of (Int) =
+  return 0 must satisfy Config.positive
+
+## @rava 1
+## @test
+def rejected assessment() ret Assessment of (Int) =
+  return 0 should satisfy Config.positive

@@ -1,0 +1,1 @@
+{"schema":"rava.local-manifest","value":{"build":null,"dependencies":[],"modules":[{"domain":"Values","path":"src/caf\u00e9.rava"}],"native":null,"package":{"exports":["Values"],"name":"values","version":"1.0.0"},"project":{"language":"0.1","markdown":"commonmark-0.31.2-safe","unicode":"16.0.0"},"standard":[]},"version":1}

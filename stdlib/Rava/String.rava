@@ -1,0 +1,2353 @@
+domain Rava.String
+
+public type ScalarRange has
+  start of Index
+  until of Index
+
+public type GraphemeRange has
+  start of Index
+  until of Index
+
+public type NormalizationForm is either
+  NFC
+  or NFD
+  or NFKC
+  or NFKD
+
+public type ReversedStringRange has
+  start of Index
+  until of Index
+
+public type OutsideStringRange has
+  start of Index
+  until of Index
+  length of Nat
+
+public type OutsideStringSearch has
+  start of Index
+  length of Nat
+
+public type StringRangeIssue is either
+  ReversedRange with ReversedStringRange
+  or OutsideString with OutsideStringRange
+
+public type StringSearchIssue is either
+  SearchStartOutsideString with OutsideStringSearch
+
+public type NumberBase is either
+  Decimal
+  or Hexadecimal
+
+public type UnexpectedScalar has
+  at of Index
+
+public type NeedleIssue is either
+  EmptyNeedle
+
+public type IntegerParseIssue is either
+  Unexpected with UnexpectedScalar
+
+public type NaturalParseIssue is either
+  Unexpected with UnexpectedScalar
+  or Negative
+
+public type NumberParseIssue is either
+  Unexpected with UnexpectedScalar
+  or ZeroDenominator
+
+public type PlacesNeeded has
+  needed of Nat
+
+public type DecimalRenderingIssue is either
+  NonTerminating
+  or MorePlacesNeeded with PlacesNeeded
+
+## @rava 1
+## Count the encoded UTF-8 bytes of the supplied String.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Count the encoded UTF-8 bytes of the supplied String.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty String has zero bytes.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Constant carrier work with the current UTF-8 storage; no encoding buffer is copied.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example utf8-byte-count test
+## ```rava
+## domain StringUtf8ByteCountExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.utf8 byte count(of: "é")) == (3)
+## ```
+public def utf8 byte count(of value of String) ret Nat =
+  return call _rava_string_utf8_byte_count(of: value)
+
+## @rava 1
+## Count Unicode scalar values in the original String.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Count Unicode scalar values in the original String.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty String has zero scalars.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input UTF-8 bytes, constant traversal storage, and one Nat result.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example scalar-count test
+## ```rava
+## domain StringScalarCountExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.scalar count(of: "é")) == (2)
+## ```
+public def scalar count(of value of String) ret Nat =
+  return call _rava_string_scalar_count(of: value)
+
+## @rava 1
+## Count default extended grapheme clusters under Unicode 16.0.0.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Count default extended grapheme clusters under Unicode 16.0.0.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty String has zero graphemes.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input UTF-8 bytes with constant segmentation state and one Nat result.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example grapheme-count test
+## ```rava
+## domain StringGraphemeCountExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.grapheme count(of: "é")) == (1)
+## ```
+public def grapheme count(of value of String) ret Nat =
+  return call _rava_string_grapheme_count(of: value)
+
+## @rava 1
+## Select one scalar at the supplied zero-based scalar Index.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Select one scalar at the supplied zero-based scalar Index.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An index at or beyond scalar length returns absent, including every index in empty input.
+## @failure
+## There is no declared Outcome failure; a missing position is represented by Option.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## At most linear traversal in input bytes; the result owns only the selected scalar bytes. Large
+## Index comparison includes its Nat representation work.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example scalar-at test
+## ```rava
+## domain StringScalarAtExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.scalar at(in: "éx", at: call index(value: 1))) == (present with "́")
+## ```
+public def scalar at(in value of String, at index of Index) ret Option of String =
+  return call _rava_string_scalar_at(in: value, at: index)
+
+## @rava 1
+## Select one whole default extended grapheme cluster at the zero-based grapheme Index.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Select one whole default extended grapheme cluster at the zero-based grapheme Index.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An index at or beyond grapheme count returns absent, including every index in empty input.
+## @failure
+## There is no declared Outcome failure; a missing position is represented by Option.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## At most linear traversal in input bytes; the result owns the selected cluster bytes. Large
+## Index comparison includes its Nat representation work.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example grapheme-at test
+## ```rava
+## domain StringGraphemeAtExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.grapheme at(in: "éx", at: call index(value: 1))) == (present with "x")
+## ```
+public def grapheme at(in value of String, at index of Index) ret Option of String =
+  return call _rava_string_grapheme_at(in: value, at: index)
+
+## @rava 1
+## Copy the exact half-open scalar interval from start through until, excluding until.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Copy the exact half-open scalar interval from start through until, excluding until.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Equal valid bounds, including the scalar length, return an empty String.
+## @failure
+## ReversedRange takes precedence when start exceeds until; otherwise OutsideString reports
+## either bound beyond scalar length. Both carry the original scalar coordinates.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input plus output bytes, with result storage proportional to copied bytes.
+## Large coordinates are compared before native-index conversion.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example slice-scalars test
+## ```rava
+## domain StringSliceScalarsExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.slice scalars(from: "éx", range: Strings.ScalarRange {start: call index(value: 1), until: call index(value: 2)})) == (perfect with "́")
+## ```
+public def slice scalars(
+  from value of String,
+  range of ScalarRange
+) ret Outcome of String because StringRangeIssue =
+  return call _rava_string_slice_scalars(from: value, range: range)
+
+## @rava 1
+## Copy the half-open grapheme interval using boundaries in the original String.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Copy the half-open grapheme interval using boundaries in the original String.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Equal valid bounds, including the grapheme count, return an empty String.
+## @failure
+## ReversedRange takes precedence when start exceeds until; otherwise OutsideString reports
+## either bound beyond grapheme count. Both carry the original grapheme coordinates.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input plus output bytes, with constant segmentation state and owned result
+## bytes. Large coordinates are compared before native-index conversion.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example slice-graphemes test
+## ```rava
+## domain StringSliceGraphemesExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.slice graphemes(from: "éx", range: Strings.GraphemeRange {start: call index(value: 1), until: call index(value: 2)})) == (perfect with "x")
+## ```
+public def slice graphemes(
+  from value of String,
+  range of GraphemeRange
+) ret Outcome of String because StringRangeIssue =
+  return call _rava_string_slice_graphemes(from: value, range: range)
+
+## @rava 1
+## Return every Unicode scalar as an ordered one-scalar String.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return every Unicode scalar as an ordered one-scalar String.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Empty input returns an empty List.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input bytes plus element count; eager result storage includes all copied bytes,
+## String headers and List nodes.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example scalars test
+## ```rava
+## domain StringScalarsExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.scalars(of: "éx")) == (["e", "́", "x"])
+## ```
+public def scalars(of value of String) ret List of String =
+  return call _rava_string_scalars(of: value)
+
+## @rava 1
+## Return every default extended grapheme cluster in original order and spelling.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return every default extended grapheme cluster in original order and spelling.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Empty input returns an empty List.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input bytes plus element count; constant segmentation state and eager storage
+## for copied bytes, String headers and List nodes.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example graphemes test
+## ```rava
+## domain StringGraphemesExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.graphemes(of: "éx")) == (["é", "x"])
+## ```
+public def graphemes(of value of String) ret List of String =
+  return call _rava_string_graphemes(of: value)
+
+## @rava 1
+## Return every nonempty span between default Unicode word boundaries, including punctuation and whitespace.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return every nonempty span between default Unicode word boundaries, including punctuation and
+## whitespace.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Empty input returns an empty List.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input bytes plus segment count; eager storage includes copied bytes, String
+## headers and List nodes.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example word-segments test
+## ```rava
+## domain StringWordSegmentsExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.word segments(of: "Hi, 42!")) == (["Hi", ",", " ", "42", "!"])
+## ```
+public def word segments(of value of String) ret List of String =
+  return call _rava_string_word_segments(of: value)
+
+## @rava 1
+## Keep word segments containing an Alphabetic scalar or a Decimal_Number scalar, preserving original order and spelling.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Keep word segments containing an Alphabetic scalar or a Decimal_Number scalar, preserving
+## original order and spelling.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Empty input and punctuation-only input return an empty List.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input bytes plus output element count; result storage includes selected bytes,
+## String headers and List nodes.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example words test
+## ```rava
+## domain StringWordsExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.words(of: "Hi, 42!")) == (["Hi", "42"])
+## ```
+public def words(of value of String) ret List of String =
+  return call _rava_string_words(of: value)
+
+## @rava 1
+## Find the first exact occurrence at or after the scalar starting Index; return coordinates in the original input. Matching applies neither folding nor normalization.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Find the first exact occurrence at or after the scalar starting Index; return coordinates in
+## the original input. Matching applies neither folding nor normalization.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## No occurrence returns perfect with absent. An empty needle returns an empty range at a valid
+## start, including the input end.
+## @failure
+## SearchStartOutsideString reports a start beyond the scalar length, with the requested start
+## and input scalar length.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input plus needle bytes; scratch is linear in needle bytes. Large Index
+## comparison includes its Nat representation work.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example find-substring test
+## ```rava
+## domain StringFindSubstringExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.find substring(in: "banana", matching: "ana", starting: call index(value: 0))) == (perfect with present with Strings.ScalarRange {start: call index(value: 1), until: call index(value: 4)})
+## ```
+public def find substring(
+  in value of String,
+  matching needle of String,
+  starting index of Index
+) ret Outcome of (Option of ScalarRange) because StringSearchIssue =
+  return call _rava_string_find_substring(in: value, matching: needle, starting: index)
+
+## @rava 1
+## Apply the explicitly selected NFC, NFD, NFKC or NFKD normalization form.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Apply the explicitly selected NFC, NFD, NFKC or NFKD normalization form.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Empty input remains empty.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Work is O(input bytes + output bytes + sum of c log c over canonical-reordering segments).
+## Bounded scratch and result storage are O(input bytes + output bytes).
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example normalize-string test
+## ```rava
+## domain StringNormalizeStringExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.normalize string(from: "é", form: Strings.NormalizationForm.NFC)) == ("é")
+## ```
+public def normalize string(from value of String, form of NormalizationForm) ret String =
+  return call _rava_string_normalize_string(from: value, form: form)
+
+## @rava 1
+## Apply full default Unicode uppercase mapping without a host locale.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Apply full default Unicode uppercase mapping without a host locale.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Empty input remains empty.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input plus output bytes; bounded scratch and result storage are linear in input
+## plus output bytes, including expansion.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example uppercase-string test
+## ```rava
+## domain StringUppercaseStringExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.uppercase string(from: "Straße")) == ("STRASSE")
+## ```
+public def uppercase string(from value of String) ret String =
+  return call _rava_string_uppercase_string(from: value)
+
+## @rava 1
+## Apply full default Unicode lowercase mapping, including context-sensitive rules, without a host locale.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Apply full default Unicode lowercase mapping, including context-sensitive rules, without a
+## host locale.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Empty input remains empty.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input plus output bytes; bounded context scratch prevents repeated suffix scans
+## and includes all expanded result storage.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example lowercase-string test
+## ```rava
+## domain StringLowercaseStringExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.lowercase string(from: "ΟΣ")) == ("ος")
+## ```
+public def lowercase string(from value of String) ret String =
+  return call _rava_string_lowercase_string(from: value)
+
+## @rava 1
+## Apply default full Unicode case folding using C and F mappings without Turkic tailoring or implicit normalization.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Apply default full Unicode case folding using C and F mappings without Turkic tailoring or
+## implicit normalization.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Empty input remains empty.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## String storage is bounded at 1048576 bytes. Exhausted execution work, scratch, managed values
+## or expanded output capacity produce R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned values follow ordinary value lifetime; segment and slice
+## Strings own their bytes and retain no unrelated input buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear work in input plus output bytes; result storage is proportional to expanded output
+## bytes.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile. Default segmentation has
+## no linguistic tailoring; locale and terminal-width policies are separate operations.
+## @compatibility
+## The declared labels, units, Option or Outcome result and failure precedence are stable.
+## Unicode data upgrades require an explicit compatibility record.
+## @verification
+## The executable example checks the operation through its public import. Unicode conformance,
+## coordinate limits, work bounds and rollback are covered by the shared String qualification
+## cases.
+## @example fold-string-case test
+## ```rava
+## domain StringFoldStringCaseExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.fold string case(from: "Straße")) == ("strasse")
+## ```
+public def fold string case(from value of String) ret String =
+  return call _rava_string_fold_string_case(from: value)
+
+## @rava 1
+## Split a String at every match of a separator.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the pieces between consecutive matches of `separator`, with the piece before the first
+## match and after the last, in order. Matches are exact scalar sequences, leftmost first and never
+## overlapping; an empty needle matches at every scalar boundary, both ends included.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## No match gives the whole String as one piece; an empty String gives `[""]` for a nonempty
+## separator and `["", ""]` for an empty one, and `"abc"` at `""` gives `["", "a", "b", "c", ""]`.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One pass, at most input, separator and output bytes in ticks; every piece is a managed String.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check the matching rule's cases, and joining the pieces with the same separator
+## reproduces the input.
+## @example split-string test
+## ```rava
+## domain StringSplitStringExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.split string(of: "a,b,,c", separator: ",")) == (["a", "b", "", "c"])
+## ```
+public def split string(of value of String, separator of String) ret List of String =
+  return call _rava_string_split_string(of: value, separator: separator)
+
+## @rava 1
+## Split a String around the first match of a separator.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the parts before and after the first match of `separator`. Matches are exact scalar
+## sequences, leftmost first and never overlapping; an empty needle matches at every scalar boundary,
+## both ends included.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## No match gives absent; an empty separator matches at the start and gives `("", value)`.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One pass up to the first match, at most input, separator and output bytes in ticks.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check the matching rule's cases.
+## @example split-string-once test
+## ```rava
+## domain StringSplitStringOnceExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.split string once(of: "name=value", separator: "=")
+##     is present with parts then
+##       yield parts == ("name", "value")
+##     is absent then
+##       yield false
+## ```
+public def split string once(
+  of value of String,
+  separator of String
+) ret Option of (Pair of String and String) =
+  return call _rava_string_split_string_once(of: value, separator: separator)
+
+## @rava 1
+## Split a String into lines.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the pieces between line terminators, without the terminators. LF, CR LF and CR end a line;
+## a CR LF pair is one terminator. NEL, LS, PS, VT and FF stay inside a line.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty String has no lines; `"\n"` has one empty line; an empty piece after the final terminator
+## is omitted, so `"a\n\n"` gives `["a", ""]`.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One pass, at most input and output bytes in ticks.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the three terminators and the final-piece rule are stable.
+## @verification
+## Both-engine tests check each terminator and the final-piece rule.
+## @example split-lines test
+## ```rava
+## domain StringSplitLinesExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.split lines(of: "a\r\nb\n")) == (["a", "b"])
+## ```
+public def split lines(of value of String) ret List of String =
+  return call _rava_string_split_lines(of: value)
+
+## @rava 1
+## Remove the leading and trailing Unicode whitespace of a String.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the String without its leading and trailing scalars of the Unicode 16 `White_Space`
+## property: U+0009 to U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029,
+## U+202F, U+205F and U+3000. Interior whitespace is kept; U+200B and U+FEFF are not whitespace.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty or all-whitespace String gives the empty String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One scan from both ends, at most the input bytes in ticks, then the copy.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the 25-scalar set of Unicode 16 are stable; another Unicode version needs a
+## compatibility record.
+## @verification
+## Both-engine tests trim each whitespace scalar and keep U+200B and U+FEFF.
+## @example trim-whitespace test
+## ```rava
+## domain StringTrimWhitespaceExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.trim whitespace(from: " \t hello \n")) == ("hello")
+## ```
+public def trim whitespace(from value of String) ret String =
+  return call _rava_string_trim_whitespace(from: value)
+
+## @rava 1
+## Remove the leading Unicode whitespace of a String.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the String without its leading scalars of the Unicode 16 `White_Space` property: U+0009 to
+## U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and
+## U+3000. Interior whitespace is kept; U+200B and U+FEFF are not whitespace.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty or all-whitespace String gives the empty String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One scan from the start, at most the input bytes in ticks, then the copy.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the 25-scalar set of Unicode 16 are stable; another Unicode version needs a
+## compatibility record.
+## @verification
+## Both-engine tests trim each whitespace scalar and keep U+200B and U+FEFF.
+## @example trim-leading-whitespace test
+## ```rava
+## domain StringTrimLeadingWhitespaceExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.trim leading whitespace(from: " \t hello ")) == ("hello ")
+## ```
+public def trim leading whitespace(from value of String) ret String =
+  return call _rava_string_trim_leading_whitespace(from: value)
+
+## @rava 1
+## Remove the trailing Unicode whitespace of a String.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the String without its trailing scalars of the Unicode 16 `White_Space` property: U+0009 to
+## U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and
+## U+3000. Interior whitespace is kept; U+200B and U+FEFF are not whitespace.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty or all-whitespace String gives the empty String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One scan from the end, at most the input bytes in ticks, then the copy.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the 25-scalar set of Unicode 16 are stable; another Unicode version needs a
+## compatibility record.
+## @verification
+## Both-engine tests trim each whitespace scalar and keep U+200B and U+FEFF.
+## @example trim-trailing-whitespace test
+## ```rava
+## domain StringTrimTrailingWhitespaceExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.trim trailing whitespace(from: " hello \n")) == (" hello")
+## ```
+public def trim trailing whitespace(from value of String) ret String =
+  return call _rava_string_trim_trailing_whitespace(from: value)
+
+## @rava 1
+## Remove a prefix from a String.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the rest of the String when it begins with `prefix` as an exact scalar sequence.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Absent when the String does not begin with `prefix`; an empty prefix gives the whole String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Compares the prefix's bytes, then copies the rest.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check the matching rule's cases and agreement with has prefix.
+## @example remove-prefix test
+## ```rava
+## domain StringRemovePrefixExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.remove prefix(from: "unhappy", prefix: "un")
+##     is present with rest then
+##       yield rest == "happy"
+##     is absent then
+##       yield false
+## ```
+public def remove prefix(from value of String, prefix of String) ret Option of String =
+  return call _rava_string_remove_prefix(from: value, prefix: prefix)
+
+## @rava 1
+## Remove a suffix from a String.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the rest of the String when it ends with `suffix` as an exact scalar sequence.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Absent when the String does not end with `suffix`; an empty suffix gives the whole String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Compares the suffix's bytes, then copies the rest.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check the matching rule's cases and agreement with has suffix.
+## @example remove-suffix test
+## ```rava
+## domain StringRemoveSuffixExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.remove suffix(from: "report.txt", suffix: ".txt")
+##     is present with rest then
+##       yield rest == "report"
+##     is absent then
+##       yield false
+## ```
+public def remove suffix(from value of String, suffix of String) ret Option of String =
+  return call _rava_string_remove_suffix(from: value, suffix: suffix)
+
+## @rava 1
+## Tell whether a String begins with a prefix.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## True exactly when remove prefix gives a present value; the two operations agree on every input.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty prefix gives true.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Compares the prefix's bytes; nothing is allocated except the answer.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check agreement with remove prefix.
+## @example has-prefix test
+## ```rava
+## domain StringHasPrefixExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return call Strings.has prefix(in: "rava.toml", prefix: "rava")
+## ```
+public def has prefix(in value of String, prefix of String) ret Bool =
+  return call _rava_string_has_prefix(in: value, prefix: prefix)
+
+## @rava 1
+## Tell whether a String ends with a suffix.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## True exactly when remove suffix gives a present value; the two operations agree on every input.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty suffix gives true.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Compares the suffix's bytes; nothing is allocated except the answer.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check agreement with remove suffix.
+## @example has-suffix test
+## ```rava
+## domain StringHasSuffixExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return call Strings.has suffix(in: "rava.toml", suffix: ".toml")
+## ```
+public def has suffix(in value of String, suffix of String) ret Bool =
+  return call _rava_string_has_suffix(in: value, suffix: suffix)
+
+## @rava 1
+## Tell whether a String contains a substring.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## True exactly when find substring from the start finds `matching`. Matches are exact scalar
+## sequences, leftmost first and never overlapping; an empty needle matches at every scalar boundary,
+## both ends included.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty needle gives true.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## As find substring: linear in the input and the needle.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check agreement with find substring.
+## @example contains-substring test
+## ```rava
+## domain StringContainsSubstringExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return call Strings.contains substring(in: "haystack", matching: "st")
+## ```
+public def contains substring(in value of String, matching needle of String) ret Bool =
+  return when call find substring(in: value, matching: needle, starting: call index(value: 0))
+    is perfect with found then
+      yield when found
+        is present with _ then
+          yield true
+        is absent then
+          yield false
+    is imperfect with _ then
+      yield false
+
+## @rava 1
+## Replace every match of a needle in a String.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the String with every match of `matching` replaced by `with`, left to right, without
+## rescanning inserted text. Matches are exact scalar sequences, leftmost first and never
+## overlapping; an empty needle matches at every scalar boundary, both ends included.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## No match returns an equal String; an empty needle inserts `with` at every scalar boundary.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## A match pass over the input and the needle, then a copy pass charged by its output bytes; the
+## output size is computed and checked before copying.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check the matching rule's cases and the output-size check.
+## @example replace-all test
+## ```rava
+## domain StringReplaceAllExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.replace all(in: "a-b-c", matching: "-", with: "+")) == ("a+b+c")
+## ```
+public def replace all(
+  in value of String,
+  matching needle of String,
+  with replacement of String
+) ret String =
+  return call _rava_string_replace_all(in: value, matching: needle, with: replacement)
+
+## @rava 1
+## Replace the first match of a needle in a String.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the String with the first match of `matching` replaced by `with`, left to right, without
+## rescanning inserted text. Matches are exact scalar sequences, leftmost first and never
+## overlapping; an empty needle matches at every scalar boundary, both ends included.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## No match returns an equal String; an empty needle inserts `with` at the start.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## A match pass over the input and the needle, then a copy pass charged by its output bytes; the
+## output size is computed and checked before copying.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check the matching rule's cases and the output-size check.
+## @example replace-first test
+## ```rava
+## domain StringReplaceFirstExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.replace first(in: "a-b-c", matching: "-", with: "+")) == ("a+b-c")
+## ```
+public def replace first(
+  in value of String,
+  matching needle of String,
+  with replacement of String
+) ret String =
+  return call _rava_string_replace_first(in: value, matching: needle, with: replacement)
+
+## @rava 1
+## Join Strings with a separator.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the items in list order with `separator` between consecutive items.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty list gives the empty String; one item gives that item.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Reads the list, sums the output size and checks it, then copies once.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the result are stable.
+## @verification
+## Both-engine tests check that joining the pieces of split string reproduces the input.
+## @example join-strings test
+## ```rava
+## domain StringJoinStringsExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.join strings(in: ["a", "b", "c"], separator: ", ")) == ("a, b, c")
+## ```
+public def join strings(in values of List of String, separator of String) ret String =
+  return call _rava_string_join_strings(in: values, separator: separator)
+
+## @rava 1
+## Repeat a String a number of times.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the String written `times` times. The output size is computed with arbitrary precision and
+## checked before any byte is copied.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Zero times or an empty String gives the empty String.
+## @failure
+## There is no declared Outcome failure; an output above the String ceiling is a `String bytes`
+## fault.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One copy pass charged by its output bytes.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the result are stable.
+## @verification
+## Both-engine tests check repetition and the size check before allocation.
+## @example repeat-string test
+## ```rava
+## domain StringRepeatStringExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.repeat string(value: "ab", times: 3)) == ("ababab")
+## ```
+public def repeat string(value of String, times of Nat) ret String =
+  return call _rava_string_repeat_string(value: value, times: times)
+
+## @rava 1
+## Pad a String before its value to a number of graphemes.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## When the String has fewer than `to` extended grapheme clusters, put the missing number of
+## clusters, taken in turn from `filler`, before it. Clusters such as a letter with its accents, a
+## flag or an emoji sequence stay whole. Terminal columns are not counted.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty filler, or a String already at or above `to` clusters, gives an equal String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Segments the String and the filler, computes and checks the output size, then copies once.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the grapheme unit and the cyclic filler rule are stable.
+## @verification
+## Both-engine tests check clusters, the cyclic filler and the size check.
+## @example pad-start test
+## ```rava
+## domain StringPadStartExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.pad start(value: "7", to: 3, filler: "0")) == ("007")
+## ```
+public def pad start(value of String, to target of Nat, filler of String) ret String =
+  return call _rava_string_pad_start(value: value, to: target, filler: filler)
+
+## @rava 1
+## Pad a String after its value to a number of graphemes.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## When the String has fewer than `to` extended grapheme clusters, put the missing number of
+## clusters, taken in turn from `filler`, after it. Clusters such as a letter with its accents, a
+## flag or an emoji sequence stay whole. Terminal columns are not counted.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty filler, or a String already at or above `to` clusters, gives an equal String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Segments the String and the filler, computes and checks the output size, then copies once.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the grapheme unit and the cyclic filler rule are stable.
+## @verification
+## Both-engine tests check clusters, the cyclic filler and the size check.
+## @example pad-end test
+## ```rava
+## domain StringPadEndExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.pad end(value: "ab", to: 4, filler: ".")) == ("ab..")
+## ```
+public def pad end(value of String, to target of Nat, filler of String) ret String =
+  return call _rava_string_pad_end(value: value, to: target, filler: filler)
+
+## @rava 1
+## Reverse the grapheme clusters of a String.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the extended grapheme clusters in reverse order; each cluster keeps its own scalar order.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## The empty String gives the empty String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Segments the String, then copies its bytes once in reverse cluster order.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the grapheme unit are stable.
+## @verification
+## Both-engine tests check that reversing twice reproduces the input.
+## @example reverse-graphemes test
+## ```rava
+## domain StringReverseGraphemesExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.reverse graphemes(of: "abc")) == ("cba")
+## ```
+public def reverse graphemes(of value of String) ret String =
+  return call _rava_string_reverse_graphemes(of: value)
+
+## @rava 1
+## Compare two Strings under full case folding.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## True exactly when the full case foldings of the two Strings are equal, as fold string case gives
+## them; neither folding is materialized. No normalization is applied: normalize both first when
+## spellings may differ in composition.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Two empty Strings are equal.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One pass over each String; nothing is allocated except the answer.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the folding of Unicode 16 are stable.
+## @verification
+## Both-engine tests check agreement with fold string case.
+## @example equal-ignoring-case test
+## ```rava
+## domain StringEqualIgnoringCaseExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return call Strings.equal ignoring case(left: "Straße", right: "STRASSE")
+## ```
+public def equal ignoring case(left of String, right of String) ret Bool =
+  return call _rava_string_equal_ignoring_case(left: left, right: right)
+
+## @rava 1
+## Find a substring under full case folding.
+## @capabilities ["DAT-02"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the leftmost scalar range at or after `starting` whose full case folding equals the full
+## case folding of `matching`. Both ends of the range are scalar boundaries of the String, so a match
+## ending inside the folding of one scalar is skipped.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An empty needle is found at `starting`; no match gives absent.
+## @failure
+## `starting` beyond the scalar count gives SearchStartOutsideString, exactly as find substring.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One pass over the String and one over the needle; scratch is linear in the folded needle, and the
+## folded String is never stored.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the folding, the scalar coordinates and the failure are stable.
+## @verification
+## Both-engine tests check folded matches, skipped partial foldings and the start check.
+## @example find-ignoring-case test
+## ```rava
+## domain StringFindIgnoringCaseExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.find ignoring case(in: "Hello World", matching: "WORLD", starting: call index(value: 0))
+##     is perfect with found then
+##       yield when found
+##         is present with range then
+##           yield range == Strings.ScalarRange {start: call index(value: 6), until: call index(value: 11)}
+##         is absent then
+##           yield false
+##     is imperfect with _ then
+##       yield false
+## ```
+public def find ignoring case(
+  in value of String,
+  matching needle of String,
+  starting start of Index
+) ret Outcome of (Option of ScalarRange) because StringSearchIssue =
+  return call _rava_string_find_ignoring_case(in: value, matching: needle, starting: start)
+
+## @rava 1
+## Split a String at every match of a nonempty separator.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Give imperfect EmptyNeedle for an empty separator; otherwise give split string's result.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Not applicable: the empty separator is the one refusal.
+## @failure
+## An empty separator gives EmptyNeedle.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One comparison with the empty String, then as split string.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check that every other case equals split string.
+## @example checked-split-string test
+## ```rava
+## domain StringCheckedSplitStringExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.checked split string(of: "abc", separator: "")
+##     is imperfect with _ then
+##       yield true
+##     is perfect with _ then
+##       yield false
+## ```
+public def checked split string(
+  of value of String,
+  separator of String
+) ret Outcome of (List of String) because NeedleIssue =
+  return when separator == ""
+    is true then
+      yield imperfect with NeedleIssue.EmptyNeedle
+    otherwise
+      yield perfect with call split string(of: value, separator: separator)
+
+## @rava 1
+## Replace every match of a nonempty needle in a String.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Give imperfect EmptyNeedle for an empty needle; otherwise give replace all's result.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Not applicable: the empty needle is the one refusal.
+## @failure
+## An empty needle gives EmptyNeedle.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) is checked before any byte is
+## copied; exhausted managed values or scratch produce R011 faults before a partial result is
+## published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One comparison with the empty String, then as replace all.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the matching rule and the result shape are stable.
+## @verification
+## Both-engine tests check that every other case equals replace all.
+## @example checked-replace-all test
+## ```rava
+## domain StringCheckedReplaceAllExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.checked replace all(in: "abc", matching: "", with: "-")
+##     is imperfect with _ then
+##       yield true
+##     is perfect with _ then
+##       yield false
+## ```
+public def checked replace all(
+  in value of String,
+  matching needle of String,
+  with replacement of String
+) ret Outcome of String because NeedleIssue =
+  return when needle == ""
+    is true then
+      yield imperfect with NeedleIssue.EmptyNeedle
+    otherwise
+      yield perfect with call replace all(in: value, matching: needle, with: replacement)
+
+## @rava 1
+## Read an Int from its spelling.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the exact integer the spelling denotes. The spelling grammar is the source literal grammar
+## with a leading sign: ASCII digits with `_` only between digits, `0x` with hexadecimal digits of
+## either case for integers, and for numbers a fraction, an exponent or `p/q`. No whitespace,
+## grouping comma or other digit script is accepted.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Not applicable: every input either is a spelling or is refused.
+## @failure
+## `Unexpected` gives the scalar index of the first scalar that cannot continue the grammar, or the
+## scalar count when the input ends early; an empty String gives index 0.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) bounds the input. The value's
+## bits are estimated from the digit counts and checked against the 1,048,576-bit `integer bit
+## length` budget before conversion; exhausted scratch or managed values produce R011 faults
+## before a partial result is published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One pass over the input; conversion is linear for hexadecimal and quadratic in the digit count for
+## decimal.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the grammar and the failure positions are stable.
+## @verification
+## Both-engine tests check each accepted and refused spelling, its position and the bit budget.
+## @example parse-integer test
+## ```rava
+## domain StringParseIntegerExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.parse integer(from: "-1_024")
+##     is perfect with value then
+##       yield value == -1024
+##     is imperfect with _ then
+##       yield false
+## ```
+public def parse integer(from text of String) ret Outcome of Int because IntegerParseIssue =
+  return call _rava_string_parse_integer(from: text)
+
+## @rava 1
+## Read a Nat from its spelling.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the exact natural the spelling denotes; `-0` is zero. The spelling grammar is the source
+## literal grammar with a leading sign: ASCII digits with `_` only between digits, `0x` with
+## hexadecimal digits of either case for integers, and for numbers a fraction, an exponent or `p/q`.
+## No whitespace, grouping comma or other digit script is accepted.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Not applicable: every input either is a spelling or is refused.
+## @failure
+## `Unexpected` gives the scalar index of the first scalar that cannot continue the grammar, or the
+## scalar count when the input ends early; an empty String gives index 0. A value below zero is
+## `Negative`.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) bounds the input. The value's
+## bits are estimated from the digit counts and checked against the 1,048,576-bit `integer bit
+## length` budget before conversion; exhausted scratch or managed values produce R011 faults
+## before a partial result is published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## As parse integer.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the grammar and the failure positions are stable.
+## @verification
+## Both-engine tests check each accepted and refused spelling, `Negative` and the bit budget.
+## @example parse-natural test
+## ```rava
+## domain StringParseNaturalExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.parse natural(from: "0x2A")
+##     is perfect with value then
+##       yield value == 42
+##     is imperfect with _ then
+##       yield false
+## ```
+public def parse natural(from text of String) ret Outcome of Nat because NaturalParseIssue =
+  return call _rava_string_parse_natural(from: text)
+
+## @rava 1
+## Read an exact Number from its spelling.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return the exact, reduced rational the spelling denotes: decimal digits with an optional fraction
+## and exponent, or `p/q`. `1e3` is 1000, `1.5e-2` is 3/200 and `2/4` is 1/2. The exponent may follow
+## an integer mantissa. The spelling grammar is the source literal grammar with a leading sign: ASCII
+## digits with `_` only between digits, `0x` with hexadecimal digits of either case for integers, and
+## for numbers a fraction, an exponent or `p/q`. No whitespace, grouping comma or other digit script
+## is accepted.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Not applicable: every input either is a spelling or is refused.
+## @failure
+## `Unexpected` gives the scalar index of the first scalar that cannot continue the grammar, or the
+## scalar count when the input ends early; an empty String gives index 0. A zero denominator is
+## `ZeroDenominator`.
+## @faults
+## The 1,048,576-byte String ceiling (`RAVA_MAX_STRING_BYTES`) bounds the input. The value's
+## bits are estimated from the digit counts and checked against the 1,048,576-bit `integer bit
+## length` budget before conversion; exhausted scratch or managed values produce R011 faults
+## before a partial result is published. There is no per-call work maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## One pass over the input, then conversion of the numerator and denominator, one power of ten and
+## one reduction. An exponent with more than six significant digits faults on its digit count alone.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the grammar, the reduction and the failure positions are stable.
+## @verification
+## Both-engine tests check each accepted and refused spelling, `ZeroDenominator` and the bit budget.
+## @example parse-number test
+## ```rava
+## domain StringParseNumberExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.parse number(from: "1.5e-2")
+##     is perfect with value then
+##       yield value == 0.015
+##     is imperfect with _ then
+##       yield false
+## ```
+public def parse number(from text of String) ret Outcome of Number because NumberParseIssue =
+  return call _rava_string_parse_number(from: text)
+
+## @rava 1
+## Spell an Int in a chosen base.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## `Decimal` writes an optional `-` and decimal digits; `Hexadecimal` writes an optional `-`, `0x`
+## and lowercase digits. No sign `+`, grouping or exponent is written, and parse integer of the
+## result is the value.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Zero is `0` or `0x0`.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The output size is checked against the 1,048,576-byte String ceiling
+## (`RAVA_MAX_STRING_BYTES`) before any digit is produced; exhausted managed values
+## produce R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear in the value's bits for hexadecimal and quadratic for decimal.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the spellings are stable.
+## @verification
+## Both-engine tests check that every rendering parses back to the value.
+## @example render-integer test
+## ```rava
+## domain StringRenderIntegerExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.render integer(value: -255, base: Strings.NumberBase.Hexadecimal)) == ("-0xff")
+## ```
+public def render integer(value of Int, base of NumberBase) ret String =
+  return call _rava_string_render_integer(value: value, base: base)
+
+## @rava 1
+## Spell a Nat in a chosen base.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## As render integer, without a sign. Parse natural of the result is the value.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Zero is `0` or `0x0`.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The output size is checked against the 1,048,576-byte String ceiling
+## (`RAVA_MAX_STRING_BYTES`) before any digit is produced; exhausted managed values
+## produce R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## As render integer.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the spellings are stable.
+## @verification
+## Both-engine tests check that every rendering parses back to the value.
+## @example render-natural test
+## ```rava
+## domain StringRenderNaturalExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.render natural(value: 42, base: Strings.NumberBase.Decimal)) == ("42")
+## ```
+public def render natural(value of Nat, base of NumberBase) ret String =
+  return call _rava_string_render_natural(value: value, base: base)
+
+## @rava 1
+## Spell a Number as an exact fraction.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Write the reduced numerator, then `/` and the denominator when the denominator is not 1; the sign
+## is on the numerator. This is the spelling the runtime displays, and parse number of the result is
+## the value.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## An integer value is written without a denominator.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The output size is checked against the 1,048,576-byte String ceiling
+## (`RAVA_MAX_STRING_BYTES`) before any digit is produced; exhausted managed values
+## produce R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Two decimal renderings, as render integer.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels and the spelling are stable.
+## @verification
+## Both-engine tests check that every rendering parses back to the value.
+## @example render-fraction test
+## ```rava
+## domain StringRenderFractionExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.render fraction(value: -0.75)) == ("-3/4")
+## ```
+public def render fraction(value of Number) ret String =
+  return call _rava_string_render_fraction(value: value)
+
+## @rava 1
+## Spell a Number with a fixed number of decimal places.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Write an optional `-`, the integer part, and when `places` is above zero a `.` followed by exactly
+## `places` digits. The value must be written exactly: no digit is rounded, and round number with an
+## explicit mode comes first when rounding is wanted. Parse number of the result is the value.
+## @origin
+## The caller supplies all immutable inputs; Unicode data is pinned to version 16.0.0. No
+## environment or host locale selects behavior.
+## @absence
+## Zero places write the integer part alone.
+## @failure
+## `NonTerminating` when the reduced denominator has a prime factor other than 2 or 5; otherwise
+## `MorePlacesNeeded` with the fewest places that write the value exactly, when that exceeds
+## `places`. Both are decided from the denominator before any digit is produced.
+## @faults
+## The output size is checked against the 1,048,576-byte String ceiling
+## (`RAVA_MAX_STRING_BYTES`) before any digit is produced; exhausted managed values
+## produce R011 faults before a partial result is published. There is no per-call work
+## maximum.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings and Lists own their bytes and retain no input
+## buffer.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear in the denominator's bits for the factors of 2, then repeated division by 5, then one
+## multiplication by a power of ten and one division; the product's bits are checked as for
+## multiplication.
+## @interoperability
+## Reference and native execution use the same pinned Unicode profile and the same kernel.
+## There is no locale, folding or normalization unless the operation names it.
+## @compatibility
+## The labels, the spelling and the failure precedence are stable.
+## @verification
+## Both-engine tests check the failures, padding and that every rendering parses back to the value.
+## @example render-decimal test
+## ```rava
+## domain StringRenderDecimalExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return when call Strings.render decimal(value: 1.5, places: 2)
+##     is perfect with value then
+##       yield value == "1.50"
+##     is imperfect with _ then
+##       yield false
+## ```
+public def render decimal(
+  value of Number,
+  places of Nat
+) ret Outcome of String because DecimalRenderingIssue =
+  return call _rava_string_render_decimal(value: value, places: places)

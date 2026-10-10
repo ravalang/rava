@@ -1,0 +1,14 @@
+def main() ret Int =
+  let answer be repeat with outer be 3
+    when outer
+      is 0 then
+        finish with 42
+      otherwise
+        let changed be repeat with inner be outer
+          when inner
+            is 0 then
+              finish with outer minus 1
+            otherwise
+              next with inner minus 1
+        next with changed
+  return answer

@@ -1,0 +1,111 @@
+domain Rava.Text
+
+## @rava 1
+## Split a Text into the Strings of its paragraphs.
+## @capabilities ["DAT-03"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return one String per paragraph in reading order. A literal contributes its text, a line break one
+## LF and a span its children in order; a section contributes its paragraphs and nothing else. For
+## every Text, plain text equals join strings of these Strings with the separator "\n\n". Language,
+## annotations, provenance and span boundaries are lost.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## A Text with no paragraphs gives the empty list; an empty paragraph gives the empty String.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The existing Text bounds apply: 128 nesting levels, 16,384 nodes, 1 MiB of content and 1 MiB
+## of projected output, counted before any String is made; exhausting them or the managed
+## values produces R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings, Lists and Texts own their storage.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## The checked Text walk twice: once to check and size the output, once to copy it; linear in the
+## visited nodes and bytes.
+## @interoperability
+## Reference and native execution use the same checked Text walk. Language, annotations,
+## provenance and span boundaries are not represented in the paragraph Strings.
+## @compatibility
+## The labels, the reading order and the agreement with plain text are stable.
+## @verification
+## Both-engine tests check nested sections, spans, line breaks and empty paragraphs against plain
+## text.
+## @example paragraph-strings test
+## ```rava
+## domain TextParagraphStringsExample
+## import Rava.Text as Texts
+##
+## def main() ret Bool =
+##   return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with "one"], TextBlock.Paragraph with [TextInline.Literal with "two"]], language: "en", annotations: [], provenance: [])
+##     is perfect with text then
+##       yield call Texts.paragraph strings(of: text) == ["one", "two"]
+##     is imperfect with _ then
+##       yield false
+## ```
+public def paragraph strings(of value of Text) ret List of String =
+  return call _rava_text_paragraph_strings(of: value)
+
+## @rava 1
+## Make a Text of plain paragraphs.
+## @capabilities ["DAT-03"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return a Text with one paragraph per String, each holding the String as one literal, in the given
+## language with no annotations or provenance. Paragraph strings of the result gives the Strings
+## back, including Strings that contain line feeds.
+## @origin
+## The caller supplies all immutable inputs. No environment or host setting selects
+## behavior.
+## @absence
+## An empty list gives a Text with no paragraphs, whose plain text is the empty String.
+## @failure
+## InvalidLanguage reports a language tag that make text refuses; no other case of TextIssue arises.
+## @faults
+## The existing Text bounds apply: 128 nesting levels, 16,384 nodes, 1 MiB of content and 1 MiB
+## of projected output, counted before any String is made; exhausting them or the managed
+## values produces R011 faults before a partial result is published.
+## @authority inapplicable
+## This pure operation requires no grant and grants no disclosure of input contents in automatic
+## diagnostics.
+## @lifecycle
+## Inputs remain immutable. Returned Strings, Lists and Texts own their storage.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear in the Strings, with make text's checks under the Text bounds.
+## @interoperability
+## Reference and native execution use the same checked Text walk. Language, annotations,
+## provenance and span boundaries are not represented in the paragraph Strings.
+## @compatibility
+## The labels and the round trip with paragraph strings are stable.
+## @verification
+## Both-engine tests check the round trip and the language check.
+## @example make-paragraph-text test
+## ```rava
+## domain TextMakeParagraphTextExample
+## import Rava.Text as Texts
+##
+## def main() ret Bool =
+##   return when call Texts.make paragraph text(from: ["a", "b"], language: "en")
+##     is perfect with text then
+##       yield call plain text(from: text) == "a\n\nb"
+##     is imperfect with _ then
+##       yield false
+## ```
+public def make paragraph text(
+  from items of List of String,
+  language of String
+) ret Outcome of Text because TextIssue =
+  let blocks be from items as item
+    then transform each to TextBlock.Paragraph with [TextInline.Literal with item] as block
+  return call make text(content: blocks, language: language, annotations: [], provenance: [])

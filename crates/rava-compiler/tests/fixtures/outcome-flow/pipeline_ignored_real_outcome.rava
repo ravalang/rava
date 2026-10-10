@@ -1,0 +1,9 @@
+type Fault is either
+  Missing
+
+def main() ret Outcome of Int because Fault =
+  let result be take 0
+    then perfect with it
+    then 42
+    yield it
+  return perfect with result

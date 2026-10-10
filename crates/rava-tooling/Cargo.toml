@@ -1,0 +1,25 @@
+[package]
+name = "rava-tooling"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+rava-diagnostics.workspace = true
+rava-format.workspace = true
+rava-source.workspace = true
+rava-syntax.workspace = true
+rava-compiler.workspace = true
+rava-core.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+sha2 = "=0.10.9"
+url = "=2.5.8"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+rava-stdlib.workspace = true

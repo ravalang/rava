@@ -1,0 +1,823 @@
+domain Rava.List
+
+public type ListSizes has
+  left of Nat
+  right of Nat
+
+public type ListShapeIssue is either
+  SizeMismatch with ListSizes
+  or ZeroChunk
+
+type Chunking with any Item has
+  remaining of List of Item
+  current of List of Item
+  filled of Index
+  completed of List of (List of Item)
+
+type Pairing with any Left, Right has
+  lefts of List of Left
+  rights of List of Right
+  paired of List of (Pair of Left and Right)
+  consumed of Index
+
+def next index(after current of Index) ret Index =
+  return call index(value: current.value + 1)
+
+def remaining count with any Item(after consumed of Index, in items of List of Item) ret Nat =
+  let reached be repeat with state be (items, consumed)
+    when state.left
+      is empty then
+        finish with state.right
+      has first as head and rest as tail then
+        next with (tail, call next index(after: state.right))
+  return reached.value
+
+## @rava 1
+## Place a value before a list.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return the value followed by the original list, sharing its whole tail.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## An empty tail gives a singleton list.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Affine elements move into the result exactly once.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Constant work; one list variant and one link record.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example prepend check
+## ```rava
+## domain ListPrependExample
+## import Rava.List as Lists
+## 
+## def main() ret List of Int =
+##   return call Lists.prepend(value: 0, to: [1, 2])
+## ```
+public def prepend with any Item(value of Item, to items of List of Item) ret List of Item =
+  return call _rava_list_prepend(value: value, to: items)
+
+## @rava 1
+## Reverse a list.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return elements in reverse order, sharing each element.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## An empty list stays empty.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Affine elements move into the reversed result.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear work and one new list variant and link record per element.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example reverse check
+## ```rava
+## domain ListReverseExample
+## import Rava.List as Lists
+## 
+## def main() ret List of Int =
+##   return call Lists.reverse(in: [1, 2, 3])
+## ```
+public def reverse with any Item(in items of List of Item) ret List of Item =
+  return call _rava_list_reverse(in: items)
+
+## @rava 1
+## Take the first items.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return up to count elements in their original order.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Zero count or empty input gives an empty list; an excessive count takes all items.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Elements must be shareable because unselected elements can be discarded.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear in the number taken; two result spines during construction.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example first-items check
+## ```rava
+## domain ListFirstItemsExample
+## import Rava.List as Lists
+## 
+## def main() ret List of Int =
+##   return call Lists.first items(count: 2, in: [0, 1, 2])
+## ```
+public def first items with any Item(count of Nat, in items of List of Item) ret List of Item =
+  let taken be repeat with state be (items, (call index(value: 0), []))
+    when state.right.left.value < count
+      is false then
+        finish with state.right.right
+      is true then
+        when state.left
+          is empty then
+            finish with state.right.right
+          has first as head and rest as tail then
+            next with (tail, (call next index(after: state.right.left), call prepend(value: head, to: state.right.right)))
+  return call reverse(in: taken)
+
+## @rava 1
+## Drop the first items.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return the suffix after at most count items; the suffix shares its storage.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## An excessive count gives an empty list.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Elements must be shareable because the prefix is discarded.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear in the smaller of count and input length; no new element spine.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example items-after-first check
+## ```rava
+## domain ListItemsAfterFirstExample
+## import Rava.List as Lists
+## 
+## def main() ret List of Int =
+##   return call Lists.items after first(count: 2, in: [0, 1, 2])
+## ```
+public def items after first with any Item(count of Nat, in items of List of Item) ret List of Item =
+  let remaining be repeat with state be (items, call index(value: 0))
+    when state.right.value < count
+      is false then
+        finish with state.left
+      is true then
+        when state.left
+          is empty then
+            finish with state.left
+          has first as head and rest as tail then
+            next with (tail, call next index(after: state.right))
+  return remaining
+
+## @rava 1
+## Pair equally sized lists.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Pair corresponding elements in source order, or report both complete lengths.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Two empty lists give perfect with an empty list.
+## @failure
+## SizeMismatch carries the complete lengths when they differ.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Both element types must be shareable because mismatch discards inputs.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear in the larger length; linear result and temporary spines.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example paired-items check
+## ```rava
+## domain ListPairedItemsExample
+## import Rava.List as Lists
+## 
+## def main() ret Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue =
+##   return call Lists.paired items(left: [1, 2], right: ["a", "b"])
+## ```
+public def paired items with any Left, Right(left of List of Left, right of List of Right) ret Outcome of (List of (Pair of Left and Right)) because ListShapeIssue =
+  let outcome be repeat with state be Pairing { lefts: left, rights: right, paired: [], consumed: call index(value: 0) }
+    when state.lefts
+      is empty then
+        when state.rights
+          is empty then
+            finish with perfect with call reverse(in: state.paired)
+          has first as extra and rest as more then
+            finish with imperfect with SizeMismatch with ListSizes { left: state.consumed.value, right: call remaining count(after: state.consumed, in: state.rights) }
+      has first as head and rest as tail then
+        when state.rights
+          is empty then
+            finish with imperfect with SizeMismatch with ListSizes { left: call remaining count(after: state.consumed, in: state.lefts), right: state.consumed.value }
+          has first as partner and rest as others then
+            next with Pairing { lefts: tail, rights: others, paired: call prepend(value: (head, partner), to: state.paired), consumed: call next index(after: state.consumed) }
+  return outcome
+
+## @rava 1
+## Separate a list of pairs.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return the left and right elements as two lists, preserving order.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## An empty input gives two empty lists.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Each affine pair element moves into exactly one result list.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear work and two spines per side during accumulation and reversal.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example separated-pairs check
+## ```rava
+## domain ListSeparatedPairsExample
+## import Rava.List as Lists
+## 
+## def main() ret Pair of (List of Int) and (List of String) =
+##   return call Lists.separated pairs(in: [(1, "a"), (2, "b")])
+## ```
+public def separated pairs with any Left, Right(in pairs of List of (Pair of Left and Right)) ret Pair of (List of Left) and (List of Right) =
+  let split be repeat with state be (pairs, ([], []))
+    when state.left
+      is empty then
+        finish with (call reverse(in: state.right.left), call reverse(in: state.right.right))
+      has first as pair and rest as tail then
+        next with (tail, (call prepend(value: pair.left, to: state.right.left), call prepend(value: pair.right, to: state.right.right)))
+  return split
+
+## @rava 1
+## Group consecutive items into chunks.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return consecutive groups of the requested size; the final group may be shorter.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Empty input with positive size gives perfect with an empty list.
+## @failure
+## ZeroChunk when size is zero, checked even on empty input.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Elements must be shareable because ZeroChunk returns no input owners.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear work in the input length; linear temporary and result spines.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example chunks check
+## ```rava
+## domain ListChunksExample
+## import Rava.List as Lists
+## 
+## def main() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =
+##   return call Lists.chunks(in: [1, 2, 3], size: 2)
+## ```
+public def chunks with any Item(in items of List of Item, size of Nat) ret Outcome of (List of (List of Item)) because ListShapeIssue =
+  when size == 0
+    is true then
+      return imperfect with ZeroChunk
+    is false then
+      let grouped be repeat with state be Chunking { remaining: items, current: [], filled: call index(value: 0), completed: [] }
+        when state.remaining
+          is empty then
+            when state.filled.value == 0
+              is true then
+                finish with call reverse(in: state.completed)
+              is false then
+                finish with call reverse(in: call prepend(value: call reverse(in: state.current), to: state.completed))
+          has first as head and rest as tail then
+            let current be call prepend(value: head, to: state.current)
+            let filled be call next index(after: state.filled)
+            when filled.value < size
+              is true then
+                next with Chunking { remaining: tail, current: current, filled: filled, completed: state.completed }
+              is false then
+                next with Chunking { remaining: tail, current: [], filled: call index(value: 0), completed: call prepend(value: call reverse(in: current), to: state.completed) }
+      return perfect with grouped
+
+## @rava 1
+## Flatten one level of lists.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Concatenate inner elements in their original order, visiting empty inner lists too.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Empty outer or inner lists contribute no elements.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Every affine inner element transfers to the result.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## O(m + k) work for m outer lists and k elements; two element spines.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example flatten check
+## ```rava
+## domain ListFlattenExample
+## import Rava.List as Lists
+## 
+## def main() ret List of Int =
+##   return call Lists.flatten(in: [[], [1, 2], [], [3]])
+## ```
+public def flatten with any Item(in lists of List of (List of Item)) ret List of Item =
+  let flattened be repeat with state be (lists, [])
+    when state.left
+      is empty then
+        finish with call reverse(in: state.right)
+      has first as inner and rest as outer then
+        let pushed be call reversed onto(in: inner, onto: state.right)
+        next with (outer, pushed)
+  return flattened
+
+## @rava 1
+## Accumulate a value in input order.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Call the pure step once per item from left to right, passing each resulting state to the next call.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Empty input returns the initial state and calls no callback.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Affine elements and state may transfer through a callback that preserves every owner.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear traversal plus callback work; constant traversal state per step.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example accumulate check
+## ```rava
+## domain ListAccumulateExample
+## import Rava.List as Lists
+## 
+## def append digit(state of Int, item of Int) ret Int =
+##   return state * 10 + item
+## 
+## def first positive(item of Int) ret Bool =
+##   when item < 0
+##     is true then
+##       return call first positive(item: item)
+##     is false then
+##       return item > 0
+## 
+## def main() ret Int =
+##   return call Lists.accumulate(over: [1, 2, 3], initial: 0, using: function append digit)
+## ```
+public def accumulate with any Item, State(over items of List of Item, initial of State, using step of Function(state of State, item of Item) ret (State) requires []) ret State =
+  let final be repeat with state be (items, initial)
+    when state.left
+      is empty then
+        finish with state.right
+      has first as head and rest as tail then
+        next with (tail, call step(state: state.right, item: head))
+  return final
+
+## @rava 1
+## Collect the successive accumulated states.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return the initial state followed by the state after each left-to-right callback, once per element.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Empty input gives a singleton containing the initial state.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Elements and state must be shareable; each saved state remains in the result.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear traversal plus callback work and a result of length n + 1.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example accumulated-states check
+## ```rava
+## domain ListAccumulatedStatesExample
+## import Rava.List as Lists
+## 
+## def append digit(state of Int, item of Int) ret Int =
+##   return state * 10 + item
+## 
+## def first positive(item of Int) ret Bool =
+##   when item < 0
+##     is true then
+##       return call first positive(item: item)
+##     is false then
+##       return item > 0
+## 
+## def main() ret List of Int =
+##   return call Lists.accumulated states(over: [1, 2, 3], initial: 0, using: function append digit)
+## ```
+public def accumulated states with any Item, State(over items of List of Item, initial of State, using step of Function(state of State, item of Item) ret (State) requires []) ret List of State =
+  let states be repeat with state be (items, (initial, [initial]))
+    when state.left
+      is empty then
+        finish with call reverse(in: state.right.right)
+      has first as head and rest as tail then
+        let following be call step(state: state.right.left, item: head)
+        next with (tail, (following, call prepend(value: following, to: state.right.right)))
+  return states
+
+## @rava 1
+## Find the first matching item.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Apply the pure predicate left to right, stopping at the first true result.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Absent if no item matches or the input is empty.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Elements must be shareable because the remainder can be discarded.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Work proportional to visited elements and predicate work.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example first-matching check
+## ```rava
+## domain ListFirstMatchingExample
+## import Rava.List as Lists
+## 
+## def append digit(state of Int, item of Int) ret Int =
+##   return state * 10 + item
+## 
+## def first positive(item of Int) ret Bool =
+##   when item < 0
+##     is true then
+##       return call first positive(item: item)
+##     is false then
+##       return item > 0
+## 
+## def main() ret Option of Int =
+##   return call Lists.first matching(in: [0, 2, -1], where: function first positive)
+## ```
+public def first matching with any Item(in items of List of Item, where predicate of Function(item of Item) ret (Bool) requires []) ret Option of Item =
+  let found be repeat with state be items
+    when state
+      is empty then
+        finish with absent
+      has first as head and rest as tail then
+        when call predicate(item: head)
+          is true then
+            finish with present with head
+          is false then
+            next with tail
+  return found
+
+## @rava 1
+## Find the index of the first match.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Apply the pure predicate left to right, stopping at the first true result; index is zero-based.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Absent if no item matches or the input is empty.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Elements must be shareable because the operation returns only an index.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Work proportional to visited elements and predicate work; constant counter storage per step.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example first-index check
+## ```rava
+## domain ListFirstIndexExample
+## import Rava.List as Lists
+## 
+## def append digit(state of Int, item of Int) ret Int =
+##   return state * 10 + item
+## 
+## def first positive(item of Int) ret Bool =
+##   when item < 0
+##     is true then
+##       return call first positive(item: item)
+##     is false then
+##       return item > 0
+## 
+## def main() ret Option of Index =
+##   return call Lists.first index(in: [0, 2, -1], where: function first positive)
+## ```
+public def first index with any Item(in items of List of Item, where predicate of Function(item of Item) ret (Bool) requires []) ret Option of Index =
+  let found be repeat with state be (items, call index(value: 0))
+    when state.left
+      is empty then
+        finish with absent
+      has first as head and rest as tail then
+        when call predicate(item: head)
+          is true then
+            finish with present with state.right
+          is false then
+            next with (tail, call next index(after: state.right))
+  return found
+
+## @rava 1
+## Read the first item.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return the first element as an Option.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Absent on empty input.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Elements must be shareable because the remainder can be discarded.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Constant work and one Option.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example first-item check
+## ```rava
+## domain ListFirstItemExample
+## import Rava.List as Lists
+## 
+## def main() ret Option of Int =
+##   return call Lists.first item(in: [4, 5])
+## ```
+public def first item with any Item(in items of List of Item) ret Option of Item =
+  return extract first from items
+
+## @rava 1
+## Read the last item.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return the final element as an Option.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Absent on empty input.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## Elements must be shareable because earlier elements can be discarded.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear work; temporary Options are reclaimed by tracing.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example last-item check
+## ```rava
+## domain ListLastItemExample
+## import Rava.List as Lists
+## 
+## def main() ret Option of Int =
+##   return call Lists.last item(in: [4, 5])
+## ```
+public def last item with any Item(in items of List of Item) ret Option of Item =
+  let last be repeat with state be (items, absent)
+    when state.left
+      is empty then
+        finish with state.right
+      has first as head and rest as tail then
+        next with (tail, present with head)
+  return last
+
+## @rava 1
+## Construct an ascending integer range.
+## @capabilities ["VAL-01", "VAL-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Return integers from starting inclusive to until exclusive, preserving exact arbitrary precision.
+## @origin
+## The caller supplies every value and callback; argument expressions evaluate once in written order.
+## @absence
+## Empty when until is at or below starting.
+## @failure
+## None.
+## @faults
+## Exhausting managed values, managed bytes, integer work or execution steps is an R011 fault.
+## @authority inapplicable
+## No host grant or automatic disclosure of element contents.
+## @lifecycle
+## The result owns its list spine; all values are immutable.
+## @cancellation inapplicable
+## No external operation, commit or retry; ordinary execution cancellation checkpoints apply.
+## @cost
+## Linear in result length and integer work; one spine and integer per element.
+## Managed tracing and rendering are separate costs under Design 53; growing loop
+## state can require repeated runtime scans.
+## @interoperability
+## Both reference and native execution use the same verified Core representation.
+## @compatibility
+## The labels, value order, absence and declared failure cases form the public contract.
+## @verification
+## List operation matrices cover values, empty inputs, boundary counts and composition.
+## @example integers check
+## ```rava
+## domain ListIntegersExample
+## import Rava.List as Lists
+## 
+## def main() ret List of Int =
+##   return call Lists.integers(starting: -2, until: 2)
+## ```
+public def integers(starting start of Int, until end of Int) ret List of Int =
+  let ascending be repeat with state be (end - 1, [])
+    when state.left < start
+      is true then
+        finish with state.right
+      is false then
+        next with (state.left - 1, call prepend(value: state.left, to: state.right))
+  return ascending
+
+def reversed onto with any Item(in items of List of Item, onto accumulated of List of Item) ret List of Item =
+  return repeat with state be (items, accumulated)
+    when state.left
+      is empty then
+        finish with state.right
+      has first as head and rest as tail then
+        next with (tail, call prepend(value: head, to: state.right))

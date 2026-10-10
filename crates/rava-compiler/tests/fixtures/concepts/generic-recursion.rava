@@ -1,0 +1,24 @@
+closed type Box with any Item, Phantom has
+  value of Item
+
+for Box
+  supports equality using function box key
+
+def box key with any Spare, Value(from box of Box of (Value, Spare)) ret Value where Value supports equality =
+  return box.value
+
+closed type Hidden has
+  value of Int
+
+type Chain is either
+  End
+  or More with Pair of Box of (Int, Hidden) and Chain
+
+def main() ret Bool =
+  let left as Box of (Int, Hidden) be Box {value: 7}
+  let right as Box of (Int, Hidden) be Box {value: 7}
+  let nested_left as Box of (Box of (Int, Hidden), Hidden) be Box {value: left}
+  let nested_right as Box of (Box of (Int, Hidden), Hidden) be Box {value: right}
+  let chain_left be Chain.More with (left, Chain.More with (left, Chain.End))
+  let chain_right be Chain.More with (right, Chain.More with (right, Chain.End))
+  return left is right and nested_left is nested_right and chain_left is chain_right

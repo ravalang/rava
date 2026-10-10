@@ -1,0 +1,423 @@
+domain Rava.Http
+import Rava.String as Strings
+
+public type Header has
+  name of HeaderName
+  value of HeaderValue
+
+public type HeaderNameIssue is either
+  InvalidScalar with Strings.UnexpectedScalar
+
+public type HeaderValueIssue is either
+  InvalidScalar with Strings.UnexpectedScalar
+
+public type CookieIssue is either
+  InvalidName with Strings.UnexpectedScalar
+  or InvalidValue with Strings.UnexpectedScalar
+
+public type CookieHeaderIssue is either
+  MissingEquals with Strings.UnexpectedScalar
+  or InvalidName with Strings.UnexpectedScalar
+  or InvalidValue with Strings.UnexpectedScalar
+
+public alias HeaderName to KernelHeaderName
+
+public alias HeaderValue to KernelHeaderValue
+
+public alias Cookie to KernelCookie
+
+## @rava 1
+## Header name.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Validate an ASCII HTTP token and store its lowercase spelling.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example header-name check
+## ```rava
+## domain ProtocolExample
+## import Rava.Http as Http
+## 
+## def main() ret Bool =
+##   when call Http.header name(from: "Content-Type")
+##     is imperfect with issue then
+##       return false
+##     is perfect with value then
+##       return (call Http.header name text(value: value)) == "content-type"
+## ```
+public def header name(from value of String) ret Outcome of HeaderName because HeaderNameIssue =
+  return call _rava_http_header_name(from: value)
+
+## @rava 1
+## Header name text.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project header name text from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example header-name-text check
+## ```rava
+## domain ProtocolExample
+## import Rava.Http as Http
+## 
+## def main() ret Bool =
+##   when call Http.header name(from: "X-Token")
+##     is imperfect with issue then
+##       return false
+##     is perfect with value then
+##       return (call Http.header name text(value: value)) == "x-token"
+## ```
+public def header name text(value of HeaderName) ret String =
+  return call _rava_http_header_name_text(value: value)
+
+## @rava 1
+## Header value.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Validate an ASCII field value with optional interior tabs and no boundary whitespace.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example header-value check
+## ```rava
+## domain ProtocolExample
+## import Rava.Http as Http
+## 
+## def main() ret Bool =
+##   when call Http.header value(from: "")
+##     is imperfect with issue then
+##       return false
+##     is perfect with value then
+##       return (call Http.header value text(value: value)) == ""
+## ```
+public def header value(from value of String) ret Outcome of HeaderValue because HeaderValueIssue =
+  return call _rava_http_header_value(from: value)
+
+## @rava 1
+## Header value text.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project header value text from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example header-value-text check
+## ```rava
+## domain ProtocolExample
+## import Rava.Http as Http
+## 
+## def main() ret Bool =
+##   when call Http.header value(from: "x\ty")
+##     is imperfect with issue then
+##       return false
+##     is perfect with value then
+##       return (call Http.header value text(value: value)) == "x\ty"
+## ```
+public def header value text(value of HeaderValue) ret String =
+  return call _rava_http_header_value_text(value: value)
+
+## @rava 1
+## Cookie.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Validate a case-sensitive token name and RFC cookie value, retaining optional quotes.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example cookie check
+## ```rava
+## domain ProtocolExample
+## import Rava.Http as Http
+## 
+## def main() ret Bool =
+##   when call Http.cookie(name: "Session", value: "\"abc\"")
+##     is imperfect with issue then
+##       return false
+##     is perfect with cookie then
+##       return true
+## ```
+public def cookie(name of String, value of String) ret Outcome of Cookie because CookieIssue =
+  return call _rava_http_cookie(name: name, value: value)
+
+## @rava 1
+## Cookie name.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project cookie name from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example cookie-name check
+## ```rava
+## domain ProtocolExample
+## import Rava.Http as Http
+## 
+## def main() ret Bool =
+##   when call Http.cookie(name: "Session", value: "\"abc\"")
+##     is imperfect with issue then
+##       return false
+##     is perfect with cookie then
+##       return (call Http.cookie name(of: cookie)) == "Session"
+## ```
+public def cookie name(of value of Cookie) ret String =
+  return call _rava_http_cookie_name(of: value)
+
+## @rava 1
+## Cookie value.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Project cookie value from its immutable value using the public component representation.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example cookie-value check
+## ```rava
+## domain ProtocolExample
+## import Rava.Http as Http
+## 
+## def main() ret Bool =
+##   when call Http.cookie(name: "Session", value: "\"abc\"")
+##     is imperfect with issue then
+##       return false
+##     is perfect with cookie then
+##       return (call Http.cookie value(of: cookie)) == "\"abc\""
+## ```
+public def cookie value(of value of Cookie) ret String =
+  return call _rava_http_cookie_value(of: value)
+
+## @rava 1
+## Cookie header.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Join cookie pairs with semicolon and space. An empty list produces an empty HeaderValue.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example cookie-header check
+## ```rava
+## domain ProtocolExample
+## import Rava.Http as Http
+## 
+## def main() ret Bool =
+##   when call Http.cookie(name: "Session", value: "\"abc\"")
+##     is imperfect with issue then
+##       return false
+##     is perfect with cookie then
+##       return (call Http.header value text(value: call Http.cookie header(from: [cookie, cookie]))) == "Session=\"abc\"; Session=\"abc\""
+## ```
+public def cookie header(from cookies of List of Cookie) ret HeaderValue =
+  return call _rava_http_cookie_header(from: cookies)
+
+## @rava 1
+## Parse cookie header.
+## @capabilities ["NET-03"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.1", "rava-0.0.2"]
+## @meaning
+## Read cookie pairs from a HeaderValue, trimming interior pair boundaries and requiring equals.
+## @origin
+## The caller supplies all immutable URL, header, cookie and encoding inputs explicitly.
+## @absence
+## Option distinguishes missing components from present empty Strings. Empty forms and cookie lists are valid.
+## @failure
+## Declared Outcome reasons identify syntax, host, UTF-8 or scalar-position failures; infallible projections retain their stated types.
+## @faults
+## String, parser scratch, collection, managed-value and execution-step limits produce R011. Publication faults release partial results.
+## @authority inapplicable
+## These pure values convey data. Parsing and construction perform no network access or host lookup.
+## @lifecycle
+## Inputs remain valid. Results own immutable storage and transfer through tasks as ordinary values.
+## @cancellation inapplicable
+## There is no external commit. Runtime scans poll task cancellation; one admitted parser backend call completes before the next poll.
+## @cost
+## Design 121 records input/output traversal ticks, nominal constructor costs and admitted parser buffers. No per-call work maximum applies.
+## @interoperability
+## Reference and native execution share url 2.5.8 and Unicode 16.0.0 IDNA data. Encoded projections remain distinct from decoded construction inputs.
+## @compatibility
+## Names, labels, case order, encoded text, scalar positions and strict grammar follow Designs 74 and 121.
+## @verification
+## The retained public corpus exercises all 35 operations, grammar failures, encoding round trips and source positions through both engines.
+## @example parse-cookie-header check
+## ```rava
+## domain ProtocolExample
+## import Rava.Http as Http
+## 
+## def main() ret Bool =
+##   when call Http.cookie(name: "Session", value: "\"abc\"")
+##     is imperfect with issue then
+##       return false
+##     is perfect with cookie then
+##       return (call Http.parse cookie header(from: call Http.cookie header(from: [cookie, cookie]))) == (perfect with [cookie, cookie])
+## ```
+public def parse cookie header(from value of HeaderValue) ret Outcome of (List of Cookie) because CookieHeaderIssue =
+  return call _rava_http_parse_cookie_header(from: value)

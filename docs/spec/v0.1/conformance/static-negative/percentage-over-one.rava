@@ -1,0 +1,2 @@
+def bad(flags of List of Bool) ret Bool =
+  return at least 125% of flags as flag satisfy flag

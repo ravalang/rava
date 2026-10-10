@@ -1,0 +1,5 @@
+def bad(values of List of Int) ret List of Int =
+  let answer be from values as old
+    then transform each to old + 1 as current
+    keep those where old > 0
+  return answer

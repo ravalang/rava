@@ -1,0 +1,14 @@
+def profile(name of String, age of Int) ret Html =
+  return html"""<section><h1>${name}</h1></section>"""
+
+def payload(name of String, age of Int) ret Json =
+  return json"""{"name": ${name}, "age": ${age}}"""
+
+def note(name of String) ret Markdown =
+  return markdown"""# Welcome
+
+Hello, ${name}.
+"""
+
+def interface(name of String) ret Ui =
+  return jsx"""<p>${name}</p>"""

@@ -1,0 +1,6 @@
+def main() ret Number =
+  return take 5
+    then it plus 1
+    then call as number(value: it)
+    then it times 0.5
+    yield it

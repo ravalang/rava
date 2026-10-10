@@ -1,0 +1,9 @@
+domain Rava.Failure
+
+## @rava 1
+## Retain a typed reason together with the context supplied by its producer.
+## Both fields are ordinary immutable values. Constructing or inspecting a Failure
+## performs no logging, retry, conversion to diagnostics or acquisition of authority.
+public type Failure with any E, C has
+  reason of E
+  context of C

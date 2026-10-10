@@ -1,0 +1,6 @@
+def choose(for value of Int) ret Int =
+  let result be when not value < 0 then it times 7 otherwise 0
+  return result
+
+def main() ret Int =
+  return call choose(for: 6)

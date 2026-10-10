@@ -1,0 +1,54 @@
+domain Example3
+import Rava.Bytes as Bytes
+
+type Progress has
+  decoder of Bytes.Utf8Decoder
+  decoded of String
+
+type DecodeIssue is either
+  MalformedInput with Bytes.MalformedUtf8Chunk
+  or TruncatedInput with Bytes.TruncatedUtf8
+
+type DecodeStop has
+  decoded of String
+  issue of DecodeIssue
+
+def decode chunks(items of List of Bytes) ret Outcome of String because DecodeStop =
+  let finished be repeat with state be (items, Progress { decoder: call Bytes.new utf8 decoder(), decoded: "" })
+    when state
+      is (remaining, progress) then
+        when remaining
+          is empty then
+            finish with progress
+          has first as chunk and rest as tail then
+            when call Bytes.decode utf8 chunk(from: chunk, using: progress's decoder)
+              is perfect with piece then
+                next with (tail, Progress { decoder: piece's decoder, decoded: call concatenate(left: progress's decoded, right: piece's decoded) })
+              is imperfect with issue then
+                when issue
+                  is Bytes.Utf8ChunkIssue.MalformedUtf8 with detail then
+                    return imperfect with DecodeStop { decoded: call concatenate(left: progress's decoded, right: detail's decoded), issue: MalformedInput with detail }
+  when call Bytes.end utf8 decoding(using: finished's decoder)
+    is perfect with done then
+      return perfect with finished's decoded
+    is imperfect with issue then
+      when issue
+        is Bytes.Utf8EndIssue.Truncated with detail then
+          return imperfect with DecodeStop { decoded: finished's decoded, issue: TruncatedInput with detail }
+
+def main() ret String =
+  let first be call Bytes.bytes(from: [99, 97, 102, 195])
+  let second be call Bytes.bytes(from: [169, 32, 255, 33])
+  when call collect perfect(in: [first, second])
+    is imperfect with issues then
+      return "a byte was outside 0 to 255"
+    is perfect with chunks then
+      when call decode chunks(items: chunks)
+        is perfect with decoded then
+          return decoded
+        is imperfect with stop then
+          when stop's issue
+            is MalformedInput with detail then
+              return call concatenate(left: stop's decoded, right: "<malformed>")
+            is TruncatedInput with detail then
+              return call concatenate(left: stop's decoded, right: "truncated")

@@ -1,0 +1,485 @@
+{
+  "version": 1,
+  "milestone": "M06-05",
+  "concurrency": 2,
+  "scope": "Historical core/runtime/packages plus structured-media and complete documented programs; platform gate covers services, task batches and CommonMark corpus.",
+  "stages": [
+    {
+      "name": "m05-acceptance",
+      "script": "tools/m05_acceptance.py",
+      "arguments": [
+        "--mode",
+        "both",
+        "--native-scheduled",
+        "--generated",
+        "64",
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--compiler-sha256",
+        "{compiler_hash}",
+        "--runtime-sha256",
+        "{runtime_hash}",
+        "--contract",
+        "tools/verification/m06/inputs/contract.json",
+        "--diagnostics",
+        "tools/verification/m06/inputs/diagnostics.json",
+        "--milestone",
+        "M06"
+      ],
+      "expected_passed": 2282,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "resource-boundaries",
+      "script": "tools/resource_review_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--native"
+      ],
+      "expected_passed": 297,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "file-boundaries",
+      "script": "tools/resource_review_file_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--native"
+      ],
+      "expected_passed": 23,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "package-contracts",
+      "script": "tools/package_acceptance.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "64",
+        "--native",
+        "--reference",
+        "--syntax"
+      ],
+      "expected_passed": 333,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "package-locks",
+      "script": "tools/package_lock_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90"
+      ],
+      "expected_passed": 28,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "package-boundaries",
+      "script": "tools/package_boundary_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--malformed",
+        "128",
+        "--native"
+      ],
+      "expected_passed": 142,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "source-origins",
+      "script": "tools/module_origin_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}"
+      ],
+      "expected_passed": 13,
+      "schema": "checks",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-narrative",
+      "script": "tools/narrative_acceptance.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "140",
+        "--malformed",
+        "256",
+        "--reference",
+        "--boundaries"
+      ],
+      "expected_passed": 1225,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-identities",
+      "script": "tools/narrative_identity_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90"
+      ],
+      "expected_passed": 17,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-functional",
+      "script": "tools/functional_acceptance.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "128",
+        "--malformed",
+        "256",
+        "--boundaries",
+        "--reference"
+      ],
+      "expected_passed": 862,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-outcomes",
+      "script": "tools/option_outcome_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--malformed",
+        "128"
+      ],
+      "expected_passed": 231,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-native",
+      "script": "tools/native_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "32",
+        "--malformed",
+        "128"
+      ],
+      "expected_passed": 323,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-number",
+      "script": "tools/numeric_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "64"
+      ],
+      "expected_passed": 124,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-values",
+      "script": "tools/value_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "32",
+        "--malformed",
+        "128"
+      ],
+      "expected_passed": 258,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-matching",
+      "script": "tools/matching_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "32",
+        "--malformed",
+        "128"
+      ],
+      "expected_passed": 247,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-repeat",
+      "script": "tools/repeat_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "32",
+        "--malformed",
+        "128"
+      ],
+      "expected_passed": 238,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-records",
+      "script": "tools/record_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "32",
+        "--malformed",
+        "128"
+      ],
+      "expected_passed": 246,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-variants",
+      "script": "tools/variant_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "32",
+        "--malformed",
+        "128"
+      ],
+      "expected_passed": 277,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-variant-payloads",
+      "script": "tools/variant_payload_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--timeout",
+        "90",
+        "--generated",
+        "32",
+        "--malformed",
+        "128"
+      ],
+      "expected_passed": 329,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "regression-outcome-flow",
+      "script": "tools/outcome_flow_qualification.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}"
+      ],
+      "expected_passed": 62,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "json",
+      "script": "tools/verification/media/json/json_acceptance.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--native"
+      ],
+      "expected_passed": 100,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "text",
+      "script": "tools/verification/media/text/text_acceptance.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--native"
+      ],
+      "expected_passed": 87,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "markup",
+      "script": "tools/verification/media/markup/acceptance.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--native"
+      ],
+      "expected_passed": 250,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "markup-corrections",
+      "script": "tools/verification/media/markup/verify_corrections.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--native"
+      ],
+      "expected_passed": 6,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "markup-boundaries",
+      "script": "tools/verification/media/boundaries/source_runner.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--native",
+        "--fixtures",
+        "tools/verification/media/boundaries/cases.json"
+      ],
+      "expected_passed": 37,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "markup-guide",
+      "script": "tools/verification/media/boundaries/verify_guides.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}",
+        "--native"
+      ],
+      "expected_passed": 5,
+      "schema": "counts",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "markup-persistence",
+      "script": "tools/verification/media/boundaries/verify_persistence.py",
+      "arguments": [
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}"
+      ],
+      "expected_passed": 1,
+      "schema": "persistence",
+      "timeout_seconds": 5400
+    },
+    {
+      "name": "documented-programs",
+      "script": "tools/verification/m06/documented.py",
+      "arguments": [
+        "--workspace",
+        "{workspace}",
+        "--compiler",
+        "{compiler}",
+        "--runtime",
+        "{runtime}"
+      ],
+      "expected_passed": 45,
+      "schema": "programs",
+      "timeout_seconds": 5400
+    }
+  ]
+}

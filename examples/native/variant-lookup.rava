@@ -1,0 +1,23 @@
+type Customer has
+  name of String
+  points of Int
+
+type Lookup is either
+  Found with Customer
+  or Missing
+  or Unavailable with String
+
+def lookup(for available of Bool) ret Lookup =
+  return when available then (Found with Customer { name: "Lina", points: 42 }) otherwise Missing
+
+def describe(for result of Lookup) ret String =
+  return when result
+    is Found with customer then
+      yield customer.name
+    is Missing then
+      yield "Customer not found"
+    is Unavailable with reason then
+      yield reason
+
+def main() ret String =
+  return call describe(for: call lookup(for: true))

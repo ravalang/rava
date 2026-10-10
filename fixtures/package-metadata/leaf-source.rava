@@ -1,0 +1,3 @@
+domain Values
+public def answer() ret Int =
+  return 42

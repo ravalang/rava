@@ -1,0 +1,152 @@
+domain Rava.Toml
+import Rava.Codec as Codecs
+
+public type TomlDocument has
+  fields of Dictionary of String to TomlValue
+public type TomlValue is either
+  StringValue with String
+  or IntegerValue with Int
+  or FloatValue with Float64
+  or BoolValue with Bool
+  or TemporalValue with TomlTemporal
+  or ArrayValue with List of TomlValue
+  or TableValue with Dictionary of String to TomlValue
+public type TomlTemporal is either
+  OffsetDateTime with String
+  or LocalDateTime with String
+  or LocalDate with String
+  or LocalTime with String
+public type TomlIssue is either
+  Syntax with Index
+  or InvalidValue with TomlValueProblem
+public type TomlValueProblem has
+  at of List of Codecs.CodecPathSegment
+  reason of TomlValueIssue
+public type TomlValueIssue is either
+  IntegerRange
+  or InvalidTemporal
+
+## @rava 1
+## Parse TOML 1.0 into an explicit typed document.
+## @capabilities ["FMT-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-toml-1.0"]
+## @meaning
+## Parse TOML 1.0 into an explicit typed document.
+## @origin
+## Inputs come from the caller and arguments evaluate in written order. Local temporal values retain their kind and acquire no ambient time zone.
+## @absence
+## An empty document is an empty table. Arrays and tables may be empty; TOML has no null value.
+## @failure
+## Syntax carries a zero-based Unicode-scalar position. InvalidValue carries shared CodecPathSegment context and IntegerRange or InvalidTemporal, without the invalid value.
+## @faults
+## The eager profile admits at most one MiB source/output, 16384 logical values and 128 container levels. Host String, collection, numeric, heap, managed-value and execution limits remain faults.
+## @authority
+## Pure operation requiring no grant, file or clock.
+## @lifecycle
+## Ordinary immutable values follow standard task-transfer rules. Input remains unchanged and faults roll back partial publication. The bounded parser thread joins before publication.
+## @cancellation
+## Traversal polls charged visits. The backend is one indivisible call with cancellation checked immediately before entry and after every result.
+## @cost
+## Parsing charges 128 visits per source byte plus actual guard/tree visits, with a 512*(bytes+1)+65536-byte parser allowance and an 8-MiB scoped stack. Tree storage is admitted separately. Key ordering uses fallible O(k log k) merge sorting and bounded string comparisons; managed tracing remains separate.
+## @interoperability
+## Integers are signed 64-bit. Float64 preserves finite bits and signed zero; NaNs normalize. Four temporal kinds retain nanoseconds and unknown -00:00 offsets. Additional fractional digits truncate; second60 is a literal, without leap-event validation.
+## @compatibility
+## parse(render(value)) equals normalization: sorted table keys, preserved arrays, canonical temporal punctuation and positive quiet NaN. Canonical rendering quotes keys and uses inline nested tables.
+## @verification
+## Independent Python typed-tree fixtures, exact precision and offset witnesses, combined-depth rejection, default-stack tests, allocation bounds, shared context paths and both-engine codec composition.
+## @example parse-toml test
+## ```rava
+## domain TomlExampleParsetoml
+## import Rava.Toml as Tomls
+##
+## def main() ret Bool =
+##   return when call Tomls.parse toml(from: "active=true")
+##     is perfect with doc then
+##       yield (call Tomls.render toml(value: doc)) == (perfect with "\"active\" = true\n")
+##     is anything then
+##       yield false
+## ```
+public def parse toml(from source of String) ret Outcome of TomlDocument because TomlIssue =
+  return call _rava_toml_parse_toml(from: source)
+## @rava 1
+## Validate a typed TOML document and render canonical text.
+## @capabilities ["FMT-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-toml-1.0"]
+## @meaning
+## Validate a typed TOML document and render canonical text.
+## @origin
+## Inputs come from the caller and arguments evaluate in written order. Local temporal values retain their kind and acquire no ambient time zone.
+## @absence
+## An empty document is an empty table. Arrays and tables may be empty; TOML has no null value.
+## @failure
+## Syntax carries a zero-based Unicode-scalar position. InvalidValue carries shared CodecPathSegment context and IntegerRange or InvalidTemporal, without the invalid value.
+## @faults
+## The eager profile admits at most one MiB source/output, 16384 logical values and 128 container levels. Host String, collection, numeric, heap, managed-value and execution limits remain faults.
+## @authority
+## Pure operation requiring no grant, file or clock.
+## @lifecycle
+## Ordinary immutable values follow standard task-transfer rules. Input remains unchanged and faults roll back partial publication. The bounded parser thread joins before publication.
+## @cancellation
+## Traversal polls charged visits. The backend is one indivisible call with cancellation checked immediately before entry and after every result.
+## @cost
+## Parsing charges 128 visits per source byte plus actual guard/tree visits, with a 512*(bytes+1)+65536-byte parser allowance and an 8-MiB scoped stack. Tree storage is admitted separately. Key ordering uses fallible O(k log k) merge sorting and bounded string comparisons; managed tracing remains separate.
+## @interoperability
+## Integers are signed 64-bit. Float64 preserves finite bits and signed zero; NaNs normalize. Four temporal kinds retain nanoseconds and unknown -00:00 offsets. Additional fractional digits truncate; second60 is a literal, without leap-event validation.
+## @compatibility
+## parse(render(value)) equals normalization: sorted table keys, preserved arrays, canonical temporal punctuation and positive quiet NaN. Canonical rendering quotes keys and uses inline nested tables.
+## @verification
+## Independent Python typed-tree fixtures, exact precision and offset witnesses, combined-depth rejection, default-stack tests, allocation bounds, shared context paths and both-engine codec composition.
+## @example render-toml test
+## ```rava
+## domain TomlExampleRendertoml
+## import Rava.Toml as Tomls
+##
+## def main() ret Bool =
+##   let doc be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {"active": Tomls.TomlValue.BoolValue with true}}
+##   return (call Tomls.render toml(value: doc)) == (perfect with "\"active\" = true\n")
+## ```
+public def render toml(value of TomlDocument) ret Outcome of String because TomlIssue =
+  return call _rava_toml_render_toml(value: value)
+## @rava 1
+## Compose TOML parsing and rendering as an explicit ValueCodec.
+## @capabilities ["FMT-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-toml-1.0"]
+## @meaning
+## Compose TOML parsing and rendering as an explicit ValueCodec.
+## @origin
+## Inputs come from the caller and arguments evaluate in written order. Local temporal values retain their kind and acquire no ambient time zone.
+## @absence
+## An empty document is an empty table. Arrays and tables may be empty; TOML has no null value.
+## @failure
+## Syntax carries a zero-based Unicode-scalar position. InvalidValue carries shared CodecPathSegment context and IntegerRange or InvalidTemporal, without the invalid value.
+## @faults
+## The eager profile admits at most one MiB source/output, 16384 logical values and 128 container levels. Host String, collection, numeric, heap, managed-value and execution limits remain faults.
+## @authority
+## Pure operation requiring no grant, file or clock.
+## @lifecycle
+## Ordinary immutable values follow standard task-transfer rules. Input remains unchanged and faults roll back partial publication. The bounded parser thread joins before publication.
+## @cancellation
+## Traversal polls charged visits. The backend is one indivisible call with cancellation checked immediately before entry and after every result.
+## @cost
+## Parsing charges 128 visits per source byte plus actual guard/tree visits, with a 512*(bytes+1)+65536-byte parser allowance and an 8-MiB scoped stack. Tree storage is admitted separately. Key ordering uses fallible O(k log k) merge sorting and bounded string comparisons; managed tracing remains separate.
+## @interoperability
+## Integers are signed 64-bit. Float64 preserves finite bits and signed zero; NaNs normalize. Four temporal kinds retain nanoseconds and unknown -00:00 offsets. Additional fractional digits truncate; second60 is a literal, without leap-event validation.
+## @compatibility
+## parse(render(value)) equals normalization: sorted table keys, preserved arrays, canonical temporal punctuation and positive quiet NaN. Canonical rendering quotes keys and uses inline nested tables.
+## @verification
+## Independent Python typed-tree fixtures, exact precision and offset witnesses, combined-depth rejection, default-stack tests, allocation bounds, shared context paths and both-engine codec composition.
+## @example toml-codec test
+## ```rava
+## domain TomlExampleTomlcodec
+## import Rava.Toml as Tomls
+## import Rava.Codec as Codecs
+##
+## def main() ret Bool =
+##   let doc be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {"active": Tomls.TomlValue.BoolValue with true}}
+##   return (call Codecs.encode value(value: doc, using: call Tomls.toml codec())) == (perfect with "\"active\" = true\n")
+## ```
+public def toml codec() ret Codecs.ValueCodec of (String, TomlDocument, TomlIssue) =
+  return Codecs.ValueCodec {decode: function parse toml, encode: function render toml}

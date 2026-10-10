@@ -1,0 +1,4132 @@
+{
+  "language_version": "0.1",
+  "profile": "M07-developer-tooling",
+  "rules": [
+    {
+      "rule": "R001",
+      "stages": {
+        "syntax": "planned",
+        "static": "planned",
+        "runtime": "planned",
+        "diagnostics": "partial",
+        "integration": "planned",
+        "backend": "planned"
+      },
+      "tests": [
+        "tools/check_registry.py"
+      ],
+      "scope": "Versioned spec identities and current feature profile."
+    },
+    {
+      "rule": "R002",
+      "stages": {
+        "syntax": "planned",
+        "static": "partial",
+        "runtime": "planned",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "planned"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-cli/tests/cli.rs"
+      ],
+      "scope": "Feature-profile reporting and diagnostics for the current native subset."
+    },
+    {
+      "rule": "R003",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-source/src/lib.rs",
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "Original-byte source snapshots through scalar and functional checking, specialization, verified core, native generation and reference execution."
+    },
+    {
+      "rule": "R004",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-core/tests/verification_cases.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-runtime/src/lib.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py"
+      ],
+      "scope": "Functional values and lexical control exits remain distinct across outcome matching, propagation, closures, pipelines and both loop forms."
+    },
+    {
+      "rule": "R005",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/native_qualification.py",
+        "crates/rava-core/tests/verification_cases.rs",
+        "crates/rava-runtime/tests/lifecycle_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "Written argument and aggregate-field evaluation order, selected branches, Boolean short-circuiting, shared immutable data and both execution paths."
+    },
+    {
+      "rule": "R006",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "Exact static functional types, nominal identities, explicit Option/Outcome handling and generic constraint checking."
+    },
+    {
+      "rule": "R007",
+      "stages": {
+        "syntax": "covered",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-source/src/lib.rs",
+        "crates/rava-syntax/src/lib.rs",
+        "tools/native_qualification.py",
+        "crates/rava-syntax/tests/records.rs",
+        "tools/test_record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-syntax/tests/canonical_complete.rs"
+      ],
+      "scope": "Bounded functional parsing for aliases, generics, Lists/pairs, closures, propagation, pattern forms and for-each, preserving source-byte locations."
+    },
+    {
+      "rule": "R008",
+      "stages": {
+        "syntax": "covered",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-syntax/tests/canonical_complete.rs",
+        "crates/rava-compiler/tests/modules.rs"
+      ],
+      "scope": "Explicit labelled function phrases, constructor qualification and escaped references across direct and higher-order calls."
+    },
+    {
+      "rule": "R009",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/numeric_qualification.py",
+        "tools/native_qualification.py",
+        "crates/rava-runtime/tests/number_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ],
+      "scope": "Arbitrary-precision Int and exact Number values through native and reference execution."
+    },
+    {
+      "rule": "R010",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "crates/rava-runtime/tests/number_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ],
+      "scope": "Exact arithmetic and typed division outcomes; explicit Int-to-Number conversion, evaluation order and zero-denominator handling."
+    },
+    {
+      "rule": "R011",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/native_qualification.py",
+        "crates/rava-runtime/src/lib.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "ArithmeticIssue.DivisionByZero as an ordinary outcome; managed-resource and reference budgets use engine diagnostics."
+    },
+    {
+      "rule": "R012",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "tools/value_qualification.py",
+        "crates/rava-runtime/tests/string_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs",
+        "crates/rava-compiler/tests/text.rs",
+        "crates/rava-cli/tests/text.rs",
+        "crates/rava-runtime/src/text.rs"
+      ],
+      "scope": "Immutable Unicode String and structured Text content, normalized language, annotations/provenance, explicit composition policies and plain-text projection. Text source/core/runtime contracts are qualified in M06-01."
+    },
+    {
+      "rule": "R013",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/tests/records.rs",
+        "crates/rava-core/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs"
+      ],
+      "scope": "Nominal and generic records/variants, forward references, transparent aliases and recursive type identities; immutable construction checks."
+    },
+    {
+      "rule": "R014",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-compiler/tests/modules.rs"
+      ],
+      "scope": "Rank-1 generic declarations, rigid-body checks, function signatures with labels/effects, monomorphic locals and bounded specialization. Set/Dictionary carriers enter M03."
+    },
+    {
+      "rule": "R015",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "crates/rava-compiler/tests/records.rs",
+        "crates/rava-runtime/tests/record_values.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ],
+      "scope": "Contextual and later-use inference, occurs checks, undetermined types, equality/order constraints and callable-containing comparison restrictions for M02 data."
+    },
+    {
+      "rule": "R016",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "crates/rava-core/tests/verification_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "Labelled direct/higher-order calls, function references, primitive references, lexical closure capture and shared prelude-name validation."
+    },
+    {
+      "rule": "R017",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/value_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/modules.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-cli/tests/packages.rs"
+      ],
+      "scope": "Immutable lexical bindings, arm-local names, captures and module-qualified symbol isolation; explicit Core calls retain their namespace."
+    },
+    {
+      "rule": "R018",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "crates/rava-compiler/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "Function/pipeline subjects, explicit capture of enclosing subjects, closure-local subject establishment and E_SUBJECT diagnostics."
+    },
+    {
+      "rule": "R019",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "crates/rava-runtime/tests/lifecycle_cases.rs",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-runtime/tests/record_values.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-runtime/tests/variant_graph_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs"
+      ],
+      "scope": "Direct, mutual, generic and higher-order recursion; native tail calls and reference frame replacement with retained managed arguments."
+    },
+    {
+      "rule": "R020",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-compiler/tests/completion_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs"
+      ],
+      "scope": "Lexical return/yield/next/finish/skip/stop through nested matches, pipelines, repeat and for-each; closure boundary checks."
+    },
+    {
+      "rule": "R021",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-compiler/tests/completion_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ],
+      "scope": "Explicit function/value-block completion; per-path Outcome consumption through aliases, captures, pipelines and loops. Guard fallthrough preserves each pattern class's consumed state. Assessment checking enters M03."
+    },
+    {
+      "rule": "R022",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "Bool-only conditionals, selected-branch evaluation, common result types and Never exits in functional expressions."
+    },
+    {
+      "rule": "R023",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-compiler/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py"
+      ],
+      "scope": "Exhaustive scalar, record, variant, Option/Outcome, pair and empty/nonempty List matches with pure guards and unreachable-arm diagnostics."
+    },
+    {
+      "rule": "R024",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "Operation-local Outcome matching and composition with nested calls; individual operations retain their typed result contracts."
+    },
+    {
+      "rule": "R025",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "Native Option/Outcome roles, typed perfect/imperfect values and nested or domain-specific reasons."
+    },
+    {
+      "rule": "R026",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "Typed recovery values, explicit early return and continuation through pipelines and loop scopes."
+    },
+    {
+      "rule": "R027",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ],
+      "scope": "Outcome-only postfix propagation, exact reason identity, function-local exits and preserved surrounding evaluation order."
+    },
+    {
+      "rule": "R028",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "planned",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ],
+      "scope": "Early-return ordering and explicit propagation are implemented. Host commitment, timeout, retry and rollback behavior is scheduled with M05/M06 adapters."
+    },
+    {
+      "rule": "R029",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py"
+      ],
+      "scope": "Typed linear pipelines with explicit subjects, stages and local yields; stage-by-stage control propagation and surrounding subject restoration."
+    },
+    {
+      "rule": "R030",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py"
+      ],
+      "scope": "Outcome values in pipelines, explicit recovery/propagation and lexical exits; higher-order calls retain labels and expected types."
+    },
+    {
+      "rule": "R031",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs",
+        "crates/rava-compiler/tests/modules.rs"
+      ],
+      "scope": "Pure typed rule declarations, significant-token SHA-256 dependency identities and forward resolution; qualified imports enter M04."
+    },
+    {
+      "rule": "R032",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ],
+      "scope": "Boolean tests, opaque validated evidence, violations, assessments and path-sensitive consumption; concern combination preserves order."
+    },
+    {
+      "rule": "R033",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py"
+      ],
+      "scope": "Local nominal nouns and pure unary List/Set members selectors, with exact phrase resolution and diagnostics."
+    },
+    {
+      "rule": "R034",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ],
+      "scope": "Executable requirement sentences for all five count bounds, selector-derived identity policy and source-linked explanation."
+    },
+    {
+      "rule": "R035",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_identity_qualification.py",
+        "tools/test_narrative_identity.py",
+        "crates/rava-compiler/tests/modules.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-cli/tests/packages.rs"
+      ],
+      "scope": "Local vocabulary and phrase uniqueness, imported types/selectors, public rule references and module-owned sentence meanings."
+    },
+    {
+      "rule": "R036",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ],
+      "scope": "List short-circuit and Set full-evaluation quantifiers over pure Bool predicates, including empty populations."
+    },
+    {
+      "rule": "R037",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ],
+      "scope": "Nat counts and exact rational percentage comparisons, dynamic threshold order, odd/empty populations and E_RANGE diagnostics."
+    },
+    {
+      "rule": "R038",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs"
+      ],
+      "scope": "Quantifier expression extent, explicit lexical binders, nested subjects and original source boundaries."
+    },
+    {
+      "rule": "R039",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ],
+      "scope": "Ordered whole-stage query execution and lexical row replacement; explicit ordered views for Sets and Dictionaries."
+    },
+    {
+      "rule": "R040",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs"
+      ],
+      "scope": "Filter, map, stable key-decorated ordering, first-occurrence grouping, uniqueness and Nat limiting."
+    },
+    {
+      "rule": "R041",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ],
+      "scope": "Terminal count, sum, average and extrema with exact numeric conversion and empty-result contracts."
+    },
+    {
+      "rule": "R042",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs"
+      ],
+      "scope": "Inner/left joins, left-major/right-minor ordering, duplicates, optional right values and once-only right-source evaluation."
+    },
+    {
+      "rule": "R043",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-runtime/tests/narrative_collections_qualification.rs",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ],
+      "scope": "Pure callback checking, local control boundaries, retained Outcome elements and stage-completion behaviour under divergence."
+    },
+    {
+      "rule": "R044",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "crates/rava-compiler/tests/records.rs",
+        "crates/rava-core/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py"
+      ],
+      "scope": "Guaranteed typed record/pair projection and explicit optional navigation across compound types."
+    },
+    {
+      "rule": "R045",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "crates/rava-compiler/tests/narrative_diagnostics.rs"
+      ],
+      "scope": "First/index/key selection and literal typed paths with flattened traversed Options; invalid fields retain source spans."
+    },
+    {
+      "rule": "R046",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/narrative_acceptance.py",
+        "tools/narrative_cases.py",
+        "tools/narrative_generated.py",
+        "tools/narrative_oracle.py",
+        "tools/native_smoke.py",
+        "tools/narrative_tree_cases.py",
+        "tools/narrative_tree_oracle.py",
+        "tools/narrative_selector_model.py",
+        "tools/narrative_boundaries.py",
+        "crates/rava-compiler/tests/narrative_core.rs",
+        "crates/rava-core/tests/narrative_tree_core_qualification.rs",
+        "crates/rava-runtime/tests/narrative_tree_runtime_qualification.rs"
+      ],
+      "scope": "Tagged DataTree nodes, finite decimal checks, compiled selectors, cardinality, immutable replacement, typed codecs and schema validation. Json parsing is assigned to M06."
+    },
+    {
+      "rule": "R047",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ],
+      "scope": "Ordered for-each with input evaluated once, typed Index/Position, skip/stop/return and nested repeat control. Actual host effects enter M05."
+    },
+    {
+      "rule": "R048",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-core/tests/allocation_qualification.rs",
+        "crates/rava-runtime/tests/renewal_qualification.rs",
+        "examples/native/record-counter.rava",
+        "crates/rava-runtime/tests/record_values.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-runtime/tests/variant_graph_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs",
+        "tools/m05_acceptance.py",
+        "crates/rava-reference/tests/resources.rs"
+      ],
+      "scope": "Typed state-carrying repeat over scalar and functional values, nested lexical transfers and per-iteration graph retention/reclamation."
+    },
+    {
+      "rule": "R049",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ],
+      "scope": "Task-local typed Cells, captured closures, bounded mutable graph tracing, owner-safe payloads and transfer checks. Concurrent task execution follows M06."
+    },
+    {
+      "rule": "R050",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ],
+      "scope": "Exact arbitrary-precision nonnegative durations, unit spellings, typed numeric boundaries and explicit calendar operations."
+    },
+    {
+      "rule": "R051",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ],
+      "scope": "Exact signed instants, explicit Clock grants, pinned Gregorian civil-time policies and timezone data, duplicate-safe ordered series and half-open windows."
+    },
+    {
+      "rule": "R052",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ],
+      "scope": "Finite memory and lazy file streams, typed pulls, terminal end/interruption, consuming close, and source/core affine owner analysis."
+    },
+    {
+      "rule": "R053",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "partial",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-syntax/src/lib.rs",
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-cli/tests/cli.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs"
+      ],
+      "scope": "All eight effects are statically checked. State, Clock, FileRead and FileWrite execute through explicit handles; provider and task operations follow M06."
+    },
+    {
+      "rule": "R054",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "partial",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs",
+        "crates/rava-media/tests/audio.rs",
+        "crates/rava-cli/tests/audio_services.rs",
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-runtime/src/providers.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ],
+      "scope": "Explicit host-local grants, opaque providers, HTTPS/SMTP destination policy, source effects and native/reference recording-to-delivery execution. Task-group authority continues in M06-04."
+    },
+    {
+      "rule": "R055",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-cli/tests/service_workflows.rs"
+      ],
+      "scope": "Host-resolved credential references, typed initialization failures, opaque credential lifetimes and isolated provider credentials are exercised. Explicit secret-export operations remain outside the current public profile."
+    },
+    {
+      "rule": "R056",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "partial",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ],
+      "scope": "File and stream lifetimes, persistence receipts, typed service/mail commitment and completed-work retention. Task-group settlement follows M06-04."
+    },
+    {
+      "rule": "R057",
+      "stages": {
+        "syntax": "planned",
+        "static": "planned",
+        "runtime": "planned",
+        "diagnostics": "planned",
+        "integration": "planned",
+        "backend": "planned"
+      },
+      "tests": []
+    },
+    {
+      "rule": "R058",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "crates/rava-host/tests/tasks.rs",
+        "crates/rava-compiler/tests/tasks.rs",
+        "crates/rava-cli/tests/tasks.rs",
+        "crates/rava-cli/tests/task_services.rs",
+        "crates/rava-runtime/src/task_transfer.rs",
+        "crates/rava-compiler/tests/task_ownership_flows.rs",
+        "crates/rava-host/tests/task_review.rs",
+        "crates/rava-host/src/queued_write_tests.rs",
+        "tools/verification/tasks/run_source.py",
+        "tools/verification/tasks/run_regressions.py"
+      ],
+      "scope": "Finite scoped tasks, typed reports, closure transfer, task-local resources, fixed-point loop and Cell ownership flow, nested shared authority, cancellation, queued write admission and native/reference execution."
+    },
+    {
+      "rule": "R059",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "crates/rava-compiler/tests/markup.rs",
+        "crates/rava-compiler/tests/markup_runtime.rs",
+        "crates/rava-format/tests/markup.rs",
+        "crates/rava-format/tests/markup_boundaries.rs",
+        "crates/rava-host/tests/application_urls.rs",
+        "crates/rava-compiler/tests/json.rs",
+        "crates/rava-format/tests/markup_review.rs"
+      ],
+      "scope": "Typed JSON/HTML/Markdown/JSX bodies, interpolation, exact source origins, private format values and native/reference rendering are implemented and qualified in M06-01/M06-02."
+    },
+    {
+      "rule": "R060",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "crates/rava-compiler/tests/markup.rs",
+        "crates/rava-compiler/tests/markup_runtime.rs",
+        "crates/rava-format/tests/markup.rs",
+        "crates/rava-format/tests/markup_boundaries.rs",
+        "crates/rava-host/tests/application_urls.rs",
+        "crates/rava-compiler/tests/json.rs",
+        "crates/rava-format/tests/markup_review.rs"
+      ],
+      "scope": "Typed JSON/HTML/Markdown/JSX bodies, interpolation, exact source origins, private format values and native/reference rendering are implemented and qualified in M06-01/M06-02."
+    },
+    {
+      "rule": "R061",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "covered"
+      },
+      "tests": [
+        "crates/rava-compiler/tests/markup.rs",
+        "crates/rava-compiler/tests/markup_runtime.rs",
+        "crates/rava-format/tests/markup.rs",
+        "crates/rava-format/tests/markup_boundaries.rs",
+        "crates/rava-host/tests/application_urls.rs",
+        "crates/rava-compiler/tests/json.rs",
+        "crates/rava-format/tests/markup_review.rs"
+      ],
+      "scope": "Typed JSON/HTML/Markdown/JSX bodies, interpolation, exact source origins, private format values and native/reference rendering are implemented and qualified in M06-01/M06-02. Static Ui construction, format conversion and FileWrite persistence are qualified; service sending and interactive host event/task bindings follow their M06 contracts."
+    },
+    {
+      "rule": "R062",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "partial",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-services/tests/contracts.rs",
+        "crates/rava-compiler/tests/audio_services.rs",
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-runtime/src/providers.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ],
+      "scope": "Provider-independent transcription, structured summaries and configurable mail over typed adapter configuration, source effects and checked native/reference host calls."
+    },
+    {
+      "rule": "R063",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "crates/rava-services/tests/contracts.rs",
+        "crates/rava-compiler/tests/audio_services.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ],
+      "scope": "Structured transcripts and summaries, exact timing, coverage, optional Confidence, service provenance and retained partial responses during cancellation and revocation."
+    },
+    {
+      "rule": "R064",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "partial",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-services/tests/contracts.rs",
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-runtime/src/providers.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ],
+      "scope": "One-attempt service execution, retry advice, explicit keyed API submission, deadline/revocation commitment and retained analysis/documents/receipts across workflow failures."
+    },
+    {
+      "rule": "R065",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "covered"
+      },
+      "tests": [
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-syntax/tests/canonical_complete.rs"
+      ],
+      "scope": "Mapped domains, explicit aliases, private/public references, public type/function/rule interfaces and retained original source snapshots. Native-format component bodies remain with M06."
+    },
+    {
+      "rule": "R066",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "covered",
+        "diagnostics": "covered",
+        "integration": "covered",
+        "backend": "covered"
+      },
+      "tests": [
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-cli/tests/audio_services.rs",
+        "crates/rava-cli/tests/native_commands.rs",
+        "crates/rava-cli/tests/native_witness.rs",
+        "crates/rava-runtime/tests/adapter_boundary.rs"
+      ],
+      "scope": "Pure monomorphic constants initialize once in dependency order; cyclic imports and initialization are rejected. Locks record source/interface/dependency/profile identities. M06-03a/b adds checked local audio and exact timing, typed service observations/confidence, and offline versioned configuration identity as applicable; transport/provider execution remains M06-03c-e. Design 111: build scripts run as host builds under their recipe; reviewed native adapters enter a paired runtime only through admitted records selected by the host policy, and importing a package admits neither."
+    },
+    {
+      "rule": "R067",
+      "stages": {
+        "syntax": "covered",
+        "static": "covered",
+        "runtime": "partial",
+        "diagnostics": "covered",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/m05_acceptance.py",
+        "tools/m05_smoke.py",
+        "crates/rava-compiler/tests/resource_ownership.rs",
+        "crates/rava-compiler/tests/resource_core_ownership.rs",
+        "crates/rava-runtime/tests/resource_boundaries.rs",
+        "crates/rava-host/tests/resource_review.rs",
+        "crates/rava-host/tests/resource_review_streams.rs",
+        "crates/rava-host/tests/provider_transport.rs",
+        "crates/rava-cli/tests/provider_configuration.rs",
+        "crates/rava-runtime/src/providers.rs",
+        "crates/rava-services/tests/intelligence.rs",
+        "crates/rava-host/src/intelligence.rs",
+        "crates/rava-cli/tests/intelligence.rs",
+        "crates/rava-runtime/src/intelligence.rs",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "tools/verification/service_workflows/review.py"
+      ],
+      "scope": "Checked compiler/core/runtime boundaries, host-local grants, HTTPS/SMTP response validation and source-linked native/reference workflows. Task interoperability follows M06-04."
+    },
+    {
+      "rule": "R068",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-core/tests/verification_cases.rs",
+        "crates/rava-cli/tests/cli.rs",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-core/tests/records.rs",
+        "crates/rava-compiler/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-core/tests/source_maps.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "crates/rava-core/tests/linked_origins_qualification.rs",
+        "tools/module_origin_qualification.py",
+        "crates/rava-core/tests/resource_schema_qualification.rs",
+        "crates/rava-runtime/src/media.rs",
+        "crates/rava-tooling/tests/workspace.rs",
+        "crates/rava-cli/tests/explanation.rs"
+      ],
+      "scope": "Symbolic checking, concrete specialization, typed closure conversion, verified core roles and source-linked native/reference operations. M06-03a/b adds checked local audio and exact timing, typed service observations/confidence, and offline versioned configuration identity as applicable; transport/provider execution remains M06-03c-e. M07 publishes verified compiler-owned declaration, reference, call, projection, vocabulary, query and exit facts for CLI and editor consumers."
+    },
+    {
+      "rule": "R069",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-core/tests/verification_cases.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs"
+      ],
+      "scope": "M02 type compatibility, generic instantiation, branch results, labelled calls, function subeffecting and outcome propagation rules."
+    },
+    {
+      "rule": "R070",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-core/tests/verification_cases.rs",
+        "tools/value_qualification.py",
+        "tools/control_qualification.py",
+        "tools/repeat_control_qualification.py",
+        "crates/rava-compiler/src/control.rs",
+        "crates/rava-core/tests/allocation_qualification.rs",
+        "crates/rava-runtime/tests/renewal_qualification.rs",
+        "crates/rava-runtime/tests/record_values.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py",
+        "crates/rava-compiler/tests/canonical_m04_classification.rs"
+      ],
+      "scope": "Control lowering and scope retention for all M02 functional forms; native and reference branch arguments and tail transfers."
+    },
+    {
+      "rule": "R071",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-source/src/lib.rs",
+        "crates/rava-cli/tests/cli.rs",
+        "tools/native_qualification.py",
+        "crates/rava-compiler/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "crates/rava-core/tests/linked_origins_qualification.rs",
+        "tools/module_origin_qualification.py",
+        "crates/rava-lsp/tests/protocol.rs",
+        "crates/rava-tooling/tests/workspace.rs"
+      ],
+      "scope": "Stable package and source diagnostics preserve Unicode byte spans and original line endings. Later resource and format-specific diagnostics enter with M05/M06. M07 maps original-byte diagnostics to exact UTF-16 editor positions and qualifies full-buffer lifecycle, stale versions and failure recovery."
+    },
+    {
+      "rule": "R072",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-compiler/src/lib.rs",
+        "crates/rava-cli/tests/cli.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "tools/package_acceptance.py",
+        "tools/package_lock_qualification.py",
+        "tools/package_boundary_qualification.py",
+        "tools/package_smoke.py",
+        "crates/rava-compiler/tests/modules.rs",
+        "crates/rava-cli/tests/packages.rs",
+        "crates/rava-core/tests/linked_origins_qualification.rs",
+        "tools/module_origin_qualification.py",
+        "crates/rava-tooling/src/lib.rs",
+        "crates/rava-tooling/src/jsx.rs",
+        "crates/rava-format/tests/jsx_layout.rs",
+        "crates/rava-cli/tests/formatting.rs",
+        "editors/tree-sitter-rava/grammar.js",
+        "editors/zed-rava/languages/rava/runnables.scm",
+        "crates/rava-cli/tests/explanation.rs",
+        "crates/rava-lsp/tests/protocol.rs",
+        "crates/rava-tooling/tests/workspace.rs",
+        "crates/rava-tooling/tests/cache.rs",
+        "tools/verify_zed.py",
+        "crates/rava-tooling/tests/highlights.rs"
+      ],
+      "scope": "M07 provides structured and human semantic explanations, the idempotent formatter, Tree-sitter/Zed structural editing, compiler-backed LSP features and bounded source/analysis caches. Cold/warm equality, private/public edits, rule fingerprints, import closure, moved definitions and failed revisions are qualified. Semantic occurrence groups use declaration identity across written types, bindings, labelled calls, fields, constructors and vocabulary. Both full platform gates pass."
+    },
+    {
+      "rule": "R073",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "crates/rava-codegen/src/lib.rs",
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "crates/rava-core/tests/records.rs",
+        "tools/record_qualification.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-runtime/tests/variant_graph_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs"
+      ],
+      "scope": "Rust native-AOT functional implementation with LLVM IR/Clang generation, linked runtime and an explicit-frame Rust reference executor."
+    },
+    {
+      "rule": "R074",
+      "stages": {
+        "syntax": "planned",
+        "static": "planned",
+        "runtime": "planned",
+        "diagnostics": "planned",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/native_smoke.py",
+        "xtask/src/main.rs"
+      ],
+      "scope": "Workspace phase boundaries exercised through source-to-native verification."
+    },
+    {
+      "rule": "R075",
+      "stages": {
+        "syntax": "partial",
+        "static": "partial",
+        "runtime": "partial",
+        "diagnostics": "partial",
+        "integration": "partial",
+        "backend": "partial"
+      },
+      "tests": [
+        "tools/native_qualification.py",
+        "tools/numeric_qualification.py",
+        "tools/value_qualification.py",
+        "tools/native_smoke.py",
+        "tools/variant_qualification.py",
+        "tools/variant_payload_qualification.py",
+        "crates/rava-compiler/tests/variants.rs",
+        "crates/rava-core/tests/variant_tag_qualification.rs",
+        "crates/rava-runtime/tests/variant_graph_qualification.rs",
+        "tools/functional_acceptance.py",
+        "tools/option_outcome_qualification.py",
+        "crates/rava-compiler/tests/functional.rs",
+        "crates/rava-reference/tests/execution.rs",
+        "crates/rava-core/tests/functional_metadata_qualification.rs",
+        "crates/rava-runtime/tests/functional_value_qualification.rs",
+        "crates/rava-compiler/tests/canonical_functional_diagnostics.rs",
+        "crates/rava-compiler/tests/outcome_flow.rs",
+        "crates/rava-compiler/tests/outcome_flow_regressions.rs",
+        "tools/outcome_flow_qualification.py",
+        "tools/complete_programs.py",
+        "crates/rava-cli/tests/service_workflows.rs",
+        "crates/rava-tooling/tests/cache.rs"
+      ],
+      "scope": "M02 whole-gate tests, independent source oracle, native/reference campaign, canonical diagnostics, runtime graphs, type limits and malformed input. M07 adds seven complete programs with 93 checks on each supported platform and full workspace/stdio editor qualification."
+    },
+    {
+      "rule": "R076",
+      "stages": {
+        "syntax": "planned",
+        "static": "planned",
+        "runtime": "planned",
+        "diagnostics": "planned",
+        "integration": "partial",
+        "backend": "planned"
+      },
+      "tests": [
+        "tools/check_registry.py",
+        "tools/qualify_m07.py",
+        "tools/complete_programs.py"
+      ],
+      "scope": "Versioned design notes, feature profiles, and regression fixtures for implementation increments."
+    }
+  ],
+  "primitives": [
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "recipient",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<Recipient,MailIssue>",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "recipient address",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Recipient"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "mail attachment",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "name",
+          "type": "String"
+        },
+        {
+          "label": "content",
+          "type": "Bytes"
+        },
+        {
+          "label": "type",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<MailAttachment,MailIssue>",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "make email",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "subject",
+          "type": "String"
+        },
+        {
+          "label": "body",
+          "type": "Text"
+        },
+        {
+          "label": "html",
+          "type": "Option<Html>"
+        },
+        {
+          "label": "attachments",
+          "type": "List<MailAttachment>"
+        }
+      ],
+      "result": "Outcome<EmailDocument,MailIssue>",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "email subject",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "EmailDocument"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "email text",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "EmailDocument"
+        }
+      ],
+      "result": "Text",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "email html",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "EmailDocument"
+        }
+      ],
+      "result": "Option<Html>",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "email attachments",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "EmailDocument"
+        }
+      ],
+      "result": "List<MailAttachment>",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "delivery key",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<DeliveryKey,MailIssue>",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "MailProvider",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "Network"
+      ],
+      "milestone": "M06",
+      "name": "send message",
+      "ownership": "borrow attenuated capability",
+      "parameters": [
+        {
+          "label": "to",
+          "type": "List<Recipient>"
+        },
+        {
+          "label": "content",
+          "type": "EmailDocument"
+        },
+        {
+          "label": "using",
+          "type": "MailProvider"
+        }
+      ],
+      "result": "Outcome<DeliveryReport,MailIssue>",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "MailProvider",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "Network"
+      ],
+      "milestone": "M06",
+      "name": "send keyed message",
+      "ownership": "borrow attenuated capability",
+      "parameters": [
+        {
+          "label": "to",
+          "type": "List<Recipient>"
+        },
+        {
+          "label": "content",
+          "type": "EmailDocument"
+        },
+        {
+          "label": "key",
+          "type": "DeliveryKey"
+        },
+        {
+          "label": "using",
+          "type": "MailProvider"
+        }
+      ],
+      "result": "Outcome<DeliveryReport,MailIssue>",
+      "signature_details": "Checked email operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "audio info",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Audio"
+        }
+      ],
+      "result": "AudioInfo",
+      "signature_details": "Checked local service value operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "audio bytes",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Audio"
+        }
+      ],
+      "result": "Bytes",
+      "signature_details": "Checked local service value operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "confidence",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Number"
+        }
+      ],
+      "result": "Outcome<Confidence,ConfidenceIssue>",
+      "signature_details": "Checked local service value operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "confidence value",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Confidence"
+        }
+      ],
+      "result": "Number",
+      "signature_details": "Checked local service value operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "render ui",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Ui"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "ui to html",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Ui"
+        }
+      ],
+      "result": "Html",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "ui from html",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Html"
+        }
+      ],
+      "result": "Ui",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "ui fragment",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "children",
+          "type": "List<Ui>"
+        }
+      ],
+      "result": "Ui",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "ui text",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        }
+      ],
+      "result": "Ui",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "markdown to application html",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Markdown"
+        },
+        {
+          "label": "using",
+          "type": "ApplicationUrls"
+        }
+      ],
+      "result": "Outcome<Html,FormatIssue>",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "markdown to html",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Markdown"
+        }
+      ],
+      "result": "Outcome<Html,FormatIssue>",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "render markdown",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Markdown"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "parse markdown",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<Markdown,FormatIssue>",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "parse application html",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        },
+        {
+          "label": "using",
+          "type": "ApplicationUrls"
+        }
+      ],
+      "result": "Outcome<Html,FormatIssue>",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "url text",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "SafeUrl"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "safe application url",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        },
+        {
+          "label": "using",
+          "type": "ApplicationUrls"
+        }
+      ],
+      "result": "Outcome<SafeUrl,FormatIssue>",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "safe url",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<SafeUrl,FormatIssue>",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "add duration",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "to",
+          "type": "Instant"
+        },
+        {
+          "label": "duration",
+          "type": "Duration"
+        }
+      ],
+      "result": "Instant",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "append",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "T"
+        },
+        {
+          "label": "to",
+          "type": "List<T>"
+        }
+      ],
+      "result": "List<T>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "approximate",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Number"
+        }
+      ],
+      "result": "Outcome<Float64,FloatIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "approximate add",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "left",
+          "type": "Float64"
+        },
+        {
+          "label": "right",
+          "type": "Float64"
+        }
+      ],
+      "result": "Float64",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "approximately equal",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "left",
+          "type": "Float64"
+        },
+        {
+          "label": "right",
+          "type": "Float64"
+        },
+        {
+          "label": "tolerance",
+          "type": "Float64"
+        }
+      ],
+      "result": "Bool",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "as index",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Position"
+        }
+      ],
+      "result": "Index",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "as integer",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Nat"
+        }
+      ],
+      "result": "Int",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "as natural",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Int"
+        }
+      ],
+      "result": "Outcome<Nat,RangeIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "as number",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Int"
+        }
+      ],
+      "result": "Number",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "as position",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Index"
+        }
+      ],
+      "result": "Position",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "average",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<Int>|List<Number>"
+        }
+      ],
+      "result": "Option<Number>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "explicit CalendarContext",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "calendar advance",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "CivilTime"
+        },
+        {
+          "label": "by",
+          "type": "CalendarPeriod"
+        },
+        {
+          "label": "using",
+          "type": "CalendarContext"
+        }
+      ],
+      "result": "Outcome<CivilTime,CalendarIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "K supports equality",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "checked dictionary",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<Pair<K,V>>"
+        }
+      ],
+      "result": "Outcome<Dictionary<K,V>,DuplicateKey<K>>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "adapter-declared capability",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileRead",
+        "State"
+      ],
+      "milestone": "M05",
+      "name": "close stream",
+      "ownership": "consumes owner on all outcomes",
+      "parameters": [
+        {
+          "label": "stream",
+          "type": "Stream<T,E>"
+        }
+      ],
+      "result": "Outcome<Unit,CloseIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "collect perfect",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<Outcome<T,E>>"
+        }
+      ],
+      "result": "Outcome<List<T>,BatchIssues<E>>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "T supports equality",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "combine assessments",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "first",
+          "type": "Assessment<T>"
+        },
+        {
+          "label": "second",
+          "type": "Assessment<T>"
+        }
+      ],
+      "result": "Outcome<Assessment<T>,AssessmentIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "T supports equality",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "combined sets",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "left",
+          "type": "Set<T>"
+        },
+        {
+          "label": "right",
+          "type": "Set<T>"
+        }
+      ],
+      "result": "Set<T>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "compile selector",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "source",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<Selector,SelectorIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "concatenate",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "left",
+          "type": "String"
+        },
+        {
+          "label": "right",
+          "type": "String"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "concatenate lists",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "left",
+          "type": "List<T>"
+        },
+        {
+          "label": "right",
+          "type": "List<T>"
+        }
+      ],
+      "result": "List<T>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "provider grant",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "configure mail",
+      "ownership": "creates attenuated capability",
+      "parameters": [
+        {
+          "label": "using",
+          "type": "ProviderGrant"
+        }
+      ],
+      "result": "Outcome<MailProvider,InitializationIssue>",
+      "signature_details": "Local initialization from a selected provider grant; design 30."
+    },
+    {
+      "authority": "provider grant",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "configure speech",
+      "ownership": "creates attenuated capability",
+      "parameters": [
+        {
+          "label": "using",
+          "type": "ProviderGrant"
+        }
+      ],
+      "result": "Outcome<SpeechProvider,InitializationIssue>",
+      "signature_details": "Local initialization from a selected provider grant; design 30."
+    },
+    {
+      "authority": "provider grant",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "configure text",
+      "ownership": "creates attenuated capability",
+      "parameters": [
+        {
+          "label": "using",
+          "type": "ProviderGrant"
+        }
+      ],
+      "result": "Outcome<TextProvider,InitializationIssue>",
+      "signature_details": "Local initialization from a selected provider grant; design 30."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "T supports equality",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "contains",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "T"
+        },
+        {
+          "label": "in",
+          "type": "Set<T>"
+        }
+      ],
+      "result": "Bool",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "decode audio",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Bytes"
+        }
+      ],
+      "result": "Outcome<Audio,AudioIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "decode node",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "as",
+          "type": "Codec<T>"
+        },
+        {
+          "label": "from",
+          "type": "DataNode"
+        }
+      ],
+      "result": "Outcome<T,SchemaIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "decode utf8",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Bytes"
+        }
+      ],
+      "result": "Outcome<String,DecodeIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "elapsed",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Instant"
+        },
+        {
+          "label": "to",
+          "type": "Instant"
+        }
+      ],
+      "result": "Outcome<Duration,TimeIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "encode utf8",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        }
+      ],
+      "result": "Bytes",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "T supports equality",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "excluding values",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Set<T>"
+        },
+        {
+          "label": "in",
+          "type": "Set<T>"
+        }
+      ],
+      "result": "Set<T>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "finite decimal",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Number"
+        }
+      ],
+      "result": "Outcome<FiniteDecimal,JsonIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "index",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Nat"
+        }
+      ],
+      "result": "Index",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "make series",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "events",
+          "type": "List<Event<T>>"
+        }
+      ],
+      "result": "Outcome<Series<T>,SeriesIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "map outcomes",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<A>"
+        },
+        {
+          "label": "using",
+          "type": "Function(item:A)->Outcome<B,E> pure"
+        }
+      ],
+      "result": "List<Outcome<B,E>>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "T supports order",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "maximum",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<T>"
+        }
+      ],
+      "result": "Option<T>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "T supports order",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "minimum",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<T>"
+        }
+      ],
+      "result": "Option<T>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "State",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "State"
+      ],
+      "milestone": "M05",
+      "name": "new cell",
+      "ownership": "creates task-local capability",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "T"
+        },
+        {
+          "label": "using",
+          "type": "State"
+        }
+      ],
+      "result": "Cell<T>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "adapter-declared capability",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileRead",
+        "State"
+      ],
+      "milestone": "M05",
+      "name": "next item",
+      "ownership": "exclusive temporary borrow",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Stream<T,E>"
+        }
+      ],
+      "result": "Outcome<Option<T>,E>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "Clock",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "Clock"
+      ],
+      "milestone": "M05",
+      "name": "now",
+      "ownership": "borrow capability",
+      "parameters": [
+        {
+          "label": "using",
+          "type": "Clock"
+        }
+      ],
+      "result": "Outcome<Instant,ClockIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "adapter-declared capability",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "State"
+      ],
+      "milestone": "M05",
+      "name": "open stream",
+      "ownership": "creates affine owner; adapter defines operation labels",
+      "parameters": [
+        {
+          "label": "using",
+          "type": "SourceAdapter<T>"
+        }
+      ],
+      "result": "Outcome<Stream<T,StreamIssue>,OpenIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "K supports order",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "ordered entries",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "Dictionary<K,V>"
+        }
+      ],
+      "result": "List<Pair<K,V>>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "T supports order",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "ordered values",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "Set<T>"
+        }
+      ],
+      "result": "List<T>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "parse html",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<Html,FormatIssue>",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "parse json",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<Json,JsonIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "partition outcomes",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<Outcome<T,E>>"
+        }
+      ],
+      "result": "PartitionedOutcomes<T,E>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "path",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<RelativePath,PathIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "make plain text",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "String"
+        }
+      ],
+      "result": "Text",
+      "signature_details": "Checked structured Text operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "make text",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "content",
+          "type": "List<TextBlock>"
+        },
+        {
+          "label": "language",
+          "type": "String"
+        },
+        {
+          "label": "annotations",
+          "type": "List<TextAnnotation>"
+        },
+        {
+          "label": "provenance",
+          "type": "List<TextProvenance>"
+        }
+      ],
+      "result": "Outcome<Text,TextIssue>",
+      "signature_details": "Checked structured Text operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "compose text",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "first",
+          "type": "Text"
+        },
+        {
+          "label": "second",
+          "type": "Text"
+        },
+        {
+          "label": "policy",
+          "type": "TextLanguagePolicy"
+        }
+      ],
+      "result": "Outcome<Text,TextIssue>",
+      "signature_details": "Checked structured Text operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "plain text",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Text"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "position",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Nat"
+        }
+      ],
+      "result": "Outcome<Position,RangeIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "explicit callback captures",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileRead",
+        "FileWrite",
+        "Network",
+        "Clock",
+        "Random",
+        "Console",
+        "State",
+        "Task"
+      ],
+      "milestone": "M02",
+      "name": "process sequentially",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<A>"
+        },
+        {
+          "label": "using",
+          "type": "Function(item:A)->Outcome<B,E> effects<=all"
+        }
+      ],
+      "result": "List<Outcome<B,E>>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "explicit callback captures",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileRead",
+        "FileWrite",
+        "Network",
+        "Clock",
+        "Random",
+        "Console",
+        "State",
+        "Task"
+      ],
+      "milestone": "M05",
+      "name": "process until imperfect",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<A>"
+        },
+        {
+          "label": "using",
+          "type": "Function(item:A)->Outcome<B,E> effects<=all"
+        }
+      ],
+      "result": "SequentialReport<A,B,E>",
+      "signature_details": "The completion/suffix report and callback effect signature are finalized in M05."
+    },
+    {
+      "authority": "Cell<T>",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "State"
+      ],
+      "milestone": "M05",
+      "name": "read cell",
+      "ownership": "borrow task-local capability",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Cell<T>"
+        }
+      ],
+      "result": "T",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "FileRead",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileRead"
+      ],
+      "milestone": "M05",
+      "name": "read file",
+      "ownership": "borrow capability",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "RelativePath"
+        },
+        {
+          "label": "using",
+          "type": "FileRead"
+        }
+      ],
+      "result": "Outcome<Bytes,FileReadIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "recent events",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "Series<T>"
+        },
+        {
+          "label": "duration",
+          "type": "Duration"
+        },
+        {
+          "label": "reference",
+          "type": "Instant"
+        }
+      ],
+      "result": "Outcome<Series<T>,TimeIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "render canonical json",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Json"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "render html",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Html"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Checked native markup operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M06",
+      "name": "render json",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Json"
+        }
+      ],
+      "result": "String",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "FileWrite",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileWrite"
+      ],
+      "milestone": "M05",
+      "name": "replace file",
+      "ownership": "borrow capability",
+      "parameters": [
+        {
+          "label": "content",
+          "type": "Bytes"
+        },
+        {
+          "label": "to",
+          "type": "RelativePath"
+        },
+        {
+          "label": "expected",
+          "type": "String"
+        },
+        {
+          "label": "using",
+          "type": "FileWrite"
+        }
+      ],
+      "result": "Outcome<WriteReceipt,FileWriteIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "replace one",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "DataTree"
+        },
+        {
+          "label": "using",
+          "type": "Selector"
+        },
+        {
+          "label": "with",
+          "type": "DataNode"
+        }
+      ],
+      "result": "Outcome<DataTree,SelectionIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "round number",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Number"
+        },
+        {
+          "label": "places",
+          "type": "Nat"
+        },
+        {
+          "label": "mode",
+          "type": "RoundingMode"
+        }
+      ],
+      "result": "Number",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "round with receipt",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "Number"
+        },
+        {
+          "label": "places",
+          "type": "Nat"
+        },
+        {
+          "label": "mode",
+          "type": "RoundingMode"
+        }
+      ],
+      "result": "RoundingReceipt",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "TaskAuthority",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileRead",
+        "FileWrite",
+        "Network",
+        "Clock",
+        "Random",
+        "Console",
+        "State",
+        "Task"
+      ],
+      "milestone": "M06",
+      "name": "run tasks",
+      "ownership": "transferable captures; Cells and exclusive streams remain in owning task",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<Function()->Outcome<T,E> effects<=all>"
+        },
+        {
+          "label": "maximum",
+          "type": "Nat"
+        },
+        {
+          "label": "using",
+          "type": "TaskAuthority"
+        }
+      ],
+      "result": "Outcome<List<Outcome<T,E>>,TaskIssue<T,E>>",
+      "signature_details": "Structured task batch with isolated worker values and indexed settlement."
+    },
+    {
+      "authority": "TaskAuthority",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileRead",
+        "FileWrite",
+        "Network",
+        "Clock",
+        "Random",
+        "Console",
+        "State",
+        "Task"
+      ],
+      "milestone": "M06",
+      "name": "run until imperfect",
+      "ownership": "transferable captures; settled admitted jobs",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<Function()->Outcome<T,E> effects<=all>"
+        },
+        {
+          "label": "maximum",
+          "type": "Nat"
+        },
+        {
+          "label": "using",
+          "type": "TaskAuthority"
+        }
+      ],
+      "result": "TaskReport<T,E>",
+      "signature_details": "Structured task batch with isolated worker values and indexed settlement."
+    },
+    {
+      "authority": "FileWrite",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileWrite"
+      ],
+      "milestone": "M05",
+      "name": "save file",
+      "ownership": "borrow capability",
+      "parameters": [
+        {
+          "label": "content",
+          "type": "Bytes"
+        },
+        {
+          "label": "to",
+          "type": "RelativePath"
+        },
+        {
+          "label": "using",
+          "type": "FileWrite"
+        }
+      ],
+      "result": "Outcome<WriteReceipt,FileWriteIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "select nodes",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "DataTree"
+        },
+        {
+          "label": "using",
+          "type": "Selector"
+        }
+      ],
+      "result": "List<DataNode>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "select one",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "DataTree"
+        },
+        {
+          "label": "using",
+          "type": "Selector"
+        }
+      ],
+      "result": "Outcome<Option<DataNode>,SelectionIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "T supports equality",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "shared values",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "left",
+          "type": "Set<T>"
+        },
+        {
+          "label": "right",
+          "type": "Set<T>"
+        }
+      ],
+      "result": "Set<T>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "size",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "of",
+          "type": "List<T>|Set<T>|Dictionary<K,V>"
+        }
+      ],
+      "result": "Nat",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "TextProvider",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "Network"
+      ],
+      "milestone": "M06",
+      "name": "summarize text",
+      "ownership": "borrow attenuated capability",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Text"
+        },
+        {
+          "label": "using",
+          "type": "TextProvider"
+        }
+      ],
+      "result": "Outcome<Summary,TextServiceIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M02",
+      "name": "total",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<Int>|List<Number>"
+        }
+      ],
+      "result": "Int|Number",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "SpeechProvider",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "Network"
+      ],
+      "milestone": "M06",
+      "name": "transcribe audio",
+      "ownership": "borrow attenuated capability",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "Audio"
+        },
+        {
+          "label": "using",
+          "type": "SpeechProvider"
+        }
+      ],
+      "result": "Outcome<Transcript,SpeechIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "T supports equality",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "unique values",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "List<T>"
+        }
+      ],
+      "result": "Set<T>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M03",
+      "name": "validate tree",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "DataTree"
+        },
+        {
+          "label": "against",
+          "type": "TreeSchema"
+        }
+      ],
+      "result": "Outcome<ValidatedTree,SchemaIssue>",
+      "signature_details": "Canonical labelled signature."
+    },
+    {
+      "authority": "",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "window events",
+      "ownership": "shared immutable values",
+      "parameters": [
+        {
+          "label": "in",
+          "type": "Series<T>"
+        },
+        {
+          "label": "from",
+          "type": "Instant"
+        },
+        {
+          "label": "until",
+          "type": "Instant"
+        }
+      ],
+      "result": "Outcome<Series<T>,TimeIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "Cell<T>",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "State"
+      ],
+      "milestone": "M05",
+      "name": "write cell",
+      "ownership": "borrow task-local capability",
+      "parameters": [
+        {
+          "label": "to",
+          "type": "Cell<T>"
+        },
+        {
+          "label": "value",
+          "type": "T"
+        }
+      ],
+      "result": "Unit",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "explicit handles when effectful",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "instant",
+      "ownership": "typed runtime operation",
+      "parameters": [
+        {
+          "label": "nanoseconds",
+          "type": "Int"
+        }
+      ],
+      "result": "Instant",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "explicit handles when effectful",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "duration",
+      "ownership": "typed runtime operation",
+      "parameters": [
+        {
+          "label": "nanoseconds",
+          "type": "Nat"
+        }
+      ],
+      "result": "Duration",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "explicit handles when effectful",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [],
+      "milestone": "M05",
+      "name": "civil time",
+      "ownership": "typed runtime operation",
+      "parameters": [
+        {
+          "label": "value",
+          "type": "String"
+        }
+      ],
+      "result": "Outcome<CivilTime,CalendarIssue>",
+      "signature_details": "Checked runtime operation."
+    },
+    {
+      "authority": "explicit handles when effectful",
+      "available": true,
+      "constraints": "",
+      "diagnostic": "E_TYPE",
+      "effects": [
+        "FileRead",
+        "State"
+      ],
+      "milestone": "M05",
+      "name": "open file stream",
+      "ownership": "typed runtime operation",
+      "parameters": [
+        {
+          "label": "from",
+          "type": "RelativePath"
+        },
+        {
+          "label": "using",
+          "type": "FileRead"
+        }
+      ],
+      "result": "Outcome<Stream<Bytes,StreamIssue>,FileReadIssue>",
+      "signature_details": "Checked runtime operation."
+    }
+  ]
+}

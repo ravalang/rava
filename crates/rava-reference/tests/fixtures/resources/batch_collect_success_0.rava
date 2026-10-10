@@ -1,0 +1,10 @@
+type Issue is either
+  Bad with Int
+def main() ret Bool =
+  let outcomes as List of (Outcome of Int because Issue) be []
+  let expected as List of Int be []
+  return when call collect perfect(in: outcomes)
+    is perfect with value then
+      yield value is expected
+    is imperfect with reason then
+      yield false
