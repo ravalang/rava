@@ -1,0 +1,4 @@
+# Preserve exact upstream EOF bytes in checksummed Unicode data.
+stdlib/unicode/** whitespace=-blank-at-eof
+# Unicode's emoji source retains the publisher's checksummed trailing spaces.
+stdlib/unicode/16.0.0/emoji/emoji-data.txt whitespace=-blank-at-eof,-blank-at-eol

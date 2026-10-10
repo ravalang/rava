@@ -1,0 +1,69 @@
+name: Extended verification
+on:
+  schedule:
+    - cron: '17 2 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        campaign: [properties, fuzz, miri, audit, benchmark]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Python verification tools
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Pinned toolchains and explicit dependency preparation
+        shell: bash
+        run: |
+          rustup toolchain install 1.96.0 --profile minimal --component rustfmt
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path editors/zed-rava/Cargo.toml
+          cargo fetch --locked --manifest-path fuzz/Cargo.toml
+          python3 -c 'import json; p=json.load(open("tools/verification_tools.json")); print("NIGHTLY="+p["nightly"]); print("FUZZ_VERSION="+p["cargo_fuzz"]["version"]); print("AUDIT_VERSION="+p["cargo_audit"]["version"])' >> "$GITHUB_ENV"
+      - name: Analysis tool preparation
+        if: matrix.campaign == 'fuzz' || matrix.campaign == 'miri'
+        run: |
+          rustup toolchain install "$NIGHTLY" --profile minimal --component miri --component rust-src
+          cargo +"$NIGHTLY" miri setup
+      - name: Fuzzer preparation
+        if: matrix.campaign == 'fuzz'
+        run: cargo install cargo-fuzz --version "=$FUZZ_VERSION" --locked --root target/verification-tools/analysis
+      - name: Advisory tool and current database preparation
+        if: matrix.campaign == 'audit'
+        run: |
+          cargo install cargo-audit --version "=$AUDIT_VERSION" --locked --root target/verification-tools/analysis
+          git clone --depth 1 https://github.com/RustSec/advisory-db target/verification-tools/advisory-db
+      - name: Record prepared dependencies
+        run: python3 -B tools/record_verification_downloads.py --output target/continuous-downloads.json
+      - name: Build project offline
+        if: matrix.campaign == 'properties' || matrix.campaign == 'benchmark'
+        run: cargo build --workspace --offline --locked
+      - name: Generated typed programs
+        if: matrix.campaign == 'properties'
+        run: python3 -B tools/property_campaign.py --cases 512 --report target/continuous/properties.json
+      - name: Fuzz, Miri or RustSec campaign
+        if: matrix.campaign == 'fuzz' || matrix.campaign == 'miri' || matrix.campaign == 'audit'
+        run: python3 -B tools/analysis_campaign.py "${{ matrix.campaign }}" --seconds 180 --runs 1000000 --output "target/continuous/${{ matrix.campaign }}"
+      - name: Maintained program benchmarks
+        if: matrix.campaign == 'benchmark'
+        run: |
+          cargo xtask bench --output target/continuous/benchmarks
+          python3 -B tools/native_scaling.py --output target/continuous/scaling
+      - name: Retain reports and failing inputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ matrix.campaign }}
+          path: |
+            target/continuous/
+            target/continuous-downloads.json
+          retention-days: 30
