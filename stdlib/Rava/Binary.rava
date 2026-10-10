@@ -80,31 +80,31 @@ public type Signedness is either
 ## ```rava
 ## domain BinaryExample
 ## import Rava.Binary as Binary
-## 
+##
 ## def bytes hex(value of Bytes) ret String =
 ##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
-## 
+##
 ## def read hex(value of String) ret Bytes =
 ##   return when call Binary.decode hex(from: value)
 ##     is perfect with bytes then
 ##       yield bytes
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
-## 
+##
 ## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
-## 
+##
 ## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
 ##     is imperfect with reason then
 ##       yield "wrong-size"
-## 
+##
 ## def main() ret Bool =
 ##   return (call Binary.encode hex(from: call encode utf8(from: ""), lettercase: Binary.HexCase.Lower)) == ""
 ## ```
@@ -144,31 +144,31 @@ public def encode hex(from argument0 of Bytes, lettercase argument1 of HexCase) 
 ## ```rava
 ## domain BinaryExample
 ## import Rava.Binary as Binary
-## 
+##
 ## def bytes hex(value of Bytes) ret String =
 ##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
-## 
+##
 ## def read hex(value of String) ret Bytes =
 ##   return when call Binary.decode hex(from: value)
 ##     is perfect with bytes then
 ##       yield bytes
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
-## 
+##
 ## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
-## 
+##
 ## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
 ##     is imperfect with reason then
 ##       yield "wrong-size"
-## 
+##
 ## def main() ret Bool =
 ##   return (call Binary.decode hex(from: "")) == (perfect with call encode utf8(from: ""))
 ## ```
@@ -208,31 +208,31 @@ public def decode hex(from argument0 of String) ret Outcome of Bytes because Hex
 ## ```rava
 ## domain BinaryExample
 ## import Rava.Binary as Binary
-## 
+##
 ## def bytes hex(value of Bytes) ret String =
 ##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
-## 
+##
 ## def read hex(value of String) ret Bytes =
 ##   return when call Binary.decode hex(from: value)
 ##     is perfect with bytes then
 ##       yield bytes
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
-## 
+##
 ## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
-## 
+##
 ## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
 ##     is imperfect with reason then
 ##       yield "wrong-size"
-## 
+##
 ## def main() ret Bool =
 ##   return (call Binary.encode base64(from: call encode utf8(from: ""), alphabet: Binary.Base64Alphabet.Standard, padding: Binary.Base64Padding.Padded)) == ""
 ## ```
@@ -272,31 +272,31 @@ public def encode base64(from argument0 of Bytes, alphabet argument1 of Base64Al
 ## ```rava
 ## domain BinaryExample
 ## import Rava.Binary as Binary
-## 
+##
 ## def bytes hex(value of Bytes) ret String =
 ##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
-## 
+##
 ## def read hex(value of String) ret Bytes =
 ##   return when call Binary.decode hex(from: value)
 ##     is perfect with bytes then
 ##       yield bytes
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
-## 
+##
 ## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
-## 
+##
 ## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
 ##     is imperfect with reason then
 ##       yield "wrong-size"
-## 
+##
 ## def main() ret Bool =
 ##   return (call Binary.decode base64(from: "", alphabet: Binary.Base64Alphabet.Standard, padding: Binary.Base64Padding.Padded)) == (perfect with call encode utf8(from: ""))
 ## ```
@@ -336,31 +336,31 @@ public def decode base64(from argument0 of String, alphabet argument1 of Base64A
 ## ```rava
 ## domain BinaryExample
 ## import Rava.Binary as Binary
-## 
+##
 ## def bytes hex(value of Bytes) ret String =
 ##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
-## 
+##
 ## def read hex(value of String) ret Bytes =
 ##   return when call Binary.decode hex(from: value)
 ##     is perfect with bytes then
 ##       yield bytes
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
-## 
+##
 ## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
-## 
+##
 ## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
 ##     is imperfect with reason then
 ##       yield "wrong-size"
-## 
+##
 ## def main() ret Bool =
 ##   return (call integer hex(value: call Binary.write integer(value: 0, width: Binary.IntegerWidth.Bits8, signedness: Binary.Signedness.Unsigned, order: Binary.ByteOrder.BigEndian))) == "00"
 ## ```
@@ -400,31 +400,31 @@ public def write integer(value argument0 of Int, width argument1 of IntegerWidth
 ## ```rava
 ## domain BinaryExample
 ## import Rava.Binary as Binary
-## 
+##
 ## def bytes hex(value of Bytes) ret String =
 ##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
-## 
+##
 ## def read hex(value of String) ret Bytes =
 ##   return when call Binary.decode hex(from: value)
 ##     is perfect with bytes then
 ##       yield bytes
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
-## 
+##
 ## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
-## 
+##
 ## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
 ##     is imperfect with reason then
 ##       yield "wrong-size"
-## 
+##
 ## def main() ret Bool =
 ##   return (call Binary.read integer(from: call read hex(value: "00"), width: Binary.IntegerWidth.Bits8, signedness: Binary.Signedness.Unsigned, order: Binary.ByteOrder.BigEndian)) == (perfect with 0)
 ## ```
@@ -464,31 +464,31 @@ public def read integer(from argument0 of Bytes, width argument1 of IntegerWidth
 ## ```rava
 ## domain BinaryExample
 ## import Rava.Binary as Binary
-## 
+##
 ## def bytes hex(value of Bytes) ret String =
 ##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
-## 
+##
 ## def read hex(value of String) ret Bytes =
 ##   return when call Binary.decode hex(from: value)
 ##     is perfect with bytes then
 ##       yield bytes
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
-## 
+##
 ## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
-## 
+##
 ## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
 ##     is imperfect with reason then
 ##       yield "wrong-size"
-## 
+##
 ## def main() ret Bool =
 ##   return (call float hex(value: call Binary.read float(from: call read hex(value: "010000000000f07f"), order: Binary.ByteOrder.LittleEndian), order: Binary.ByteOrder.LittleEndian)) == "010000000000f07f"
 ## ```
@@ -528,34 +528,33 @@ public def write float(value argument0 of Float64, order argument1 of ByteOrder)
 ## ```rava
 ## domain BinaryExample
 ## import Rava.Binary as Binary
-## 
+##
 ## def bytes hex(value of Bytes) ret String =
 ##   return call Binary.encode hex(from: value, lettercase: Binary.HexCase.Lower)
-## 
+##
 ## def read hex(value of String) ret Bytes =
 ##   return when call Binary.decode hex(from: value)
 ##     is perfect with bytes then
 ##       yield bytes
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
-## 
+##
 ## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
-## 
+##
 ## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
 ##     is imperfect with reason then
 ##       yield "wrong-size"
-## 
+##
 ## def main() ret Bool =
 ##   return (call float hex(value: call Binary.read float(from: call read hex(value: "0000000000000000"), order: Binary.ByteOrder.BigEndian), order: Binary.ByteOrder.BigEndian)) == "0000000000000000"
 ## ```
 public def read float(from argument0 of Bytes, order argument1 of ByteOrder) ret Outcome of Float64 because BinarySizeIssue =
   return call _rava_binary_read_float(from: argument0, order: argument1)
-

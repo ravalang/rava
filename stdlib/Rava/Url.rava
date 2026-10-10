@@ -92,7 +92,7 @@ public alias Url to KernelUrl
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "https://A:443/x")
 ##     is imperfect with issue then
@@ -136,7 +136,7 @@ public def parse url(from value of String) ret Outcome of Url because ParseUrlIs
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -184,7 +184,7 @@ public def resolve url(reference of String, against base of Url) ret Outcome of 
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -228,7 +228,7 @@ public def render url(value of Url) ret String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -272,7 +272,7 @@ public def components(of value of Url) ret UrlComponents =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -317,7 +317,7 @@ public def scheme(of value of Url) ret String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -362,7 +362,7 @@ public def host(of value of Url) ret Option of Host =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   return (call Urls.host text(of: Urls.Host.Domain with "abc")) == "abc"
 ## ```
@@ -410,7 +410,7 @@ public def host text(of value of Host) ret String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -455,7 +455,7 @@ public def port(of value of Url) ret Option of Nat =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -516,7 +516,7 @@ public def effective port(of value of Url) ret Option of Nat =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -561,7 +561,7 @@ public def path(of value of Url) ret String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -606,7 +606,7 @@ public def path segments(of value of Url) ret Option of (List of String) =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -651,7 +651,7 @@ public def query(of value of Url) ret Option of String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "https://a/?a=1&a=2")
 ##     is imperfect with issue then
@@ -695,7 +695,7 @@ public def query parameters(of value of Url) ret Outcome of (List of (Pair of St
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -740,7 +740,7 @@ public def fragment(of value of Url) ret Option of String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -799,7 +799,7 @@ public def origin(of value of Url) ret Option of String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -847,7 +847,7 @@ public def append path segment(to base of Url, segment of String) ret Outcome of
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -892,7 +892,7 @@ public def append query parameter(to base of Url, name of String, value of Strin
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -937,7 +937,7 @@ public def replace query parameters(in base of Url, with parameters of List of (
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "HTTPS://Example.com:443/a/b?x=1#f")
 ##     is imperfect with issue then
@@ -982,7 +982,7 @@ public def replace fragment(in base of Url, with fragment of Option of String) r
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.parse url(from: "https://a/%7e/%2f?x=%41#%62")
 ##     is imperfect with issue then
@@ -1027,7 +1027,7 @@ public def normalized url(of value of Url) ret Url =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   return (call Urls.percent encode(from: call encode utf8(from: "é /?#%\\'~"), set: Urls.EncodeSet.Component)) == "%C3%A9%20%2F%3F%23%25%5C%27~"
 ## ```
@@ -1067,7 +1067,7 @@ public def percent encode(from value of Bytes, set of EncodeSet) ret String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   return (call Urls.percent encode string(from: "é /?#%\\'~", set: Urls.EncodeSet.Component)) == "%C3%A9%20%2F%3F%23%25%5C%27~"
 ## ```
@@ -1107,7 +1107,7 @@ public def percent encode string(from value of String, set of EncodeSet) ret Str
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   when call Urls.percent decode(from: "%00%ff+")
 ##     is imperfect with issue then
@@ -1151,7 +1151,7 @@ public def percent decode(from value of String) ret Outcome of Bytes because Per
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   return (call Urls.percent decode string(from: "%C3%A9+")) == (perfect with "é+")
 ## ```
@@ -1191,7 +1191,7 @@ public def percent decode string(from value of String) ret Outcome of String bec
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   return (call Urls.encode form(from: [("a", "1"), ("a", "2")])) == "a=1&a=2"
 ## ```
@@ -1231,7 +1231,7 @@ public def encode form(from parameters of List of (Pair of String and String)) r
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Url as Urls
-## 
+##
 ## def main() ret Bool =
 ##   return (call Urls.decode form(from: "&a=1&&a=2&")) == (perfect with [("a", "1"), ("a", "2")])
 ## ```

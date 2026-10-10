@@ -169,4 +169,3 @@ impl AdapterOperations for Witness {
         Ok(exact(&arg_0.iter().map(big).sum::<BigInt>()))
     }
 }
-

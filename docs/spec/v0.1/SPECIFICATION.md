@@ -1,7 +1,7 @@
 # Rava
 ## Canonical language specification · Version 0.0.2
 
-**Baseline date:** 19 September 2026  
+**Baseline date:** 19 September 2026\
 **Status:** normative design baseline
 
 Rava is a general-purpose, statically typed language in which programs express a connected account of their purpose, data, decisions, and effects. Its narrative syntax gives that account a readable form with precisely defined computational meaning.
@@ -664,7 +664,7 @@ Version 0.0.2 assigns a single rule to each defined construct. Additional APIs a
 
 These references identify the external format versions and tooling used by this specification.
 
-**EXT-UNICODE:** The Unicode Consortium, Unicode 16.0.0 and its Unicode Text Segmentation annex. https://www.unicode.org/versions/Unicode16.0.0/  
-**EXT-JSON:** IETF RFC 8259, The JavaScript Object Notation (JSON) Data Interchange Format. https://www.rfc-editor.org/rfc/rfc8259  
-**EXT-COMMONMARK:** CommonMark specification 0.31.2. https://spec.commonmark.org/0.31.2/  
+**EXT-UNICODE:** The Unicode Consortium, Unicode 16.0.0 and its Unicode Text Segmentation annex. https://www.unicode.org/versions/Unicode16.0.0/\
+**EXT-JSON:** IETF RFC 8259, The JavaScript Object Notation (JSON) Data Interchange Format. https://www.rfc-editor.org/rfc/rfc8259\
+**EXT-COMMONMARK:** CommonMark specification 0.31.2. https://spec.commonmark.org/0.31.2/\
 **EXT-LARK:** Lark stand-alone LALR parser generation documentation; the shipped checker is generated using the installed Lark 1.3.1. https://lark-parser.readthedocs.io/en/stable/tools.html

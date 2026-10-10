@@ -74,4 +74,3 @@ class Completed:
     link: object
     link_inputs: object
     native: object
-

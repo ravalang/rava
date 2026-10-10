@@ -59,7 +59,7 @@ public alias Cookie to KernelCookie
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Http as Http
-## 
+##
 ## def main() ret Bool =
 ##   when call Http.header name(from: "Content-Type")
 ##     is imperfect with issue then
@@ -103,7 +103,7 @@ public def header name(from value of String) ret Outcome of HeaderName because H
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Http as Http
-## 
+##
 ## def main() ret Bool =
 ##   when call Http.header name(from: "X-Token")
 ##     is imperfect with issue then
@@ -147,7 +147,7 @@ public def header name text(value of HeaderName) ret String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Http as Http
-## 
+##
 ## def main() ret Bool =
 ##   when call Http.header value(from: "")
 ##     is imperfect with issue then
@@ -191,7 +191,7 @@ public def header value(from value of String) ret Outcome of HeaderValue because
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Http as Http
-## 
+##
 ## def main() ret Bool =
 ##   when call Http.header value(from: "x\ty")
 ##     is imperfect with issue then
@@ -235,7 +235,7 @@ public def header value text(value of HeaderValue) ret String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Http as Http
-## 
+##
 ## def main() ret Bool =
 ##   when call Http.cookie(name: "Session", value: "\"abc\"")
 ##     is imperfect with issue then
@@ -279,7 +279,7 @@ public def cookie(name of String, value of String) ret Outcome of Cookie because
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Http as Http
-## 
+##
 ## def main() ret Bool =
 ##   when call Http.cookie(name: "Session", value: "\"abc\"")
 ##     is imperfect with issue then
@@ -323,7 +323,7 @@ public def cookie name(of value of Cookie) ret String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Http as Http
-## 
+##
 ## def main() ret Bool =
 ##   when call Http.cookie(name: "Session", value: "\"abc\"")
 ##     is imperfect with issue then
@@ -367,7 +367,7 @@ public def cookie value(of value of Cookie) ret String =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Http as Http
-## 
+##
 ## def main() ret Bool =
 ##   when call Http.cookie(name: "Session", value: "\"abc\"")
 ##     is imperfect with issue then
@@ -411,7 +411,7 @@ public def cookie header(from cookies of List of Cookie) ret HeaderValue =
 ## ```rava
 ## domain ProtocolExample
 ## import Rava.Http as Http
-## 
+##
 ## def main() ret Bool =
 ##   when call Http.cookie(name: "Session", value: "\"abc\"")
 ##     is imperfect with issue then

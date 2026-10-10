@@ -67,7 +67,7 @@ def remaining count with any Item(after consumed of Index, in items of List of I
 ## ```rava
 ## domain ListPrependExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret List of Int =
 ##   return call Lists.prepend(value: 0, to: [1, 2])
 ## ```
@@ -109,7 +109,7 @@ public def prepend with any Item(value of Item, to items of List of Item) ret Li
 ## ```rava
 ## domain ListReverseExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret List of Int =
 ##   return call Lists.reverse(in: [1, 2, 3])
 ## ```
@@ -151,7 +151,7 @@ public def reverse with any Item(in items of List of Item) ret List of Item =
 ## ```rava
 ## domain ListFirstItemsExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret List of Int =
 ##   return call Lists.first items(count: 2, in: [0, 1, 2])
 ## ```
@@ -203,7 +203,7 @@ public def first items with any Item(count of Nat, in items of List of Item) ret
 ## ```rava
 ## domain ListItemsAfterFirstExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret List of Int =
 ##   return call Lists.items after first(count: 2, in: [0, 1, 2])
 ## ```
@@ -255,7 +255,7 @@ public def items after first with any Item(count of Nat, in items of List of Ite
 ## ```rava
 ## domain ListPairedItemsExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue =
 ##   return call Lists.paired items(left: [1, 2], right: ["a", "b"])
 ## ```
@@ -311,7 +311,7 @@ public def paired items with any Left, Right(left of List of Left, right of List
 ## ```rava
 ## domain ListSeparatedPairsExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret Pair of (List of Int) and (List of String) =
 ##   return call Lists.separated pairs(in: [(1, "a"), (2, "b")])
 ## ```
@@ -359,7 +359,7 @@ public def separated pairs with any Left, Right(in pairs of List of (Pair of Lef
 ## ```rava
 ## domain ListChunksExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =
 ##   return call Lists.chunks(in: [1, 2, 3], size: 2)
 ## ```
@@ -421,7 +421,7 @@ public def chunks with any Item(in items of List of Item, size of Nat) ret Outco
 ## ```rava
 ## domain ListFlattenExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret List of Int =
 ##   return call Lists.flatten(in: [[], [1, 2], [], [3]])
 ## ```
@@ -470,17 +470,17 @@ public def flatten with any Item(in lists of List of (List of Item)) ret List of
 ## ```rava
 ## domain ListAccumulateExample
 ## import Rava.List as Lists
-## 
+##
 ## def append digit(state of Int, item of Int) ret Int =
 ##   return state * 10 + item
-## 
+##
 ## def first positive(item of Int) ret Bool =
 ##   when item < 0
 ##     is true then
 ##       return call first positive(item: item)
 ##     is false then
 ##       return item > 0
-## 
+##
 ## def main() ret Int =
 ##   return call Lists.accumulate(over: [1, 2, 3], initial: 0, using: function append digit)
 ## ```
@@ -528,17 +528,17 @@ public def accumulate with any Item, State(over items of List of Item, initial o
 ## ```rava
 ## domain ListAccumulatedStatesExample
 ## import Rava.List as Lists
-## 
+##
 ## def append digit(state of Int, item of Int) ret Int =
 ##   return state * 10 + item
-## 
+##
 ## def first positive(item of Int) ret Bool =
 ##   when item < 0
 ##     is true then
 ##       return call first positive(item: item)
 ##     is false then
 ##       return item > 0
-## 
+##
 ## def main() ret List of Int =
 ##   return call Lists.accumulated states(over: [1, 2, 3], initial: 0, using: function append digit)
 ## ```
@@ -587,17 +587,17 @@ public def accumulated states with any Item, State(over items of List of Item, i
 ## ```rava
 ## domain ListFirstMatchingExample
 ## import Rava.List as Lists
-## 
+##
 ## def append digit(state of Int, item of Int) ret Int =
 ##   return state * 10 + item
-## 
+##
 ## def first positive(item of Int) ret Bool =
 ##   when item < 0
 ##     is true then
 ##       return call first positive(item: item)
 ##     is false then
 ##       return item > 0
-## 
+##
 ## def main() ret Option of Int =
 ##   return call Lists.first matching(in: [0, 2, -1], where: function first positive)
 ## ```
@@ -649,17 +649,17 @@ public def first matching with any Item(in items of List of Item, where predicat
 ## ```rava
 ## domain ListFirstIndexExample
 ## import Rava.List as Lists
-## 
+##
 ## def append digit(state of Int, item of Int) ret Int =
 ##   return state * 10 + item
-## 
+##
 ## def first positive(item of Int) ret Bool =
 ##   when item < 0
 ##     is true then
 ##       return call first positive(item: item)
 ##     is false then
 ##       return item > 0
-## 
+##
 ## def main() ret Option of Index =
 ##   return call Lists.first index(in: [0, 2, -1], where: function first positive)
 ## ```
@@ -711,7 +711,7 @@ public def first index with any Item(in items of List of Item, where predicate o
 ## ```rava
 ## domain ListFirstItemExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret Option of Int =
 ##   return call Lists.first item(in: [4, 5])
 ## ```
@@ -753,7 +753,7 @@ public def first item with any Item(in items of List of Item) ret Option of Item
 ## ```rava
 ## domain ListLastItemExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret Option of Int =
 ##   return call Lists.last item(in: [4, 5])
 ## ```
@@ -801,7 +801,7 @@ public def last item with any Item(in items of List of Item) ret Option of Item 
 ## ```rava
 ## domain ListIntegersExample
 ## import Rava.List as Lists
-## 
+##
 ## def main() ret List of Int =
 ##   return call Lists.integers(starting: -2, until: 2)
 ## ```
