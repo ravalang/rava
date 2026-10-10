@@ -118,6 +118,11 @@ fn publication_diagnostic(directory: &Path, failure: project_creation::Error) ->
     let (reason, detail) = match failure.failure {
         Failure::Target => (Reason::InitTarget, "Project creation requires an absent ordinary destination leaf and the exact two-file template.".into()),
         Failure::Changed => (Reason::InitConflict, "The selected parent or staged project changed before publication.".into()),
+        // Selection opens the parent folder, which must already exist (Design 69, decision 4).
+        Failure::Io(error) if failure.stage == "selection" && error.kind() == std::io::ErrorKind::NotFound => {
+            let parent = directory.parent().filter(|parent| !parent.as_os_str().is_empty()).unwrap_or(Path::new("."));
+            (Reason::InitIo, format!("The folder `{}` does not exist. Create it first, or choose a destination in an existing folder.", parent.display()))
+        }
         Failure::Io(error) => (Reason::InitIo, format!("Project creation could not complete {}: {error}", failure.stage)),
     };
     let mut result = diagnostic(directory, failure.stage, failure.published, reason, detail);
@@ -492,6 +497,14 @@ mod tests {
         assert_eq!(
             receipt.diagnostics[0].explanation.as_ref().unwrap().reason,
             Reason::InitIo
+        );
+        // The message names the missing folder and what to do.
+        assert_eq!(
+            &*receipt.diagnostics[0].message,
+            format!(
+                "The folder `{}` does not exist. Create it first, or choose a destination in an existing folder.",
+                temp.0.join("missing").display()
+            )
         );
         assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
     }
