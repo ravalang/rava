@@ -39,6 +39,7 @@ mod files_unix;
 pub mod intelligence;
 mod mail;
 pub mod native_build;
+pub mod policy;
 pub mod providers;
 mod smtp;
 pub mod source_files;
@@ -490,7 +491,8 @@ impl Host {
                 "Console uses a byte allowance, no root, and Written acceptance semantics.",
             ));
         }
-        if request.maximum == 0 {
+        // A launch policy's write total of zero allows zero bytes; other bounds are positive.
+        if request.maximum == 0 && !matches!(request.kind, Kind::FileWrite | Kind::Console) {
             return Err(
                 ConfigError::bounds("maximum", 1, usize::MAX as u64, Some(0))
                     .at(&["grants".into(), request.name.clone()])

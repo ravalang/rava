@@ -1,0 +1,478 @@
+use super::*;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT: AtomicU64 = AtomicU64::new(0);
+struct Folder(PathBuf);
+impl Folder {
+    fn new() -> Self {
+        let path = std::env::temp_dir().join(format!(
+            "rava-policy-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(path.join("data/inner")).unwrap();
+        std::fs::write(path.join("data/report.csv"), b"a,b\n").unwrap();
+        Self(std::fs::canonicalize(path).unwrap())
+    }
+    fn document(&self, text: &str) -> DocumentInput {
+        DocumentInput {
+            name: "policy.toml".into(),
+            text: text.into(),
+            base: Some(self.0.clone()),
+        }
+    }
+}
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+fn params(list: &[(&str, &str)]) -> Vec<(String, String)> {
+    list.iter()
+        .map(|(l, t)| ((*l).to_owned(), (*t).to_owned()))
+        .collect()
+}
+fn with_document(folder: &Folder, text: &str) -> Inputs {
+    Inputs {
+        document: Some(folder.document(text)),
+        flags: Vec::new(),
+        working_directory: folder.0.clone(),
+    }
+}
+/// The headline and source fact of a refusal.
+fn refusal(error: HostError) -> (String, Option<(usize, usize)>) {
+    let diagnostic = error.diagnostic("E_GRANT");
+    let source = diagnostic.explanation.as_ref().and_then(|e| {
+        e.facts.iter().find_map(|f| match &f.value {
+            FactValue::Source {
+                byte_offset: Some(o),
+                byte_length: Some(l),
+                ..
+            } => Some((*o, *l)),
+            _ => None,
+        })
+    });
+    (diagnostic.message.to_string(), source)
+}
+fn at(text: &str, error: HostError) -> String {
+    let (message, source) = refusal(error);
+    let (offset, length) = source.unwrap_or_else(|| panic!("no source span: {message}"));
+    text[offset..offset + length].to_owned()
+}
+
+const READER: &str = "schema = 2\nprofile = \"local-v1\"\n\n[bindings]\ninput = \"documents\"\n\n[grants.documents]\nkind = \"file-read\"\nroot = \"data\"\nactions = [\"read\", \"list\"]\nrecursive = true\n";
+
+#[test]
+fn a_document_grant_resolves_against_its_folder_with_profile_defaults() {
+    let folder = Folder::new();
+    let evaluated = evaluate(
+        &with_document(&folder, READER),
+        &params(&[("input", "FileRead")]),
+    )
+    .unwrap();
+    let request = &evaluated.selections.requests[0];
+    assert_eq!(request.kind, Kind::FileRead);
+    assert_eq!(
+        request.root.as_deref(),
+        Some(folder.0.join("data").as_path())
+    );
+    assert_eq!(request.maximum, 8 << 20);
+    let policy = request.file_policy.unwrap();
+    assert_eq!(policy.actions, Actions::READ.union(Actions::LIST));
+    assert_eq!(policy.scope, Scope::Tree);
+    assert!(!policy.bounded_streams);
+    assert_eq!(policy.read_total, None);
+    let entry = &evaluated.plan.entries[0];
+    assert_eq!(entry.scope, Some("folder tree"));
+    assert_eq!(entry.broad, vec!["the whole folder tree"]);
+    assert_eq!(
+        entry.origin,
+        Origin::Policy {
+            document: "policy.toml".into(),
+            line: 7
+        }
+    );
+    assert_eq!(entry.limits[0].value, LimitValue::NoTotal);
+    assert_eq!(entry.limits[1].origin, LimitOrigin::Profile);
+    assert!(
+        evaluated
+            .plan
+            .render()
+            .contains("input: file-read grant `documents`")
+    );
+    assert_eq!(evaluated.plan.profile_identity, LOCAL_V1.identity());
+}
+
+#[test]
+fn the_envelope_is_required_and_exact() {
+    let folder = Folder::new();
+    let p = params(&[("input", "FileRead")]);
+    for (text, located) in [
+        ("profile = \"local-v1\"\n", None),
+        ("schema = 1\nprofile = \"local-v1\"\n", Some("1")),
+        ("schema = 2\n", None),
+        (
+            "schema = 2\nprofile = \"confined-v1\"\n",
+            Some("\"confined-v1\""),
+        ),
+        (
+            "schema = 2\nprofile = \"local-v1\"\nextra = 1\n",
+            Some("extra"),
+        ),
+        ("schema = 2\nprofile = \"local-v1\"\nschema = 2\n", None),
+    ] {
+        let error = evaluate(&with_document(&folder, text), &p).unwrap_err();
+        if let Some(expected) = located {
+            assert_eq!(at(text, error), expected, "{text}");
+        }
+    }
+}
+
+#[test]
+fn bindings_must_name_defined_grants_and_cover_every_label() {
+    let folder = Folder::new();
+    let p = params(&[("input", "FileRead")]);
+    let missing = READER.replace("input = \"documents\"", "input = \"other\"");
+    assert_eq!(
+        at(
+            &missing,
+            evaluate(&with_document(&folder, &missing), &p).unwrap_err()
+        ),
+        "\"other\""
+    );
+    let absent = READER.replace("input = \"documents\"", "input = false");
+    assert!(
+        refusal(evaluate(&with_document(&folder, &absent), &p).unwrap_err())
+            .0
+            .contains("`input:`")
+    );
+    let unbound = READER.replace("input = \"documents\"\n", "");
+    assert!(evaluate(&with_document(&folder, &unbound), &p).is_err());
+    let unknown = READER.replace(
+        "input = \"documents\"",
+        "input = \"documents\"\nextra = \"documents\"",
+    );
+    assert!(
+        refusal(evaluate(&with_document(&folder, &unknown), &p).unwrap_err())
+            .0
+            .contains("`extra:`")
+    );
+    let truth = READER.replace("input = \"documents\"", "input = true");
+    assert_eq!(
+        at(
+            &truth,
+            evaluate(&with_document(&folder, &truth), &p).unwrap_err()
+        ),
+        "true"
+    );
+    let wrong = evaluate(
+        &with_document(&folder, READER),
+        &params(&[("input", "FileWrite")]),
+    );
+    assert!(refusal(wrong.unwrap_err()).0.contains("requires FileWrite"));
+}
+
+#[test]
+fn file_grants_check_their_fields() {
+    let folder = Folder::new();
+    let p = params(&[("input", "FileRead")]);
+    for (change, from, to) in [
+        (
+            "an unknown field",
+            "recursive = true",
+            "recursive = true\ncolour = 1",
+        ),
+        (
+            "a write action",
+            "[\"read\", \"list\"]",
+            "[\"read\", \"remove\"]",
+        ),
+        ("append", "[\"read\", \"list\"]", "[\"read\", \"append\"]"),
+        (
+            "a repeated action",
+            "[\"read\", \"list\"]",
+            "[\"read\", \"read\"]",
+        ),
+        ("no actions", "actions = [\"read\", \"list\"]\n", ""),
+        ("no recursion on a folder", "recursive = true\n", ""),
+        ("a missing root", "root = \"data\"", "root = \"absent\""),
+        (
+            "a lifetime",
+            "recursive = true",
+            "recursive = true\nlifetime = \"session\"",
+        ),
+        (
+            "an unlimited total",
+            "recursive = true",
+            "recursive = true\nlimits = { maximum_read_bytes = \"unlimited\" }",
+        ),
+        (
+            "a negative total",
+            "recursive = true",
+            "recursive = true\nlimits = { maximum_read_bytes = -1 }",
+        ),
+        (
+            "a zero live bound",
+            "recursive = true",
+            "recursive = true\nlimits = { maximum_entries = 0 }",
+        ),
+    ] {
+        let text = READER.replace(from, to);
+        assert!(
+            evaluate(&with_document(&folder, &text), &p).is_err(),
+            "{change}"
+        );
+    }
+    let file = READER
+        .replace("root = \"data\"", "root = \"data/report.csv\"")
+        .replace("recursive = true\n", "");
+    let evaluated = evaluate(&with_document(&folder, &file), &p).unwrap();
+    assert_eq!(
+        evaluated.selections.requests[0].file_policy.unwrap().scope,
+        Scope::Exact
+    );
+    let entries = READER.replace("recursive = true", "recursive = false");
+    let evaluated = evaluate(&with_document(&folder, &entries), &p).unwrap();
+    assert_eq!(
+        evaluated.selections.requests[0].file_policy.unwrap().scope,
+        Scope::Direct
+    );
+    let zero = READER.replace(
+        "recursive = true",
+        "recursive = true\nlimits = { maximum_read_bytes = 0 }",
+    );
+    let evaluated = evaluate(&with_document(&folder, &zero), &p).unwrap();
+    assert_eq!(
+        evaluated.selections.requests[0]
+            .file_policy
+            .unwrap()
+            .read_total,
+        Some(0)
+    );
+}
+
+#[test]
+fn flags_grant_one_resource_each() {
+    let folder = Folder::new();
+    let inputs = |flags: Vec<Flag>| Inputs {
+        document: None,
+        flags,
+        working_directory: folder.0.clone(),
+    };
+    let read = Flag::parse(FlagKind::Read, "input=data/report.csv").unwrap();
+    let write = Flag::parse(FlagKind::Write, "output=data/out.json").unwrap();
+    let evaluated = evaluate(
+        &inputs(vec![read.clone(), write]),
+        &params(&[("input", "FileRead"), ("output", "FileWrite")]),
+    )
+    .unwrap();
+    let [reader, writer] = &evaluated.selections.requests[..] else {
+        panic!("two requests");
+    };
+    assert_eq!(reader.file_policy.unwrap().scope, Scope::Exact);
+    assert_eq!(
+        reader.file_policy.unwrap().actions,
+        Actions::READ.union(Actions::INSPECT)
+    );
+    assert_eq!(
+        writer.root.as_deref(),
+        Some(folder.0.join("data/out.json").as_path())
+    );
+    assert_eq!(
+        writer.file_policy.unwrap().actions,
+        Actions::CREATE.union(Actions::REPLACE)
+    );
+    assert_eq!(writer.maximum, usize::MAX);
+    assert_eq!(
+        evaluated.plan.entries[0].origin,
+        Origin::Flag { option: "--read" }
+    );
+    assert_eq!(
+        evaluated.plan.entries[1].limits[0].origin,
+        LimitOrigin::Flag
+    );
+    let tree = Flag::parse(FlagKind::Read, "input=data").unwrap();
+    let evaluated = evaluate(&inputs(vec![tree]), &params(&[("input", "FileRead")])).unwrap();
+    assert_eq!(
+        evaluated.selections.requests[0]
+            .file_policy
+            .unwrap()
+            .actions,
+        Actions::ALL_READ
+    );
+    assert!(Flag::parse(FlagKind::Read, "input").is_err());
+    assert!(Flag::parse(FlagKind::Read, "=x").is_err());
+    let twice = evaluate(
+        &inputs(vec![read.clone(), read.clone()]),
+        &params(&[("input", "FileRead")]),
+    );
+    assert!(twice.is_err());
+    let missing = Flag::parse(FlagKind::Read, "input=data/none.csv").unwrap();
+    assert!(evaluate(&inputs(vec![missing]), &params(&[("input", "FileRead")])).is_err());
+    let mut both = with_document(&folder, READER);
+    both.flags.push(read);
+    assert!(evaluate(&both, &params(&[("input", "FileRead")])).is_err());
+}
+
+#[test]
+fn two_labels_bound_to_one_grant_share_it() {
+    let folder = Folder::new();
+    let text = READER.replace(
+        "input = \"documents\"",
+        "input = \"documents\"\npreview = \"documents\"",
+    );
+    let evaluated = evaluate(
+        &with_document(&folder, &text),
+        &params(&[("input", "FileRead"), ("preview", "FileRead")]),
+    )
+    .unwrap();
+    assert_eq!(
+        evaluated.selections.requests[0],
+        evaluated.selections.requests[1]
+    );
+    assert_eq!(evaluated.plan.entries[1].label, "preview");
+}
+
+#[test]
+fn other_kinds_map_to_their_existing_requests() {
+    let folder = Folder::new();
+    let text = "schema = 2\nprofile = \"local-v1\"\n[bindings]\nout = \"terminal\"\ncells = \"memory\"\nnow = \"time\"\nwork = \"workers\"\nsettings = \"env\"\n\
+        [grants.terminal]\nkind = \"console\"\nactions = [\"write\"]\n\
+        [grants.memory]\nkind = \"state\"\nlimits = { maximum_cells = 64 }\n\
+        [grants.time]\nkind = \"clock\"\n\
+        [grants.workers]\nkind = \"task\"\n\
+        [grants.env]\nkind = \"environment\"\nnames = [\"HOME\"]\n";
+    let evaluated = evaluate(
+        &with_document(&folder, text),
+        &params(&[
+            ("out", "Console"),
+            ("cells", "State"),
+            ("now", "Clock"),
+            ("work", "TaskAuthority"),
+            ("settings", "Rava.Environment.EnvironmentGrant"),
+        ]),
+    )
+    .unwrap();
+    let r = &evaluated.selections.requests;
+    assert_eq!((r[0].kind, r[0].maximum), (Kind::Console, usize::MAX));
+    assert_eq!((r[1].kind, r[1].maximum), (Kind::State, 64));
+    assert_eq!((r[2].kind, r[2].maximum), (Kind::Clock, 1));
+    assert_eq!((r[3].kind, r[3].maximum), (Kind::TaskAuthority, 6));
+    assert_eq!(evaluated.selections.environments["env"].names, vec!["HOME"]);
+    assert_eq!(
+        evaluated.selections.environments["env"].maximum_bytes,
+        64 << 10
+    );
+    let console = text.replace("actions = [\"write\"]\n", "");
+    assert!(
+        evaluate(
+            &with_document(&folder, &console),
+            &params(&[("out", "Console")])
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn metered_counters_are_stated_finite_or_unlimited() {
+    let folder = Folder::new();
+    let p = params(&[("random", "Rava.Security.EntropyGrant")]);
+    let base = "schema = 2\nprofile = \"local-v1\"\n[bindings]\nrandom = \"entropy\"\n[grants.entropy]\nkind = \"entropy\"\n";
+    let missing = format!("{base}limits = {{ maximum_calls = 4 }}\n");
+    assert!(
+        refusal(evaluate(&with_document(&folder, &missing), &p).unwrap_err())
+            .0
+            .contains("maximum_entropy_bytes")
+    );
+    let stated =
+        format!("{base}limits = {{ maximum_calls = 4, maximum_entropy_bytes = \"unlimited\" }}\n");
+    let evaluated = evaluate(&with_document(&folder, &stated), &p).unwrap();
+    assert!(matches!(
+        evaluated.selections.security["entropy"],
+        crate::security::SecurityRequest::Entropy(_)
+    ));
+    assert_eq!(
+        evaluated.plan.entries[0].broad,
+        vec!["an unlimited metered counter"]
+    );
+    let old_name = format!("{base}limits = {{ maximum_calls = 4, maximum_bytes = 8 }}\n");
+    assert!(evaluate(&with_document(&folder, &old_name), &p).is_err());
+}
+
+#[test]
+fn policy_bounds_are_enforced_before_installation() {
+    let folder = Folder::new();
+    let p = params(&[("input", "FileRead")]);
+    let large = format!("{READER}# {}\n", "x".repeat(1 << 20));
+    assert!(evaluate(&with_document(&folder, &large), &p).is_err());
+    let deep = format!("{READER}nested = {}1{}\n", "[".repeat(20), "]".repeat(20));
+    assert!(evaluate(&with_document(&folder, &deep), &p).is_err());
+    let reserved = READER
+        .replace("[grants.documents]", "[grants.\"--read input\"]")
+        .replace("input = \"documents\"", "input = \"--read input\"");
+    assert!(evaluate(&with_document(&folder, &reserved), &p).is_err());
+}
+
+#[test]
+fn a_descriptor_policy_needs_absolute_roots() {
+    let folder = Folder::new();
+    let mut inputs = with_document(&folder, READER);
+    inputs.document.as_mut().unwrap().base = None;
+    assert!(evaluate(&inputs, &params(&[("input", "FileRead")])).is_err());
+    let absolute = READER.replace(
+        "root = \"data\"",
+        &format!("root = \"{}\"", folder.0.join("data").display()),
+    );
+    let mut inputs = with_document(&folder, &absolute);
+    inputs.document.as_mut().unwrap().base = None;
+    assert!(evaluate(&inputs, &params(&[("input", "FileRead")])).is_ok());
+}
+
+#[test]
+fn evaluated_grants_install_and_enforce_their_scope() {
+    let folder = Folder::new();
+    let inputs = Inputs {
+        document: None,
+        flags: vec![
+            Flag::parse(FlagKind::Read, "input=data/report.csv").unwrap(),
+            Flag::parse(FlagKind::Write, "output=data/out.json").unwrap(),
+        ],
+        working_directory: folder.0.clone(),
+    };
+    let evaluated = evaluate(
+        &inputs,
+        &params(&[("input", "FileRead"), ("output", "FileWrite")]),
+    )
+    .unwrap();
+    let mut host = crate::Host::real();
+    let grants = host.install_selections(evaluated.selections).unwrap();
+    assert_eq!(host.read(grants[0], "").unwrap(), b"a,b\n");
+    assert_eq!(host.read(grants[0], "inner"), Err(crate::ReadIssue::Denied));
+    assert!(host.save(grants[1], "", b"{}", None).is_ok());
+    assert_eq!(
+        host.save(grants[1], "report.csv", b"x", None),
+        Err(crate::WriteIssue::Denied)
+    );
+    let zero = READER
+        .replace("kind = \"file-read\"", "kind = \"file-write\"")
+        .replace("[\"read\", \"list\"]", "[\"create\"]")
+        .replace(
+            "recursive = true",
+            "recursive = true\nlimits = { maximum_write_bytes = 0 }",
+        );
+    let evaluated = evaluate(
+        &with_document(&folder, &zero),
+        &params(&[("input", "FileWrite")]),
+    )
+    .unwrap();
+    let grants = host.install_selections(evaluated.selections).unwrap();
+    assert_eq!(
+        host.save(grants[0], "empty.txt", b"", None)
+            .map(|r| r.byte_count),
+        Ok(0)
+    );
+    assert_eq!(
+        host.save(grants[0], "full.txt", b"x", None),
+        Err(crate::WriteIssue::TooLarge)
+    );
+}

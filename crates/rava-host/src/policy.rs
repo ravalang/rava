@@ -1,0 +1,687 @@
+//! Launch policies: the runner's grants-only document (schema 2), the short flags `--read`
+//! and `--write`, the `local-v1` profile, and the plan they produce. One evaluator serves
+//! every launch path and yields the same `LaunchSelections` that manifests produce, so the
+//! host installs grants from either source the same way.
+mod document;
+mod plan;
+mod profile;
+
+pub use document::DocumentInput;
+pub use plan::{LimitOrigin, LimitValue, Origin, Plan, PlanEntry, PlanLimit};
+pub use profile::{LOCAL_V1, LOCAL_V1_ENFORCEMENT, Profile};
+
+use crate::{
+    EnvironmentRequest, GrantState, HostError, Kind, LaunchSelections, Persistence, Request,
+    files::{Actions, Policy, Scope},
+};
+use document::{Binding, Body, Document, Reader};
+use rava_source::diagnostic::{FactValue, Reason};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FlagKind {
+    Read,
+    Write,
+}
+impl FlagKind {
+    pub fn option(self) -> &'static str {
+        match self {
+            Self::Read => "--read",
+            Self::Write => "--write",
+        }
+    }
+}
+
+/// A short launch flag: one entry label and one file or folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Flag {
+    pub kind: FlagKind,
+    pub label: String,
+    pub path: PathBuf,
+}
+impl Flag {
+    /// Reads a flag's `LABEL=PATH` value.
+    pub fn parse(kind: FlagKind, value: &str) -> Result<Self, HostError> {
+        match value.split_once('=') {
+            Some((label, path))
+                if !label.is_empty() && !path.is_empty() && !path.contains('\0') =>
+            {
+                Ok(Self {
+                    kind,
+                    label: label.to_owned(),
+                    path: PathBuf::from(path),
+                })
+            }
+            _ => Err(HostError::requirement(
+                Reason::GrantSelection,
+                "read launch flags",
+                format!("`{} {value}` is not a LABEL=PATH value.", kind.option()),
+                format!(
+                    "Write `{} LABEL=PATH`, naming an entry label and one file or folder.",
+                    kind.option()
+                ),
+            )),
+        }
+    }
+}
+
+/// What a launch received: an optional document, the flags, and the folder flag paths
+/// resolve against.
+#[derive(Clone, Debug, Default)]
+pub struct Inputs {
+    pub document: Option<DocumentInput>,
+    pub flags: Vec<Flag>,
+    pub working_directory: PathBuf,
+}
+
+#[derive(Clone, Debug)]
+pub struct Evaluated {
+    pub selections: LaunchSelections,
+    pub plan: Plan,
+}
+
+/// The source type an entry parameter declares for each schema 2 kind.
+fn source_type(kind: &str) -> &'static str {
+    match kind {
+        "file-read" => Kind::FileRead.source(),
+        "file-write" => Kind::FileWrite.source(),
+        "console" => Kind::Console.source(),
+        "state" => Kind::State.source(),
+        "task" => Kind::TaskAuthority.source(),
+        "clock" => Kind::Clock.source(),
+        "environment" => Kind::Environment.source(),
+        "application_urls" => Kind::ApplicationUrls.source(),
+        "entropy" => Kind::Entropy.source(),
+        "secret" => Kind::Secret.source(),
+        "secret-export" => Kind::SecretExport.source(),
+        _ => Kind::ProviderGrant.source(),
+    }
+}
+
+/// A binding's resolved grant, shared by every label bound to it.
+#[derive(Clone)]
+struct Resolved {
+    request: Request,
+    environment: Option<EnvironmentRequest>,
+    security: Option<crate::security::SecurityRequest>,
+    entry: PlanEntry,
+}
+
+/// Evaluates a launch's document and flags against the entry's grant parameters, given as
+/// `(label, source type)` in order. Nothing is opened: file roots are only checked to exist
+/// with the expected type and resolved to absolute paths.
+pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Evaluated, HostError> {
+    let document = match &inputs.document {
+        Some(input) => Some((input, Reader::new(input).read()?)),
+        None => None,
+    };
+    let profile = document.as_ref().map_or(LOCAL_V1, |(_, d)| d.profile);
+    let labels: Vec<String> = parameters
+        .iter()
+        .map(|(label, ty)| format!("{label}: {ty}"))
+        .collect();
+    let mut sources: BTreeMap<&str, Source<'_>> = BTreeMap::new();
+    if let Some((_, document)) = &document {
+        for (label, binding) in &document.bindings {
+            sources.insert(label, Source::Document(binding));
+        }
+    }
+    for flag in &inputs.flags {
+        if sources.insert(&flag.label, Source::Flag(flag)).is_some() {
+            return Err(HostError::selection(
+                &flag.label,
+                "one grant",
+                &labels,
+                "Give each entry label once: in the launch policy or by one flag, not both.",
+            ));
+        }
+    }
+    for label in sources.keys() {
+        if !parameters.iter().any(|(p, _)| p == label) {
+            let mut error = HostError::selection(
+                label,
+                "an entry argument with this label",
+                &labels,
+                "Remove the binding or flag; the program's entry has no argument with this label.",
+            );
+            error.fact(FactValue::Labels {
+                accepted: parameters.iter().map(|(p, _)| p.clone()).collect(),
+                supplied: sources.keys().map(|s| (*s).to_owned()).collect(),
+            });
+            return Err(error);
+        }
+    }
+    let flat = document
+        .as_ref()
+        .map(|(_, d)| flattened(d))
+        .unwrap_or_default();
+    let mut resolved: BTreeMap<String, Resolved> = BTreeMap::new();
+    let mut selections = LaunchSelections::default();
+    let mut entries = Vec::new();
+    for (label, ty) in parameters {
+        let (name, origin, body) = match sources.get(label.as_str()) {
+            Some(Source::Document(Binding::Grant(name))) => {
+                let (input, document) = document.as_ref().expect("a document binding");
+                let spec = &document.grants[name];
+                (
+                    name.clone(),
+                    Origin::Policy {
+                        document: input.name.clone(),
+                        line: spec.line,
+                    },
+                    spec.body.clone(),
+                )
+            }
+            Some(Source::Flag(flag)) => (
+                format!("{} {}", flag.kind.option(), flag.label),
+                Origin::Flag {
+                    option: flag.kind.option(),
+                },
+                Body::File {
+                    write: flag.kind == FlagKind::Write,
+                    root: String::new(),
+                    actions: Actions::NONE,
+                    recursive: None,
+                    persistence: None,
+                    limits: Default::default(),
+                },
+            ),
+            Some(Source::Document(Binding::Absent)) | None => {
+                return Err(HostError::selection(
+                    label,
+                    ty,
+                    &labels,
+                    "Bind this label to a grant in the launch policy, or give it with `--read LABEL=PATH` or `--write LABEL=PATH`.",
+                ));
+            }
+        };
+        let expected = source_type(body.kind_name());
+        if expected != ty {
+            return Err(HostError::grant(
+                Some(&name),
+                ty,
+                Some(expected),
+                GrantState::WrongKind,
+            ));
+        }
+        if !resolved.contains_key(&name) {
+            let base = inputs.document.as_ref().and_then(|d| d.base.as_deref());
+            let flag = match sources.get(label.as_str()) {
+                Some(Source::Flag(flag)) => Some(*flag),
+                _ => None,
+            };
+            let value = resolve(
+                &name,
+                ty,
+                origin.clone(),
+                body,
+                &profile,
+                base,
+                &inputs.working_directory,
+                flag,
+                &flat,
+            )?;
+            resolved.insert(name.clone(), value);
+        }
+        let value = &resolved[&name];
+        selections.requests.push(value.request.clone());
+        if let Some(environment) = &value.environment {
+            selections
+                .environments
+                .insert(name.clone(), environment.clone());
+        }
+        if let Some(security) = &value.security {
+            selections.security.insert(name.clone(), security.clone());
+        }
+        let mut entry = value.entry.clone();
+        entry.label = label.clone();
+        entries.push(entry);
+    }
+    Ok(Evaluated {
+        selections,
+        plan: Plan {
+            profile: profile.name,
+            profile_identity: profile.identity(),
+            enforcement: LOCAL_V1_ENFORCEMENT,
+            entries,
+        },
+    })
+}
+
+enum Source<'a> {
+    Document(&'a Binding),
+    Flag(&'a Flag),
+}
+
+/// The document's environment, Security and provider grants in the existing manifest form,
+/// for the checks that compare grants with one another.
+fn flattened(document: &Document) -> toml::Table {
+    let mut flat = toml::Table::new();
+    for (name, spec) in &document.grants {
+        let table = match &spec.body {
+            Body::Existing { table, .. } => table.clone(),
+            Body::Environment { names, snapshot } => {
+                let mut table = toml::Table::new();
+                table.insert("kind".into(), toml::Value::String("environment".into()));
+                table.insert(
+                    "names".into(),
+                    toml::Value::Array(names.iter().cloned().map(toml::Value::String).collect()),
+                );
+                let bytes = snapshot.unwrap_or(LOCAL_V1.maximum_snapshot_bytes);
+                table.insert(
+                    "maximum_bytes".into(),
+                    toml::Value::Integer(i64::try_from(bytes).unwrap_or(i64::MAX)),
+                );
+                table
+            }
+            _ => continue,
+        };
+        flat.insert(name.clone(), toml::Value::Table(table));
+    }
+    flat
+}
+
+fn usize_of(value: u64) -> usize {
+    usize::try_from(value).unwrap_or(usize::MAX)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn resolve(
+    name: &str,
+    ty: &str,
+    origin: Origin,
+    body: Body,
+    profile: &Profile,
+    base: Option<&Path>,
+    working_directory: &Path,
+    flag: Option<&Flag>,
+    flat: &toml::Table,
+) -> Result<Resolved, HostError> {
+    let set = |value: Option<u64>| {
+        if flag.is_some() {
+            LimitOrigin::Flag
+        } else if value.is_some() {
+            LimitOrigin::Policy
+        } else {
+            LimitOrigin::Profile
+        }
+    };
+    let total = |value: Option<u64>| {
+        let origin = if flag.is_some() {
+            LimitOrigin::Flag
+        } else {
+            LimitOrigin::Policy
+        };
+        PlanLimit {
+            name: "",
+            value: value.map_or(LimitValue::NoTotal, LimitValue::AtMost),
+            origin,
+        }
+    };
+    let mut entry = PlanEntry {
+        label: String::new(),
+        grant: name.to_owned(),
+        origin,
+        kind: body.kind_name(),
+        resource: None,
+        scope: None,
+        actions: Vec::new(),
+        limits: Vec::new(),
+        broad: Vec::new(),
+    };
+    let request = |kind, root, maximum, persistence, file_policy| Request {
+        file_policy,
+        provider: None,
+        name: name.to_owned(),
+        kind,
+        root,
+        maximum,
+        persistence,
+    };
+    let mut environment = None;
+    let mut security = None;
+    let request = match body {
+        Body::File {
+            write,
+            root,
+            actions,
+            recursive,
+            persistence,
+            limits,
+        } => {
+            let (path, relative_base) = match flag {
+                Some(flag) => (flag.path.clone(), Some(working_directory)),
+                None => (PathBuf::from(&root), base),
+            };
+            let (resolved, scope) =
+                resolve_file(name, &path, relative_base, write, recursive, flag.is_some())?;
+            let actions = match flag {
+                Some(_) if write => Actions::CREATE.union(Actions::REPLACE),
+                Some(_) if scope == Scope::Exact => Actions::READ.union(Actions::INSPECT),
+                Some(_) => Actions::ALL_READ,
+                None => actions,
+            };
+            entry.resource = Some(resolved.display().to_string());
+            entry.scope = Some(match scope {
+                Scope::Exact => "file",
+                Scope::Tree => "folder tree",
+                Scope::Direct => "folder entries",
+            });
+            entry.actions = actions.names();
+            if scope == Scope::Tree {
+                entry.broad.push("the whole folder tree");
+            }
+            if resolved == Path::new("/")
+                || std::env::var_os("HOME").is_some_and(|home| resolved == Path::new(&home))
+            {
+                entry.broad.push("a home folder or the file system root");
+            }
+            let entries = limits.entries.unwrap_or(profile.maximum_entries);
+            let policy = Policy {
+                maximum_entries: usize_of(entries),
+                actions,
+                scope,
+                bounded_streams: false,
+                read_total: if write { None } else { limits.read_total },
+            };
+            if write {
+                entry.limits.push(PlanLimit {
+                    name: "maximum_write_bytes",
+                    ..total(limits.write_total)
+                });
+                entry.limits.push(PlanLimit {
+                    name: "maximum_entries",
+                    value: LimitValue::AtMost(entries),
+                    origin: set(limits.entries),
+                });
+                request(
+                    Kind::FileWrite,
+                    Some(resolved),
+                    limits.write_total.map_or(usize::MAX, usize_of),
+                    persistence.unwrap_or(Persistence::Written),
+                    Some(policy),
+                )
+            } else {
+                let buffered = limits
+                    .buffered
+                    .unwrap_or(profile.maximum_buffered_read_bytes);
+                entry.limits.push(PlanLimit {
+                    name: "maximum_read_bytes",
+                    ..total(limits.read_total)
+                });
+                entry.limits.push(PlanLimit {
+                    name: "maximum_buffered_read_bytes",
+                    value: LimitValue::AtMost(buffered),
+                    origin: set(limits.buffered),
+                });
+                entry.limits.push(PlanLimit {
+                    name: "maximum_entries",
+                    value: LimitValue::AtMost(entries),
+                    origin: set(limits.entries),
+                });
+                request(
+                    Kind::FileRead,
+                    Some(resolved),
+                    usize_of(buffered),
+                    Persistence::Written,
+                    Some(policy),
+                )
+            }
+        }
+        Body::Console { write_total } => {
+            entry.actions = vec!["write"];
+            entry.limits.push(PlanLimit {
+                name: "maximum_write_bytes",
+                ..total(write_total)
+            });
+            request(
+                Kind::Console,
+                None,
+                write_total.map_or(usize::MAX, usize_of),
+                Persistence::Written,
+                None,
+            )
+        }
+        Body::State { cells } => {
+            let value = cells.unwrap_or(profile.maximum_cells);
+            entry.limits.push(PlanLimit {
+                name: "maximum_cells",
+                value: LimitValue::AtMost(value),
+                origin: set(cells),
+            });
+            request(
+                Kind::State,
+                None,
+                usize_of(value),
+                Persistence::Written,
+                None,
+            )
+        }
+        Body::Task { tasks } => {
+            let value = tasks.unwrap_or(profile.maximum_tasks);
+            entry.limits.push(PlanLimit {
+                name: "maximum_tasks",
+                value: LimitValue::AtMost(value),
+                origin: set(tasks),
+            });
+            request(
+                Kind::TaskAuthority,
+                None,
+                usize_of(value),
+                Persistence::Written,
+                None,
+            )
+        }
+        Body::Clock => request(Kind::Clock, None, 1, Persistence::Written, None),
+        Body::ApplicationUrls { root, url_bytes } => {
+            let value = url_bytes.unwrap_or(profile.maximum_url_bytes);
+            rava_format::markup::namespace(&root).map_err(|_| {
+                HostError::request(
+                    name,
+                    "root",
+                    "Use a namespace such as `/app/`: start and end with `/`, stay within the root, and omit whitespace, controls, backslashes, percent escapes, queries and fragments.",
+                )
+            })?;
+            entry.resource = Some(root.clone());
+            entry.limits.push(PlanLimit {
+                name: "maximum_url_bytes",
+                value: LimitValue::AtMost(value),
+                origin: set(url_bytes),
+            });
+            request(
+                Kind::ApplicationUrls,
+                Some(PathBuf::from(root)),
+                usize_of(value),
+                Persistence::Written,
+                None,
+            )
+        }
+        Body::Environment { names, snapshot } => {
+            let value = snapshot.unwrap_or(profile.maximum_snapshot_bytes);
+            let table = flat
+                .get(name)
+                .and_then(toml::Value::as_table)
+                .cloned()
+                .unwrap_or_default();
+            let checked = crate::environment::manifest_request(name, ty, &table, flat)?;
+            entry.resource = Some(names.join(", "));
+            entry.limits.push(PlanLimit {
+                name: "maximum_snapshot_bytes",
+                value: LimitValue::AtMost(value),
+                origin: set(snapshot),
+            });
+            let maximum = checked.maximum_bytes;
+            environment = Some(checked);
+            request(
+                Kind::Environment,
+                None,
+                maximum,
+                Persistence::Accepted,
+                None,
+            )
+        }
+        Body::Existing {
+            kind,
+            table,
+            limits,
+        } => {
+            for (field, value) in &limits {
+                entry.limits.push(PlanLimit {
+                    name: field,
+                    value: *value,
+                    origin: LimitOrigin::Policy,
+                });
+                if *value == LimitValue::Unlimited {
+                    entry.broad.push("an unlimited metered counter");
+                }
+            }
+            if kind == Kind::ProviderGrant {
+                let mut grants = serde_json::Map::new();
+                grants.insert(
+                    name.to_owned(),
+                    serde_json::to_value(&table).map_err(|error| {
+                        HostError::internal("read provider configuration", error.to_string())
+                    })?,
+                );
+                let doc = serde_json::json!({ "grants": grants });
+                let provider = rava_services::provider::ProviderRequest::from_manifest(&doc, name)?;
+                Request {
+                    file_policy: None,
+                    name: name.to_owned(),
+                    kind: Kind::ProviderGrant,
+                    root: None,
+                    maximum: provider.maximum_bytes,
+                    persistence: Persistence::Written,
+                    provider: Some(provider),
+                }
+            } else {
+                security = Some(crate::security::manifest_request(
+                    name, ty, kind, &table, flat,
+                )?);
+                request(kind, None, 1, Persistence::Accepted, None)
+            }
+        }
+    };
+    Ok(Resolved {
+        request,
+        environment,
+        security,
+        entry,
+    })
+}
+
+/// Resolves a file grant's root to an absolute path and its scope. A folder is a tree, or
+/// its own entries when `recursive = false`; a file, or a file still to be written, is exact.
+fn resolve_file(
+    name: &str,
+    path: &Path,
+    base: Option<&Path>,
+    write: bool,
+    recursive: Option<bool>,
+    from_flag: bool,
+) -> Result<(PathBuf, Scope), HostError> {
+    let joined = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        base.ok_or_else(|| {
+            HostError::request(
+                name,
+                "root",
+                "A policy read from a descriptor has no folder, so its roots must be absolute paths.",
+            )
+        })?
+        .join(path)
+    };
+    let refuse = |requirement: &str| HostError::request(name, "root", requirement);
+    match std::fs::metadata(&joined) {
+        Ok(meta) if meta.is_dir() => {
+            let scope = match (from_flag, recursive) {
+                (true, _) | (false, Some(true)) => Scope::Tree,
+                (false, Some(false)) => Scope::Direct,
+                (false, None) => {
+                    return Err(refuse(
+                        "This root is a folder: set `recursive = true` for its whole tree or `false` for its own entries.",
+                    ));
+                }
+            };
+            let canonical = std::fs::canonicalize(&joined)
+                .map_err(|error| HostError::io("resolve the grant root", Some(&joined), &error))?;
+            Ok((canonical, scope))
+        }
+        Ok(meta) if meta.is_file() => {
+            if recursive.is_some() {
+                return Err(refuse(
+                    "This root is a file: remove `recursive`, which applies only to folders.",
+                ));
+            }
+            let canonical = std::fs::canonicalize(&joined)
+                .map_err(|error| HostError::io("resolve the grant root", Some(&joined), &error))?;
+            Ok((canonical, Scope::Exact))
+        }
+        Ok(_) => Err(refuse(
+            "Name a regular file or a folder; this root is neither.",
+        )),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound && write => {
+            if recursive.is_some() {
+                return Err(refuse(
+                    "This root does not exist yet, so it is a file to be written: remove `recursive`.",
+                ));
+            }
+            let parent = joined
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            let file_name = joined
+                .file_name()
+                .ok_or_else(|| refuse("Name a file to be written, or an existing folder."))?;
+            let canonical = std::fs::canonicalize(parent).map_err(|error| {
+                HostError::io("resolve the grant root's folder", Some(parent), &error)
+            })?;
+            if !canonical.is_dir() {
+                return Err(refuse("The folder of a file to be written must exist."));
+            }
+            Ok((canonical.join(file_name), Scope::Exact))
+        }
+        Err(error) => Err(HostError::io(
+            "resolve the grant root",
+            Some(&joined),
+            &error,
+        )),
+    }
+}
+
+/// JSON text with object keys in byte order: the form identities are computed over.
+pub(crate) fn canonical_json(value: &serde_json::Value) -> String {
+    match value {
+        serde_json::Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            let fields: Vec<String> = keys
+                .into_iter()
+                .map(|key| {
+                    format!(
+                        "{}:{}",
+                        serde_json::Value::String(key.clone()),
+                        canonical_json(&map[key])
+                    )
+                })
+                .collect();
+            format!("{{{}}}", fields.join(","))
+        }
+        serde_json::Value::Array(items) => format!(
+            "[{}]",
+            items
+                .iter()
+                .map(canonical_json)
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+        other => other.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests;
