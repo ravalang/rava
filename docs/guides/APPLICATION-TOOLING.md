@@ -131,7 +131,11 @@ declaration. `rava doc FILE` or `rava doc --manifest PATH` renders the public
 reference; `--json` exports the same checked facts. Examples marked `check` are
 compiled, `test` examples are compiled and can run through `rava test --doc`, and
 `illustrative` examples are displayed without an execution claim. Diagnostics
-from checked examples map back to their original comment bytes.
+from checked examples map back to their original comment bytes. On a program's
+`main`, one `## @grant LABEL TEXT` line per grant argument says why the program
+needs it; `rava inspect --permissions` shows the text and `rava build` carries it
+in the executable (see [Grants](GRANTS.md)). A label that names no grant argument,
+or appears twice, fails `rava check`.
 
 ```sh
 rava doc --manifest rava.toml

@@ -465,3 +465,71 @@ fn launch_resolves_the_policy_and_forwards_the_program_arguments() {
         stdout(&output)
     );
 }
+
+#[test]
+fn grant_purposes_come_from_the_entry_documentation() {
+    let fixture = Fixture::new();
+    let documented = format!(
+        "## @rava 1\n## Copies one file.\n## @grant input The file to copy.\n## @grant output Where the copy goes.\n{}",
+        COPY.trim_start_matches("domain Copy\n\n")
+    );
+    fs::write(
+        fixture.root.join("copy.rava"),
+        format!("domain Copy\n\n{documented}"),
+    )
+    .unwrap();
+    let program = fixture.root.join("copy");
+    assert!(
+        fixture
+            .rava(&["build", "copy.rava", "-o", program.to_str().unwrap()])
+            .status
+            .success()
+    );
+    let source = fixture.rava(&["inspect", "--permissions", "copy.rava", "--json"]);
+    let built = fixture.rava(&[
+        "inspect",
+        "--permissions",
+        "--executable",
+        program.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(stdout(&source), stdout(&built));
+    let value: serde_json::Value = serde_json::from_str(&stdout(&source)).unwrap();
+    assert_eq!(value["grants"][0]["purpose"], "The file to copy.");
+    assert_eq!(value["grants"][1]["purpose"], "Where the copy goes.");
+    let text = fixture.rava(&["inspect", "--permissions", "copy.rava"]);
+    assert!(stdout(&text).contains("purpose    The file to copy."));
+    assert!(fixture.rava(&["check", "copy.rava"]).status.success());
+
+    for (change, message) in [
+        ("@grant input The file", "names no grant argument"),
+        ("@grant output Where", "one @grant line"),
+        ("@grant input", "a purpose of at most"),
+    ] {
+        let broken = match change {
+            "@grant input The file" => {
+                documented.replace("@grant input The file", "@grant inptu The file")
+            }
+            "@grant output Where" => {
+                documented.replace("@grant output Where", "@grant input Where")
+            }
+            _ => documented.replace("@grant input The file to copy.", "@grant input"),
+        };
+        fs::write(
+            fixture.root.join("copy.rava"),
+            format!("domain Copy\n\n{broken}"),
+        )
+        .unwrap();
+        for action in [
+            &["check", "copy.rava"][..],
+            &["build", "copy.rava", "-o", "broken"],
+        ] {
+            let output = fixture.rava(action);
+            assert!(
+                !output.status.success() && stderr(&output).contains(message),
+                "{action:?}: {}",
+                stderr(&output)
+            );
+        }
+    }
+}

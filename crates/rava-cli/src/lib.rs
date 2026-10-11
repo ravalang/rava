@@ -1305,6 +1305,11 @@ fn execute_compiled(
             }
         }
         Command::Check { .. } => {
+            // An entry's @grant lines name its grant arguments; check them here too.
+            if let Err(d) = rava_compiler::permissions::check_grant_purposes(program) {
+                report(Some(source), &[d], json_output);
+                return 1;
+            }
             if json_output {
                 let mut response =
                     json!({"success":true,"profile":"M06-04-tasks","diagnostics":[]});

@@ -6,11 +6,16 @@ for more authority while the program runs: an operation outside the grants it ho
 domain's `Denied` outcome, and the program reports it.
 
 This program copies `in.txt` to `out.txt`. Its entry takes a `FileRead` grant labelled `input` and
-a `FileWrite` grant labelled `output`:
+a `FileWrite` grant labelled `output`. Its documentation says why it needs each one, with one
+`@grant LABEL TEXT` line per grant argument:
 
 ```rava
 domain Copy
 
+## @rava 1
+## Copies in.txt to out.txt.
+## @grant input The file to copy.
+## @grant output Where the copy is written.
 def main(input reader of FileRead, output writer of FileWrite) ret String requires [FileRead, FileWrite] =
   let source be when call path(value: "in.txt")
     is perfect with value then
@@ -123,8 +128,10 @@ A limit is a nonnegative integer in the unit its name states.
 
 ## See before you run
 
-`rava inspect --permissions` prints what an entry needs, from source or from a built program. A
-built program carries this description, and `inspect` reads it without running the program:
+`rava inspect --permissions` prints what an entry needs, with each `@grant` purpose, from source
+or from a built program. A built program carries this description, and `inspect` reads it without
+running the program. A `@grant` label that names no grant argument, or appears twice, fails
+`rava check`:
 
 ```sh
 rava inspect --permissions copy.rava

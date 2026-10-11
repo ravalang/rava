@@ -7245,6 +7245,7 @@
         "Requirement"
       ],
       "producers": [
+        "crates/rava-compiler/src/permissions.rs::refusal",
         "crates/rava-tooling/src/metadata/parser.rs::fail"
       ],
       "codes": [
@@ -7824,6 +7825,11 @@
       "producer": "crates/rava-compiler/src/package/example.rs::failure",
       "constructors": 1,
       "sha256": "e1cb195767c4c15f5f1f08f3ce1e6e4dac5c5268e4c1d3f654cfc579e9646438"
+    },
+    {
+      "producer": "crates/rava-compiler/src/permissions.rs::refusal",
+      "constructors": 1,
+      "sha256": "46eeda4becd3a826c9d7bf2de79aae7c468a0c348b29c26a178743a3d7a3f65f"
     },
     {
       "producer": "crates/rava-core/src/entry.rs::test_entry_error",

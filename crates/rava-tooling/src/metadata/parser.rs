@@ -1,6 +1,7 @@
 //! Opt-in comment attachment and bounded directive parsing.
 use super::retention::Memory;
 use super::{diagnostic, limit, source_map::Segment, *};
+use rava_compiler::permissions::{MAX_GRANT_PURPOSE_BYTES, grant_label};
 use rava_source::identity::SymbolKey;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -48,6 +49,13 @@ pub struct Example {
     pub origin: Span,
     pub segments: Vec<Segment>,
 }
+/// Why an entry needs one of its grants: `## @grant LABEL TEXT`.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GrantPurpose {
+    pub label: String,
+    pub text: String,
+    pub origin: Span,
+}
 #[derive(Clone, Debug)]
 pub struct Attachment {
     pub owner: SymbolKey,
@@ -59,6 +67,8 @@ pub struct Attachment {
     pub sections: BTreeMap<String, Section>,
     pub examples: Vec<Example>,
     pub test: bool,
+    /// The purposes an entry gives for its grants, in order.
+    pub grants: Vec<GrantPurpose>,
 }
 impl Attachment {
     pub fn complete(&self) -> bool {
@@ -414,6 +424,7 @@ fn block(
         sections: BTreeMap::new(),
         examples: Vec::new(),
         test: false,
+        grants: Vec::new(),
     };
     let mut seen = BTreeSet::new();
     let mut examples = BTreeSet::new();
@@ -429,10 +440,11 @@ fn block(
         let (name, value) = text
             .split_once(char::is_whitespace)
             .map_or((text, ""), |(name, value)| (name, value.trim()));
-        if name != "example" && !seen.contains(name) {
+        let repeatable = matches!(name, "example" | "grant");
+        if !repeatable && !seen.contains(name) {
             memory.map_entry::<&str, ()>(seen.len())?;
         }
-        if name != "example" && !seen.insert(name) {
+        if !repeatable && !seen.insert(name) {
             return Err(fail(
                 source,
                 current.comment,
@@ -473,6 +485,38 @@ fn block(
                     ));
                 }
                 attachment.since = Some(value);
+            }
+            "grant" => {
+                let (label, text) = value
+                    .split_once(char::is_whitespace)
+                    .map_or((value, ""), |(label, text)| (label, text.trim()));
+                if !target.function {
+                    return Err(fail(
+                        source,
+                        current.comment,
+                        "@grant attaches only to a function.",
+                    ));
+                }
+                if !grant_label(label) || text.is_empty() || text.len() > MAX_GRANT_PURPOSE_BYTES {
+                    return Err(fail(
+                        source,
+                        current.comment,
+                        "@grant needs an argument label and a purpose of at most 1,024 bytes.",
+                    ));
+                }
+                if attachment.grants.iter().any(|g| g.label == label) {
+                    return Err(fail(
+                        source,
+                        current.comment,
+                        "Each grant label may have one @grant line.",
+                    ));
+                }
+                let purpose = GrantPurpose {
+                    label: memory.text(label)?,
+                    text: memory.text(text)?,
+                    origin: current.comment,
+                };
+                memory.push(&mut attachment.grants, purpose)?;
             }
             "test" => {
                 if !value.is_empty() || !target.function {

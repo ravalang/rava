@@ -202,6 +202,9 @@ fn all_opted_in_invalid_fields_and_attachments_fail_at_original_bytes() {
         "## @rava 1\n## @example sample test extra\n",
         "## @rava 1\n## @example sample test\n## ```rust\n## ```\n",
         "## @rava 1\n## @example sample test\n## ```rava\n## unfinished\n",
+        "## @rava 1\n## @grant input\n",
+        "## @rava 1\n## @grant Input The file.\n",
+        "## @rava 1\n## @grant input The file.\n## @grant input Again.\n",
     ] {
         let source = source(&format!("{block}{DECL}"));
         let error = parser::parse(
@@ -422,4 +425,28 @@ fn canonical_bytes_are_ascii_ordered_and_exactly_bounded() {
         canonical_json(&serde_json::json!({"é": 0}), 128),
         Err(CanonicalError::Key)
     );
+}
+
+#[test]
+fn grant_purposes_repeat_once_per_label_and_attach_only_to_functions() {
+    let attachments =
+        parse(&format!("## @rava 1\n## Copies.\n## @grant input The file to copy.\n## @grant output Where it goes.\n{DECL}"))
+            .unwrap();
+    let grants = &attachments[0].grants;
+    assert_eq!(grants.len(), 2);
+    assert_eq!(
+        (grants[0].label.as_str(), grants[0].text.as_str()),
+        ("input", "The file to copy.")
+    );
+    assert_eq!(grants[1].label, "output");
+    let text = format!("## @rava 1\n## @grant input The file.\n{DECL}");
+    let source = source(&text);
+    let error = parser::parse(
+        &source,
+        &comments(&source),
+        &[target(&source, false)],
+        &mut RequestBudget::default(),
+    )
+    .unwrap_err();
+    assert!(error.message.contains("only to a function"));
 }
