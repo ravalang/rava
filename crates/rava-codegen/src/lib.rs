@@ -152,6 +152,27 @@ fn emit_for_entry(
     if let Some(bytes) = &semantic_registration {
         estimate = estimate.saturating_add(bytes.len().saturating_mul(3) + 512);
     }
+    // A program built to run carries its permission description for launchers to read.
+    let permissions = if test_binding.is_none() {
+        let encoded = rava_compiler::permissions::permission_description(program)
+            .map_err(BuildError::from_diagnostic)?
+            .encode()
+            .into_bytes();
+        if encoded.len() > rava_host::policy::MAXIMUM_DESCRIPTION_BYTES {
+            return Err(BuildError::from_diagnostic(rava_source::Diagnostic::error(
+                "E_LIMIT",
+                format!(
+                    "The entry's permission description needs {} bytes; its limit is {}.",
+                    encoded.len(),
+                    rava_host::policy::MAXIMUM_DESCRIPTION_BYTES
+                ),
+            )));
+        }
+        estimate = estimate.saturating_add(encoded.len().saturating_mul(3) + 512);
+        Some(encoded)
+    } else {
+        None
+    };
     for metadata in program.metadata() {
         estimate = estimate.saturating_add(256 + metadata.display_name.len().saturating_mul(128));
     }
@@ -316,6 +337,27 @@ fn emit_for_entry(
         .expect("String write");
     }
     sites.emit_table(&mut ir);
+    if let Some(bytes) = &permissions {
+        let escaped = bytes
+            .iter()
+            .map(|byte| format!("\\{byte:02X}"))
+            .collect::<String>();
+        let section = if cfg!(target_os = "macos") {
+            format!(
+                "{},{}",
+                rava_host::policy::MACHO_SEGMENT,
+                rava_host::policy::MACHO_SECTION
+            )
+        } else {
+            rava_host::policy::ELF_SECTION.to_owned()
+        };
+        writeln!(
+            ir,
+            "@rava_permissions = private constant [{} x i8] c\"{escaped}\", section \"{section}\", align 1\n@llvm.used = appending global [1 x ptr] [ptr @rava_permissions], section \"llvm.metadata\"",
+            bytes.len()
+        )
+        .expect("String write");
+    }
     if let Some(binding) = test_binding {
         writeln!(ir, "@rava_test_binding = private constant [64 x i8] c\"{binding}\"\ndeclare i32 @rava_test_prepare(ptr, i64)\ndeclare void @rava_test_host()\ndeclare i32 @rava_test_execute(ptr, i32, i32)").expect("String write");
     }

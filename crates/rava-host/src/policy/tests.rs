@@ -93,6 +93,7 @@ fn a_document_grant_resolves_against_its_folder_with_profile_defaults() {
         }
     );
     assert_eq!(entry.limits[0].value, LimitValue::NoTotal);
+    assert_eq!(entry.limits[0].origin, LimitOrigin::Profile);
     assert_eq!(entry.limits[1].origin, LimitOrigin::Profile);
     assert!(
         evaluated
@@ -289,7 +290,7 @@ fn flags_grant_one_resource_each() {
     );
     assert_eq!(
         evaluated.plan.entries[1].limits[0].origin,
-        LimitOrigin::Flag
+        LimitOrigin::Profile
     );
     let tree = Flag::parse(FlagKind::Read, "input=data").unwrap();
     let evaluated = evaluate(&inputs(vec![tree]), &params(&[("input", "FileRead")])).unwrap();

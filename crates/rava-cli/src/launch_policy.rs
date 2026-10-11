@@ -93,3 +93,88 @@ pub fn entry_grants(
         })
         .collect())
 }
+
+/// What `rava inspect` and `rava plan` describe: a source file, a package, or a built
+/// executable read without running it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Target {
+    File(PathBuf),
+    Manifest(PathBuf),
+    Executable(PathBuf),
+}
+
+fn print(text: &str) -> u8 {
+    if crate::write_stdout(text).is_ok() {
+        0
+    } else {
+        74
+    }
+}
+
+/// Prints a description as text, or as its embedded JSON.
+pub fn print_description(description: &policy::Description, json: bool) -> u8 {
+    if json {
+        print(&format!("{}\n", description.encode()))
+    } else {
+        print(&description.render())
+    }
+}
+
+/// Plans a launch against a description and prints the plan; 1 when a requirement is not met.
+pub fn print_plan(description: &policy::Description, launch: &LaunchOptions, json: bool) -> u8 {
+    match launch.evaluate(&description.parameters()) {
+        Ok(evaluated) => {
+            if json {
+                let value = serde_json::json!({"success": true, "plan": evaluated.plan});
+                print(&format!("{value}\n"))
+            } else {
+                print(&evaluated.plan.render())
+            }
+        }
+        Err(error) => {
+            crate::report(None, &[error.diagnostic("E_GRANT")], json);
+            1
+        }
+    }
+}
+
+/// Reads a built program's description, plans the launch and, when every requirement is
+/// met, starts the program with the resolved policy on its policy descriptor.
+#[cfg(unix)]
+pub fn launch(
+    program: &std::path::Path,
+    launch: &LaunchOptions,
+    input: &[OsString],
+    json: bool,
+) -> u8 {
+    let evaluated = match policy::read_description(program)
+        .and_then(|description| launch.evaluate(&description.parameters()))
+    {
+        Ok(evaluated) => evaluated,
+        Err(error) => {
+            crate::report(None, &[error.diagnostic("E_GRANT")], json);
+            return 1;
+        }
+    };
+    let mut arguments = Vec::new();
+    if !input.is_empty() {
+        arguments.push(OsString::from("--"));
+        arguments.extend(input.iter().cloned());
+    }
+    match policy::launch(program, evaluated.document.as_bytes(), &arguments) {
+        Ok(status) => {
+            use std::os::unix::process::ExitStatusExt;
+            if let Some(signal) = status.signal() {
+                return u8::try_from(128 + signal).unwrap_or(1);
+            }
+            status
+                .code()
+                .and_then(|c| u8::try_from(c).ok())
+                .unwrap_or(1)
+        }
+        Err(error) => {
+            crate::report(None, &[crate::failures::launch(program, &error)], json);
+            1
+        }
+    }
+}

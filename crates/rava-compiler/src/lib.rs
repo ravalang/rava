@@ -16,6 +16,7 @@ pub mod failures;
 mod functional;
 pub mod metadata;
 pub mod package;
+pub mod permissions;
 mod records;
 mod source_ownership;
 pub mod standard;

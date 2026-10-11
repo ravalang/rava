@@ -24,7 +24,7 @@ pub(super) fn execute(
         manifest,
         entry,
         grants,
-        launch,
+        launch: options,
         locked,
         toolchain,
         configuration,
@@ -170,7 +170,7 @@ pub(super) fn execute(
     };
     let mut products = None;
     let configured = match (&native_host, configured) {
-        (Some(host), Some(program)) if action == "check" => {
+        (Some(host), Some(program)) if ["check", "inspect", "plan"].contains(&action.as_str()) => {
             if let Err(detail) = super::native::check_admitted(host, &package) {
                 report(None, &[native_failure(detail)], json_output);
                 return 1;
@@ -260,7 +260,9 @@ pub(super) fn execute(
             return 0;
         }
     }
-    if ["run", "build", "reference"].contains(&action.as_str()) && program.entry().is_none() {
+    if ["run", "build", "reference", "inspect", "plan"].contains(&action.as_str())
+        && program.entry().is_none()
+    {
         report(
             None,
             &[rava_source::diagnostic::entry::package_selection(
@@ -292,7 +294,7 @@ pub(super) fn execute(
             })
             .collect::<Vec<_>>();
         // A launch policy or flags replace the manifest's legacy grant selections.
-        let selected = if launch.is_empty() {
+        let selected = if options.is_empty() {
             rava_host::launch_selections(
                 package.manifest_source.text(),
                 &package.root,
@@ -312,10 +314,10 @@ pub(super) fn execute(
                 }
             })
         } else {
-            launch
+            options
                 .evaluate(&params)
                 .map(|evaluated| crate::launch_policy::Launch {
-                    forward: launch.arguments(),
+                    forward: options.arguments(),
                     selections: evaluated.selections,
                 })
         };
@@ -360,6 +362,15 @@ pub(super) fn execute(
             file: manifest,
             json: json_output,
             output: output.expect("validated build output"),
+        },
+        "inspect" => Command::Inspect {
+            target: crate::launch_policy::Target::Manifest(manifest),
+            json: json_output,
+        },
+        "plan" => Command::Plan {
+            target: crate::launch_policy::Target::Manifest(manifest),
+            launch: options,
+            json: json_output,
         },
         _ => unreachable!(),
     };

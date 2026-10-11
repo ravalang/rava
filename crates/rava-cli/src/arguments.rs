@@ -12,7 +12,7 @@ pub(crate) fn split_application_arguments(
     else {
         return (args, Vec::new());
     };
-    if args[command] != "run" && args[command] != "reference" {
+    if args[command] != "run" && args[command] != "reference" && args[command] != "launch" {
         return (args, Vec::new());
     }
     let mut selector = false;
@@ -44,6 +44,9 @@ pub(crate) fn split_application_arguments(
         } else if [
             "--entry",
             "--grant",
+            "--grants",
+            "--read",
+            "--write",
             "-o",
             "--stdin-filepath",
             "--toolchain",

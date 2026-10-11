@@ -298,3 +298,170 @@ fn unknown_and_missing_labels_are_refused_before_running() {
         assert_eq!(fixture.output(), None);
     }
 }
+
+#[test]
+fn inspect_reads_the_same_description_from_source_and_executable() {
+    let fixture = Fixture::new();
+    let program = fixture.root.join("copy");
+    assert!(
+        fixture
+            .rava(&["build", "copy.rava", "-o", program.to_str().unwrap()])
+            .status
+            .success()
+    );
+    let source = fixture.rava(&["inspect", "--permissions", "copy.rava", "--json"]);
+    let built = fixture.rava(&[
+        "inspect",
+        "--permissions",
+        "--executable",
+        program.to_str().unwrap(),
+        "--json",
+    ]);
+    let package = fixture.rava(&[
+        "inspect",
+        "--permissions",
+        "--manifest",
+        "rava.toml",
+        "--json",
+    ]);
+    assert!(source.status.success(), "{}", stderr(&source));
+    assert_eq!(stdout(&source), stdout(&built));
+    assert_eq!(stdout(&source), stdout(&package));
+    let description: serde_json::Value = serde_json::from_str(&stdout(&source)).unwrap();
+    assert_eq!(description["grants"][0]["label"], "input");
+    assert_eq!(description["grants"][1]["kind"], "file-write");
+    let text = fixture.rava(&["inspect", "--permissions", "copy.rava"]);
+    assert!(stdout(&text).contains("input: file-read (FileRead), required"));
+}
+
+#[test]
+fn inspect_never_runs_the_program_and_refuses_other_files() {
+    let fixture = Fixture::new();
+    fs::write(
+        fixture.root.join("loud.rava"),
+        "def main() ret String =\n  return \"RAN\"\n",
+    )
+    .unwrap();
+    let program = fixture.root.join("loud");
+    assert!(
+        fixture
+            .rava(&["build", "loud.rava", "-o", program.to_str().unwrap()])
+            .status
+            .success()
+    );
+    let output = fixture.rava(&[
+        "inspect",
+        "--permissions",
+        "--executable",
+        program.to_str().unwrap(),
+    ]);
+    assert!(
+        output.status.success() && !stdout(&output).contains("RAN"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(stdout(&output).contains("needs no grants"));
+    fs::write(fixture.root.join("script.sh"), "#!/bin/sh\necho RAN\n").unwrap();
+    let output = fixture.rava(&["inspect", "--permissions", "--executable", "script.sh"]);
+    assert!(!output.status.success() && !stdout(&output).contains("RAN"));
+    assert!(
+        stderr(&output).contains("not a 64-bit Mach-O or ELF"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn plan_states_each_grant_and_fails_when_one_is_missing() {
+    let fixture = Fixture::new();
+    let output = fixture.rava(&[
+        "plan",
+        "copy.rava",
+        "--read",
+        "input=in.txt",
+        "--write",
+        "output=.",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("Profile local-v1"));
+    assert!(text.contains(&format!("{}/in.txt (file)", fixture.root.display())));
+    assert!(text.contains("broad     the whole folder tree"));
+    let json = fixture.rava(&[
+        "plan",
+        "copy.rava",
+        "--read",
+        "input=in.txt",
+        "--write",
+        "output=out.txt",
+        "--json",
+    ]);
+    let value: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
+    assert_eq!(value["plan"]["entries"][1]["scope"], "file");
+    assert_eq!(
+        value["plan"]["entries"][0]["limits"][0]["value"],
+        "no_total"
+    );
+    let missing = fixture.rava(&["plan", "copy.rava", "--read", "input=in.txt"]);
+    assert_eq!(missing.status.code(), Some(1));
+    assert!(stderr(&missing).contains("`output:`"));
+    // Planning opens no data and writes nothing.
+    assert_eq!(fixture.output(), None);
+}
+
+#[test]
+fn launch_resolves_the_policy_and_forwards_the_program_arguments() {
+    let fixture = Fixture::new();
+    let program = fixture.root.join("copy");
+    assert!(
+        fixture
+            .rava(&["build", "copy.rava", "-o", program.to_str().unwrap()])
+            .status
+            .success()
+    );
+    fs::create_dir(fixture.root.join("policies")).unwrap();
+    fs::write(
+        fixture.root.join("policies/copy.toml"),
+        "schema = 2\nprofile = \"local-v1\"\n[bindings]\ninput = \"source\"\noutput = \"target\"\n\
+         [grants.source]\nkind = \"file-read\"\nroot = \"../in.txt\"\nactions = [\"read\"]\n\
+         [grants.target]\nkind = \"file-write\"\nroot = \"../out.txt\"\nactions = [\"create\"]\n",
+    )
+    .unwrap();
+    // The descriptor carries absolute roots, so the policy's folder no longer matters.
+    copied(&fixture.rava(&[
+        "launch",
+        program.to_str().unwrap(),
+        "--grants",
+        "policies/copy.toml",
+    ]));
+    assert_eq!(fixture.output().as_deref(), Some("hello"));
+    let refused = fixture.rava(&["launch", "script.sh"]);
+    assert!(!refused.status.success());
+
+    fs::write(
+        fixture.root.join("echo.rava"),
+        "import Rava.Arguments as Args\nalias Input to Args.Arguments\ndef main(received of Input) ret List of String =\n  return when call Args.argument strings(from: received)\n    is perfect with values then\n      yield values\n    is imperfect with issue then\n      yield []\n",
+    )
+    .unwrap();
+    let echo = fixture.root.join("echo");
+    assert!(
+        fixture
+            .rava(&["build", "echo.rava", "-o", echo.to_str().unwrap()])
+            .status
+            .success()
+    );
+    let output = fixture.rava(&[
+        "launch",
+        echo.to_str().unwrap(),
+        "--",
+        "one",
+        "--read",
+        "two",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(
+        stdout(&output).contains("\"one\", \"--read\", \"two\""),
+        "{}",
+        stdout(&output)
+    );
+}

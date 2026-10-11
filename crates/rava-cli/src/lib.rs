@@ -146,6 +146,23 @@ pub enum Command {
         json: bool,
         launch: launch_policy::LaunchOptions,
     },
+    /// `rava inspect --permissions`: what the entry needs, without running it.
+    Inspect {
+        target: launch_policy::Target,
+        json: bool,
+    },
+    /// `rava plan`: what a launch would grant, without running the program.
+    Plan {
+        target: launch_policy::Target,
+        launch: launch_policy::LaunchOptions,
+        json: bool,
+    },
+    /// `rava launch`: plan, then start a built program with the resolved policy.
+    Launch {
+        program: PathBuf,
+        launch: launch_policy::LaunchOptions,
+        json: bool,
+    },
 }
 impl Command {
     /// Startup allowance for an explicit configured test launch context.
@@ -264,6 +281,140 @@ fn parse_init(args: &[OsString]) -> Result<Command, UsageError> {
         json,
     })
 }
+/// `rava inspect --permissions TARGET [--json]`, `rava plan TARGET [GRANTS] [--json]` and
+/// `rava launch PROGRAM [GRANTS] [-- ARGUMENTS...]`, where TARGET is a source file,
+/// `--manifest PATH` or `--executable PROGRAM`.
+fn parse_permissions(name: &str, args: &[OsString]) -> Result<Command, UsageError> {
+    let mut permissions = false;
+    let mut json = false;
+    let mut manifest = None;
+    let mut executable = None;
+    let mut file = None;
+    let mut launch = launch_policy::LaunchOptions::default();
+    let mut i = 0;
+    let value = |i: usize, option: &str, what: &str| {
+        args.get(i)
+            .cloned()
+            .ok_or_else(|| UsageError::missing(option, what))
+    };
+    while i < args.len() {
+        let arg = &args[i];
+        if arg == "--permissions" && name == "inspect" {
+            if permissions {
+                return Err(UsageError::duplicate("--permissions"));
+            }
+            permissions = true;
+        } else if arg == "--json" {
+            if json {
+                return Err(UsageError::duplicate("--json"));
+            }
+            json = true;
+        } else if arg == "--manifest" && name != "launch" {
+            if manifest.is_some() {
+                return Err(UsageError::duplicate("--manifest"));
+            }
+            i += 1;
+            manifest = Some(PathBuf::from(value(i, "--manifest", "a path")?));
+        } else if arg == "--executable" && name != "launch" {
+            if executable.is_some() {
+                return Err(UsageError::duplicate("--executable"));
+            }
+            i += 1;
+            executable = Some(PathBuf::from(value(i, "--executable", "a program")?));
+        } else if arg == "--grants" && name != "inspect" {
+            if launch.grants.is_some() {
+                return Err(UsageError::duplicate("--grants"));
+            }
+            i += 1;
+            launch.grants = Some(PathBuf::from(value(i, "--grants", "a launch policy file")?));
+        } else if (arg == "--read" || arg == "--write") && name != "inspect" {
+            let (option, kind) = if arg == "--read" {
+                ("--read", rava_host::policy::FlagKind::Read)
+            } else {
+                ("--write", rava_host::policy::FlagKind::Write)
+            };
+            i += 1;
+            let flag = value(i, option, "LABEL=PATH")?;
+            launch.flags.push((
+                kind,
+                flag.to_str()
+                    .ok_or_else(|| UsageError::missing(option, "a UTF-8 LABEL=PATH"))?
+                    .to_owned(),
+            ));
+        } else if arg.to_str().is_some_and(|a| a.starts_with("--")) {
+            return Err(UsageError::only(
+                &arg.to_string_lossy(),
+                &[
+                    "inspect",
+                    "plan",
+                    "launch",
+                    "check",
+                    "run",
+                    "build",
+                    "reference",
+                ],
+            ));
+        } else if file.is_none() {
+            file = Some(PathBuf::from(arg));
+        } else {
+            return Err(UsageError::exclusive(&["FILE", "a second FILE"]));
+        }
+        i += 1;
+    }
+    if name == "launch" {
+        let program = file.ok_or_else(|| UsageError::missing("launch", "a built program"))?;
+        return Ok(Command::Launch {
+            program,
+            launch,
+            json,
+        });
+    }
+    if name == "inspect" && !permissions {
+        return Err(UsageError::missing("inspect", "--permissions"));
+    }
+    let target = match (file, manifest, executable) {
+        (Some(file), None, None) => launch_policy::Target::File(file),
+        (None, Some(manifest), None) => launch_policy::Target::Manifest(manifest),
+        (None, None, Some(program)) => launch_policy::Target::Executable(program),
+        (None, None, None) => return Err(UsageError::from(UsageProblem::MissingSource)),
+        _ => {
+            return Err(UsageError::exclusive(&[
+                "FILE",
+                "--manifest PATH",
+                "--executable PROGRAM",
+            ]));
+        }
+    };
+    // A package compiles through its manifest, as `rava check` does.
+    if let launch_policy::Target::Manifest(manifest) = target {
+        return Ok(Command::Package {
+            action: name.into(),
+            manifest,
+            entry: None,
+            grants: Vec::new(),
+            launch,
+            locked: false,
+            output: None,
+            json,
+            syntax_only: false,
+            format_check: false,
+            toolchain: None,
+            configuration: None,
+            migrate: false,
+            native_policy: None,
+            native_output_root: None,
+        });
+    }
+    Ok(if name == "inspect" {
+        Command::Inspect { target, json }
+    } else {
+        Command::Plan {
+            target,
+            launch,
+            json,
+        }
+    })
+}
 fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command, UsageError> {
     let args: Vec<_> = args.into_iter().collect();
     match args.as_slice() {
@@ -310,6 +461,9 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
         .first()
         .and_then(|a| a.to_str())
         .ok_or_else(|| UsageError::from(UsageProblem::CommandEncoding))?;
+    if matches!(name, "inspect" | "plan" | "launch") {
+        return parse_permissions(name, &args[1..]);
+    }
     if ![
         "check",
         "build",
@@ -798,7 +952,10 @@ fn execute_with_arguments(
         | Command::Build { json, .. }
         | Command::Run { json, .. }
         | Command::Explain { json, .. }
-        | Command::Reference { json, .. } => *json,
+        | Command::Reference { json, .. }
+        | Command::Inspect { json, .. }
+        | Command::Plan { json, .. }
+        | Command::Launch { json, .. } => *json,
         _ => false,
     };
     let _json_scope = JsonScope(REPORT_JSON.replace(json_output));
@@ -813,6 +970,43 @@ fn execute_with_arguments(
     }
     if let Command::Native(options) = command {
         return native::execute(options, &standard_context);
+    }
+    // A built executable is described from its embedded section, never by running it.
+    if let Command::Inspect {
+        target: launch_policy::Target::Executable(program),
+        json,
+    } = &command
+    {
+        return match rava_host::policy::read_description(program) {
+            Ok(description) => launch_policy::print_description(&description, *json),
+            Err(error) => {
+                report(None, &[error.diagnostic("E_GRANT")], *json);
+                1
+            }
+        };
+    }
+    if let Command::Plan {
+        target: launch_policy::Target::Executable(program),
+        launch,
+        json,
+    } = &command
+    {
+        return match rava_host::policy::read_description(program) {
+            Ok(description) => launch_policy::print_plan(&description, launch, *json),
+            Err(error) => {
+                report(None, &[error.diagnostic("E_GRANT")], *json);
+                1
+            }
+        };
+    }
+    #[cfg(unix)]
+    if let Command::Launch {
+        program,
+        launch,
+        json,
+    } = &command
+    {
+        return launch_policy::launch(program, launch, input, *json);
     }
     if let Command::Init {
         directory,
@@ -875,7 +1069,16 @@ fn execute_with_arguments(
         | Command::Build { file, json, .. }
         | Command::Run { file, json, .. }
         | Command::Explain { file, json }
-        | Command::Reference { file, json, .. } => (file, *json),
+        | Command::Reference { file, json, .. }
+        | Command::Inspect {
+            target: launch_policy::Target::File(file),
+            json,
+        }
+        | Command::Plan {
+            target: launch_policy::Target::File(file),
+            json,
+            ..
+        } => (file, *json),
         _ => unreachable!(),
     };
     let reader = match File::open(file) {
@@ -1081,6 +1284,21 @@ fn execute_compiled(
             launch.map(|l| l.selections).unwrap_or_default(),
             input,
         ),
+        Command::Inspect { .. } | Command::Plan { .. } => {
+            let description = match rava_compiler::permissions::permission_description(program) {
+                Ok(description) => description,
+                Err(d) => {
+                    report(Some(source), &[d], json_output);
+                    return 1;
+                }
+            };
+            match &command {
+                Command::Plan { launch, .. } => {
+                    launch_policy::print_plan(&description, launch, json_output)
+                }
+                _ => launch_policy::print_description(&description, json_output),
+            }
+        }
         Command::Check { .. } => {
             if json_output {
                 let mut response =

@@ -27,7 +27,6 @@ impl LimitValue {
 pub enum LimitOrigin {
     Profile,
     Policy,
-    Flag,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -112,7 +111,6 @@ impl Plan {
                 let origin = match limit.origin {
                     LimitOrigin::Profile => "profile",
                     LimitOrigin::Policy => "policy",
-                    LimitOrigin::Flag => "flag",
                 };
                 let head = if index == 0 {
                     "  limits    "

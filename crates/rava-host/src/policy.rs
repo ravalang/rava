@@ -378,26 +378,18 @@ fn resolve(
     flag: Option<&Flag>,
     flat: &toml::Table,
 ) -> Result<Resolved, HostError> {
+    // A flag selects a resource only; every limit it carries is the profile's.
     let set = |value: Option<u64>| {
-        if flag.is_some() {
-            LimitOrigin::Flag
-        } else if value.is_some() {
+        if value.is_some() {
             LimitOrigin::Policy
         } else {
             LimitOrigin::Profile
         }
     };
-    let total = |value: Option<u64>| {
-        let origin = if flag.is_some() {
-            LimitOrigin::Flag
-        } else {
-            LimitOrigin::Policy
-        };
-        PlanLimit {
-            name: "",
-            value: value.map_or(LimitValue::NoTotal, LimitValue::AtMost),
-            origin,
-        }
+    let total = |value: Option<u64>| PlanLimit {
+        name: "",
+        value: value.map_or(LimitValue::NoTotal, LimitValue::AtMost),
+        origin: set(value),
     };
     let mut entry = PlanEntry {
         label: String::new(),
