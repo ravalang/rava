@@ -34,7 +34,6 @@ pub(crate) mod interface;
 pub mod local;
 mod lock;
 pub mod manifest;
-mod manifest_spans;
 mod modules;
 pub mod native;
 pub use modules::ModuleTable;

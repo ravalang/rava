@@ -1,5 +1,6 @@
 //! TOML 1.0 validation retains the field path, expectation and original value.
-use super::{diagnostics as d, manifest_spans::Locations};
+use super::diagnostics as d;
+use rava_host::toml_locations::Locations;
 use rava_source::{
     Diagnostic, SourceSnapshot, Span,
     diagnostic::{Explanation, FactValue, Reason},

@@ -1,5 +1,6 @@
 //! Original TOML locations, including implicit tables that have no own span.
-//! This adapter implements the pinned toml/serde_spanned location protocol.
+//! This adapter implements the pinned toml/serde_spanned location protocol. Project
+//! manifests and launch policies both use it.
 use rava_source::{SourceSnapshot, Span};
 use serde::de::{self, Deserialize, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use std::{collections::BTreeMap, fmt, ops::Range};
@@ -199,7 +200,7 @@ impl<'de> DeserializeSeed<'de> for NodeSeed<'_> {
     }
 }
 #[derive(Debug, serde::Serialize)]
-pub(super) struct Locations {
+pub struct Locations {
     root: Option<Located>,
     pub unavailable: Option<String>,
 }
@@ -244,6 +245,10 @@ impl Locations {
     /// Missing fields use the nearest explicit enclosing location. A missing
     /// location stays absent instead of assigning unrelated source byte zero.
     pub fn span(&self, source: &SourceSnapshot, path: &[String], key: bool) -> Option<Span> {
+        source.span(self.range(path, key)?).ok()
+    }
+    /// The byte range `span` uses, for inputs that are not source snapshots.
+    pub fn range(&self, path: &[String], key: bool) -> Option<Range<usize>> {
         let mut current = self.root.as_ref()?;
         let mut range = current.span.clone();
         for (i, part) in path.iter().enumerate() {
@@ -262,7 +267,7 @@ impl Locations {
                 range = Some(at.clone());
             }
         }
-        source.span(range?).ok()
+        range
     }
 }
 #[cfg(test)]

@@ -47,6 +47,7 @@ pub mod tasks;
 pub mod test_capsule;
 pub mod test_process;
 pub mod time;
+pub mod toml_locations;
 pub mod transport;
 mod unix;
 pub use streams::{PullIssue, StreamToken};
