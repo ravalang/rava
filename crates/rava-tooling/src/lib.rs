@@ -1164,10 +1164,10 @@ def amount of (sale of Sale) ret Int =
         paths.sort();
         paths.dedup();
         // examples/text-tools adds its four programs, three module files
-        // and the workaround.
+        // and the workaround; examples/learn adds the first lesson's program.
         assert_eq!(
             paths.len(),
-            116,
+            117,
             "update the qualified formatter corpus deliberately"
         );
 
