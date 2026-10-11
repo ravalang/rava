@@ -2,13 +2,21 @@
 //! and `--write`, the `local-v1` profile, and the plan they produce. One evaluator serves
 //! every launch path and yields the same `LaunchSelections` that manifests produce, so the
 //! host installs grants from either source the same way.
+mod description;
 mod document;
+mod executable;
 mod plan;
 mod profile;
+#[cfg(unix)]
+mod spawn;
 
+pub use description::{Description, MAXIMUM_DESCRIPTION_BYTES, Requirement, kind_of};
 pub use document::DocumentInput;
+pub use executable::{ELF_SECTION, MACHO_SECTION, MACHO_SEGMENT, read_description};
 pub use plan::{LimitOrigin, LimitValue, Origin, Plan, PlanEntry, PlanLimit};
 pub use profile::{LOCAL_V1, LOCAL_V1_ENFORCEMENT, Profile};
+#[cfg(unix)]
+pub use spawn::{POLICY_DESCRIPTOR, launch};
 
 use crate::{
     EnvironmentRequest, GrantState, HostError, Kind, LaunchSelections, Persistence, Request,
@@ -81,6 +89,9 @@ pub struct Inputs {
 pub struct Evaluated {
     pub selections: LaunchSelections,
     pub plan: Plan,
+    /// The policy as resolved: absolute roots, flags folded in as named grants. `rava
+    /// launch` passes exactly this text to the program it starts.
+    pub document: String,
 }
 
 /// The source type an entry parameter declares for each schema 2 kind.
@@ -161,6 +172,8 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
     let mut resolved: BTreeMap<String, Resolved> = BTreeMap::new();
     let mut selections = LaunchSelections::default();
     let mut entries = Vec::new();
+    let mut bindings = toml::Table::new();
+    let mut grants = toml::Table::new();
     for (label, ty) in parameters {
         let (name, origin, body) = match sources.get(label.as_str()) {
             Some(Source::Document(Binding::Grant(name))) => {
@@ -227,6 +240,20 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
             resolved.insert(name.clone(), value);
         }
         let value = &resolved[&name];
+        let written = resolved_name(&name, document.as_ref().map(|(_, d)| d));
+        if !grants.contains_key(&written) {
+            let raw = match (sources.get(label.as_str()), &document) {
+                (Some(Source::Document(Binding::Grant(n))), Some((_, d))) => {
+                    d.grants[n].raw.clone()
+                }
+                _ => toml::Table::new(),
+            };
+            grants.insert(
+                written.clone(),
+                toml::Value::Table(resolved_table(raw, &value.entry)),
+            );
+        }
+        bindings.insert(label.clone(), toml::Value::String(written));
         selections.requests.push(value.request.clone());
         if let Some(environment) = &value.environment {
             selections
@@ -240,8 +267,17 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         entry.label = label.clone();
         entries.push(entry);
     }
+    let mut text = toml::Table::new();
+    text.insert("schema".into(), toml::Value::Integer(2));
+    text.insert("profile".into(), toml::Value::String(profile.name.into()));
+    text.insert("bindings".into(), toml::Value::Table(bindings));
+    text.insert("grants".into(), toml::Value::Table(grants));
+    let document = toml::to_string(&text).map_err(|error| {
+        HostError::internal("write the resolved launch policy", error.to_string())
+    })?;
     Ok(Evaluated {
         selections,
+        document,
         plan: Plan {
             profile: profile.name,
             profile_identity: profile.identity(),
@@ -254,6 +290,48 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
 enum Source<'a> {
     Document(&'a Binding),
     Flag(&'a Flag),
+}
+
+/// The name a grant has in the resolved policy. Document grants keep theirs; a flag's grant
+/// is named after its option and label, made unique against the document's names.
+fn resolved_name(name: &str, document: Option<&Document>) -> String {
+    let Some(rest) = name.strip_prefix("--") else {
+        return name.to_owned();
+    };
+    let base = rest.replace(' ', "-");
+    let taken = |candidate: &str| document.is_some_and(|d| d.grants.contains_key(candidate));
+    let mut candidate = base.clone();
+    let mut suffix = 2;
+    while taken(&candidate) {
+        candidate = format!("{base}-{suffix}");
+        suffix += 1;
+    }
+    candidate
+}
+
+/// A grant's table in the resolved policy: as written, with a file grant's root made
+/// absolute; a flag's grant is written out in full.
+fn resolved_table(mut raw: toml::Table, entry: &PlanEntry) -> toml::Table {
+    if raw.is_empty() {
+        raw.insert("kind".into(), toml::Value::String(entry.kind.into()));
+        raw.insert(
+            "actions".into(),
+            toml::Value::Array(
+                entry
+                    .actions
+                    .iter()
+                    .map(|a| toml::Value::String((*a).into()))
+                    .collect(),
+            ),
+        );
+        if entry.scope == Some("folder tree") {
+            raw.insert("recursive".into(), toml::Value::Boolean(true));
+        }
+    }
+    if let (Some(resource), Some(_)) = (&entry.resource, entry.scope) {
+        raw.insert("root".into(), toml::Value::String(resource.clone()));
+    }
+    raw
 }
 
 /// The document's environment, Security and provider grants in the existing manifest form,
@@ -364,7 +442,18 @@ fn resolve(
                 Some(_) => Actions::ALL_READ,
                 None => actions,
             };
-            entry.resource = Some(resolved.display().to_string());
+            entry.resource = Some(
+                resolved
+                    .to_str()
+                    .ok_or_else(|| {
+                        HostError::request(
+                            name,
+                            "root",
+                            "Name a root whose absolute path is UTF-8; launch policies hold UTF-8 text.",
+                        )
+                    })?
+                    .to_owned(),
+            );
             entry.scope = Some(match scope {
                 Scope::Exact => "file",
                 Scope::Tree => "folder tree",

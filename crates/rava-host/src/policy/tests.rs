@@ -476,3 +476,47 @@ fn evaluated_grants_install_and_enforce_their_scope() {
         Err(crate::WriteIssue::TooLarge)
     );
 }
+
+#[test]
+fn the_resolved_policy_stands_alone_with_the_same_requests() {
+    let folder = Folder::new();
+    let text = READER.replace("input = \"documents\"", "input = \"documents\"\n");
+    let mut inputs = with_document(&folder, &text);
+    inputs
+        .flags
+        .push(Flag::parse(FlagKind::Write, "output=data/out.json").unwrap());
+    // A document grant whose name a flag's grant would take keeps its name.
+    let text = text.replace(
+        "[grants.documents]",
+        "[grants.write-output]\nkind = \"clock\"\n\n[grants.documents]",
+    );
+    inputs.document.as_mut().unwrap().text = text;
+    let p = params(&[("input", "FileRead"), ("output", "FileWrite")]);
+    let first = evaluate(&inputs, &p).unwrap();
+    assert!(
+        first.document.contains("[grants.write-output-2]"),
+        "{}",
+        first.document
+    );
+    let alone = Inputs {
+        document: Some(DocumentInput {
+            name: "descriptor".into(),
+            text: first.document.clone(),
+            base: None,
+        }),
+        flags: Vec::new(),
+        working_directory: PathBuf::from("/"),
+    };
+    let second = evaluate(&alone, &p).unwrap();
+    for (a, b) in first
+        .selections
+        .requests
+        .iter()
+        .zip(&second.selections.requests)
+    {
+        assert_eq!(
+            (a.kind, &a.root, a.maximum, a.file_policy),
+            (b.kind, &b.root, b.maximum, b.file_policy)
+        );
+    }
+}

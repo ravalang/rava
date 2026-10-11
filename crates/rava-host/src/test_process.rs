@@ -285,6 +285,8 @@ pub use unix::{SignalCancellation, WorkerChannels};
 #[cfg(unix)]
 #[path = "test_process/unix.rs"]
 mod unix;
+/// Owned descriptor helpers that `rava launch` shares with the test process boundary.
+pub(crate) use unix::{duplicate, pipe};
 
 #[cfg(unix)]
 #[allow(unsafe_code)]

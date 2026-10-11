@@ -263,7 +263,7 @@ fn readonly(file: &File) -> io::Result<()> {
     }
     Ok(())
 }
-fn duplicate(fd: RawFd) -> io::Result<OwnedFd> {
+pub(crate) fn duplicate(fd: RawFd) -> io::Result<OwnedFd> {
     let copied = unsafe { libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 10) };
     if copied < 0 {
         Err(io::Error::last_os_error())
@@ -271,7 +271,7 @@ fn duplicate(fd: RawFd) -> io::Result<OwnedFd> {
         Ok(unsafe { OwnedFd::from_raw_fd(copied) })
     }
 }
-fn pipe() -> io::Result<(File, File)> {
+pub(crate) fn pipe() -> io::Result<(File, File)> {
     let mut raw = [-1; 2];
     if unsafe { libc::pipe(raw.as_mut_ptr()) } < 0 {
         return Err(io::Error::last_os_error());

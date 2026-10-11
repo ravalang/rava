@@ -37,6 +37,8 @@ pub(super) struct Document {
 pub(super) struct GrantSpec {
     pub line: usize,
     pub body: Body,
+    /// The grant's table as written, for the resolved policy `rava launch` passes on.
+    pub raw: Table,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -319,6 +321,7 @@ impl<'a> Reader<'a> {
                 GrantSpec {
                     line: self.line(&["grants", name]),
                     body,
+                    raw: grant.clone(),
                 },
             );
         }
