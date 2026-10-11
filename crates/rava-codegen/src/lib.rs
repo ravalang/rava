@@ -159,14 +159,28 @@ fn emit_for_entry(
             .encode()
             .into_bytes();
         if encoded.len() > rava_host::policy::MAXIMUM_DESCRIPTION_BYTES {
-            return Err(BuildError::from_diagnostic(rava_source::Diagnostic::error(
-                "E_LIMIT",
-                format!(
-                    "The entry's permission description needs {} bytes; its limit is {}.",
-                    encoded.len(),
-                    rava_host::policy::MAXIMUM_DESCRIPTION_BYTES
-                ),
-            )));
+            let mut explanation = rava_source::diagnostic::Explanation::new(
+                rava_source::diagnostic::Reason::BackendLimit,
+            );
+            explanation.fact(
+                rava_source::diagnostic::FactValue::Budget {
+                    name: "permission description bytes".into(),
+                    maximum: Some(rava_host::policy::MAXIMUM_DESCRIPTION_BYTES as u64),
+                    observed: Some(encoded.len() as u64),
+                },
+                None,
+            );
+            return Err(BuildError::from_diagnostic(
+                rava_source::Diagnostic::error(
+                    "E_LIMIT",
+                    format!(
+                        "The entry's permission description needs {} bytes; its limit is {}.",
+                        encoded.len(),
+                        rava_host::policy::MAXIMUM_DESCRIPTION_BYTES
+                    ),
+                )
+                .explained(explanation),
+            ));
         }
         estimate = estimate.saturating_add(encoded.len().saturating_mul(3) + 512);
         Some(encoded)

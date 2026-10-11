@@ -10,23 +10,23 @@ Build offline with the pinned toolchain:
 CARGO_BUILD_JOBS=1 CARGO_NET_OFFLINE=true cargo build -p rava-cli -p rava-runtime
 ```
 
-An entry can receive State, Clock, FileRead and FileWrite parameters. Parameter labels map explicitly to named manifest grants. Checking and building process source and manifest declarations. Application resources are opened by the explicitly authorized launch.
+An entry can receive State, Clock, FileRead and FileWrite parameters. The person running the program grants them at launch, with a launch policy or the short flags `--read` and `--write`; [Grants](GRANTS.md) describes both. Checking and building process source and manifest declarations. Application resources are opened by the explicitly authorized launch.
 
 ```sh
 target/debug/rava check --manifest examples/runtime/cells.toml
-target/debug/rava reference --manifest examples/runtime/cells.toml --grant using=state
+target/debug/rava reference --manifest examples/runtime/cells.toml --grants examples/runtime/cells-policy.toml
 target/debug/rava build --manifest examples/runtime/cells.toml -o /tmp/rava-cells
-/tmp/rava-cells --manifest examples/runtime/cells.toml --grant using=state
+/tmp/rava-cells --grants examples/runtime/cells-policy.toml
 ```
 
-Both executions return `100000`. The executable receives its manifest and selections when launched. Each launch supplies its own capability handles. Relative roots resolve against the launch manifest directory, including after moving the executable. Zero-argument programs retain their existing launch behavior.
+Both executions return `100000`. Each launch supplies its own capability handles. Relative roots resolve against the policy's folder, including after moving the executable. Zero-argument programs retain their existing launch behavior.
 
-A file grant has `kind`, `root` and `maximum_bytes`. A writer request also specifies `persistence = "accepted"`, `"written"` or `"durable"`. Use `"written"` for the standard save contract. State uses `maximum_cells`; Clock needs only its kind. The same named grant mapped to several parameters shares its authority and allowance. Missing, duplicate, unknown or incompatible mappings return `E_GRANT` with status 1 in both launchers.
+The legacy form keeps working: a project manifest's `[grants]` tables, selected with `--manifest PATH --grant LABEL=NAME`. There a file grant has `kind`, `root` and `maximum_bytes`; a writer request also specifies `persistence = "accepted"`, `"written"` or `"durable"`, and `"written"` is the standard save contract. State uses `maximum_cells`; Clock needs only its kind. One launch uses one form. The same named grant mapped to several parameters shares its authority and allowance. Missing, duplicate, unknown or incompatible mappings return `E_GRANT` with status 1 in both launchers.
 
 `examples/runtime/files.rava` and `files.toml` demonstrate read, create, hash-checked replacement and explicit file-stream close. Create a `data` directory beside the manifest with an `input.txt` file, then run:
 
 ```sh
-target/debug/rava run --manifest examples/runtime/files.toml --grant input=reader --grant output=writer
+target/debug/rava run --manifest examples/runtime/files.toml --grants examples/runtime/files-policy.toml
 ```
 
 The example creates `output.txt`, replaces it with `updated`, pulls that content from a retained file descriptor and returns `true`. Use a fresh output path for another create-only run.

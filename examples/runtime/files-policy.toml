@@ -1,0 +1,21 @@
+# The runner's grants for files.rava: a launch policy. Both grants cover only the entries
+# directly inside data/, and the writer may create and replace but not rename or remove.
+schema = 2
+profile = "local-v1"
+
+[bindings]
+input = "reader"
+output = "writer"
+
+[grants.reader]
+kind = "file-read"
+root = "data"
+actions = ["read"]
+recursive = false
+
+[grants.writer]
+kind = "file-write"
+root = "data"
+actions = ["create", "replace"]
+recursive = false
+persistence = "durable"

@@ -4588,7 +4588,8 @@
         "Requirement"
       ],
       "producers": [
-        "crates/rava-host/src/error.rs::selection"
+        "crates/rava-host/src/error.rs::selection",
+        "crates/rava-host/src/policy.rs::parse"
       ],
       "codes": [
         "E_EFFECT",
@@ -4631,6 +4632,10 @@
         "crates/rava-host/src/lib.rs::grant_entry",
         "crates/rava-host/src/lib.rs::launch_selections",
         "crates/rava-host/src/lib.rs::seed",
+        "crates/rava-host/src/policy/description.rs::decode",
+        "crates/rava-host/src/policy/document.rs::read",
+        "crates/rava-host/src/policy/document.rs::refuse",
+        "crates/rava-host/src/policy/executable.rs::refuse",
         "crates/rava-runtime/src/launch.rs::capability_kind"
       ],
       "codes": [
@@ -5012,6 +5017,7 @@
       "producers": [
         "crates/rava-codegen/src/configured/metadata.rs::limit",
         "crates/rava-codegen/src/failures.rs::limit",
+        "crates/rava-codegen/src/lib.rs::emit_for_entry",
         "crates/rava-compiler/src/concept_lowering.rs::failure",
         "crates/rava-core/src/verification.rs::diagnostic"
       ],
@@ -7428,6 +7434,11 @@
       "producer": "crates/rava-codegen/src/lib.rs::emit_test",
       "constructors": 1,
       "sha256": "f4bf0657e6a2602cb23d6d20712316b41041d0b7d31944d10029667ec022634b"
+    },
+    {
+      "producer": "crates/rava-codegen/src/lib.rs::emit_for_entry",
+      "constructors": 1,
+      "sha256": "a012ada7fb2d9f53c9f3ae5121bc1d2f2e787ab653c88a4aae5096abecef715a"
     },
     {
       "producer": "crates/rava-compiler/src/concept_lowering.rs::failure",

@@ -48,8 +48,10 @@ rava build arguments.rava -o arguments
 The separator after the source or manifest selection begins application input.
 Every following value belongs to the program, including `--help`, `--json`, empty
 values and a second `--`. The entry's Arguments parameter may have any label and
-may appear alongside capability parameters. Map only the capability parameters
-with `--grant LABEL=NAME`. An entry accepts at most one Arguments parameter.
+may appear alongside capability parameters. Grant only the capability parameters:
+with a launch policy or the `--read` and `--write` flags (see [Grants](GRANTS.md)),
+or with a manifest's legacy `--grant LABEL=NAME`. An entry accepts at most one
+Arguments parameter.
 
 Arguments retain ordered bytes, including duplicates and invalid UTF-8. Use
 `argument bytes(from:)` to retain those bytes, or `argument strings(from:)` for

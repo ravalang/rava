@@ -1,0 +1,10 @@
+# The runner's grants for cells.rava: a launch policy.
+schema = 2
+profile = "local-v1"
+
+[bindings]
+using = "state"
+
+[grants.state]
+kind = "state"
+limits = { maximum_cells = 64 }
