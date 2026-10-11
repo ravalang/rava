@@ -1,0 +1,10 @@
+[project]
+name = "eggs"
+language = "0.0.2"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[modules]
+Kitchen = "kitchen.rava"

@@ -1,0 +1,7 @@
+/node_modules/
+/.next/
+/out/
+/generated/
+/app/generated.css
+/next-env.d.ts
+/server/target/

@@ -58,7 +58,7 @@ public def appointment(on day of Day, note of String) ret Appointment =
 
 `application.rava`:
 
-```rava
+```rava illustrative
 domain Application
 import Calendar as Calendar
 

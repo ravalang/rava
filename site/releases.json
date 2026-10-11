@@ -1,0 +1,18 @@
+{
+  "base": "/releases/",
+  "releases": [
+    {
+      "version": "0.0.2-rc-5",
+      "candidate": true,
+      "platforms": [
+        {
+          "target": "aarch64-apple-darwin",
+          "name": "macOS on Apple silicon",
+          "archive": "rava-0.0.2-rc-5-aarch64-apple-darwin.tar.gz",
+          "sha256": "1eff8f630f02b8a9512126ac1160f999a9999264966d256c637a55c4b8f16089",
+          "bytes": 76803229
+        }
+      ]
+    }
+  ]
+}

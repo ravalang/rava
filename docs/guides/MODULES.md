@@ -32,7 +32,7 @@ public def item() ret Item =
   return Item { value: answer }
 ```
 
-```rava
+```rava illustrative
 # application.rava
 domain Application
 import Models as Models
@@ -56,7 +56,7 @@ Declarations are private unless the grammar permits and supplies `public`. The c
 
 Narrative vocabulary is local to each source module. To write sentences about an imported type, declare a local noun and members selector:
 
-```rava
+```rava illustrative
 noun team names Models.Team
 members administrators of Models.Team use Models.administrators
 A valid team must have at least 3 administrators

@@ -1,0 +1,7 @@
+domain Kitchen
+
+# How many eggs do four cakes need?
+def main() ret Int =
+  let eggs_per_cake be 3
+  let cakes be 4
+  return eggs_per_cake times cakes
