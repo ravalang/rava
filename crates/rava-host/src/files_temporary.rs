@@ -183,9 +183,11 @@ impl Host {
     ) -> Result<ResourceRef> {
         files::path(inside)?;
         let policy = self.file_policy(grant, Kind::FileWrite)?;
-        if !policy.remove {
+        // A temporary folder is created now and removed when it finishes.
+        if !policy.actions.contains(files::Actions::REMOVE) {
             return Err(Issue::Denied.into());
         }
+        let inside = &self.scoped_path(grant, Kind::FileWrite, files::Actions::CREATE, inside)?;
         b.hold(
             CLEANUP_BYTES
                 .checked_add(16_384)
@@ -458,10 +460,7 @@ mod tests {
                     maximum: 16,
                     persistence: Persistence::Durable,
                     provider: None,
-                    file_policy: Some(files::Policy {
-                        maximum_entries: 16,
-                        remove: true,
-                    }),
+                    file_policy: Some(files::Policy::legacy(16, true)),
                 })
                 .unwrap();
             let c = Cancellation::default();

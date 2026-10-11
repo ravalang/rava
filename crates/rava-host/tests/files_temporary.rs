@@ -47,10 +47,7 @@ fn setup(memory: bool, persistence: Persistence, maximum: usize) -> (Root, Host,
     policy.call_buffer_bytes = 4;
     h.install_io_work(policy).unwrap();
     let request = |kind, remove| Request {
-        file_policy: Some(Policy {
-            maximum_entries: 1024,
-            remove,
-        }),
+        file_policy: Some(Policy::legacy(1024, remove)),
         provider: None,
         name: format!("{kind:?}"),
         kind,

@@ -25,10 +25,7 @@ impl Drop for Directory {
 }
 fn request(root: &Directory, kind: Kind, remove: bool, limit: usize) -> Request {
     Request {
-        file_policy: Some(Policy {
-            maximum_entries: limit,
-            remove,
-        }),
+        file_policy: Some(Policy::legacy(limit, remove)),
         provider: None,
         name: format!("{kind:?}-{remove}-{limit}"),
         kind,
@@ -264,17 +261,14 @@ fn manifest_file_policy_defaults_types_and_identity() {
     }
     assert_eq!(
         parse("remove=true\nmaximum_entries=3").unwrap()[0].file_policy,
-        Some(Policy {
-            maximum_entries: 3,
-            remove: true
-        })
+        Some(Policy::legacy(3, true))
     );
     let root = Directory::new();
     let mut h = Host::memory();
     let original = request(&root, Kind::FileWrite, false, 3);
     h.grant(original.clone()).unwrap();
     let mut changed = original;
-    changed.file_policy.as_mut().unwrap().remove = true;
+    changed.file_policy = Some(Policy::legacy(3, true));
     assert!(h.grant(changed).is_err());
 }
 #[test]
@@ -502,10 +496,7 @@ fn long_descendant_move_refuses_before_namespace_or_root_changes() {
     fn fixture() -> (Host, Grant, Grant, Grant, Vec<String>) {
         let mut h = Host::memory();
         let request = |kind| Request {
-            file_policy: Some(Policy {
-                maximum_entries: 32,
-                remove: true,
-            }),
+            file_policy: Some(Policy::legacy(32, true)),
             provider: None,
             name: format!("{kind:?}"),
             kind,
@@ -515,7 +506,7 @@ fn long_descendant_move_refuses_before_namespace_or_root_changes() {
         };
         let w = h.grant(request(Kind::FileWrite)).unwrap();
         let mut rr = request(Kind::FileRead);
-        rr.file_policy.as_mut().unwrap().remove = false;
+        rr.file_policy = Some(Policy::legacy(32, false));
         let r = h.grant(rr).unwrap();
         let mut paths = Vec::new();
         for n in 0..3 {

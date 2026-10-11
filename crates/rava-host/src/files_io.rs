@@ -14,6 +14,8 @@ enum Input {
 struct Reader {
     input: Input,
     maximum: usize,
+    /// A launch policy's read total: bytes spent by the grant lineage, and the total.
+    ledger: Option<(Arc<Mutex<u64>>, u64)>,
     consumed: usize,
     chunk: usize,
     ended: bool,
@@ -106,15 +108,42 @@ impl ByteDriver for Reader {
                 ReadIssue::Interrupted(Vec::new()),
             ))));
         }
-        let remaining = self.maximum.saturating_sub(self.consumed);
+        // The read total is reserved before reading; what this read does not deliver is
+        // returned afterwards, so concurrent streams of one grant cannot overspend it.
+        let per_stream = self.maximum.saturating_sub(self.consumed);
+        let (available, reserved) = match &self.ledger {
+            Some((spent, total)) => {
+                let mut spent = spent.lock().map_err(|_| {
+                    stopped(IoStop::Domain(DomainValue::FileRead(ReadIssue::Other(
+                        "quota-lock",
+                    ))))
+                })?;
+                let available = usize::try_from(total.saturating_sub(*spent)).unwrap_or(usize::MAX);
+                let reserved = maximum.min(per_stream).min(available);
+                *spent = spent.saturating_add(reserved as u64);
+                (available, reserved)
+            }
+            None => (usize::MAX, 0),
+        };
+        let refund = |ledger: &Option<(Arc<Mutex<u64>>, u64)>, unused: usize| {
+            if let Some((spent, _)) = ledger
+                && let Ok(mut spent) = spent.lock()
+            {
+                *spent = spent.saturating_sub(unused as u64);
+            }
+        };
+        let remaining = per_stream.min(available);
         let mut length = maximum.min(remaining.saturating_add(1));
         if let Some(Fault::ReadAfter(limit)) = self.fault {
             length = length.min(limit - self.consumed);
         }
         let mut bytes = Vec::new();
-        bytes
-            .try_reserve_exact(length)
-            .map_err(|_| stopped(IoStop::Domain(DomainValue::FileRead(ReadIssue::TooLarge))))?;
+        if bytes.try_reserve_exact(length).is_err() {
+            refund(&self.ledger, reserved);
+            return Err(stopped(IoStop::Domain(DomainValue::FileRead(
+                ReadIssue::TooLarge,
+            ))));
+        }
         bytes.resize(length, 0);
         let count = match &mut self.input {
             Input::File(Some(file)) => file.read(&mut bytes),
@@ -133,7 +162,15 @@ impl ByteDriver for Reader {
             stopped(IoStop::Domain(DomainValue::FileRead(
                 ReadIssue::Interrupted(Vec::new()),
             )))
-        })?;
+        });
+        let count = match count {
+            Ok(count) => count,
+            Err(stop) => {
+                refund(&self.ledger, reserved);
+                return Err(stop);
+            }
+        };
+        refund(&self.ledger, reserved.saturating_sub(count.min(remaining)));
         bytes.truncate(count);
         self.consumed += count;
         if count > remaining {
@@ -181,9 +218,21 @@ impl Host {
         if self.entry(grant, Kind::FileRead).is_err() {
             return Ok(Err(ReadIssue::Denied));
         }
-        if files::path(path).is_err() || path.is_empty() {
+        let file_policy = self.file_policy(grant, Kind::FileRead)?;
+        // An exact-file grant names its file by the root path.
+        let exact_root = path.is_empty() && file_policy.scope == files::Scope::Exact;
+        if !exact_root && (files::path(path).is_err() || path.is_empty()) {
             return Ok(Err(ReadIssue::InvalidPath));
         }
+        let scoped = match self.scoped_path(grant, Kind::FileRead, files::Actions::READ, path) {
+            Ok(scoped) => scoped,
+            Err(_) => return Ok(Err(ReadIssue::Denied)),
+        };
+        let path = scoped.as_str();
+        let allowance = match self.read_allowance(grant) {
+            Ok(allowance) => allowance,
+            Err(issue) => return Ok(Err(issue)),
+        };
         b.hold(
             4096usize
                 .checked_add(path.len().checked_mul(3).ok_or(Failure::Allocation)?)
@@ -232,7 +281,13 @@ impl Host {
                 let entry = self
                     .entry(grant, Kind::FileRead)
                     .map_err(|_| ReadIssue::Denied)?;
-                let maximum = entry.request.maximum;
+                // Legacy grants bound each stream; launch policies bound only the total.
+                let maximum = if file_policy.bounded_streams {
+                    entry.request.maximum
+                } else {
+                    usize::MAX
+                };
+                let maximum = maximum.min(allowance);
                 let input = match &entry.storage {
                     Storage::Real(root) => {
                         Input::File(Some(unix::open_stream(root, path, maximum)?))
@@ -277,9 +332,14 @@ impl Host {
         } else {
             None
         };
+        let ledger = match (file_policy.read_total, self.entry(grant, Kind::FileRead)) {
+            (Some(total), Ok(entry)) => Some((entry.read.clone(), total)),
+            _ => None,
+        };
         let mut driver = Some(Box::new(Reader {
             input,
             maximum,
+            ledger,
             consumed: 0,
             chunk,
             ended: false,
@@ -319,7 +379,8 @@ impl Output {
         match self {
             Self::Real(stage) => stage.write(bytes, offset),
             Self::Memory { staged, .. } => {
-                if staged.capacity().saturating_sub(staged.len()) < bytes.len() {
+                // The stage grows by chunks; the writer's allowance bounds what it accepts.
+                if staged.try_reserve(bytes.len()).is_err() {
                     return Err(std::io::Error::from_raw_os_error(libc::ENOMEM));
                 }
                 staged.extend_from_slice(bytes);
@@ -655,9 +716,17 @@ impl Host {
         if self.entry(grant, Kind::FileWrite).is_err() {
             return Ok(Err(WriteIssue::Denied));
         }
-        if files::path(path).is_err() || path.is_empty() {
+        let file_policy = self.file_policy(grant, Kind::FileWrite)?;
+        // An exact-file grant names its file by the root path.
+        let exact_root = path.is_empty() && file_policy.scope == files::Scope::Exact;
+        if !exact_root && (files::path(path).is_err() || path.is_empty()) {
             return Ok(Err(WriteIssue::Denied));
         }
+        let scoped = match self.scoped_path(grant, Kind::FileWrite, files::Actions::CREATE, path) {
+            Ok(scoped) => scoped,
+            Err(_) => return Ok(Err(WriteIssue::Denied)),
+        };
+        let path = scoped.as_str();
         b.hold(
             16_384usize
                 .checked_add(path.len().checked_mul(8).ok_or(Failure::Allocation)?)
@@ -743,10 +812,11 @@ impl Host {
                         b.copy(parent_path.as_os_str().as_bytes())?,
                     ));
                     let protected = crate::files_lease::memory_protection(&copied, b)?;
-                    b.hold(entry.request.maximum)?;
+                    let initial = entry.request.maximum.min(chunk);
+                    b.hold(initial)?;
                     let mut staged = Vec::new();
                     staged
-                        .try_reserve_exact(entry.request.maximum)
+                        .try_reserve_exact(initial)
                         .map_err(|_| Failure::Allocation)?;
                     let lease = leases.admit(protected, b)?;
                     (

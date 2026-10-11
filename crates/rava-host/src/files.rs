@@ -2,17 +2,104 @@
 use super::*;
 use crate::transport::Cancellation;
 
+/// The file actions a grant allows. Reads use `read`, `inspect` and `list`; writes use
+/// `create`, `replace`, `rename` and `remove`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Actions(u8);
+impl Actions {
+    pub const NONE: Self = Self(0);
+    pub const READ: Self = Self(1);
+    pub const INSPECT: Self = Self(2);
+    pub const LIST: Self = Self(4);
+    pub const CREATE: Self = Self(8);
+    pub const REPLACE: Self = Self(16);
+    pub const RENAME: Self = Self(32);
+    pub const REMOVE: Self = Self(64);
+    /// Every read action, as a legacy file-read grant allows.
+    pub const ALL_READ: Self = Self(1 | 2 | 4);
+    /// The write actions a legacy file-write grant allows without `remove = true`.
+    pub const LEGACY_WRITE: Self = Self(8 | 16 | 32);
+    const NAMES: [(&'static str, Self); 7] = [
+        ("read", Self::READ),
+        ("inspect", Self::INSPECT),
+        ("list", Self::LIST),
+        ("create", Self::CREATE),
+        ("replace", Self::REPLACE),
+        ("rename", Self::RENAME),
+        ("remove", Self::REMOVE),
+    ];
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+    pub const fn contains(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
+    }
+    /// The action a policy spells `name`.
+    pub fn named(name: &str) -> Option<Self> {
+        Self::NAMES
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, a)| *a)
+    }
+    /// The names of the actions this set holds, in their fixed order.
+    pub fn names(self) -> Vec<&'static str> {
+        Self::NAMES
+            .iter()
+            .filter(|(_, a)| a.0 != 0 && self.contains(*a))
+            .map(|(n, _)| *n)
+            .collect()
+    }
+    pub const fn is_read_only(self) -> bool {
+        self.0 & !Self::ALL_READ.0 == 0
+    }
+    pub const fn is_write_only(self) -> bool {
+        self.0 & Self::ALL_READ.0 == 0
+    }
+}
+/// What a file grant's root covers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scope {
+    /// The folder and everything below it.
+    Tree,
+    /// The folder's own entries only.
+    Direct,
+    /// Exactly one file; the grant's root path names it.
+    Exact,
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Policy {
     pub maximum_entries: usize,
-    pub remove: bool,
+    pub actions: Actions,
+    pub scope: Scope,
+    /// Legacy file-read grants bound each opened stream by the request's maximum. Launch
+    /// policies bound only whole reads; streams run to the end of the file.
+    pub bounded_streams: bool,
+    /// Bytes the grant and its narrowings may read in total; `None` is no total.
+    pub read_total: Option<u64>,
 }
 impl Default for Policy {
+    /// A legacy grant: a whole tree, every read action, and every write action but removal.
     fn default() -> Self {
         Self {
             maximum_entries: 65_536,
-            remove: false,
+            actions: Actions::ALL_READ.union(Actions::LEGACY_WRITE),
+            scope: Scope::Tree,
+            bounded_streams: true,
+            read_total: None,
         }
+    }
+}
+impl Policy {
+    /// A legacy manifest grant's policy.
+    pub fn legacy(maximum_entries: usize, remove: bool) -> Self {
+        let mut policy = Self {
+            maximum_entries,
+            ..Self::default()
+        };
+        if remove {
+            policy.actions = policy.actions.union(Actions::REMOVE);
+        }
+        policy
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -279,10 +366,46 @@ pub fn name(bytes: &[u8]) -> bool {
         && !bytes.contains(&b'/')
 }
 
+/// The storage path that a checked grant-relative path names under a grant's scope, or
+/// `None` when it lies outside. A whole tree keeps every path; a folder's own entries keep
+/// paths of at most one part; an exact file keeps only its root path, which names the file.
+pub(crate) fn scoped<'p>(
+    policy: &Policy,
+    exact: Option<&str>,
+    path: &'p str,
+) -> Option<std::borrow::Cow<'p, str>> {
+    match policy.scope {
+        Scope::Tree => Some(std::borrow::Cow::Borrowed(path)),
+        Scope::Direct => (!path.contains('/')).then_some(std::borrow::Cow::Borrowed(path)),
+        Scope::Exact => match exact {
+            Some(name) if path.is_empty() => Some(std::borrow::Cow::Owned(name.to_owned())),
+            _ => None,
+        },
+    }
+}
+
 impl Host {
     pub fn file_policy(&self, grant: Grant, kind: Kind) -> Result<Policy> {
         let entry = self.entry(grant, kind).map_err(|_| Issue::Denied)?;
         Ok(entry.request.file_policy.unwrap_or_default())
+    }
+    /// The storage path `path` names under the grant's scope, once the grant is known to
+    /// allow `action`. A path outside the scope, or an action the grant lacks, is `Denied`.
+    pub(crate) fn scoped_path(
+        &self,
+        grant: Grant,
+        kind: Kind,
+        action: Actions,
+        path: &str,
+    ) -> Result<String> {
+        let entry = self.entry(grant, kind).map_err(|_| Issue::Denied)?;
+        let policy = entry.request.file_policy.unwrap_or_default();
+        if !policy.actions.contains(action) {
+            return Err(Issue::Denied.into());
+        }
+        scoped(&policy, entry.exact.as_deref(), path)
+            .map(std::borrow::Cow::into_owned)
+            .ok_or_else(|| Issue::Denied.into())
     }
     pub fn file_active(&self, grant: Grant, kind: Kind) -> Result<Vec<Arc<AtomicBool>>> {
         self.entry(grant, kind).map_err(|_| Issue::Denied)?;
@@ -303,6 +426,7 @@ impl Host {
 impl Host {
     pub fn file_info(&self, grant: Grant, path: &str, b: &mut Budget<'_>) -> Result<Info> {
         let policy = self.file_policy(grant, Kind::FileRead)?;
+        let path = &self.scoped_path(grant, Kind::FileRead, Actions::INSPECT, path)?;
         b.hold(256 * std::mem::size_of::<Arc<AtomicBool>>())?;
         b.active = self.file_active(grant, Kind::FileRead)?;
         b.maximum_entries = b.maximum_entries.min(policy.maximum_entries);
@@ -329,6 +453,13 @@ impl Host {
         b: &mut Budget<'_>,
     ) -> Result<Vec<Item>> {
         let policy = self.file_policy(grant, Kind::FileRead)?;
+        // A folder's own entries cover one level below the root and nothing beneath.
+        let depth = match policy.scope {
+            Scope::Direct if !path.is_empty() => return Err(Issue::Denied.into()),
+            Scope::Direct => depth.min(1),
+            _ => depth,
+        };
+        let path = &self.scoped_path(grant, Kind::FileRead, Actions::LIST, path)?;
         b.hold(256 * std::mem::size_of::<Arc<AtomicBool>>())?;
         b.active = self.file_active(grant, Kind::FileRead)?;
         b.maximum_entries = b.maximum_entries.min(policy.maximum_entries);
@@ -356,15 +487,21 @@ impl Host {
         b: &mut Budget<'_>,
     ) -> Result<ChangeReceipt> {
         let policy = self.file_policy(grant, Kind::FileWrite)?;
+        let required = match action {
+            Change::Create | Change::CreateParents => Actions::CREATE,
+            Change::RemoveFile | Change::RemoveEmpty | Change::RemoveTree => Actions::REMOVE,
+            Change::Move => Actions::RENAME,
+        };
+        let path = &self.scoped_path(grant, Kind::FileWrite, required, path)?;
+        let destination = match destination {
+            Some(destination) => {
+                Some(self.scoped_path(grant, Kind::FileWrite, required, destination)?)
+            }
+            None => None,
+        };
+        let destination = destination.as_deref();
         b.hold(256 * std::mem::size_of::<Arc<AtomicBool>>())?;
         b.active = self.file_active(grant, Kind::FileWrite)?;
-        if matches!(
-            action,
-            Change::RemoveFile | Change::RemoveEmpty | Change::RemoveTree
-        ) && !policy.remove
-        {
-            return Err(Issue::Denied.into());
-        }
         b.maximum_entries = b.maximum_entries.min(policy.maximum_entries);
         b.visit(path.len().checked_add(1).ok_or(Failure::Steps)?)?;
         let entry = self
@@ -428,7 +565,10 @@ impl Host {
         b: &mut Budget<'_>,
     ) -> Result<Grant> {
         self::path(path)?;
-        self.file_policy(grant, kind)?;
+        // Only a whole tree has folders beneath its root to narrow to.
+        if self.file_policy(grant, kind)?.scope != Scope::Tree {
+            return Err(Issue::Denied.into());
+        }
         if self.entries.len() >= 256 {
             return Err(Failure::Allocation);
         }
@@ -474,6 +614,7 @@ impl Host {
             request.name = format!("{}#{}", request.name, self.entries.len());
             request.root = Some(request.root.unwrap_or_default().join(path));
             let written = e.written.clone();
+            let read = e.read.clone();
             let index = self.entries.len();
             // The host registry is shared metadata: admit its old/new capacity.
             b.hold(
@@ -492,6 +633,8 @@ impl Host {
                     cells: Arc::new(AtomicUsize::new(0)),
                     parent: Some(grant),
                     written,
+                    read,
+                    exact: None,
                     file_resource_grant: Arc::default(),
                 },
             )?;

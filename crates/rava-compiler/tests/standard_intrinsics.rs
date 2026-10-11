@@ -2858,10 +2858,7 @@ def main(using writes of FileWrite) ret Outcome of Bool because Files.FilesIssue
             maximum: 64,
             persistence: rava_host::Persistence::Written,
             provider: None,
-            file_policy: Some(rava_host::files::Policy {
-                maximum_entries: 1024,
-                remove: true,
-            }),
+            file_policy: Some(rava_host::files::Policy::legacy(1024, true)),
         })
         .unwrap();
     assert_eq!(

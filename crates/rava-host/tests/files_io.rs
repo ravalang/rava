@@ -47,10 +47,7 @@ fn setup(memory: bool, persistence: Persistence, maximum: usize) -> (Root, Host,
     policy.call_buffer_bytes = 4;
     h.install_io_work(policy).unwrap();
     let request = |kind, remove| Request {
-        file_policy: Some(Policy {
-            maximum_entries: 1024,
-            remove,
-        }),
+        file_policy: Some(Policy::legacy(1024, remove)),
         provider: None,
         name: format!("{kind:?}"),
         kind,
@@ -553,10 +550,7 @@ fn equivalent_memory_root_spellings_preserve_ownership_protection() {
             .unwrap();
         let w = h
             .grant(Request {
-                file_policy: Some(Policy {
-                    maximum_entries: 64,
-                    remove: true,
-                }),
+                file_policy: Some(Policy::legacy(64, true)),
                 provider: None,
                 name: "writer".into(),
                 kind: Kind::FileWrite,

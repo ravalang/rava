@@ -619,10 +619,7 @@ mod tests {
     fn raw_names_and_raw_ancestors_survive_memory_walk_and_removal() {
         let mut host = Host::memory();
         let make = |kind, remove| Request {
-            file_policy: Some(files::Policy {
-                maximum_entries: 32,
-                remove,
-            }),
+            file_policy: Some(files::Policy::legacy(32, remove)),
             provider: None,
             name: format!("{kind:?}"),
             kind,

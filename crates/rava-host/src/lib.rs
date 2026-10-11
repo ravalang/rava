@@ -184,6 +184,10 @@ struct Entry {
     cells: Arc<AtomicUsize>,
     parent: Option<Grant>,
     written: Arc<Mutex<usize>>,
+    /// Bytes read through this grant and its narrowings, for a launch policy's read total.
+    read: Arc<Mutex<u64>>,
+    /// An exact-file grant's file name; its storage is the file's folder.
+    exact: Option<String>,
     file_resource_grant: Arc<Mutex<Option<extensions::GrantRef>>>,
 }
 #[derive(Debug)]
@@ -238,6 +242,70 @@ pub fn relative(path: &str) -> Result<String, ReadIssue> {
         Err(ReadIssue::InvalidPath)
     } else {
         Ok(value)
+    }
+}
+
+impl Host {
+    /// The storage path for a whole-file read or save under the grant's scope. An exact-file
+    /// grant names its file by the root path, so an empty path is accepted there; elsewhere
+    /// paths are normalized as before. Outside the scope, or without `action`, it is `Denied`.
+    pub(crate) fn scoped_whole(
+        &self,
+        g: Grant,
+        kind: Kind,
+        action: files::Actions,
+        path: &str,
+    ) -> Result<String, ReadIssue> {
+        let policy = self
+            .entry(g, kind)
+            .ok()
+            .and_then(|e| e.request.file_policy)
+            .unwrap_or_default();
+        let normalized = if path.is_empty() && policy.scope == files::Scope::Exact {
+            String::new()
+        } else {
+            relative(path)?
+        };
+        let entry = self.entry(g, kind).map_err(|_| ReadIssue::Denied)?;
+        if !policy.actions.contains(action) {
+            return Err(ReadIssue::Denied);
+        }
+        files::scoped(&policy, entry.exact.as_deref(), &normalized)
+            .map(std::borrow::Cow::into_owned)
+            .ok_or(ReadIssue::Denied)
+    }
+    /// The bytes a grant's read total still allows, or `usize::MAX` without a total.
+    pub(crate) fn read_allowance(&self, g: Grant) -> Result<usize, ReadIssue> {
+        let entry = self
+            .entry(g, Kind::FileRead)
+            .map_err(|_| ReadIssue::Denied)?;
+        let Some(total) = entry.request.file_policy.and_then(|p| p.read_total) else {
+            return Ok(usize::MAX);
+        };
+        let spent = *entry
+            .read
+            .lock()
+            .map_err(|_| ReadIssue::Other("quota-lock"))?;
+        Ok(usize::try_from(total.saturating_sub(spent)).unwrap_or(usize::MAX))
+    }
+    /// Charges bytes delivered by a read against the grant's read total.
+    pub(crate) fn charge_read(&self, g: Grant, count: usize) -> Result<(), ReadIssue> {
+        let entry = self
+            .entry(g, Kind::FileRead)
+            .map_err(|_| ReadIssue::Denied)?;
+        let Some(total) = entry.request.file_policy.and_then(|p| p.read_total) else {
+            return Ok(());
+        };
+        let mut spent = entry
+            .read
+            .lock()
+            .map_err(|_| ReadIssue::Other("quota-lock"))?;
+        let next = spent.saturating_add(count as u64);
+        if next > total {
+            return Err(ReadIssue::TooLarge);
+        }
+        *spent = next;
+        Ok(())
     }
 }
 impl Host {
@@ -376,14 +444,43 @@ impl Host {
         if request.file_policy.is_some_and(|p| p.maximum_entries == 0)
             || request.file_policy.is_some()
                 && !matches!(request.kind, Kind::FileRead | Kind::FileWrite)
-            || request.kind == Kind::FileRead && request.file_policy.is_some_and(|p| p.remove)
+            || request.kind == Kind::FileRead
+                && request
+                    .file_policy
+                    .is_some_and(|p| p.actions.contains(files::Actions::REMOVE))
+            || request.kind == Kind::FileWrite
+                && request.file_policy.is_some_and(|p| p.read_total.is_some())
         {
             return Err(HostError::request(
                 &request.name,
                 "file policy",
-                "File policies require a file grant, a positive entry bound and FileWrite for removal.",
+                "File policies require a file grant, a positive entry bound, FileWrite for removal and FileRead for a read total.",
             ));
         }
+        // An exact-file grant stores the file's folder and admits only the file's name.
+        let exact = match request.file_policy {
+            Some(policy) if policy.scope == files::Scope::Exact => {
+                let name = request
+                    .root
+                    .as_deref()
+                    .and_then(Path::file_name)
+                    .and_then(|name| name.to_str())
+                    .filter(|name| files::name(name.as_bytes()))
+                    .ok_or_else(|| {
+                        HostError::request(
+                            &request.name,
+                            "root",
+                            "An exact-file grant needs a file path whose last part is a UTF-8 file name.",
+                        )
+                    })?;
+                Some(name.to_owned())
+            }
+            _ => None,
+        };
+        let storage_root = match (&exact, request.root.as_deref()) {
+            (Some(_), Some(root)) => root.parent().map(Path::to_path_buf),
+            (_, root) => root.map(Path::to_path_buf),
+        };
         if request.kind == Kind::Console
             && (request.root.is_some() || request.persistence != Persistence::Written)
         {
@@ -455,11 +552,11 @@ impl Host {
                             .map_err(|_| {
                                 HostError::internal("file root", "memory namespace poisoned")
                             })?
-                            .root(request.root.clone().unwrap_or_default()),
+                            .root(storage_root.clone().unwrap_or_default()),
                     )
                 } else {
                     Storage::Real(
-                        unix::open_root(request.root.as_deref().ok_or_else(|| {
+                        unix::open_root(storage_root.as_deref().ok_or_else(|| {
                             HostError::request(
                                 &request.name,
                                 "root",
@@ -467,7 +564,7 @@ impl Host {
                             )
                         })?)
                         .map_err(|error| {
-                            HostError::io("open the grant root", request.root.as_deref(), &error)
+                            HostError::io("open the grant root", storage_root.as_deref(), &error)
                         })?,
                     )
                 }
@@ -497,6 +594,8 @@ impl Host {
             cells: Arc::new(AtomicUsize::new(0)),
             parent: None,
             written: Arc::default(),
+            read: Arc::default(),
+            exact,
             file_resource_grant: Arc::default(),
         });
         Ok(Grant {
@@ -764,9 +863,8 @@ impl Host {
         path: &str,
         maximum: usize,
     ) -> Result<Vec<u8>, ReadIssue> {
-        let path = relative(path)?;
-        self.entry(g, Kind::FileRead)
-            .map_err(|_| ReadIssue::Denied)?;
+        let path = self.scoped_whole(g, Kind::FileRead, files::Actions::READ, path)?;
+        let maximum = maximum.min(self.read_allowance(g)?);
         let fault = if matches!(self.fault, Some(Fault::ReadAfter(_))) {
             self.fault.take()
         } else {
@@ -777,7 +875,9 @@ impl Host {
             .map_err(|_| ReadIssue::Denied)?;
         let mut bytes = match &e.storage {
             Storage::Real(root) => {
-                return unix::read(root, &path, e.request.maximum.min(maximum), fault);
+                let bytes = unix::read(root, &path, e.request.maximum.min(maximum), fault)?;
+                self.charge_read(g, bytes.len())?;
+                return Ok(bytes);
             }
             Storage::Memory(files, root) => {
                 let _namespace = self
@@ -808,6 +908,7 @@ impl Host {
             bytes.truncate(n);
             return Err(ReadIssue::Interrupted(bytes));
         }
+        self.charge_read(g, bytes.len())?;
         Ok(bytes)
     }
     pub fn save(
@@ -871,8 +972,14 @@ impl Host {
                 .ok_or(files::Failure::Allocation)?,
         )?;
         let ticket = self.file_guard(b.cancellation)?;
+        let action = if expected.is_some() {
+            files::Actions::REPLACE
+        } else {
+            files::Actions::CREATE
+        };
+        let scoped = self.scoped_whole(g, Kind::FileWrite, action, path);
         let result = (|| {
-            let normalized = match relative(path) {
+            let normalized = match scoped.clone() {
                 Ok(path) => path,
                 Err(_) => return Ok(Err(WriteIssue::Denied)),
             };
@@ -886,7 +993,7 @@ impl Host {
                 .map_err(|_| files::Issue::Other("namespace-lock"))?;
             leases.check(&entry.storage, &normalized, None, b)?;
             Ok((|| {
-                let path = relative(path).map_err(|_| WriteIssue::Denied)?;
+                let path = scoped.clone().map_err(|_| WriteIssue::Denied)?;
                 self.entry(g, Kind::FileWrite)
                     .map_err(|_| WriteIssue::Denied)?;
                 let durable = self
@@ -1066,6 +1173,17 @@ impl Host {
         } else {
             relative(subdirectory).map_err(|_| HostError::request(&e.request.name, "root", "Attenuation needs a relative path within the original file root, without parent traversal."))?
         };
+        if !sub.is_empty()
+            && e.request
+                .file_policy
+                .is_some_and(|p| p.scope != files::Scope::Tree)
+        {
+            return Err(HostError::request(
+                &e.request.name,
+                "root",
+                "Only a whole-tree file grant can be narrowed to a folder beneath its root.",
+            ));
+        }
         let mut request = e.request.clone();
         request.maximum = maximum;
         request.name = format!("{}#{}", request.name, self.entries.len());
@@ -1095,6 +1213,8 @@ impl Host {
             Storage::None => Storage::None,
         };
         let written = Arc::clone(&e.written);
+        let read = Arc::clone(&e.read);
+        let exact = e.exact.clone();
         let index = self.entries.len();
         if index >= 256 {
             return Err(HostError::limit(
@@ -1112,6 +1232,8 @@ impl Host {
             cells: Arc::new(AtomicUsize::new(0)),
             parent: Some(g),
             written,
+            read,
+            exact,
             file_resource_grant: Arc::default(),
         });
         Ok(Grant {
@@ -1600,10 +1722,7 @@ pub fn launch_selections(
                     HostError::request(name, "remove", "Set a Boolean removal permission.")
                 })?,
             };
-            Some(files::Policy {
-                maximum_entries,
-                remove,
-            })
+            Some(files::Policy::legacy(maximum_entries, remove))
         } else {
             None
         };
@@ -1658,6 +1777,8 @@ impl Host {
                 cells: entry.cells.clone(),
                 parent: entry.parent,
                 written: entry.written.clone(),
+                read: entry.read.clone(),
+                exact: entry.exact.clone(),
                 file_resource_grant: entry.file_resource_grant.clone(),
             });
         }

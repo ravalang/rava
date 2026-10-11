@@ -50,10 +50,7 @@ fn files_public_host_operations_and_io_agree_between_engines() {
                     maximum: 64,
                     persistence: Persistence::Written,
                     provider: None,
-                    file_policy: Some(Policy {
-                        maximum_entries: 1024,
-                        remove,
-                    }),
+                    file_policy: Some(Policy::legacy(1024, remove)),
                 })
                 .unwrap(),
             );
@@ -127,10 +124,7 @@ fn temporary_owners_retain_and_return_their_cleanup_allocation() {
                 maximum: 64,
                 persistence: Persistence::Written,
                 provider: None,
-                file_policy: Some(Policy {
-                    maximum_entries: 1024,
-                    remove: true,
-                }),
+                file_policy: Some(Policy::legacy(1024, true)),
             })
             .unwrap();
         let config = rava_reference::Config {
@@ -197,10 +191,7 @@ fn completed_mutations_keep_progress_when_publication_exhausts_steps_or_values()
                         maximum: 64,
                         persistence: Persistence::Written,
                         provider: None,
-                        file_policy: Some(Policy {
-                            maximum_entries: 1024,
-                            remove: true,
-                        }),
+                        file_policy: Some(Policy::legacy(1024, true)),
                     })
                     .unwrap();
                 let mut grants = vec![grant];
@@ -213,10 +204,7 @@ fn completed_mutations_keep_progress_when_publication_exhausts_steps_or_values()
                             maximum: 64,
                             persistence: Persistence::Written,
                             provider: None,
-                            file_policy: Some(Policy {
-                                maximum_entries: 1024,
-                                remove: true,
-                            }),
+                            file_policy: Some(Policy::legacy(1024, true)),
                         })
                         .unwrap(),
                     );
