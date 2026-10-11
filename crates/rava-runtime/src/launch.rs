@@ -326,6 +326,8 @@ impl Runtime {
         }
         let mut manifest = None;
         let mut mappings = vec![];
+        let mut policy = None;
+        let mut flags = Vec::new();
         let mut args = std::env::args_os().skip(1);
         let mut input = Vec::new();
         while let Some(arg) = args.next() {
@@ -347,6 +349,37 @@ impl Runtime {
                         .into_string()
                         .map_err(|_| native_option("A grant mapping is not UTF-8."))?,
                 );
+            } else if (arg == "--grants" || arg == "--grants-fd") && policy.is_none() {
+                let value = args
+                    .next()
+                    .ok_or_else(|| native_option("`--grants` needs a launch policy file."))?;
+                policy = Some(if arg == "--grants" {
+                    PolicySource::File(std::path::PathBuf::from(value))
+                } else {
+                    PolicySource::Descriptor(
+                        value
+                            .to_str()
+                            .and_then(|n| n.parse::<u32>().ok())
+                            .ok_or_else(|| {
+                                native_option("`--grants-fd` needs a descriptor number.")
+                            })?,
+                    )
+                });
+            } else if arg == "--read" || arg == "--write" {
+                let kind = if arg == "--read" {
+                    rava_host::policy::FlagKind::Read
+                } else {
+                    rava_host::policy::FlagKind::Write
+                };
+                let value = args
+                    .next()
+                    .and_then(|value| value.into_string().ok())
+                    .ok_or_else(|| {
+                        native_option("A launch flag needs a UTF-8 LABEL=PATH value.")
+                    })?;
+                flags.push(
+                    rava_host::policy::Flag::parse(kind, &value).map_err(RuntimeError::Host)?,
+                );
             } else {
                 return Err(native_option(
                     "This native launch option is not accepted here.",
@@ -366,13 +399,30 @@ impl Runtime {
             .filter(|(kind, _)| self.role(*kind) != 37)
             .map(|(k, l)| (l.clone(), self.selected_type(*k).to_owned()))
             .collect::<Vec<_>>();
-        if !params.is_empty() || manifest.is_some() || !mappings.is_empty() {
+        let legacy = manifest.is_some() || !mappings.is_empty();
+        if legacy && (policy.is_some() || !flags.is_empty()) {
+            return Err(native_option(
+                "Choose one source of grants: `--manifest` with `--grant`, or `--grants` and launch flags.",
+            ));
+        }
+        if policy.is_some() || !flags.is_empty() {
+            let inputs = rava_host::policy::Inputs {
+                document: policy.map(PolicySource::read).transpose()?,
+                flags,
+                working_directory: std::env::current_dir().map_err(|error| {
+                    RuntimeError::Host(HostError::io("read the working directory", None, &error))
+                })?,
+            };
+            let evaluated =
+                rava_host::policy::evaluate(&inputs, &params).map_err(RuntimeError::Host)?;
+            self.launch_selected(evaluated.selections)?;
+        } else if !params.is_empty() || legacy {
             let path = manifest.ok_or_else(|| {
                 RuntimeError::Host(HostError::requirement(
                     Reason::LaunchArguments,
                     "select launch manifest",
-                    "This entry needs a manifest to select its capabilities.",
-                    "Pass `--manifest PATH` and map each capability with `--grant LABEL=NAME`.",
+                    "This entry needs grants for its capabilities.",
+                    "Pass `--grants POLICY` or launch flags such as `--read LABEL=PATH`, or the legacy `--manifest PATH` with `--grant LABEL=NAME`.",
                 ))
             })?;
             let text = read_manifest(&path)?;
@@ -400,11 +450,67 @@ pub fn read_manifest(path: &std::path::Path) -> Result<String, RuntimeError> {
     rava_host::read_manifest(path).map_err(RuntimeError::Host)
 }
 
+/// Where a built program's launch policy comes from.
+enum PolicySource {
+    File(std::path::PathBuf),
+    /// A descriptor `rava launch` passes, holding the policy it validated.
+    Descriptor(u32),
+}
+impl PolicySource {
+    fn read(self) -> Result<rava_host::policy::DocumentInput, RuntimeError> {
+        match self {
+            Self::File(path) => Ok(rava_host::policy::DocumentInput {
+                name: path.display().to_string(),
+                text: read_manifest(&path)?,
+                base: Some(
+                    path.parent()
+                        .filter(|parent| !parent.as_os_str().is_empty())
+                        .map_or_else(
+                            || std::path::PathBuf::from("."),
+                            std::path::Path::to_path_buf,
+                        ),
+                ),
+            }),
+            Self::Descriptor(number) => {
+                // The descriptor is read through its path, so no raw descriptor is adopted.
+                let path = std::path::PathBuf::from(format!("/dev/fd/{number}"));
+                let limit = rava_host::policy::LOCAL_V1.maximum_policy_bytes;
+                let mut text = String::new();
+                std::io::Read::read_to_string(
+                    &mut std::io::Read::take(
+                        std::fs::File::open(&path).map_err(|error| {
+                            RuntimeError::Host(HostError::io(
+                                "read the launch policy descriptor",
+                                Some(&path),
+                                &error,
+                            ))
+                        })?,
+                        limit as u64 + 1,
+                    ),
+                    &mut text,
+                )
+                .map_err(|error| {
+                    RuntimeError::Host(HostError::io(
+                        "read the launch policy descriptor",
+                        Some(&path),
+                        &error,
+                    ))
+                })?;
+                Ok(rava_host::policy::DocumentInput {
+                    name: format!("launch policy on descriptor {number}"),
+                    text,
+                    base: None,
+                })
+            }
+        }
+    }
+}
+
 fn native_option(detail: &str) -> RuntimeError {
     RuntimeError::Host(HostError::requirement(
         Reason::LaunchArguments,
         "read launch options",
         detail,
-        "Use `PROGRAM [--manifest PATH --grant LABEL=NAME] [-- ARGUMENTS...]`.",
+        "Use `PROGRAM [--grants POLICY] [--read LABEL=PATH] [--write LABEL=PATH] [-- ARGUMENTS...]`, or the legacy `PROGRAM [--manifest PATH --grant LABEL=NAME] [-- ARGUMENTS...]`.",
     ))
 }

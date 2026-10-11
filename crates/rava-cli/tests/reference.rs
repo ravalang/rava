@@ -211,7 +211,8 @@ fn reference_accepts_literal_dash_paths_and_rejects_build_options() {
         parse(&["reference", "--json", "--", "-example.rava"]).unwrap(),
         Parsed::Reference {
             file: PathBuf::from("-example.rava"),
-            json: true
+            json: true,
+            launch: Default::default(),
         }
     );
     for args in [

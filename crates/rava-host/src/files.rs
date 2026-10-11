@@ -368,7 +368,8 @@ pub fn name(bytes: &[u8]) -> bool {
 
 /// The storage path that a checked grant-relative path names under a grant's scope, or
 /// `None` when it lies outside. A whole tree keeps every path; a folder's own entries keep
-/// paths of at most one part; an exact file keeps only its root path, which names the file.
+/// paths of at most one part; an exact file is named by its root path or by its own name,
+/// so a program written for a folder and a fixed file name also works with that one file.
 pub(crate) fn scoped<'p>(
     policy: &Policy,
     exact: Option<&str>,
@@ -378,7 +379,9 @@ pub(crate) fn scoped<'p>(
         Scope::Tree => Some(std::borrow::Cow::Borrowed(path)),
         Scope::Direct => (!path.contains('/')).then_some(std::borrow::Cow::Borrowed(path)),
         Scope::Exact => match exact {
-            Some(name) if path.is_empty() => Some(std::borrow::Cow::Owned(name.to_owned())),
+            Some(name) if path.is_empty() || path == name => {
+                Some(std::borrow::Cow::Owned(name.to_owned()))
+            }
             _ => None,
         },
     }

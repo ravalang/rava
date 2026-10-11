@@ -10,6 +10,7 @@ mod explanation;
 mod failures;
 mod formatting;
 mod init;
+pub mod launch_policy;
 pub mod native;
 mod package;
 mod reference;
@@ -93,6 +94,7 @@ pub enum Command {
         manifest: PathBuf,
         entry: Option<String>,
         grants: Vec<String>,
+        launch: launch_policy::LaunchOptions,
         locked: bool,
         output: Option<PathBuf>,
         json: bool,
@@ -133,6 +135,7 @@ pub enum Command {
     Run {
         file: PathBuf,
         json: bool,
+        launch: launch_policy::LaunchOptions,
     },
     Explain {
         file: PathBuf,
@@ -141,6 +144,7 @@ pub enum Command {
     Reference {
         file: PathBuf,
         json: bool,
+        launch: launch_policy::LaunchOptions,
     },
 }
 impl Command {
@@ -323,6 +327,7 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
     let mut manifest = None;
     let mut entry = None;
     let mut grants = Vec::new();
+    let mut launch = launch_policy::LaunchOptions::default();
     let mut locked = false;
     let mut toolchain = None;
     let mut configuration = None;
@@ -414,6 +419,36 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
                 return Err(UsageError::duplicate("--migrate"));
             }
             migrate = true;
+        } else if !literal && arg == "--grants" {
+            if !["run", "reference"].contains(&name) {
+                return Err(UsageError::only("--grants", &["run", "reference"]));
+            }
+            if launch.grants.is_some() {
+                return Err(UsageError::duplicate("--grants"));
+            }
+            i += 1;
+            launch.grants =
+                Some(PathBuf::from(args.get(i).ok_or_else(|| {
+                    UsageError::missing("--grants", "a launch policy file")
+                })?));
+        } else if !literal && (arg == "--read" || arg == "--write") {
+            let option = if arg == "--read" { "--read" } else { "--write" };
+            if !["run", "reference"].contains(&name) {
+                return Err(UsageError::only(option, &["run", "reference"]));
+            }
+            let kind = if option == "--read" {
+                rava_host::policy::FlagKind::Read
+            } else {
+                rava_host::policy::FlagKind::Write
+            };
+            i += 1;
+            launch.flags.push((
+                kind,
+                args.get(i)
+                    .and_then(|s| s.to_str())
+                    .ok_or_else(|| UsageError::missing(option, "LABEL=PATH"))?
+                    .to_owned(),
+            ));
         } else if !literal && arg == "--grant" {
             i += 1;
             grants.push(
@@ -527,6 +562,12 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
         }
         return Ok(Command::FormatStdin { path });
     }
+    if !grants.is_empty() && !launch.is_empty() {
+        return Err(UsageError::exclusive(&[
+            "--grant",
+            "--grants / --read / --write",
+        ]));
+    }
     if let Some(manifest) = manifest {
         if file.is_some() {
             return Err(UsageError::exclusive(&["FILE", "--manifest PATH"]));
@@ -572,6 +613,7 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
             manifest,
             entry,
             grants,
+            launch,
             locked,
             output,
             json,
@@ -607,9 +649,9 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
             stdout: format_stdout,
             json,
         }),
-        "run" => Ok(Command::Run { file, json }),
+        "run" => Ok(Command::Run { file, json, launch }),
         "explain" => Ok(Command::Explain { file, json }),
-        "reference" => Ok(Command::Reference { file, json }),
+        "reference" => Ok(Command::Reference { file, json, launch }),
         "build" => Ok(Command::Build {
             file,
             output: output.ok_or_else(|| UsageError::missing("build", "-o EXECUTABLE"))?,
@@ -831,9 +873,9 @@ fn execute_with_arguments(
         | Command::Check { file, json }
         | Command::Format { file, json, .. }
         | Command::Build { file, json, .. }
-        | Command::Run { file, json }
+        | Command::Run { file, json, .. }
         | Command::Explain { file, json }
-        | Command::Reference { file, json } => (file, *json),
+        | Command::Reference { file, json, .. } => (file, *json),
         _ => unreachable!(),
     };
     let reader = match File::open(file) {
@@ -924,12 +966,35 @@ fn execute_with_arguments(
             return 1;
         }
     };
+    // A single file takes its authority from a launch policy or flags.
+    let launch = match &command {
+        Command::Run { launch, .. } | Command::Reference { launch, .. } if !launch.is_empty() => {
+            let parameters = match launch_policy::entry_grants(&program) {
+                Ok(parameters) => parameters,
+                Err(d) => {
+                    report(Some(&source), &[d], json_output);
+                    return 1;
+                }
+            };
+            match launch.evaluate(&parameters) {
+                Ok(evaluated) => Some(launch_policy::Launch {
+                    forward: launch.arguments(),
+                    selections: evaluated.selections,
+                }),
+                Err(error) => {
+                    report(None, &[error.diagnostic("E_GRANT")], json_output);
+                    return 1;
+                }
+            }
+        }
+        _ => None,
+    };
     execute_compiled(
         command,
         &source,
         Compiled::Ordinary(&program),
         json_output,
-        None,
+        launch,
         input,
     )
 }
@@ -1004,7 +1069,7 @@ fn execute_compiled(
     source: &SourceSnapshot,
     compiled: Compiled<'_, '_>,
     json_output: bool,
-    launch: Option<(PathBuf, Vec<String>, rava_host::LaunchSelections)>,
+    launch: Option<launch_policy::Launch>,
     input: &[OsString],
 ) -> u8 {
     let program = compiled.program();
@@ -1013,7 +1078,7 @@ fn execute_compiled(
             program,
             source,
             json_output,
-            launch.map(|l| l.2).unwrap_or_default(),
+            launch.map(|l| l.selections).unwrap_or_default(),
             input,
         ),
         Command::Check { .. } => {
@@ -1073,11 +1138,8 @@ fn execute_compiled(
                 if json_output { "json" } else { "human" },
             );
             process.env("RAVA_DIAGNOSTICS_COLOR", REPORT_COLOR.get().name());
-            if let Some((manifest, mappings, _)) = launch {
-                process.arg("--manifest").arg(manifest);
-                for mapping in mappings {
-                    process.arg("--grant").arg(mapping);
-                }
+            if let Some(launch) = launch {
+                process.args(launch.forward);
             }
             if !input.is_empty() {
                 process.arg("--").args(input);

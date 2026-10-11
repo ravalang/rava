@@ -18,6 +18,8 @@ pub(super) struct Input {
     input: InputData,
     read: usize,
     maximum: usize,
+    /// A launch policy's read total: bytes spent by the grant lineage, and the total.
+    ledger: Option<(Arc<Mutex<u64>>, u64)>,
     closed: bool,
     ended: bool,
     read_fault: Option<usize>,
@@ -29,17 +31,25 @@ enum InputData {
 }
 impl Host {
     pub fn open_stream(&mut self, g: Grant, path: &str) -> Result<StreamToken, ReadIssue> {
-        let path = relative(path)?;
+        let path = self.scoped_whole(g, Kind::FileRead, files::Actions::READ, path)?;
+        let allowance = self.read_allowance(g)?;
         let e = self
             .entry(g, Kind::FileRead)
             .map_err(|_| ReadIssue::Denied)?;
+        let policy = e.request.file_policy.unwrap_or_default();
+        // Legacy grants bound each stream; launch policies bound only the read total.
+        let maximum = if policy.bounded_streams {
+            e.request.maximum
+        } else {
+            usize::MAX
+        }
+        .min(allowance);
+        let ledger = policy.read_total.map(|total| (e.read.clone(), total));
         if self.streams.len() >= 256 {
             return Err(ReadIssue::TooLarge);
         }
         let input = match &e.storage {
-            Storage::Real(root) => {
-                InputData::File(unix::open_stream(root, &path, e.request.maximum)?)
-            }
+            Storage::Real(root) => InputData::File(unix::open_stream(root, &path, maximum)?),
             Storage::Memory(files, root) => {
                 let _namespace = self
                     .file_nodes
@@ -48,7 +58,7 @@ impl Host {
                 let root = files_memory::current(root).map_err(|_| ReadIssue::Missing)?;
                 let files = files.lock().map_err(|_| ReadIssue::Other("memory-lock"))?;
                 let data = files.get(&root.join(&path)).ok_or(ReadIssue::Missing)?;
-                if data.len() > e.request.maximum {
+                if data.len() > maximum {
                     return Err(ReadIssue::TooLarge);
                 }
                 InputData::Memory {
@@ -58,7 +68,6 @@ impl Host {
             }
             Storage::None => return Err(ReadIssue::Denied),
         };
-        let maximum = e.request.maximum;
         let id = self.next_stream;
         self.next_stream = self.next_stream.checked_add(1).ok_or(ReadIssue::TooLarge)?;
         self.streams.insert(
@@ -68,6 +77,7 @@ impl Host {
                 input,
                 read: 0,
                 maximum,
+                ledger,
                 closed: false,
                 ended: false,
                 read_fault: None,
@@ -111,11 +121,30 @@ impl Host {
             input.closed = true;
             return Err(PullIssue::Interrupted);
         }
-        let length = maximum
-            .min(8192)
-            .min(input.maximum.saturating_sub(input.read).saturating_add(1));
+        // The read total is reserved before reading and what is not delivered is returned.
+        let per_stream = input.maximum.saturating_sub(input.read);
+        let (available, reserved) = match &input.ledger {
+            Some((spent, total)) => {
+                let mut spent = spent.lock().map_err(|_| PullIssue::Interrupted)?;
+                let available = usize::try_from(total.saturating_sub(*spent)).unwrap_or(usize::MAX);
+                let reserved = maximum.min(8192).min(per_stream).min(available);
+                *spent = spent.saturating_add(reserved as u64);
+                (available, reserved)
+            }
+            None => (usize::MAX, 0),
+        };
+        let refund = |ledger: &Option<(Arc<Mutex<u64>>, u64)>, unused: usize| {
+            if let Some((spent, _)) = ledger
+                && let Ok(mut spent) = spent.lock()
+            {
+                *spent = spent.saturating_sub(unused as u64);
+            }
+        };
+        let remaining = per_stream.min(available);
+        let length = maximum.min(8192).min(remaining.saturating_add(1));
         let mut buffer = Vec::new();
         if length == 0 || buffer.try_reserve_exact(length).is_err() {
+            refund(&input.ledger, reserved);
             input.closed = true;
             return Err(PullIssue::Interrupted);
         }
@@ -131,17 +160,20 @@ impl Host {
         } {
             Ok(count) => count,
             Err(_) => {
+                refund(&input.ledger, reserved);
                 input.closed = true;
                 return Err(PullIssue::Interrupted);
             }
         };
+        if count > remaining {
+            refund(&input.ledger, reserved);
+            input.closed = true;
+            return Err(PullIssue::Interrupted);
+        }
+        refund(&input.ledger, reserved.saturating_sub(count));
         if count == 0 {
             input.ended = true;
             return Ok(None);
-        }
-        if count > input.maximum.saturating_sub(input.read) {
-            input.closed = true;
-            return Err(PullIssue::Interrupted);
         }
         input.read += count;
         buffer.truncate(count);

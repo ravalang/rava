@@ -191,7 +191,8 @@ fn an_exact_file_grant_names_its_file_by_the_root_path() {
         .unwrap();
     assert_eq!(h.read(read, "").unwrap(), b"alpha");
     assert_eq!(h.read(read, "sub/b.txt"), Err(ReadIssue::Denied));
-    assert_eq!(h.read(read, "a.txt"), Err(ReadIssue::Denied));
+    assert_eq!(h.read(read, "a.txt").unwrap(), b"alpha");
+    assert_eq!(h.read(read, "b.txt"), Err(ReadIssue::Denied));
     assert_eq!(info(&h, read, "").unwrap().size, 5);
     assert!(matches!(
         list(&h, read, "", 1),
@@ -251,4 +252,34 @@ fn launch_policies_are_validated_against_their_kind() {
         h.grant(request(PathBuf::from("/"), Kind::FileRead, exact))
             .is_err()
     );
+}
+
+#[test]
+fn core_streams_keep_the_scope_and_the_read_total() {
+    let root = Directory::new();
+    std::fs::write(root.0.join("other.txt"), b"other").unwrap();
+    let mut h = Host::real();
+    let exact = h
+        .grant(request(
+            root.0.join("a.txt"),
+            Kind::FileRead,
+            policy(Actions::ALL_READ, Scope::Exact),
+        ))
+        .unwrap();
+    let stream = h.open_stream(exact, "").unwrap();
+    assert_eq!(h.next(stream).unwrap(), Some(b"alpha".to_vec()));
+    h.close_stream(stream).unwrap();
+    assert!(h.open_stream(exact, "a.txt").is_ok());
+    assert_eq!(h.open_stream(exact, "other.txt"), Err(ReadIssue::Denied));
+    assert_eq!(h.open_stream(exact, "sub/b.txt"), Err(ReadIssue::Denied));
+
+    let mut limited = policy(Actions::ALL_READ, Scope::Tree);
+    limited.read_total = Some(7);
+    let tree = h
+        .grant(request(root.0.clone(), Kind::FileRead, limited))
+        .unwrap();
+    let first = h.open_stream(tree, "a.txt").unwrap();
+    assert_eq!(h.next(first).unwrap(), Some(b"alpha".to_vec()));
+    // Two bytes remain, so a five-byte file is refused before it opens.
+    assert_eq!(h.open_stream(tree, "other.txt"), Err(ReadIssue::TooLarge));
 }

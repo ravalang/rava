@@ -24,6 +24,7 @@ pub(super) fn execute(
         manifest,
         entry,
         grants,
+        launch,
         locked,
         toolchain,
         configuration,
@@ -290,19 +291,41 @@ pub(super) fn execute(
                 _ => None,
             })
             .collect::<Vec<_>>();
-        let requests = match rava_host::launch_selections(
-            package.manifest_source.text(),
-            &package.root,
-            &grants,
-            &params,
-        ) {
-            Ok(r) => r,
+        // A launch policy or flags replace the manifest's legacy grant selections.
+        let selected = if launch.is_empty() {
+            rava_host::launch_selections(
+                package.manifest_source.text(),
+                &package.root,
+                &grants,
+                &params,
+            )
+            .map(|selections| {
+                let mut forward: Vec<std::ffi::OsString> =
+                    vec!["--manifest".into(), manifest.clone().into_os_string()];
+                for mapping in &grants {
+                    forward.push("--grant".into());
+                    forward.push(mapping.into());
+                }
+                crate::launch_policy::Launch {
+                    forward,
+                    selections,
+                }
+            })
+        } else {
+            launch
+                .evaluate(&params)
+                .map(|evaluated| crate::launch_policy::Launch {
+                    forward: launch.arguments(),
+                    selections: evaluated.selections,
+                })
+        };
+        match selected {
+            Ok(launch) => Some(launch),
             Err(message) => {
                 report(None, &[message.diagnostic("E_GRANT")], json_output);
                 return 1;
             }
-        };
-        Some((manifest.clone(), grants, requests))
+        }
     } else {
         if !grants.is_empty() {
             report(
@@ -326,10 +349,12 @@ pub(super) fn execute(
         "run" => Command::Run {
             file: manifest,
             json: json_output,
+            launch: Default::default(),
         },
         "reference" => Command::Reference {
             file: manifest,
             json: json_output,
+            launch: Default::default(),
         },
         "build" => Command::Build {
             file: manifest,
