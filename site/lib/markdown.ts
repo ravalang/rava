@@ -110,7 +110,12 @@ export function render(markdown: string, options: Options): Rendered {
 
   const html = md.render(text);
   const title = headings.find((heading) => heading.level === 1)?.text ?? options.source;
-  const plain = html.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+  const plain = html
+    .replace(/<pre[\s\S]*?<\/pre>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (unresolved > 0) process.stdout.write(`markdown: ${options.source}: ${unresolved} links into the repository have no page and are shown as text\n`);
   return { html, title, headings, text: plain };
 }

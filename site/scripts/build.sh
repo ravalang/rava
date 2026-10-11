@@ -9,3 +9,5 @@ export RAVA
 node scripts/reference.mjs
 node scripts/css.mjs
 npx next build
+# The installer is served from the site's root (Design 134, decision 9).
+cp install/install.sh out/install.sh

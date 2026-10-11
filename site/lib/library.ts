@@ -57,7 +57,7 @@ export function moduleHtml(module: LibraryModule): { html: string; headings: { l
       const id = `type-${slugify(type.name)}`;
       headings.push({ level: 3, id, text: type.name });
       html += `<h3 id="${id}">${escapeHtml(type.name)}</h3>`;
-      html += `<pre><code class="language-rava">${highlightRava(type.declaration)}</code></pre>`;
+      html += `<pre><code class="language-rava-declaration">${highlightRava(type.declaration)}</code></pre>`;
       if (type.summary) html += `<p>${renderInline(type.summary)}</p>`;
       plain.push(type.name, type.summary);
     }
@@ -68,7 +68,7 @@ export function moduleHtml(module: LibraryModule): { html: string; headings: { l
     const id = functionId(fn);
     headings.push({ level: 3, id, text: fn.name });
     html += `<section class="fn-doc"><h3 id="${id}">${escapeHtml(fn.name)}</h3>`;
-    html += `<pre><code class="language-rava">${highlightRava(fn.header.replace(/\s=$/, ''))}</code></pre>`;
+    html += `<pre><code class="language-rava-declaration">${highlightRava(fn.header.replace(/\s=$/, ''))}</code></pre>`;
     if (fn.summary) html += `<p>${renderInline(fn.summary)}</p>`;
     plain.push(fn.name, fn.summary);
     if (fn.sections.length > 0) {

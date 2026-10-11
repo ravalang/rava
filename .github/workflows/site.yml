@@ -1,0 +1,53 @@
+name: Site
+# Builds the site and checks it (tools/site_check.py). The compiler gate stays free of Node.
+on:
+  push:
+    paths:
+      - 'site/**'
+      - 'docs/guides/**'
+      - 'docs/spec/**'
+      - 'stdlib/**'
+      - 'examples/learn/**'
+      - 'tools/site_*.py'
+      - '.github/workflows/site.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'docs/guides/**'
+      - 'docs/spec/**'
+      - 'stdlib/**'
+      - 'examples/learn/**'
+      - 'tools/site_*.py'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  site:
+    # Apple silicon is the platform whose releases are qualified, so the examples run there.
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Node
+        run: node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 20 ? 0 : 1)"
+      - name: Toolchain
+        run: rustup toolchain install 1.96.0 --profile minimal
+      - name: Pinned tree-sitter
+        run: python3 -B tools/install_tree_sitter.py
+      - name: Fetch the site server's locked dependencies
+        run: cargo fetch --locked --manifest-path site/server/Cargo.toml
+      - name: Build the toolchain
+        run: cargo build --workspace --locked --release
+      - name: Python tests of the site tools
+        run: python3 -B -m unittest discover -s tools -p 'test_site_*.py'
+      - name: Server tests
+        run: cargo test --locked --manifest-path site/server/Cargo.toml
+      - name: Build and check the site
+        run: python3 -B tools/site_check.py --online --rava target/release/rava --tree-sitter target/verification-tools/tree-sitter
