@@ -18,6 +18,8 @@ STUB = textwrap.dedent('''\
         raise SystemExit(0)
     command, target = args[0], Path(args[-1])
     text = target.read_text()
+    if target.name == 'rava.toml':
+        text += ''.join(path.read_text() for path in sorted(target.parent.glob('*.rava')))
     if command == 'check':
         if 'BROKEN' in text:
             print('E_PARSE this does not compile', file=sys.stderr)
@@ -115,6 +117,44 @@ class Checker(unittest.TestCase):
         self.assertEqual(code, 0)
         record = json.loads(output.read_text())
         self.assertEqual(record['examples']['file:examples/learn/project/rava.toml']['status'], 'run')
+
+    PACKAGE = ('```toml\n[project]\nname = "p"\n\n[modules]\nModels = "models.rava"\nApplication = "application.rava"\n```\n\n'
+               '```rava\n# models.rava\ndomain Models\n```\n\n`application.rava`:\n\n'
+               '```rava\ndomain Application\n\ndef main() ret Int =\n  return 42\n```\n\n'
+               '```rava illustrative\nnoun team names Models.Team\n```\n')
+
+    def test_a_guide_package_is_checked_and_run_as_one(self):
+        self.write('docs/guides/A.md', self.PACKAGE)
+        found, errors = examples.collect(self.root)
+        self.assertEqual(errors, [])
+        self.assertEqual([found[key].get('file') for key in found], ['models.rava', 'application.rava', None])
+        code, output = self.run_checker()
+        self.assertEqual(code, 0)
+        record = json.loads(output.read_text())['examples']
+        models, application, fragment = (record[f'docs/guides/A.md#{index}'] for index in range(3))
+        self.assertEqual((models['status'], models['source']), ('checked', 'models.rava'))
+        self.assertEqual((application['status'], application['stdout']), ('run', '42\n'))
+        self.assertEqual(application['package'], ['application.rava', 'models.rava'])
+        self.assertEqual(fragment['status'], 'illustrative')
+
+    def test_a_package_member_that_does_not_compile_fails_every_member(self):
+        self.write('docs/guides/A.md', self.PACKAGE.replace('domain Models', 'domain Models\nBROKEN'))
+        self.assertEqual(self.run_checker()[0], 1)
+
+    def test_a_package_must_show_each_listed_file_once_inside_its_folder(self):
+        self.write('docs/guides/A.md', self.PACKAGE.replace('`application.rava`:', 'The application:'))
+        self.assertIn('lists application.rava but shows no block', examples.collect(self.root)[1][0])
+        self.write('docs/guides/A.md', self.PACKAGE.replace('`application.rava`:', '`models.rava`:'))
+        errors = examples.collect(self.root)[1]
+        self.assertTrue(any('shows models.rava more than once' in error for error in errors), errors)
+        self.write('docs/guides/A.md', self.PACKAGE.replace('"models.rava"', '"../models.rava"'))
+        self.assertIn('outside its folder', examples.collect(self.root)[1][0])
+
+    def test_a_manifest_without_modules_does_not_make_a_package(self):
+        self.write('docs/guides/A.md', '```toml\n[project]\nname = "p"\n```\n\n```rava\n# models.rava\ndomain Models\n```\n')
+        found, errors = examples.collect(self.root)
+        self.assertEqual(errors, [])
+        self.assertNotIn('package', found['docs/guides/A.md#0'])
 
 
 if __name__ == '__main__':

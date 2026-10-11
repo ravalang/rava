@@ -40,7 +40,7 @@ print('ALL_EXAMPLES_PASSED',len(programs),flush=True)
 # Assemble complete packages from the module guide's literal examples.
 module_guide=root/'docs/guides/MODULES.md'
 text=module_guide.read_text();toml=re.findall(r'```toml\s*\n(.*?)```',text,re.S)[0]
-blocks=re.findall(r'```rava\s*\n(.*?)```',text,re.S);assert len(blocks)==3
+blocks=re.findall(r'```rava(?: illustrative)?\s*\n(.*?)```',text,re.S);assert len(blocks)==3
 package_cases=[('module-guide-basic',{'models.rava':blocks[0],'application.rava':blocks[1]},'42\n')]
 models='''domain Models
 public type Team has

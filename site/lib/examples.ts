@@ -8,6 +8,8 @@ export type ExampleResult = {
   kind: 'inline' | 'file';
   page: string;
   source: string | null;
+  /** The files of the package a guide block was checked in, with this block's own file. */
+  package?: string[];
   status: 'run' | 'checked' | 'illustrative' | 'failed';
   stdout?: string;
   stderr?: string;

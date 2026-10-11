@@ -32,7 +32,7 @@ public def item() ret Item =
   return Item { value: answer }
 ```
 
-```rava illustrative
+```rava
 # application.rava
 domain Application
 import Models as Models

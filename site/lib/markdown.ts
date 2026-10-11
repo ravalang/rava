@@ -21,15 +21,17 @@ const CAPTIONS: { [status: string]: string } = {
   illustrative: 'Illustrative: not compiled',
 };
 
-function caption(status: string, source: string | null): string {
+function caption(status: string, source: string | null, packageFiles: string[] | undefined): string {
   const parts = [`<span>${CAPTIONS[status]}${status === 'illustrative' ? '' : ` on release ${escapeHtml(exampleRelease)}`}</span>`];
   if (source) parts.push(`<span><code>${escapeHtml(source)}</code></span>`);
+  const others = (packageFiles ?? []).filter((file) => file !== source);
+  if (others.length) parts.push(`<span>in one package with ${others.map((file) => `<code>${escapeHtml(file)}</code>`).join(', ')}</span>`);
   return `<div class="example-caption">${parts.join('')}</div>`;
 }
 
 function exampleFigure(key: string, language: string, code: string): string {
   const result = example(key);
-  let out = `<figure class="example">${caption(result.status, result.source)}<pre><code class="language-${language}">${highlight(language, code)}</code></pre>`;
+  let out = `<figure class="example">${caption(result.status, result.source, result.package)}<pre><code class="language-${language}">${highlight(language, code)}</code></pre>`;
   if (result.status === 'run' && result.stdout !== undefined && result.stdout.trim() !== '') {
     out += `<div class="example-output" role="note" aria-label="Output">${escapeHtml(result.stdout.replace(/\n$/, ''))}</div>`;
   }

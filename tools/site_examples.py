@@ -5,7 +5,10 @@ Examples come from two places:
 
 * Guides and specification pages keep fenced Rava blocks, so the Markdown still reads on its
   own. Every ```rava block is extracted and checked; ```rava illustrative blocks are displayed
-  without a compile claim.
+  without a compile claim. A page can show a package: a ```toml manifest whose [modules] table
+  lists files, followed by one block per file, named by a first line `# models.rava` or by the
+  paragraph `models.rava`: just before it. Those blocks are written to the manifest's paths and
+  checked, and run, together.
 * Pages written for the site (site/content) hold no code. They include a file with
   <!-- example: examples/learn/00/hello.rava -->, or a project with a path ending in rava.toml.
   A fenced Rava block there is an error.
@@ -24,10 +27,13 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 FENCE = re.compile(r'^```([^\n`]*)\n(.*?)^```[ \t]*$', re.M | re.S)
 DIRECTIVE = re.compile(r'<!--\s*example:\s*([^\s>]+)\s*-->')
 ENTRY_WITHOUT_PARAMETERS = re.compile(r'^(?:public\s+)?def\s+main\s*\(\s*\)', re.M)
+FILE_COMMENT = re.compile(r'#\s*(\S+\.rava)\s*$')
+FILE_PARAGRAPH = re.compile(r'`([^`\s]+\.rava)`:')
 OUTPUT_LIMIT = 8 * 1024
 RUN_SECONDS = 10
 CHECK_SECONDS = 120
@@ -57,14 +63,24 @@ def collect(root):
         for page in sorted(root.glob(pattern)):
             name = page.relative_to(root).as_posix()
             index = 0
-            for match in FENCE.finditer(page.read_text(encoding='utf-8')):
+            text = page.read_text(encoding='utf-8')
+            manifest = None
+            for match in FENCE.finditer(text):
                 words = match.group(1).split()
+                if words[:1] == ['toml']:
+                    manifest = package_manifest(name, match, manifest, errors)
+                    continue
                 if not words or words[0] != 'rava':
                     continue
                 key = f'{name}#{index}'
                 index += 1
-                examples[key] = {'key': key, 'kind': 'inline', 'page': name, 'code': match.group(2),
-                                 'illustrative': 'illustrative' in words[1:]}
+                example = {'key': key, 'kind': 'inline', 'page': name, 'code': match.group(2),
+                           'illustrative': 'illustrative' in words[1:]}
+                file = block_file(text, match)
+                if manifest and file in manifest['files'] and not example['illustrative']:
+                    example['package'] = manifest
+                    example['file'] = file
+                examples[key] = example
     for page in sorted(root.glob(CONTENT_PAGES)):
         name = page.relative_to(root).as_posix()
         text = page.read_text(encoding='utf-8')
@@ -84,7 +100,103 @@ def collect(root):
             else:
                 examples.setdefault(key, {'key': key, 'kind': 'file', 'page': name, 'path': relative,
                                           'illustrative': False})
+    for members in packages(examples).values():
+        shown = [member['file'] for member in members]
+        missing = sorted(set(members[0]['package']['files']) - set(shown))
+        if missing:
+            errors.append(f"{members[0]['page']}: the package lists {', '.join(missing)} but shows no block for it")
+        for file in sorted({file for file in shown if shown.count(file) > 1}):
+            errors.append(f"{members[0]['page']}: the package shows {file} more than once")
     return examples, errors
+
+
+def packages(examples):
+    """The blocks of each package, by the package's key, in page order."""
+    found = {}
+    for example in examples.values():
+        if 'package' in example:
+            found.setdefault(example['package']['key'], []).append(example)
+    return found
+
+
+def package_manifest(page, match, current, errors):
+    """The package a ```toml block declares, or the current one if it declares none."""
+    try:
+        data = tomllib.loads(match.group(2))
+    except tomllib.TOMLDecodeError:
+        return current
+    modules = data.get('modules')
+    if not isinstance(modules, dict) or not modules:
+        return current
+    files = {}
+    for path in modules.values():
+        parts = Path(str(path)).parts
+        if Path(str(path)).is_absolute() or '..' in parts:
+            errors.append(f'{page}: the manifest lists {path}, outside its folder')
+            return None
+        files[str(path)] = None
+    return {'key': f'{page}@{match.start()}', 'manifest': match.group(2), 'files': list(files)}
+
+
+def block_file(text, match):
+    """The file a block names: a first line `# name.rava`, or a paragraph `name.rava`: before it."""
+    first = match.group(2).split('\n', 1)[0]
+    named = FILE_COMMENT.fullmatch(first.strip())
+    if named:
+        return named.group(1)
+    before = text[:match.start()].rstrip().rsplit('\n\n', 1)[-1].strip()
+    named = FILE_PARAGRAPH.fullmatch(before)
+    return named.group(1) if named else None
+
+
+def execute_package(rava, members):
+    """The recorded result of each block of one package, checked and run together."""
+    package = members[0]['package']
+    files = sorted(package['files'])
+    results = {}
+    with tempfile.TemporaryDirectory(prefix='rava-site-package-') as scratch:
+        scratch = Path(scratch)
+        manifest = scratch / 'rava.toml'
+        manifest.write_text(package['manifest'], encoding='utf-8')
+        for member in members:
+            target = scratch / member['file']
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(member['code'], encoding='utf-8')
+        entry = next((member for member in members if ENTRY_WITHOUT_PARAMETERS.search(member['code'])), None)
+        outcome = run_selection(rava, scratch, ['--manifest', str(manifest)], run=entry is not None)
+        for member in members:
+            result = {'kind': 'inline', 'page': member['page'], 'source': member['file'], 'package': files}
+            if outcome['status'] == 'failed':
+                result.update(outcome)
+            elif member is entry:
+                result.update(outcome)
+            else:
+                result['status'] = 'checked'
+            results[member['key']] = result
+    return results
+
+
+def run_selection(rava, scratch, selection, run):
+    """Check `selection` and, if `run`, run it in an empty folder: {status, detail or output}."""
+    try:
+        checked = subprocess.run([rava, 'check', *selection], cwd=scratch, capture_output=True,
+                                 text=True, timeout=CHECK_SECONDS)
+    except subprocess.TimeoutExpired:
+        return {'status': 'failed', 'detail': f'check exceeded {CHECK_SECONDS} seconds'}
+    if checked.returncode != 0:
+        return {'status': 'failed', 'detail': clip(checked.stderr or checked.stdout)}
+    if not run:
+        return {'status': 'checked'}
+    work = scratch / 'work'
+    work.mkdir()
+    try:
+        ran = subprocess.run([rava, 'run', *selection], cwd=work, capture_output=True, text=True,
+                             timeout=RUN_SECONDS)
+    except subprocess.TimeoutExpired:
+        return {'status': 'failed', 'detail': f'run exceeded {RUN_SECONDS} seconds'}
+    if ran.returncode != 0:
+        return {'status': 'failed', 'detail': clip(ran.stderr or ran.stdout)}
+    return {'status': 'run', 'stdout': clip(ran.stdout), 'stderr': clip(ran.stderr)}
 
 
 def execute(rava, root, example):
@@ -102,25 +214,8 @@ def execute(rava, root, example):
             target = root / example['path']
             code = target.read_text(encoding='utf-8')
             selection = ['--manifest', str(target)] if target.name == 'rava.toml' else [str(target)]
-        try:
-            checked = subprocess.run([rava, 'check', *selection], cwd=scratch, capture_output=True,
-                                     text=True, timeout=CHECK_SECONDS)
-        except subprocess.TimeoutExpired:
-            return {**result, 'status': 'failed', 'detail': f'check exceeded {CHECK_SECONDS} seconds'}
-        if checked.returncode != 0:
-            return {**result, 'status': 'failed', 'detail': clip(checked.stderr or checked.stdout)}
-        if target.name != 'rava.toml' and not ENTRY_WITHOUT_PARAMETERS.search(code):
-            return {**result, 'status': 'checked'}
-        work = scratch / 'work'
-        work.mkdir()
-        try:
-            ran = subprocess.run([rava, 'run', *selection], cwd=work, capture_output=True, text=True,
-                                 timeout=RUN_SECONDS)
-        except subprocess.TimeoutExpired:
-            return {**result, 'status': 'failed', 'detail': f'run exceeded {RUN_SECONDS} seconds'}
-        if ran.returncode != 0:
-            return {**result, 'status': 'failed', 'detail': clip(ran.stderr or ran.stdout)}
-        return {**result, 'status': 'run', 'stdout': clip(ran.stdout), 'stderr': clip(ran.stderr)}
+        run = target.name == 'rava.toml' or bool(ENTRY_WITHOUT_PARAMETERS.search(code))
+        return {**result, **run_selection(rava, scratch, selection, run)}
 
 
 def release(rava):
@@ -142,11 +237,15 @@ def main(argv=None):
     output = args.output or root / 'site/generated/examples.json'
     examples, errors = collect(root)
     results = {}
+    single = [example for example in examples.values() if 'package' not in example]
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        for key, result in zip(examples, pool.map(lambda e: execute(args.rava, root, e), examples.values())):
-            results[key] = result
-            if result['status'] == 'failed':
-                errors.append(f"{result['page']} ({key}): {result['detail'].strip().splitlines()[0] if result['detail'].strip() else 'failed'}")
+        found = dict(zip((e['key'] for e in single), pool.map(lambda e: execute(args.rava, root, e), single)))
+        for members in pool.map(lambda m: execute_package(args.rava, m), packages(examples).values()):
+            found.update(members)
+    for key in examples:
+        result = results[key] = found[key]
+        if result['status'] == 'failed':
+            errors.append(f"{result['page']} ({key}): {result['detail'].strip().splitlines()[0] if result['detail'].strip() else 'failed'}")
     counts = {}
     for result in results.values():
         counts[result['status']] = counts.get(result['status'], 0) + 1

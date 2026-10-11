@@ -205,9 +205,21 @@ library's internal intrinsics.)
   parameters, and the page shows the result and the release. A block that does not stand alone
   (a fragment that needs a package manifest) must say so in its fence, as ` ```rava illustrative `,
   and the page labels it "Illustrative: not compiled". Of the 53 blocks, 50 compile on their own.
-  The other three (two in `MODULES.md`, one in `SOURCE-CONCEPTS.md`) get that label, a change to
-  three fence lines. A block that fails to compile and is not illustrative fails the build, which
-  keeps the guarantee that a language change that breaks an example fails the gate.
+  Two of the other three are files of a package the page shows (next point). Only the narrative
+  fragment in `MODULES.md` gets the label, a change to one fence line. A block that fails to
+  compile and is not illustrative fails the build, which keeps the guarantee that a language
+  change that breaks an example fails the gate.
+- **A guide can show a package:** a ` ```toml ` manifest whose `[modules]` table lists files,
+  followed by one block per file, named by a first line `# models.rava` or by the paragraph
+  `` `models.rava`: `` just before it. `MODULES.md` and `SOURCE-CONCEPTS.md` already use that
+  convention. The checker writes those blocks to the manifest's paths, checks the package with
+  `rava check --manifest`, and runs it when one of its blocks has a `main()` without parameters.
+  Each block's caption names its file and the package's other files. A listed file with no block,
+  a file shown twice, or a path outside the manifest's folder is an error. An earlier step of this
+  work labelled the two application files illustrative. That was wrong: the older
+  documented-programs verifier (`tools/verification/m06/documented.py`) builds them as packages,
+  and the label broke its block count. That verifier now reads illustrative blocks as well, so it
+  sees the same three blocks as before.
 - **Guide blocks run in an empty temporary folder with a ten-second limit,** with no grants.
   A block that needs a grant is shown as compiled but not run.
 - **Styles are compiled with Tailwind's compiler and scanner packages,** `@tailwindcss/node` and
