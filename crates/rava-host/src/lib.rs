@@ -207,6 +207,8 @@ struct Entry {
     /// An exact-file grant's file name; its storage is the file's folder.
     exact: Option<String>,
     file_resource_grant: Arc<Mutex<Option<extensions::GrantRef>>>,
+    /// A launch policy console grant's actions; legacy console grants and other kinds hold none.
+    console: Option<console::ConsoleActions>,
 }
 #[derive(Debug)]
 pub struct Host {
@@ -621,6 +623,7 @@ impl Host {
                 read_totals: read_totals_root,
                 exact,
                 file_resource_grant: Arc::default(),
+                console: None,
             },
         );
         Ok(Grant {
@@ -1288,6 +1291,7 @@ impl Host {
                 write_limits,
                 exact,
                 file_resource_grant: Arc::default(),
+                console: None,
             },
         );
         Ok(Grant {
@@ -1319,6 +1323,8 @@ pub struct LaunchSelections {
     pub lifetimes: BTreeMap<String, u64>,
     /// Each named provider grant's call total, when its policy sets a finite one.
     pub provider_calls: BTreeMap<String, u64>,
+    /// Each named console grant's actions, when a launch policy lists them.
+    pub console: BTreeMap<String, console::ConsoleActions>,
 }
 
 impl Host {
@@ -1360,6 +1366,7 @@ impl Host {
             security,
             lifetimes,
             provider_calls,
+            console,
         } = selected;
         let mut installed: Vec<Option<Grant>> = Vec::with_capacity(requests.len());
         let mut secrets: BTreeMap<String, Grant> = BTreeMap::new();
@@ -1446,6 +1453,10 @@ impl Host {
             if let Some(calls) = provider_calls.get(&request.name) {
                 self.limit_provider_calls(*grant, *calls)?;
             }
+            if let Some(actions) = console.get(&request.name) {
+                self.entry(*grant, Kind::Console)?;
+                self.entries[grant.index].console = Some(*actions);
+            }
         }
         let timed: Vec<(Grant, u64)> = requests
             .iter()
@@ -1466,6 +1477,7 @@ impl From<Vec<Request>> for LaunchSelections {
             security: BTreeMap::new(),
             lifetimes: BTreeMap::new(),
             provider_calls: BTreeMap::new(),
+            console: BTreeMap::new(),
         }
     }
 }
@@ -1816,6 +1828,7 @@ pub fn launch_selections(
         security,
         lifetimes: BTreeMap::new(),
         provider_calls: BTreeMap::new(),
+        console: BTreeMap::new(),
     })
 }
 
@@ -1861,6 +1874,7 @@ impl Host {
                 write_limits: entry.write_limits.clone(),
                 exact: entry.exact.clone(),
                 file_resource_grant: entry.file_resource_grant.clone(),
+                console: entry.console,
             });
         }
         Ok(Self {

@@ -107,7 +107,7 @@ rava run --manifest rava.toml --grants copy-policy.toml
 | --- | --- | --- |
 | `file-read` | `root`; `actions` from `read`, `inspect`, `list`; `recursive` for a folder | `maximum_read_bytes` (no total), `maximum_buffered_read_bytes` (8 MiB per whole read), `maximum_stream_bytes` (none: each opened stream reads to the end), `maximum_entries` (65,536) |
 | `file-write` | `root`; `actions` from `create`, `replace`, `rename`, `remove`; `recursive` for a folder; `persistence` (`written`, `accepted` or `durable`) | `maximum_write_bytes` (no total), `maximum_entries` (65,536) |
-| `console` | `actions = ["write"]` | `maximum_write_bytes` (no total) |
+| `console` | `actions` from `read` (standard input) and `write` (standard output and standard error) | `maximum_write_bytes` (no total; counts written bytes, never standard input) |
 | `state` | none | `maximum_cells` (65,536 live) |
 | `task` | none | `maximum_tasks` (6 concurrent) |
 | `clock` | none | none |
@@ -149,7 +149,7 @@ the original's revocation, lifetime and totals. Asking for more than the grant h
 | `restrict file read`, `restrict file write` | exactly the listed `FileReadAction` or `FileWriteAction` cases, each already held |
 | `limit file read`, `limit file write` | a byte total, no larger than any total the grant already has |
 | `narrow environment` (`Rava.Environment`) | fewer of the grant's names, over the same captured values |
-| `limit console` (`Rava.Console`) | a byte total for the console's channels |
+| `limit console` (`Rava.Console`) | a total for the bytes written to standard output and standard error |
 
 Every byte read or written through a narrowed grant also counts against each total above it, so
 two narrowings with a total of 10 under a grant with a total of 15 read at most 15 together.
@@ -208,5 +208,8 @@ Every value is written out, including those equal to the profile's defaults, so 
 cannot change the policy. Comments at the top name what changes in meaning: roots become absolute
 paths, and a provider grant states `maximum_calls = "unlimited"`, because legacy provider grants
 had no call total. A legacy read bound also bounds each opened stream, so it becomes both
-`maximum_buffered_read_bytes` and `maximum_stream_bytes`. The command evaluates the policy it
-wrote and refuses it unless it grants exactly what the selections granted.
+`maximum_buffered_read_bytes` and `maximum_stream_bytes`. A console grant lists both actions.
+A legacy console total counts bytes read and written together, and a policy's counts written
+bytes only, so a finite console total no longer counts standard input; a comment names each such
+grant. The command evaluates the policy it wrote and refuses it unless it grants exactly what the
+selections granted, apart from that console change.

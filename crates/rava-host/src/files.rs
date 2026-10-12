@@ -721,6 +721,7 @@ impl Host {
                 write_limits,
                 exact,
                 file_resource_grant: Arc::default(),
+                console: None,
             };
             if index == self.entries.len() {
                 // The host registry is shared metadata: admit its old/new capacity.

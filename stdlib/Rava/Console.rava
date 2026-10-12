@@ -64,7 +64,7 @@ public type TerminalProfile is either
 ## @faults
 ## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
 ## @authority
-## Requires Console authority. A positive byte allowance is shared across all channels, owners and task copies.
+## Requires Console authority. Under a launch policy, standard input needs the grant's read action and standard output and standard error its write action, and the total counts written bytes only. A legacy grant opens every channel, and its allowance counts bytes read and written across all channels, owners and task copies.
 ## @lifecycle
 ## The channel is exclusive until consuming close or fault settlement. Close releases the owned duplicate and its lease while preserving the launcher descriptor. Flush reports cumulative accepted bytes and close never implicitly flushes.
 ## @cancellation
@@ -112,7 +112,7 @@ public def standard input(using argument0 of Console) ret Outcome of (IO.Reader 
 ## @faults
 ## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
 ## @authority
-## Requires Console authority. A positive byte allowance is shared across all channels, owners and task copies.
+## Requires Console authority. Under a launch policy, standard input needs the grant's read action and standard output and standard error its write action, and the total counts written bytes only. A legacy grant opens every channel, and its allowance counts bytes read and written across all channels, owners and task copies.
 ## @lifecycle
 ## The channel is exclusive until consuming close or fault settlement. Close releases the owned duplicate and its lease while preserving the launcher descriptor. Flush reports cumulative accepted bytes and close never implicitly flushes.
 ## @cancellation
@@ -160,7 +160,7 @@ public def standard output(using argument0 of Console) ret Outcome of (IO.Writer
 ## @faults
 ## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
 ## @authority
-## Requires Console authority. A positive byte allowance is shared across all channels, owners and task copies.
+## Requires Console authority. Under a launch policy, standard input needs the grant's read action and standard output and standard error its write action, and the total counts written bytes only. A legacy grant opens every channel, and its allowance counts bytes read and written across all channels, owners and task copies.
 ## @lifecycle
 ## The channel is exclusive until consuming close or fault settlement. Close releases the owned duplicate and its lease while preserving the launcher descriptor. Flush reports cumulative accepted bytes and close never implicitly flushes.
 ## @cancellation
@@ -208,7 +208,7 @@ public def standard error(using argument0 of Console) ret Outcome of (IO.Writer 
 ## @faults
 ## Heap, steps, live values, String length and process-guard admission are execution faults. A transfer whose result cannot be published reports accepted or consumed and uncertain counts.
 ## @authority
-## Requires Console authority. A positive byte allowance is shared across all channels, owners and task copies.
+## Requires Console authority. Under a launch policy, standard input needs the grant's read action and standard output and standard error its write action, and the total counts written bytes only. A legacy grant opens every channel, and its allowance counts bytes read and written across all channels, owners and task copies.
 ## @lifecycle
 ## Returned records and variants are immutable. ExitStatus is closed and constructed only by its public operations.
 ## @cancellation

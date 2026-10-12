@@ -4,7 +4,10 @@ use super::{
     LimitValue,
     profile::{LOCAL_V1, Profile},
 };
-use crate::{HostError, Kind, Persistence, files::Actions, toml_locations::Locations};
+use crate::{
+    HostError, Kind, Persistence, console::ConsoleActions, files::Actions,
+    toml_locations::Locations,
+};
 use rava_source::diagnostic::{FactValue, Reason};
 use std::collections::BTreeMap;
 use toml::{Table, Value};
@@ -64,6 +67,7 @@ pub(super) enum Body {
         limits: FileLimits,
     },
     Console {
+        actions: ConsoleActions,
         write_total: Option<u64>,
     },
     State {
@@ -536,8 +540,24 @@ impl<'a> Reader<'a> {
         &mut self,
         grant: &Table,
         name: &str,
-        allowed: &[&str],
+        allowed: &[&'static str],
     ) -> Result<Actions, HostError> {
+        let mut actions = Actions::NONE;
+        for action in self.listed(grant, name, allowed, &["append", "watch"])? {
+            actions = actions.union(Actions::named(action).expect("a file action"));
+        }
+        Ok(actions)
+    }
+
+    /// A grant's `actions`, each one of `allowed` and listed once. An action in `later` is
+    /// refused as one this host does not implement yet.
+    fn listed(
+        &mut self,
+        grant: &Table,
+        name: &str,
+        allowed: &[&'static str],
+        later: &[&str],
+    ) -> Result<Vec<&'static str>, HostError> {
         let path = ["grants", name];
         let Some(names) = self.texts(grant, &path, "actions")? else {
             return Err(self.refuse(
@@ -547,10 +567,10 @@ impl<'a> Reader<'a> {
                 "List the allowed actions; an action that is not listed is not allowed.",
             ));
         };
-        let mut actions = Actions::NONE;
+        let mut listed: Vec<&'static str> = Vec::new();
         for (index, action) in names.iter().enumerate() {
             let index = index.to_string();
-            if matches!(action.as_str(), "append" | "watch") {
+            if later.contains(&action.as_str()) {
                 return Err(self.refuse(
                     &["grants", name, "actions", &index],
                     false,
@@ -558,8 +578,8 @@ impl<'a> Reader<'a> {
                     "Remove the action; it becomes available with the adapter that supports it.",
                 ));
             }
-            match Actions::named(action).filter(|_| allowed.contains(&action.as_str())) {
-                Some(named) if !actions.contains(named) => actions = actions.union(named),
+            match allowed.iter().find(|a| **a == action.as_str()) {
+                Some(named) if !listed.contains(named) => listed.push(named),
                 Some(_) => {
                     return Err(self.refuse(
                         &["grants", name, "actions", &index],
@@ -584,7 +604,7 @@ impl<'a> Reader<'a> {
                 }
             }
         }
-        Ok(actions)
+        Ok(listed)
     }
 
     /// A grant's `lifetime_seconds`: whole seconds from the launch, from 1 to 4,294,967,295.
@@ -727,17 +747,14 @@ impl<'a> Reader<'a> {
             }
             "console" => {
                 self.known(grant, &path, &["kind", "actions", "limits"])?;
-                let actions = self.texts(grant, &path, "actions")?;
-                if actions.as_deref() != Some(&["write".to_owned()][..]) {
-                    return Err(self.refuse(
-                        &["grants", name, "actions"],
-                        false,
-                        format!("Grant `{name}` must list `actions = [\"write\"]`."),
-                        "Console grants allow writing to standard output and standard error.",
-                    ));
-                }
+                let listed = self.listed(grant, name, &["read", "write"], &[])?;
+                let actions = ConsoleActions {
+                    read: listed.contains(&"read"),
+                    write: listed.contains(&"write"),
+                };
                 let limits = self.limits(grant, name, &["maximum_write_bytes"])?;
                 Ok(Body::Console {
+                    actions,
                     write_total: self
                         .limit(
                             &limits,

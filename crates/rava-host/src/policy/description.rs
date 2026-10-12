@@ -54,7 +54,7 @@ fn shapes(kind: &str) -> (&'static [&'static str], &'static [&'static str]) {
             &["file", "folder"],
             &["create", "replace", "rename", "remove"],
         ),
-        "console" => (&[], &["write"]),
+        "console" => (&[], &["read", "write"]),
         "environment" => (&["names"], &[]),
         "application_urls" => (&["namespace"], &[]),
         _ => (&[], &[]),

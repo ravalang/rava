@@ -122,6 +122,8 @@ struct Resolved {
     security: Option<crate::security::SecurityRequest>,
     /// A provider grant's finite call total.
     calls: Option<u64>,
+    /// A console grant's listed actions.
+    console: Option<crate::console::ConsoleActions>,
     entry: PlanEntry,
 }
 
@@ -267,6 +269,9 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         }
         if let Some(calls) = value.calls {
             selections.provider_calls.insert(name.clone(), calls);
+        }
+        if let Some(actions) = value.console {
+            selections.console.insert(name.clone(), actions);
         }
         if let Some(environment) = &value.environment {
             selections
@@ -417,6 +422,7 @@ fn resolve(
         broad: Vec::new(),
     };
     let mut calls = None;
+    let mut console = None;
     let request = |kind, root, maximum, persistence, file_policy| Request {
         file_policy,
         provider: None,
@@ -535,8 +541,12 @@ fn resolve(
                 )
             }
         }
-        Body::Console { write_total } => {
-            entry.actions = vec!["write"];
+        Body::Console {
+            actions,
+            write_total,
+        } => {
+            entry.actions = actions.names();
+            console = Some(actions);
             entry.limits.push(PlanLimit {
                 name: "maximum_write_bytes",
                 ..total(write_total)
@@ -678,6 +688,7 @@ fn resolve(
         environment,
         security,
         calls,
+        console,
         entry,
     })
 }

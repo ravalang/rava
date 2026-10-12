@@ -182,6 +182,59 @@ fn console_raw_bytes_roundtrip_and_json_refuses_before_execution() {
     }
     fs::remove_dir_all(root).unwrap();
 }
+/// Runs `command` with `input` on standard input.
+fn feed(mut command: Command, input: &[u8]) -> std::process::Output {
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(input).unwrap();
+    child.wait_with_output().unwrap()
+}
+#[test]
+fn a_policy_console_grant_reads_only_with_read_and_counts_only_writes() {
+    let f = strings::Fixture::new();
+    let source = include_str!("../../rava-compiler/tests/fixtures/standard-console-host.rava");
+    let root = root();
+    let exe = root.join("program");
+    build(&f.program(source), &exe);
+    fs::write(root.join("main.rava"), source).unwrap();
+    let library = root.join("stdlib");
+    rava_stdlib::write_payload(&library).unwrap();
+    let manifest = root.join("rava.toml");
+    fs::write(&manifest, "[project]\nname=\"console-policy\"\nlanguage=\"0.0.2\"\nunicode=\"16.0.0\"\nmarkdown=\"commonmark-0.31.2-safe\"\n[standard]\nmodules=[\"Rava.Console\",\"Rava.IO\"]\n[modules]\n\"ConsoleHost\"=\"main.rava\"\n[grants]\n").unwrap();
+    let policy = root.join("policy.toml");
+    let input = [0, 255, 65, 10];
+    for (actions, succeeds) in [("[\"read\", \"write\"]", true), ("[\"write\"]", false)] {
+        // Four bytes read, then four written to each output channel: eight written in all.
+        fs::write(&policy, format!("schema = 2\nprofile = \"local-v1\"\n[bindings]\nusing = \"terminal\"\n[grants.terminal]\nkind = \"console\"\nactions = {actions}\nlimits = {{ maximum_write_bytes = 8 }}\n")).unwrap();
+        let mut reference = Command::new(env!("CARGO_BIN_EXE_rava"));
+        reference
+            .arg("reference")
+            .arg("--grants")
+            .arg(&policy)
+            .arg("--manifest")
+            .arg(&manifest)
+            .env("RAVA_STANDARD_LIBRARY", &library);
+        let mut built = Command::new(&exe);
+        built.arg("--grants").arg(&policy);
+        for command in [reference, built] {
+            let result = feed(command, &input);
+            if succeeds {
+                assert_eq!(result.status.code(), Some(0), "{result:?}");
+                assert_eq!(result.stdout, input);
+                assert_eq!(result.stderr, input);
+            } else {
+                // Standard input is refused, so nothing is read and nothing is written.
+                assert_eq!(result.status.code(), Some(1), "{result:?}");
+                assert!(result.stdout.is_empty(), "{result:?}");
+            }
+        }
+    }
+    fs::remove_dir_all(root).unwrap();
+}
 #[test]
 fn transferred_bytes_remain_in_publication_faults() {
     let f = strings::Fixture::new();

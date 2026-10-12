@@ -1,5 +1,5 @@
 use rava_host::{
-    console::{Channel, Issue, TerminalInfo},
+    console::{Channel, ConsoleActions, Issue, TerminalInfo},
     extensions::ResourceRef,
     files::Budget,
     io::{DomainValue, IoStop},
@@ -48,6 +48,23 @@ fn setup(input: &[u8], maximum: usize) -> (Host, Grant, std::sync::Arc<console::
     h.install_io_work(IOWorkPolicy::release(RELEASE_CLEANUP_GRACE).unwrap())
         .unwrap();
     let g = h.grant(request("terminal", maximum)).unwrap();
+    (h, g, fixture)
+}
+/// A launch policy's console grant with `actions`.
+fn policy_setup(
+    input: &[u8],
+    maximum: usize,
+    actions: ConsoleActions,
+) -> (Host, Grant, std::sync::Arc<console::MemoryConsole>) {
+    let mut h = Host::memory();
+    let fixture = h
+        .install_console_memory(input.to_vec(), [TerminalInfo::default(); 3])
+        .unwrap();
+    h.install_io_work(IOWorkPolicy::release(RELEASE_CLEANUP_GRACE).unwrap())
+        .unwrap();
+    let mut selections = LaunchSelections::from(vec![request("terminal", maximum)]);
+    selections.console.insert("terminal".into(), actions);
+    let g = h.install_selections(selections).unwrap()[0];
     (h, g, fixture)
 }
 fn open(h: &Host, g: Grant, c: Channel) -> ResourceRef {
@@ -300,4 +317,130 @@ fn guarded_acquisition_and_terminal_query_refuse_before_descriptor_work() {
     let owner = open(&h, g, Channel::Output);
     h.close_resource(owner, 1).unwrap().unwrap();
     assert_eq!(guard.reserved(), 0);
+}
+
+#[test]
+fn a_policy_grant_opens_only_the_channels_its_actions_name() {
+    let c = Cancellation::default();
+    let write_only = ConsoleActions {
+        read: false,
+        write: true,
+    };
+    let (h, g, _) = policy_setup(b"", 8, write_only);
+    assert_eq!(
+        h.open_console(g, Channel::Input, 1, &mut budget(&c))
+            .unwrap(),
+        Err(Issue::Denied)
+    );
+    assert_eq!(
+        h.console_terminal(g, Channel::Input, &mut budget(&c))
+            .unwrap(),
+        Err(Issue::Denied)
+    );
+    for channel in [Channel::Output, Channel::Error] {
+        assert!(
+            h.console_terminal(g, channel, &mut budget(&c))
+                .unwrap()
+                .is_ok()
+        );
+        let writer = open(&h, g, channel);
+        h.close_resource(writer, 1).unwrap().unwrap();
+    }
+    let read_only = ConsoleActions {
+        read: true,
+        write: false,
+    };
+    let (mut h, g, _) = policy_setup(b"", 8, read_only);
+    for channel in [Channel::Output, Channel::Error] {
+        assert_eq!(
+            h.open_console(g, channel, 1, &mut budget(&c)).unwrap(),
+            Err(Issue::Denied)
+        );
+        assert_eq!(
+            h.console_terminal(g, channel, &mut budget(&c)).unwrap(),
+            Err(Issue::Denied)
+        );
+    }
+    let reader = open(&h, g, Channel::Input);
+    h.close_resource(reader, 1).unwrap().unwrap();
+    let limited = h.limit_console(g, 4).unwrap();
+    assert_eq!(
+        h.open_console(limited, Channel::Output, 1, &mut budget(&c))
+            .unwrap(),
+        Err(Issue::Denied),
+        "a narrowed grant keeps its parent's actions"
+    );
+    let reader = open(&h, limited, Channel::Input);
+    h.close_resource(reader, 1).unwrap().unwrap();
+    let (h, g, _) = policy_setup(b"", 8, ConsoleActions::default());
+    for channel in [Channel::Input, Channel::Output, Channel::Error] {
+        assert_eq!(
+            h.open_console(g, channel, 1, &mut budget(&c)).unwrap(),
+            Err(Issue::Denied)
+        );
+    }
+}
+
+#[test]
+fn a_policy_total_counts_written_bytes_only() {
+    let (h, g, fixture) = policy_setup(b"abcdef", 3, ConsoleActions::BOTH);
+    let c = Cancellation::default();
+    let reader = open(&h, g, Channel::Input);
+    assert_eq!(
+        h.read_bytes(reader, 1, Some(6), Ok(EffectiveWait::Unbounded), &c)
+            .unwrap()
+            .unwrap(),
+        Some(b"abcdef".to_vec()),
+        "reading standard input is not counted"
+    );
+    assert_eq!(
+        h.read_bytes(reader, 1, Some(6), Ok(EffectiveWait::Unbounded), &c)
+            .unwrap()
+            .unwrap(),
+        None
+    );
+    h.close_resource(reader, 1).unwrap().unwrap();
+    let output = open(&h, g, Channel::Output);
+    let stopped = h
+        .write_bytes(output, 1, b"12345", Ok(EffectiveWait::Unbounded), &c)
+        .unwrap()
+        .unwrap_err();
+    assert_eq!(stopped.accepted, 3);
+    assert_eq!(
+        stopped.reason,
+        IoStop::Domain(DomainValue::Console(Issue::TooLarge))
+    );
+    assert_eq!(fixture.output(Channel::Output), b"123");
+    h.close_resource(output, 1).unwrap().unwrap();
+}
+
+#[test]
+fn limit_console_counts_written_bytes_only() {
+    let (mut h, g, fixture) = setup(b"abcdefgh", 64);
+    let limited = h.limit_console(g, 2).unwrap();
+    let c = Cancellation::default();
+    let reader = open(&h, limited, Channel::Input);
+    assert_eq!(
+        h.read_bytes(reader, 1, Some(8), Ok(EffectiveWait::Unbounded), &c)
+            .unwrap()
+            .unwrap(),
+        Some(b"abcdefgh".to_vec())
+    );
+    h.close_resource(reader, 1).unwrap().unwrap();
+    let output = open(&h, limited, Channel::Output);
+    let stopped = h
+        .write_bytes(output, 1, b"xyz", Ok(EffectiveWait::Unbounded), &c)
+        .unwrap()
+        .unwrap_err();
+    assert_eq!(stopped.accepted, 2);
+    assert_eq!(fixture.output(Channel::Output), b"xy");
+    h.close_resource(output, 1).unwrap().unwrap();
+    // The legacy root counted the eight bytes read and the two written against its 64.
+    let rest = open(&h, g, Channel::Error);
+    let stopped = h
+        .write_bytes(rest, 1, &[b'.'; 60], Ok(EffectiveWait::Unbounded), &c)
+        .unwrap()
+        .unwrap_err();
+    assert_eq!(stopped.accepted, 54);
+    h.close_resource(rest, 1).unwrap().unwrap();
 }

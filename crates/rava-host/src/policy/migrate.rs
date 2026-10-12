@@ -1,9 +1,12 @@
 //! `rava migrate`: the launch policy equivalent to a manifest's legacy `[grants]` selections.
 //! Every value is written out, so a later profile cannot change what the policy means, and
 //! the result is evaluated again and refused if it would grant anything the selections did not.
+//! The one exception is a console total: schema 2 counts written bytes only, so standard input
+//! is no longer counted, and the policy says so.
 use super::{DocumentInput, Inputs, evaluate};
 use crate::{
-    HostError, Kind, LaunchSelections, Persistence, Request, files::Scope, launch_selections,
+    HostError, Kind, LaunchSelections, Persistence, Request, console::ConsoleActions, files::Scope,
+    launch_selections,
 };
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
@@ -138,9 +141,18 @@ fn convert(
         Kind::Console => {
             grant.insert(
                 "actions".into(),
-                Value::Array(vec![Value::String("write".into())]),
+                Value::Array(vec![
+                    Value::String("read".into()),
+                    Value::String("write".into()),
+                ]),
             );
             limits.insert("maximum_write_bytes".into(), integer(request.maximum));
+            if i64::try_from(request.maximum).is_ok_and(|n| n < UNLIMITED) {
+                changes.push(format!(
+                    "Grant `{}` no longer counts standard input against its total: `maximum_write_bytes` counts written bytes only.",
+                    request.name
+                ));
+            }
             "console"
         }
         Kind::State => {
@@ -293,7 +305,7 @@ fn check(
             .requests
             .iter()
             .zip(&converted.requests)
-            .all(|(a, b)| effective(a) == effective(b))
+            .all(|(a, b)| effective(a, legacy) == effective(b, &converted))
         && legacy.environments == converted.environments
         && legacy.security == converted.security
         && converted.provider_calls.is_empty()
@@ -322,11 +334,20 @@ type Effective = (
         Option<u64>,
         Option<u64>,
     )>,
+    Option<ConsoleActions>,
 );
 
 /// What a request grants, whichever form spelled it: a legacy read bound also bounds each
-/// stream, which schema 2 spells `maximum_stream_bytes`.
-fn effective(request: &Request) -> Effective {
+/// stream, which schema 2 spells `maximum_stream_bytes`, and a legacy console grant holds both
+/// actions. A console total is compared as a write total, the one recorded change.
+fn effective(request: &Request, selections: &LaunchSelections) -> Effective {
+    let console = (request.kind == Kind::Console).then(|| {
+        selections
+            .console
+            .get(&request.name)
+            .copied()
+            .unwrap_or(ConsoleActions::BOTH)
+    });
     let policy = request.file_policy.map(|p| {
         let stream = if p.bounded_streams {
             Some(request.maximum as u64)
@@ -358,6 +379,7 @@ fn effective(request: &Request) -> Effective {
         request.persistence,
         request.provider.clone(),
         policy,
+        console,
     )
 }
 
@@ -473,9 +495,18 @@ timeout_nanoseconds = 1000000000
         assert!(text.contains("persistence = \"durable\""));
         assert!(text.contains("\"remove\""));
         assert!(text.contains("maximum_calls = \"unlimited\""), "{text}");
-        assert_eq!(migration.changes.len(), 2, "{:?}", migration.changes);
+        assert!(text.contains("actions = [\"read\", \"write\"]"), "{text}");
+        assert_eq!(migration.changes.len(), 3, "{:?}", migration.changes);
         assert!(migration.changes[0].starts_with("Roots are absolute paths"));
-        assert!(migration.changes[1].contains("`service`"));
+        assert!(migration.changes[1].contains("`terminal` no longer counts standard input"));
+        assert!(migration.changes[2].contains("`service`"));
+        // An unlimited console total converts with no change in meaning.
+        let unlimited = MANIFEST.replace(
+            "kind = \"console\"\nmaximum_bytes = 64",
+            "kind = \"console\"\nmaximum_bytes = 9223372036854775807",
+        );
+        let exact = migrate(&unlimited, &folder.0, &mappings, &parameters, &folder.0).unwrap();
+        assert_eq!(exact.changes.len(), 2, "{:?}", exact.changes);
         // The policy stands on its own, from any folder.
         let elsewhere = Folder::new();
         let evaluated = evaluate(
@@ -504,6 +535,7 @@ timeout_nanoseconds = 1000000000
             ("maximum_cells = 8", "maximum_cells = 9"),
             ("\"/app/\"", "\"/\""),
             ("maximum_stream_bytes = 4096\n", ""),
+            ("maximum_write_bytes = 64", "maximum_write_bytes = 65"),
         ] {
             assert!(migration.policy.contains(from), "{from}");
             let widened = migration.policy.replace(from, to);

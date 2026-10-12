@@ -25,8 +25,9 @@ pub enum NarrowingIssue {
 }
 
 impl Host {
-    /// A console grant whose transfers, together, stay within `total` bytes; every byte also
-    /// counts against the grant's own allowance and each total its ancestors set.
+    /// A console grant whose writes, together, stay within `total` bytes; every byte also
+    /// counts against the grant's own allowance and each total its ancestors set. Reading
+    /// standard input counts against none of these totals.
     pub fn limit_console(&mut self, grant: Grant, total: u64) -> Result<Grant, NarrowingIssue> {
         let e = self
             .entry(grant, Kind::Console)
@@ -125,6 +126,7 @@ impl Host {
             write_limits: e.write_limits.clone(),
             exact: None,
             file_resource_grant: Arc::default(),
+            console: e.console,
         };
         change(&mut entry);
         let (index, generation) = self.vacant_slot().ok_or(NarrowingIssue::Limit {

@@ -36,6 +36,35 @@ impl Channel {
         }
     }
 }
+/// The actions a launch policy's console grant lists. A legacy grant has none: it opens every
+/// channel, and its allowance counts bytes read and written together.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ConsoleActions {
+    /// Standard input.
+    pub read: bool,
+    /// Standard output and standard error.
+    pub write: bool,
+}
+impl ConsoleActions {
+    pub const BOTH: Self = Self {
+        read: true,
+        write: true,
+    };
+    /// The listed actions in schema 2 spelling.
+    pub fn names(self) -> Vec<&'static str> {
+        [(self.read, "read"), (self.write, "write")]
+            .into_iter()
+            .filter_map(|(held, name)| held.then_some(name))
+            .collect()
+    }
+    fn allows(self, channel: Channel) -> bool {
+        if channel == Channel::Input {
+            self.read
+        } else {
+            self.write
+        }
+    }
+}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TerminalInfo {
     pub terminal: bool,
@@ -166,7 +195,9 @@ struct ConsoleDriver {
     cleanup: Option<Ticket>,
     maximum: usize,
     quota: Arc<AtomicUsize>,
-    /// Totals narrowings added to the grant's own `maximum`.
+    /// A legacy grant counts standard input against `maximum` as well as writes.
+    count_reads: bool,
+    /// Totals narrowings added to the grant's own `maximum`; they count writes only.
     limits: crate::ledger::Ledgers,
     active: Vec<Arc<AtomicBool>>,
     chunk: usize,
@@ -258,10 +289,10 @@ impl ByteDriver for ConsoleDriver {
         if self.ended {
             return Ok(None);
         }
-        let mut quota = TransferBudget::reserve(&self.quota, self.maximum, maximum);
-        let mut limit = self.limits.reserve(quota.remaining as u64);
-        quota.shrink_to(usize::try_from(limit.remaining()).unwrap_or(usize::MAX));
-        let maximum = quota.remaining;
+        let mut quota = self
+            .count_reads
+            .then(|| TransferBudget::reserve(&self.quota, self.maximum, maximum));
+        let maximum = quota.as_ref().map_or(maximum, |q| q.remaining);
         if maximum == 0 {
             return Err(stop(IoStop::Domain(DomainValue::Console(Issue::TooLarge))));
         }
@@ -299,8 +330,9 @@ impl ByteDriver for ConsoleDriver {
             .map_err(stop)?;
             bytes.truncate(count);
         }
-        quota.commit(bytes.len());
-        limit.commit(bytes.len() as u64);
+        if let Some(quota) = &mut quota {
+            quota.commit(bytes.len());
+        }
         if bytes.is_empty() {
             self.ended = true;
             Ok(None)
@@ -414,8 +446,9 @@ impl Host {
         channel: Channel,
         b: &mut Budget<'_>,
     ) -> files::Result<Result<TerminalInfo, Issue>> {
-        if self.entry(grant, Kind::Console).is_err() {
-            return Ok(Err(Issue::Denied));
+        match self.entry(grant, Kind::Console) {
+            Ok(entry) if entry.console.is_none_or(|a| a.allows(channel)) => {}
+            _ => return Ok(Err(Issue::Denied)),
         }
         b.active = self.file_active(grant, Kind::Console)?;
         b.visit(1)?;
@@ -437,8 +470,8 @@ impl Host {
         b: &mut Budget<'_>,
     ) -> files::Result<Result<ResourceRef, Issue>> {
         let entry = match self.entry(grant, Kind::Console) {
-            Ok(e) => e,
-            Err(_) => return Ok(Err(Issue::Denied)),
+            Ok(e) if e.console.is_none_or(|a| a.allows(channel)) => e,
+            _ => return Ok(Err(Issue::Denied)),
         };
         let policy = self.io_work().ok_or(Failure::GuardUnavailable)?;
         b.hold(
@@ -497,6 +530,7 @@ impl Host {
                 cleanup: Some(cleanup),
                 maximum: entry.request.maximum,
                 quota: entry.cells.clone(),
+                count_reads: entry.console.is_none(),
                 limits: entry.write_limits.clone(),
                 active: b.active.clone(),
                 chunk: policy.call_buffer_bytes,

@@ -375,6 +375,43 @@ fn other_kinds_map_to_their_existing_requests() {
 }
 
 #[test]
+fn console_grants_list_read_and_write() {
+    let folder = Folder::new();
+    let p = params(&[("out", "Console")]);
+    let console = |actions: &str| {
+        evaluate(
+            &with_document(
+                &folder,
+                &format!(
+                    "schema = 2\nprofile = \"local-v1\"\n[bindings]\nout = \"terminal\"\n\
+                     [grants.terminal]\nkind = \"console\"\nactions = {actions}\n\
+                     limits = {{ maximum_write_bytes = 5 }}\n"
+                ),
+            ),
+            &p,
+        )
+    };
+    for (actions, read, write, names) in [
+        ("[\"read\"]", true, false, vec!["read"]),
+        ("[\"write\"]", false, true, vec!["write"]),
+        ("[\"write\", \"read\"]", true, true, vec!["read", "write"]),
+        ("[]", false, false, vec![]),
+    ] {
+        let evaluated = console(actions).unwrap();
+        assert_eq!(
+            evaluated.selections.console["terminal"],
+            crate::console::ConsoleActions { read, write },
+            "{actions}"
+        );
+        assert_eq!(evaluated.plan.entries[0].actions, names, "{actions}");
+        assert_eq!(evaluated.selections.requests[0].maximum, 5);
+    }
+    for refused in ["[\"write\", \"write\"]", "[\"append\"]", "[\"error\"]"] {
+        assert!(console(refused).is_err(), "{refused}");
+    }
+}
+
+#[test]
 fn metered_counters_are_stated_finite_or_unlimited() {
     let folder = Folder::new();
     let p = params(&[("random", "Rava.Security.EntropyGrant")]);
