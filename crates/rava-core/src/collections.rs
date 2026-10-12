@@ -239,6 +239,14 @@ pub enum CollectionOp {
     TimeRenderCivilDate = 378,
     TimeRenderDuration = 379,
     TimeParseDuration = 380,
+    FilesNarrowFileReadToFile = 381,
+    FilesNarrowFileWriteToFile = 382,
+    FilesRestrictFileRead = 383,
+    FilesRestrictFileWrite = 384,
+    FilesLimitFileRead = 385,
+    FilesLimitFileWrite = 386,
+    EnvironmentNarrowEnvironment = 387,
+    ConsoleLimitConsole = 388,
 
     StatisticsApproximateTotal = 271,
     StatisticsApproximateAverage = 272,
@@ -616,6 +624,14 @@ impl CollectionOp {
             378 => Self::TimeRenderCivilDate,
             379 => Self::TimeRenderDuration,
             380 => Self::TimeParseDuration,
+            381 => Self::FilesNarrowFileReadToFile,
+            382 => Self::FilesNarrowFileWriteToFile,
+            383 => Self::FilesRestrictFileRead,
+            384 => Self::FilesRestrictFileWrite,
+            385 => Self::FilesLimitFileRead,
+            386 => Self::FilesLimitFileWrite,
+            387 => Self::EnvironmentNarrowEnvironment,
+            388 => Self::ConsoleLimitConsole,
 
             271 => Self::StatisticsApproximateTotal,
             272 => Self::StatisticsApproximateAverage,
@@ -952,7 +968,7 @@ impl Shapes<'_> {
                 &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
                 out.native_kind(),
             )?,
-            op if op as u32 == 142 => crate::environment::validate_operation(
+            op if matches!(op as u32, 142 | 387) => crate::environment::validate_operation(
                 self.program,
                 op as u32,
                 &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),

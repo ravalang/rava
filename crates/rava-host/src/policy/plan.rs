@@ -59,6 +59,8 @@ pub struct PlanEntry {
     pub scope: Option<&'static str>,
     pub actions: Vec<&'static str>,
     pub limits: Vec<PlanLimit>,
+    /// Seconds the grant lasts from launch; `None` is the launch session.
+    pub lifetime_seconds: Option<u64>,
     /// Reasons this grant is broad, such as a whole folder tree.
     pub broad: Vec<&'static str>,
 }
@@ -118,6 +120,14 @@ impl Plan {
                     "            "
                 };
                 let _ = writeln!(out, "{head}{}: {value} ({origin})", limit.name);
+            }
+            match entry.lifetime_seconds {
+                Some(seconds) => {
+                    let _ = writeln!(out, "  lifetime  {seconds} s (policy)");
+                }
+                None => {
+                    let _ = writeln!(out, "  lifetime  launch session");
+                }
             }
             if !entry.broad.is_empty() {
                 let _ = writeln!(out, "  broad     {}", entry.broad.join("; "));

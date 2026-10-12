@@ -521,3 +521,123 @@ fn the_resolved_policy_stands_alone_with_the_same_requests() {
         );
     }
 }
+
+#[test]
+fn a_lifetime_is_whole_seconds_and_delegation_is_refused() {
+    let folder = Folder::new();
+    let p = params(&[("input", "FileRead")]);
+    let timed = READER.replace(
+        "recursive = true",
+        "recursive = true\nlifetime_seconds = 3600",
+    );
+    let evaluated = evaluate(&with_document(&folder, &timed), &p).unwrap();
+    assert_eq!(evaluated.plan.entries[0].lifetime_seconds, Some(3600));
+    assert_eq!(evaluated.selections.lifetimes.get("documents"), Some(&3600));
+    assert!(
+        evaluated
+            .plan
+            .render()
+            .contains("lifetime  3600 s (policy)")
+    );
+    // The resolved policy `rava launch` passes on keeps the lifetime.
+    let relaunched = evaluate(
+        &Inputs {
+            document: Some(DocumentInput {
+                name: "resolved".into(),
+                text: evaluated.document.clone(),
+                base: None,
+            }),
+            flags: Vec::new(),
+            working_directory: folder.0.clone(),
+        },
+        &p,
+    )
+    .unwrap();
+    assert_eq!(relaunched.plan.entries[0].lifetime_seconds, Some(3600));
+    let untimed = evaluate(&with_document(&folder, READER), &p).unwrap();
+    assert!(untimed.plan.render().contains("lifetime  launch session"));
+    assert!(untimed.selections.lifetimes.is_empty());
+    for value in ["0", "4294967296", "\"1h\"", "1.5", "-1"] {
+        let text = READER.replace(
+            "recursive = true",
+            &format!("recursive = true\nlifetime_seconds = {value}"),
+        );
+        assert!(
+            evaluate(&with_document(&folder, &text), &p).is_err(),
+            "{value}"
+        );
+    }
+    let spelled = READER.replace("recursive = true", "recursive = true\nlifetime = 60");
+    assert!(
+        refusal(evaluate(&with_document(&folder, &spelled), &p).unwrap_err())
+            .0
+            .contains("lifetime_seconds")
+    );
+    let delegated = READER.replace(
+        "recursive = true",
+        "recursive = true\ndelegation = \"none\"",
+    );
+    assert!(
+        refusal(evaluate(&with_document(&folder, &delegated), &p).unwrap_err())
+            .0
+            .contains("local-v1")
+    );
+}
+
+#[test]
+fn a_stream_bound_reaches_the_file_policy_and_the_plan() {
+    let folder = Folder::new();
+    let p = params(&[("input", "FileRead")]);
+    let bounded = READER.replace(
+        "recursive = true",
+        "recursive = true\nlimits = { maximum_stream_bytes = 100 }",
+    );
+    let evaluated = evaluate(&with_document(&folder, &bounded), &p).unwrap();
+    let policy = evaluated.selections.requests[0].file_policy.unwrap();
+    assert_eq!(policy.maximum_stream_bytes, Some(100));
+    assert!(!policy.bounded_streams);
+    assert!(
+        evaluated
+            .plan
+            .render()
+            .contains("maximum_stream_bytes: 100 (policy)")
+    );
+    let plain = evaluate(&with_document(&folder, READER), &p).unwrap();
+    assert_eq!(
+        plain.selections.requests[0]
+            .file_policy
+            .unwrap()
+            .maximum_stream_bytes,
+        None
+    );
+}
+
+const PROVIDER: &str = "schema = 2\nprofile = \"local-v1\"\n\n[bindings]\nservice = \"mail\"\n\n[grants.mail]\nkind = \"provider\"\noperations = [\"send\"]\nendpoints = [\"https://example.invalid\"]\ncredential_env = \"RAVA_SYNTHETIC_CONFIGURATION\"\n\n[grants.mail.limits]\nmaximum_message_bytes = 1024\ntimeout_nanoseconds = 1000000000\nmaximum_calls = 3\n";
+
+#[test]
+fn provider_grants_state_a_call_total() {
+    let folder = Folder::new();
+    let p = params(&[("service", "ProviderGrant")]);
+    let evaluated = evaluate(&with_document(&folder, PROVIDER), &p).unwrap();
+    assert_eq!(evaluated.selections.provider_calls.get("mail"), Some(&3));
+    assert!(
+        evaluated
+            .plan
+            .render()
+            .contains("maximum_calls: 3 (policy)")
+    );
+    let unlimited = PROVIDER.replace("maximum_calls = 3", "maximum_calls = \"unlimited\"");
+    let evaluated = evaluate(&with_document(&folder, &unlimited), &p).unwrap();
+    assert!(evaluated.selections.provider_calls.is_empty());
+    assert!(
+        evaluated.plan.entries[0]
+            .broad
+            .contains(&"an unlimited metered counter")
+    );
+    let missing = PROVIDER.replace("maximum_calls = 3\n", "");
+    assert!(
+        refusal(evaluate(&with_document(&folder, &missing), &p).unwrap_err())
+            .0
+            .contains("limits.maximum_calls")
+    );
+}

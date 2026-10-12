@@ -110,7 +110,7 @@ impl Runtime {
 use num_traits::ToPrimitive;
 use rava_host::{
     Kind, Persistence,
-    files::{Change, ChangeReceipt, EntryKind, Info, Item},
+    files::{Actions, Change, ChangeReceipt, EntryKind, Info, Item, Narrowing},
 };
 impl Runtime {
     fn files_text(&mut self, value: u64) -> Result<String, RuntimeError> {
@@ -364,6 +364,58 @@ impl Runtime {
         }
         result
     }
+    /// `restrict file read`, `restrict file write`, `limit file read` and `limit file write`.
+    fn files_narrowing(
+        &mut self,
+        code: u32,
+        args: &[(u64, u32)],
+        out: u32,
+    ) -> Result<u64, RuntimeError> {
+        let kind = if code % 2 == 1 {
+            Kind::FileRead
+        } else {
+            Kind::FileWrite
+        };
+        let grant = match self.grant_value(args[1].0, args[1].1, kind) {
+            Ok(g) => g,
+            Err(_) => return self.files_failure(out, Issue::Denied),
+        };
+        let narrowing = if code <= 384 {
+            // The action cases in their declared order.
+            let order: &[Actions] = if kind == Kind::FileRead {
+                &[Actions::READ, Actions::INSPECT, Actions::LIST]
+            } else {
+                &[
+                    Actions::CREATE,
+                    Actions::REPLACE,
+                    Actions::RENAME,
+                    Actions::REMOVE,
+                ]
+            };
+            let (list, list_kind) = args[0];
+            let element = self.list_shape(list_kind)?.1;
+            let mut actions = Actions::NONE;
+            for value in self.list_values(list, list_kind)? {
+                let case = self.variant(value, element)?.case;
+                actions = actions.union(*order.get(case).ok_or(RuntimeError::InvalidKind)?);
+            }
+            Narrowing::Actions(actions)
+        } else {
+            // A total beyond 64 bits is no tighter than no total.
+            Narrowing::Total(self.ri(args[0].0, args[0].1)?.to_u64().unwrap_or(u64::MAX))
+        };
+        match self.files_call(4096, |h, b| {
+            let g = h.narrow_file_with(grant, narrowing, kind, b)?;
+            Ok((g, b.bytes))
+        })? {
+            Err(issue) => self.files_failure(out, issue),
+            Ok((grant, bytes)) => {
+                self.collection_temporary -= bytes;
+                let value = self.narrowed_value(self.payload_kind(out, 0)?, grant, bytes)?;
+                self.tagged(out, 0, value)
+            }
+        }
+    }
     pub(super) fn files_operation(
         &mut self,
         code: u32,
@@ -373,7 +425,10 @@ impl Runtime {
         let kinds: Vec<_> = args.iter().map(|p| p.1).collect();
         rava_core::files::validate_operation(self, code, &kinds, out)
             .map_err(|e| RuntimeError::Verification(Box::new(e)))?;
-        let op = &rava_core::files::OPERATIONS[(code - 328) as usize];
+        let op = rava_core::files::OPERATIONS
+            .iter()
+            .find(|op| op.code == code)
+            .ok_or(RuntimeError::InvalidKind)?;
         let allowed = self.effect_frames.last().copied().unwrap_or(0);
         if op.effects & !allowed != 0 {
             return Err(RuntimeError::Host(rava_host::HostError::effects(
@@ -426,6 +481,9 @@ impl Runtime {
             let result = self.files_call(4096, |_, _| finished);
             return self.files_publish_change(out, result, progress);
         }
+        if (383..=386).contains(&code) {
+            return self.files_narrowing(code, args, out);
+        }
         let path = self.files_path(a, ak)?;
         match code {
             329 => {
@@ -473,18 +531,23 @@ impl Runtime {
                 self.build_list(out, &values)
             }
             333 => self.allocate_string(if path.is_empty() { ".".into() } else { path }),
-            334 | 335 => {
-                let kind = if code == 334 {
+            334 | 335 | 381 | 382 => {
+                let kind = if matches!(code, 334 | 381) {
                     Kind::FileRead
                 } else {
                     Kind::FileWrite
+                };
+                let narrowing = if code < 381 {
+                    Narrowing::Folder(&path)
+                } else {
+                    Narrowing::File(&path)
                 };
                 let grant = match self.grant_value(args[1].0, args[1].1, kind) {
                     Ok(g) => g,
                     Err(_) => return self.files_failure(out, Issue::Denied),
                 };
                 match self.files_call(4096, |h, b| {
-                    let g = h.narrow_file_bounded(grant, &path, kind, b)?;
+                    let g = h.narrow_file_with(grant, narrowing, kind, b)?;
                     Ok((g, b.bytes))
                 })? {
                     Err(issue) => self.files_failure(out, issue),

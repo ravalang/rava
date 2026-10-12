@@ -118,6 +118,8 @@ struct Resolved {
     request: Request,
     environment: Option<EnvironmentRequest>,
     security: Option<crate::security::SecurityRequest>,
+    /// A provider grant's finite call total.
+    calls: Option<u64>,
     entry: PlanEntry,
 }
 
@@ -175,7 +177,7 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
     let mut bindings = toml::Table::new();
     let mut grants = toml::Table::new();
     for (label, ty) in parameters {
-        let (name, origin, body) = match sources.get(label.as_str()) {
+        let (name, origin, body, lifetime) = match sources.get(label.as_str()) {
             Some(Source::Document(Binding::Grant(name))) => {
                 let (input, document) = document.as_ref().expect("a document binding");
                 let spec = &document.grants[name];
@@ -186,6 +188,7 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                         line: spec.line,
                     },
                     spec.body.clone(),
+                    spec.lifetime_seconds,
                 )
             }
             Some(Source::Flag(flag)) => (
@@ -201,6 +204,7 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                     persistence: None,
                     limits: Default::default(),
                 },
+                None,
             ),
             Some(Source::Document(Binding::Absent)) | None => {
                 return Err(HostError::selection(
@@ -226,7 +230,7 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                 Some(Source::Flag(flag)) => Some(*flag),
                 _ => None,
             };
-            let value = resolve(
+            let mut value = resolve(
                 &name,
                 ty,
                 origin.clone(),
@@ -237,6 +241,7 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                 flag,
                 &flat,
             )?;
+            value.entry.lifetime_seconds = lifetime;
             resolved.insert(name.clone(), value);
         }
         let value = &resolved[&name];
@@ -255,6 +260,12 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         }
         bindings.insert(label.clone(), toml::Value::String(written));
         selections.requests.push(value.request.clone());
+        if let Some(seconds) = value.entry.lifetime_seconds {
+            selections.lifetimes.insert(name.clone(), seconds);
+        }
+        if let Some(calls) = value.calls {
+            selections.provider_calls.insert(name.clone(), calls);
+        }
         if let Some(environment) = &value.environment {
             selections
                 .environments
@@ -400,8 +411,10 @@ fn resolve(
         scope: None,
         actions: Vec::new(),
         limits: Vec::new(),
+        lifetime_seconds: None,
         broad: Vec::new(),
     };
+    let mut calls = None;
     let request = |kind, root, maximum, persistence, file_policy| Request {
         file_policy,
         provider: None,
@@ -466,6 +479,7 @@ fn resolve(
                 actions,
                 scope,
                 bounded_streams: false,
+                maximum_stream_bytes: if write { None } else { limits.stream },
                 read_total: if write { None } else { limits.read_total },
             };
             if write {
@@ -498,6 +512,13 @@ fn resolve(
                     value: LimitValue::AtMost(buffered),
                     origin: set(limits.buffered),
                 });
+                if let Some(stream) = limits.stream {
+                    entry.limits.push(PlanLimit {
+                        name: "maximum_stream_bytes",
+                        value: LimitValue::AtMost(stream),
+                        origin: LimitOrigin::Policy,
+                    });
+                }
                 entry.limits.push(PlanLimit {
                     name: "maximum_entries",
                     value: LimitValue::AtMost(entries),
@@ -620,6 +641,10 @@ fn resolve(
                 }
             }
             if kind == Kind::ProviderGrant {
+                calls = limits
+                    .iter()
+                    .find(|(field, _)| *field == "maximum_calls")
+                    .and_then(|(_, value)| value.finite());
                 let mut grants = serde_json::Map::new();
                 grants.insert(
                     name.to_owned(),
@@ -650,6 +675,7 @@ fn resolve(
         request,
         environment,
         security,
+        calls,
         entry,
     })
 }

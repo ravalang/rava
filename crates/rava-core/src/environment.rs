@@ -10,16 +10,28 @@ pub const ENVIRONMENT_GRANT_ROLE: u8 = 39;
 pub const ENVIRONMENT_EFFECT: u16 = 1 << 8;
 pub use rava_source::environment::{MAX_GRANT_BYTES, MAX_NAME_BYTES, MAX_NAMES, valid_name};
 
-pub const OPERATIONS: &[Operation] = &[Operation {
-    name: "environment value",
-    code: 142,
-    parameters: &[
-        ("named", "String"),
-        ("using", "Rava.Environment.EnvironmentGrant"),
-    ],
-    result: "Outcome<Option<String>,Rava.Environment.EnvironmentIssue>",
-    effects: ENVIRONMENT_EFFECT,
-}];
+pub const OPERATIONS: &[Operation] = &[
+    Operation {
+        name: "environment value",
+        code: 142,
+        parameters: &[
+            ("named", "String"),
+            ("using", "Rava.Environment.EnvironmentGrant"),
+        ],
+        result: "Outcome<Option<String>,Rava.Environment.EnvironmentIssue>",
+        effects: ENVIRONMENT_EFFECT,
+    },
+    Operation {
+        name: "narrow environment",
+        code: 387,
+        parameters: &[
+            ("to", "List<String>"),
+            ("from", "Rava.Environment.EnvironmentGrant"),
+        ],
+        result: "Outcome<Rava.Environment.EnvironmentGrant,Rava.Environment.EnvironmentIssue>",
+        effects: ENVIRONMENT_EFFECT,
+    },
+];
 
 pub fn validate_operation<S: Schema>(
     schema: &S,

@@ -13,9 +13,14 @@ const EFFECTS: &str = "FileRead, FileWrite, Network, Clock, Random, Console, Sta
 struct Fixture {
     root: PathBuf,
     bundle: PathBuf,
+    grants: Vec<&'static str>,
 }
 impl Fixture {
     fn new(source: &str) -> Self {
+        Self::with(source, &["using=workers", "input=input"])
+    }
+    /// A package whose entry receives the grants `--grant LABEL=NAME` selects.
+    fn with(source: &str, grants: &[&'static str]) -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
             "rava-grant-lineage-{}-{}",
@@ -29,12 +34,16 @@ impl Fixture {
         fs::write(root.join("main.rava"), source).unwrap();
         fs::write(
             root.join("rava.toml"),
-            "[project]\nname = \"lineage\"\nlanguage = \"0.0.2\"\nunicode = \"16.0.0\"\nmarkdown = \"commonmark-0.31.2-safe\"\n\n[standard]\nmodules = [\"Rava.Files\"]\n\n[grants.workers]\nkind = \"task\"\nmaximum_tasks = 2\n\n[grants.input]\nkind = \"file-read\"\nroot = \"data\"\nmaximum_bytes = 4096\n\n[modules]\nLineage = \"main.rava\"\n",
+            "[project]\nname = \"lineage\"\nlanguage = \"0.0.2\"\nunicode = \"16.0.0\"\nmarkdown = \"commonmark-0.31.2-safe\"\n\n[standard]\nmodules = [\"Rava.Files\", \"Rava.Environment\", \"Rava.Console\"]\n\n[grants.workers]\nkind = \"task\"\nmaximum_tasks = 2\n\n[grants.input]\nkind = \"file-read\"\nroot = \"data\"\nmaximum_bytes = 4096\n\n[grants.settings]\nkind = \"environment\"\nnames = [\"APP_MODE\", \"LEVEL\"]\nmaximum_bytes = 64\n\n[grants.terminal]\nkind = \"console\"\nmaximum_bytes = 64\n\n[modules]\nLineage = \"main.rava\"\n",
         )
         .unwrap();
         fs::create_dir_all(root.join("data/a")).unwrap();
         fs::write(root.join("data/a/file"), "inside").unwrap();
-        Self { root, bundle }
+        Self {
+            root,
+            bundle,
+            grants: grants.to_vec(),
+        }
     }
     fn rava(&self, action: &str) -> Output {
         let mut command = Command::new(env!("CARGO_BIN_EXE_rava"));
@@ -46,11 +55,15 @@ impl Fixture {
         command
             .current_dir(&self.root)
             .env("RAVA_STANDARD_LIBRARY", &self.bundle)
+            .env("APP_MODE", "live")
+            .env("LEVEL", "3")
             .arg(action)
             .arg("--manifest")
             .arg(self.root.join("rava.toml"));
         if action != "check" {
-            command.args(["--grant", "using=workers", "--grant", "input=input"]);
+            for grant in &self.grants {
+                command.args(["--grant", grant]);
+            }
         }
         command.stdin(Stdio::null()).output().unwrap()
     }
@@ -163,4 +176,96 @@ fn a_grant_narrowed_in_a_task_cannot_leave_it() {
 "
     ));
     assert_eq!(Fixture::new(&source).both(), "refused\n");
+}
+
+#[test]
+fn files_narrow_to_one_file_fewer_actions_and_a_smaller_total() {
+    let source = program(&format!(
+        "def refused(result of Outcome of Bytes because FileReadIssue) ret Bool =
+  return when result
+    is perfect with bytes then
+      yield false
+    is imperfect with issue then
+      yield true
+
+def main(using workers of TaskAuthority, input reads of FileRead) ret String requires [{EFFECTS}] =
+  let file be when call path(value: \"a/file\")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return \"path\"
+  let one be when call Files.narrow file read to file(to: file, from: reads)
+    is perfect with grant then
+      yield grant
+    is imperfect with issue then
+      return \"to file\"
+  let whole be (call read file(from: call Files.root path(), using: one)) == (perfect with call encode utf8(from: \"inside\"))
+  let sibling be call refused(result: call read file(from: file, using: one))
+  let inspector be when call Files.restrict file read(to: [Files.FileReadAction.Inspect], from: reads)
+    is perfect with grant then
+      yield grant
+    is imperfect with issue then
+      return \"restrict\"
+  let unread be call refused(result: call read file(from: file, using: inspector))
+  let three be when call Files.limit file read(to: 3, from: reads)
+    is perfect with grant then
+      yield grant
+    is imperfect with issue then
+      return \"limit\"
+  let over be call refused(result: call read file(from: file, using: three))
+  let wider be when call Files.limit file read(to: 4, from: three)
+    is perfect with grant then
+      yield false
+    is imperfect with issue then
+      yield true
+  return when whole and sibling and unread and over and wider
+    is true then
+      yield \"ok\"
+    is false then
+      yield \"unexpected\"
+"
+    ));
+    assert_eq!(Fixture::new(&source).both(), "ok\n");
+}
+
+#[test]
+fn environment_and_console_narrowing_on_both_engines() {
+    let source = program(&format!(
+        "import Rava.Environment as Environment
+import Rava.Console as Terminal
+
+def main(settings of Environment.EnvironmentGrant, using terminal of Console) ret String requires [{EFFECTS}, Environment] =
+  let mode be when call Environment.narrow environment(to: [\"APP_MODE\"], from: settings)
+    is perfect with grant then
+      yield grant
+    is imperfect with issue then
+      return \"narrow\"
+  let kept be (call Environment.environment value(named: \"APP_MODE\", using: mode)) == (perfect with (present with \"live\"))
+  let dropped be (call Environment.environment value(named: \"LEVEL\", using: mode)) == (imperfect with Environment.EnvironmentIssue.Denied)
+  let unselected be when call Environment.narrow environment(to: [\"LEVEL\"], from: mode)
+    is imperfect with Environment.EnvironmentIssue.Denied then
+      yield true
+    is anything then
+      yield false
+  let limited be when call Terminal.limit console(to: 10, from: terminal)
+    is perfect with grant then
+      yield true
+    is anything then
+      yield false
+  let above be when call Terminal.limit console(to: 65, from: terminal)
+    is imperfect with Terminal.ConsoleIssue.Denied then
+      yield true
+    is anything then
+      yield false
+  return when kept and dropped and unselected and limited and above
+    is true then
+      yield \"ok\"
+    is false then
+      yield \"unexpected\"
+"
+    ));
+    assert_eq!(
+        Fixture::with(&source, &["settings=settings", "using=terminal"]).both(),
+        "ok\n"
+    );
 }

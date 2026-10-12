@@ -37,7 +37,10 @@ mod files_stage;
 mod files_temporary;
 mod files_unix;
 pub mod intelligence;
+mod ledger;
 mod mail;
+mod narrowing;
+pub use narrowing::NarrowingIssue;
 pub mod native_build;
 pub mod policy;
 pub mod providers;
@@ -194,9 +197,13 @@ struct Entry {
     released: bool,
     /// The slot was given back; its next entry has the next generation.
     reclaimed: bool,
+    /// The host monotonic reading at which the grant's lifetime ends; narrowings inherit it.
+    deadline: Option<u64>,
     written: Arc<Mutex<usize>>,
-    /// Bytes read through this grant and its narrowings, for a launch policy's read total.
-    read: Arc<Mutex<u64>>,
+    /// Totals narrowings added to a write or console grant's own `maximum`.
+    write_limits: ledger::Ledgers,
+    /// A file-read grant's read totals: the launch policy's, then each narrowing's.
+    read_totals: ledger::Ledgers,
     /// An exact-file grant's file name; its storage is the file's folder.
     exact: Option<String>,
     file_resource_grant: Arc<Mutex<Option<extensions::GrantRef>>>,
@@ -289,38 +296,23 @@ impl Host {
             .map(std::borrow::Cow::into_owned)
             .ok_or(ReadIssue::Denied)
     }
-    /// The bytes a grant's read total still allows, or `usize::MAX` without a total.
+    /// The bytes a grant's read totals still allow, or `usize::MAX` without a total.
     pub(crate) fn read_allowance(&self, g: Grant) -> Result<usize, ReadIssue> {
         let entry = self
             .entry(g, Kind::FileRead)
             .map_err(|_| ReadIssue::Denied)?;
-        let Some(total) = entry.request.file_policy.and_then(|p| p.read_total) else {
-            return Ok(usize::MAX);
-        };
-        let spent = *entry
-            .read
-            .lock()
-            .map_err(|_| ReadIssue::Other("quota-lock"))?;
-        Ok(usize::try_from(total.saturating_sub(spent)).unwrap_or(usize::MAX))
+        Ok(usize::try_from(entry.read_totals.available()).unwrap_or(usize::MAX))
     }
-    /// Charges bytes delivered by a read against the grant's read total.
+    /// Charges bytes delivered by a read against every read total of the grant's lineage.
     pub(crate) fn charge_read(&self, g: Grant, count: usize) -> Result<(), ReadIssue> {
         let entry = self
             .entry(g, Kind::FileRead)
             .map_err(|_| ReadIssue::Denied)?;
-        let Some(total) = entry.request.file_policy.and_then(|p| p.read_total) else {
-            return Ok(());
-        };
-        let mut spent = entry
-            .read
-            .lock()
-            .map_err(|_| ReadIssue::Other("quota-lock"))?;
-        let next = spent.saturating_add(count as u64);
-        if next > total {
-            return Err(ReadIssue::TooLarge);
+        if entry.read_totals.charge(count as u64) {
+            Ok(())
+        } else {
+            Err(ReadIssue::TooLarge)
         }
-        *spent = next;
-        Ok(())
     }
 }
 impl Host {
@@ -605,6 +597,12 @@ impl Host {
             self.providers.states.insert(index, provider);
         }
         let active = Arc::new(AtomicBool::new(true));
+        // A launch policy's read total is the first ledger of the grant's read totals.
+        let read_totals_root = request
+            .file_policy
+            .and_then(|policy| policy.read_total)
+            .and_then(|total| ledger::Ledgers::default().with_total(total, None))
+            .unwrap_or_default();
         self.place(
             index,
             Entry {
@@ -617,8 +615,10 @@ impl Host {
                 narrowed: false,
                 released: false,
                 reclaimed: false,
+                deadline: None,
                 written: Arc::default(),
-                read: Arc::default(),
+                write_limits: ledger::Ledgers::default(),
+                read_totals: read_totals_root,
                 exact,
                 file_resource_grant: Arc::default(),
             },
@@ -662,6 +662,13 @@ impl Host {
             .ok_or_else(|| HostError::grant(None, kind.source(), None, GrantState::Unknown))?;
         let state = if e.reclaimed || e.generation != g.generation {
             Some(GrantState::Stale)
+        } else if e
+            .deadline
+            .is_some_and(|deadline| self.monotonic().is_none_or(|now| now >= deadline))
+        {
+            // An ended lifetime revokes the grant, so open resources stop as for revocation.
+            e.active.store(false, Ordering::Release);
+            Some(GrantState::Expired)
         } else if e.lineage.iter().any(|flag| !flag.load(Ordering::Acquire)) {
             Some(GrantState::Revoked)
         } else if e.request.kind != kind {
@@ -1047,7 +1054,9 @@ impl Host {
                 // A grant may be revoked while another task owns the serialization lock.
                 self.entry(g, Kind::FileWrite)
                     .map_err(|_| WriteIssue::Denied)?;
-                if bytes.len() > e.request.maximum.saturating_sub(*written) {
+                if bytes.len() > e.request.maximum.saturating_sub(*written)
+                    || bytes.len() as u64 > e.write_limits.available()
+                {
                     return Err(WriteIssue::TooLarge);
                 }
                 if let Some(expected) = expected
@@ -1128,15 +1137,16 @@ impl Host {
                     }
                     Storage::None => Err(WriteIssue::Denied),
                 };
-                match &result {
-                    Ok(_) | Err(WriteIssue::Interrupted(WriteState::CommitUnknown)) => {
-                        *written += bytes.len()
-                    }
+                // The serialization lock is held, so the narrowed totals still allow these.
+                let spent = match &result {
+                    Ok(_) | Err(WriteIssue::Interrupted(WriteState::CommitUnknown)) => bytes.len(),
                     Err(WriteIssue::Interrupted(WriteState::PartialWrite {
                         byte_count, ..
-                    })) => *written += *byte_count,
-                    _ => {}
-                }
+                    })) => *byte_count,
+                    _ => 0,
+                };
+                *written += spent;
+                e.write_limits.charge(spent as u64);
                 result
             })())
         })();
@@ -1244,9 +1254,11 @@ impl Host {
             Storage::None => Storage::None,
         };
         let written = Arc::clone(&e.written);
-        let read = Arc::clone(&e.read);
+        let read_totals = e.read_totals.clone();
+        let write_limits = e.write_limits.clone();
         let exact = e.exact.clone();
         let mut lineage = e.lineage.clone();
+        let deadline = e.deadline;
         let (index, generation) = self.vacant_slot().ok_or_else(|| {
             HostError::limit(
                 "attenuate grant",
@@ -1270,8 +1282,10 @@ impl Host {
                 narrowed: true,
                 released: false,
                 reclaimed: false,
+                deadline,
                 written,
-                read,
+                read_totals,
+                write_limits,
                 exact,
                 file_resource_grant: Arc::default(),
             },
@@ -1301,6 +1315,10 @@ pub struct LaunchSelections {
     pub environments: BTreeMap<String, EnvironmentRequest>,
     /// Each selected entropy, secret and secret-export request, by name.
     pub security: BTreeMap<String, security::SecurityRequest>,
+    /// Seconds each named grant lasts from launch, when its policy sets a lifetime.
+    pub lifetimes: BTreeMap<String, u64>,
+    /// Each named provider grant's call total, when its policy sets a finite one.
+    pub provider_calls: BTreeMap<String, u64>,
 }
 
 impl Host {
@@ -1340,6 +1358,8 @@ impl Host {
             requests,
             environments,
             security,
+            lifetimes,
+            provider_calls,
         } = selected;
         let mut installed: Vec<Option<Grant>> = Vec::with_capacity(requests.len());
         let mut secrets: BTreeMap<String, Grant> = BTreeMap::new();
@@ -1418,10 +1438,22 @@ impl Host {
             exports.insert(request.name.clone(), installed);
             *grant = Some(installed);
         }
-        Ok(installed
+        let installed: Vec<Grant> = installed
             .into_iter()
             .map(|grant| grant.expect("every request installed"))
-            .collect())
+            .collect();
+        for (request, grant) in requests.iter().zip(&installed) {
+            if let Some(calls) = provider_calls.get(&request.name) {
+                self.limit_provider_calls(*grant, *calls)?;
+            }
+        }
+        let timed: Vec<(Grant, u64)> = requests
+            .iter()
+            .zip(&installed)
+            .filter_map(|(request, grant)| Some((*grant, *lifetimes.get(&request.name)?)))
+            .collect();
+        self.start_lifetimes(&timed)?;
+        Ok(installed)
     }
 }
 
@@ -1432,6 +1464,8 @@ impl From<Vec<Request>> for LaunchSelections {
             requests,
             environments: BTreeMap::new(),
             security: BTreeMap::new(),
+            lifetimes: BTreeMap::new(),
+            provider_calls: BTreeMap::new(),
         }
     }
 }
@@ -1780,6 +1814,8 @@ pub fn launch_selections(
         requests: result,
         environments,
         security,
+        lifetimes: BTreeMap::new(),
+        provider_calls: BTreeMap::new(),
     })
 }
 
@@ -1819,8 +1855,10 @@ impl Host {
                 narrowed: entry.narrowed,
                 released: entry.released,
                 reclaimed: entry.reclaimed,
+                deadline: entry.deadline,
                 written: entry.written.clone(),
-                read: entry.read.clone(),
+                read_totals: entry.read_totals.clone(),
+                write_limits: entry.write_limits.clone(),
                 exact: entry.exact.clone(),
                 file_resource_grant: entry.file_resource_grant.clone(),
             });

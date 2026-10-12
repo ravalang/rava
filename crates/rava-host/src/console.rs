@@ -130,6 +130,14 @@ impl TransferBudget {
     fn commit(&mut self, count: usize) {
         self.remaining -= count;
     }
+    /// Returns at once what is reserved beyond `limit`.
+    fn shrink_to(&mut self, limit: usize) {
+        if self.remaining > limit {
+            self.used
+                .fetch_sub(self.remaining - limit, Ordering::AcqRel);
+            self.remaining = limit;
+        }
+    }
 }
 impl Drop for TransferBudget {
     fn drop(&mut self) {
@@ -158,6 +166,8 @@ struct ConsoleDriver {
     cleanup: Option<Ticket>,
     maximum: usize,
     quota: Arc<AtomicUsize>,
+    /// Totals narrowings added to the grant's own `maximum`.
+    limits: crate::ledger::Ledgers,
     active: Vec<Arc<AtomicBool>>,
     chunk: usize,
     accepted: usize,
@@ -249,6 +259,8 @@ impl ByteDriver for ConsoleDriver {
             return Ok(None);
         }
         let mut quota = TransferBudget::reserve(&self.quota, self.maximum, maximum);
+        let mut limit = self.limits.reserve(quota.remaining as u64);
+        quota.shrink_to(usize::try_from(limit.remaining()).unwrap_or(usize::MAX));
         let maximum = quota.remaining;
         if maximum == 0 {
             return Err(stop(IoStop::Domain(DomainValue::Console(Issue::TooLarge))));
@@ -288,6 +300,7 @@ impl ByteDriver for ConsoleDriver {
             bytes.truncate(count);
         }
         quota.commit(bytes.len());
+        limit.commit(bytes.len() as u64);
         if bytes.is_empty() {
             self.ended = true;
             Ok(None)
@@ -306,6 +319,8 @@ impl ByteDriver for ConsoleDriver {
             return Err(stop(IoStop::Closed, 0));
         }
         let mut quota = TransferBudget::reserve(&self.quota, self.maximum, content.len());
+        let mut limit = self.limits.reserve(quota.remaining as u64);
+        quota.shrink_to(usize::try_from(limit.remaining()).unwrap_or(usize::MAX));
         let allowed = quota.remaining;
         let mut accepted = 0;
         while accepted < allowed {
@@ -348,6 +363,7 @@ impl ByteDriver for ConsoleDriver {
             };
             accepted += count;
             quota.commit(count);
+            limit.commit(count as u64);
             self.accepted += count;
         }
         if accepted < content.len() {
@@ -481,6 +497,7 @@ impl Host {
                 cleanup: Some(cleanup),
                 maximum: entry.request.maximum,
                 quota: entry.cells.clone(),
+                limits: entry.write_limits.clone(),
                 active: b.active.clone(),
                 chunk: policy.call_buffer_bytes,
                 accepted: 0,

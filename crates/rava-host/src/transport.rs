@@ -502,6 +502,13 @@ impl Host {
         let deadline = started
             .checked_add(Duration::from_nanos(state.request.timeout_nanoseconds))
             .ok_or_else(|| TransportError::before(InvalidRequest))?;
+        // The call total is spent here, once every check before dispatch has passed; a call
+        // refused earlier spends nothing. A spent total refuses the call as unauthorized.
+        if let Some(calls) = state.calls.get()
+            && !calls.charge(1)
+        {
+            return Err(TransportError::before(Denied));
+        }
         self.providers
             .active
             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {

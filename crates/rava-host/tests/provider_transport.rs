@@ -5,7 +5,7 @@ use rava_host::providers::{
 use rava_host::transport::{
     Cancellation, ResolveFuture, Resolver, TransportIssue as Issue, TransportPolicy, WireRequest,
 };
-use rava_host::{Host, Kind, Persistence, Request};
+use rava_host::{Host, Kind, LaunchSelections, Persistence, Request};
 use rava_services::{
     contracts::CommitState,
     provider::{AdapterBinding, ProviderRequest},
@@ -936,4 +936,41 @@ fn identity_content_coding_is_case_insensitive() {
         assert_eq!(result.body, b"{}");
         assert_eq!(server.count(), 1);
     }
+}
+#[test]
+fn provider_calls_are_spent_at_dispatch() {
+    let server = Server::new(Scenario::reply(
+        200,
+        "Content-Type: application/json\r\n",
+        b"{}",
+    ));
+    let (mut host, _, _) = setup(&server, ServiceKind::Text, 1024, Duration::from_secs(5));
+    let mut selections = LaunchSelections::from(vec![Request {
+        name: "counted".into(),
+        ..request(
+            ServiceKind::Text,
+            &server.origin(),
+            1024,
+            Duration::from_secs(5),
+        )
+    }]);
+    selections.provider_calls.insert("counted".into(), 1);
+    let g = host.install_selections(selections).unwrap()[0];
+    let p = host.configure_provider(g, ServiceKind::Text).unwrap();
+    // A call refused before dispatch spends nothing.
+    let mut large = wire();
+    large.body = vec![b'x'; 2048];
+    let refused = host
+        .dispatch_provider(p, large, Cancellation::default())
+        .unwrap_err();
+    assert_eq!(refused.issue, Issue::RequestTooLarge);
+    let sent = host
+        .dispatch_provider(p, wire(), Cancellation::default())
+        .unwrap();
+    assert_eq!(sent.status, 200);
+    let spent = host
+        .dispatch_provider(p, wire(), Cancellation::default())
+        .unwrap_err();
+    assert_eq!(spent.issue, Issue::Denied);
+    assert_eq!(server.count(), 1, "the refused call never connects");
 }

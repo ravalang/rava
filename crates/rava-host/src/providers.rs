@@ -76,6 +76,8 @@ pub(crate) struct ProviderState {
     pub request: ProviderRequest,
     pub secret: Mutex<Result<Option<Secret>, CredentialIssue>>,
     pub revoked: Cancellation,
+    /// A launch policy's call total, spent once per dispatched call.
+    pub calls: std::sync::OnceLock<crate::ledger::Ledgers>,
 }
 impl fmt::Debug for ProviderState {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -193,6 +195,7 @@ impl Providers {
             request,
             secret: Mutex::new(secret),
             revoked: Cancellation::default(),
+            calls: std::sync::OnceLock::new(),
         }))
     }
 }
@@ -233,6 +236,19 @@ impl Host {
         policy.validate()?;
         self.providers.policy = Arc::new(policy);
         Ok(())
+    }
+    /// Sets a provider grant's call total, once, as its launch policy states it.
+    pub(crate) fn limit_provider_calls(&self, grant: Grant, calls: u64) -> Result<(), HostError> {
+        self.entry(grant, Kind::ProviderGrant)?;
+        let state = self.providers.states.get(&grant.index).ok_or_else(|| {
+            HostError::internal("limit provider calls", "The provider grant has no state.")
+        })?;
+        let ledgers = crate::ledger::Ledgers::default()
+            .with_total(calls, None)
+            .expect("a first total");
+        state.calls.set(ledgers).map_err(|_| {
+            HostError::internal("limit provider calls", "The call total is already set.")
+        })
     }
     pub fn provider_revoker(&self, grant: Grant) -> Result<ProviderRevoker, HostError> {
         self.validate(grant, Kind::ProviderGrant)?;

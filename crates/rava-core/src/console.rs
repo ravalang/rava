@@ -50,6 +50,13 @@ pub const OPERATIONS: &[Operation] = &[
         result: "Outcome<Rava.Console.ExitStatus,Rava.Console.ConsoleIssue>",
         effects: 0,
     },
+    Operation {
+        name: "limit console",
+        code: 388,
+        parameters: &[("to", "Nat"), ("from", "Console")],
+        result: "Outcome<Console,Rava.Console.ConsoleIssue>",
+        effects: 32,
+    },
 ];
 
 pub fn is_operation(code: u32) -> bool {

@@ -32,6 +32,7 @@ fn policy(actions: Actions, scope: Scope) -> Policy {
         actions,
         scope,
         bounded_streams: false,
+        maximum_stream_bytes: None,
         read_total: None,
     }
 }

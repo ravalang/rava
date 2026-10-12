@@ -18,8 +18,8 @@ pub(super) struct Input {
     input: InputData,
     read: usize,
     maximum: usize,
-    /// A launch policy's read total: bytes spent by the grant lineage, and the total.
-    ledger: Option<(Arc<Mutex<u64>>, u64)>,
+    /// The read totals of the grant's lineage.
+    totals: crate::ledger::Ledgers,
     closed: bool,
     ended: bool,
     read_fault: Option<usize>,
@@ -43,14 +43,17 @@ impl Host {
             .entry(g, Kind::FileRead)
             .map_err(|_| ReadIssue::Denied)?;
         let policy = e.request.file_policy.unwrap_or_default();
-        // Legacy grants bound each stream; launch policies bound only the read total.
+        // Legacy grants bound each stream by their maximum; launch policies by
+        // `maximum_stream_bytes` when they set it, and by the read totals.
         let maximum = if policy.bounded_streams {
             e.request.maximum
         } else {
-            usize::MAX
+            policy
+                .maximum_stream_bytes
+                .map_or(usize::MAX, |n| usize::try_from(n).unwrap_or(usize::MAX))
         }
         .min(allowance);
-        let ledger = policy.read_total.map(|total| (e.read.clone(), total));
+        let totals = e.read_totals.clone();
         if self.streams.len() >= 256 {
             return Err(ReadIssue::TooLarge);
         }
@@ -83,7 +86,7 @@ impl Host {
                 input,
                 read: 0,
                 maximum,
-                ledger,
+                totals,
                 closed: false,
                 ended: false,
                 read_fault: None,
@@ -127,30 +130,21 @@ impl Host {
             input.closed = true;
             return Err(PullIssue::Interrupted);
         }
-        // The read total is reserved before reading and what is not delivered is returned.
+        // The read totals are reserved before reading; the reservation returns what is not
+        // delivered. When a total is what limits this read, one byte more is read to tell a
+        // stream that ends there from one that goes past it.
         let per_stream = input.maximum.saturating_sub(input.read);
-        let (available, reserved) = match &input.ledger {
-            Some((spent, total)) => {
-                let mut spent = spent.lock().map_err(|_| PullIssue::Interrupted)?;
-                let available = usize::try_from(total.saturating_sub(*spent)).unwrap_or(usize::MAX);
-                let reserved = maximum.min(8192).min(per_stream).min(available);
-                *spent = spent.saturating_add(reserved as u64);
-                (available, reserved)
-            }
-            None => (usize::MAX, 0),
+        let wanted = maximum.min(8192).min(per_stream);
+        let mut reservation = input.totals.reserve(wanted as u64);
+        let reserved = usize::try_from(reservation.remaining()).unwrap_or(usize::MAX);
+        let remaining = if reserved < wanted {
+            reserved
+        } else {
+            per_stream
         };
-        let refund = |ledger: &Option<(Arc<Mutex<u64>>, u64)>, unused: usize| {
-            if let Some((spent, _)) = ledger
-                && let Ok(mut spent) = spent.lock()
-            {
-                *spent = spent.saturating_sub(unused as u64);
-            }
-        };
-        let remaining = per_stream.min(available);
         let length = maximum.min(8192).min(remaining.saturating_add(1));
         let mut buffer = Vec::new();
         if length == 0 || buffer.try_reserve_exact(length).is_err() {
-            refund(&input.ledger, reserved);
             input.closed = true;
             return Err(PullIssue::Interrupted);
         }
@@ -166,17 +160,15 @@ impl Host {
         } {
             Ok(count) => count,
             Err(_) => {
-                refund(&input.ledger, reserved);
                 input.closed = true;
                 return Err(PullIssue::Interrupted);
             }
         };
         if count > remaining {
-            refund(&input.ledger, reserved);
             input.closed = true;
             return Err(PullIssue::Interrupted);
         }
-        refund(&input.ledger, reserved.saturating_sub(count));
+        reservation.commit(count as u64);
         if count == 0 {
             input.ended = true;
             return Ok(None);

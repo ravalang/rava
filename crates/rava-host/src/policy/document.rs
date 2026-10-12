@@ -37,6 +37,8 @@ pub(super) struct Document {
 pub(super) struct GrantSpec {
     pub line: usize,
     pub body: Body,
+    /// Seconds the grant lasts from launch; `None` is the launch session.
+    pub lifetime_seconds: Option<u64>,
     /// The grant's table as written, for the resolved policy `rava launch` passes on.
     pub raw: Table,
 }
@@ -46,6 +48,8 @@ pub(super) struct FileLimits {
     pub read_total: Option<u64>,
     pub write_total: Option<u64>,
     pub buffered: Option<u64>,
+    /// The bytes one opened stream may read; `None` lets a stream run to the end.
+    pub stream: Option<u64>,
     pub entries: Option<u64>,
 }
 
@@ -315,12 +319,16 @@ impl<'a> Reader<'a> {
             let Value::Table(grant) = value else {
                 return Err(self.wrong(&["grants", name], "a grant table"));
             };
-            let body = self.grant(name, grant, &profile)?;
+            let lifetime_seconds = self.lifetime(name, grant)?;
+            let mut fields = grant.clone();
+            fields.remove("lifetime_seconds");
+            let body = self.grant(name, &fields, &profile)?;
             grants.insert(
                 name.clone(),
                 GrantSpec {
                     line: self.line(&["grants", name]),
                     body,
+                    lifetime_seconds,
                     raw: grant.clone(),
                 },
             );
@@ -579,6 +587,28 @@ impl<'a> Reader<'a> {
         Ok(actions)
     }
 
+    /// A grant's `lifetime_seconds`: whole seconds from the launch, from 1 to 4,294,967,295.
+    fn lifetime(&self, name: &str, grant: &Table) -> Result<Option<u64>, HostError> {
+        if grant.contains_key("lifetime") {
+            return Err(self.refuse(
+                &["grants", name, "lifetime"],
+                true,
+                "A grant's lifetime is spelled `lifetime_seconds`.".into(),
+                "Give the lifetime in whole seconds as `lifetime_seconds`.",
+            ));
+        }
+        match grant.get("lifetime_seconds") {
+            None => Ok(None),
+            Some(Value::Integer(seconds)) if (1..=i64::from(u32::MAX)).contains(seconds) => {
+                Ok(Some(*seconds as u64))
+            }
+            Some(_) => Err(self.wrong(
+                &["grants", name, "lifetime_seconds"],
+                "a whole number of seconds from 1 to 4294967295",
+            )),
+        }
+    }
+
     fn grant(&mut self, name: &str, grant: &Table, profile: &Profile) -> Result<Body, HostError> {
         let path = ["grants", name];
         let kind = match grant.get("kind") {
@@ -607,15 +637,13 @@ impl<'a> Reader<'a> {
                 ));
             }
         };
-        for field in ["lifetime", "delegation"] {
-            if grant.contains_key(field) {
-                return Err(self.refuse(
-                    &["grants", name, field],
-                    true,
-                    format!("`{field}` is not supported by this host yet."),
-                    "Remove it: grants last for the launch and delegate within the checked language.",
-                ));
-            }
+        if grant.contains_key("delegation") {
+            return Err(self.refuse(
+                &["grants", name, "delegation"],
+                true,
+                "`delegation` has no values under `local-v1`.".into(),
+                "Remove it: under `local-v1` a grant reaches worker tasks with every restriction, total and revocation kept, so there is no weaker delegation to choose.",
+            ));
         }
         let _ = profile;
         match kind.as_str() {
@@ -673,6 +701,7 @@ impl<'a> Reader<'a> {
                         &[
                             "maximum_read_bytes",
                             "maximum_buffered_read_bytes",
+                            "maximum_stream_bytes",
                             "maximum_entries",
                         ],
                     )?
@@ -684,6 +713,7 @@ impl<'a> Reader<'a> {
                     read_total: total("maximum_read_bytes")?.and_then(LimitValue::finite),
                     write_total: total("maximum_write_bytes")?.and_then(LimitValue::finite),
                     buffered: live("maximum_buffered_read_bytes")?.and_then(LimitValue::finite),
+                    stream: live("maximum_stream_bytes")?.and_then(LimitValue::finite),
                     entries: live("maximum_entries")?.and_then(LimitValue::finite),
                 };
                 Ok(Body::File {
@@ -859,6 +889,8 @@ impl<'a> Reader<'a> {
                         "timeout_nanoseconds",
                         LimitRule::Live,
                     ),
+                    // Counted by the host; the existing provider form has no call total.
+                    ("maximum_calls", "", LimitRule::Metered),
                 ],
                 Kind::ProviderGrant,
             ),
@@ -897,7 +929,9 @@ impl<'a> Reader<'a> {
                 LimitValue::Unlimited => UNLIMITED_COUNTER,
                 LimitValue::NoTotal => unreachable!("only finite or unlimited values are read"),
             };
-            translated.insert((*existing).to_owned(), Value::Integer(stored));
+            if !existing.is_empty() {
+                translated.insert((*existing).to_owned(), Value::Integer(stored));
+            }
             shown.push((*field, value));
         }
         Ok(Body::Existing {

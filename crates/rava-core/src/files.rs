@@ -189,6 +189,54 @@ pub const OPERATIONS: &[Operation] = &[
         result: "Outcome<Rava.Files.ChangeReceipt,Rava.Files.FilesIssue>",
         effects: 2,
     },
+    Operation {
+        name: "narrow file read to file",
+        code: 381,
+        parameters: &[("to", "RelativePath"), ("from", "FileRead")],
+        result: "Outcome<FileRead,Rava.Files.FilesIssue>",
+        effects: 1,
+    },
+    Operation {
+        name: "narrow file write to file",
+        code: 382,
+        parameters: &[("to", "RelativePath"), ("from", "FileWrite")],
+        result: "Outcome<FileWrite,Rava.Files.FilesIssue>",
+        effects: 2,
+    },
+    Operation {
+        name: "restrict file read",
+        code: 383,
+        parameters: &[
+            ("to", "List<Rava.Files.FileReadAction>"),
+            ("from", "FileRead"),
+        ],
+        result: "Outcome<FileRead,Rava.Files.FilesIssue>",
+        effects: 1,
+    },
+    Operation {
+        name: "restrict file write",
+        code: 384,
+        parameters: &[
+            ("to", "List<Rava.Files.FileWriteAction>"),
+            ("from", "FileWrite"),
+        ],
+        result: "Outcome<FileWrite,Rava.Files.FilesIssue>",
+        effects: 2,
+    },
+    Operation {
+        name: "limit file read",
+        code: 385,
+        parameters: &[("to", "Nat"), ("from", "FileRead")],
+        result: "Outcome<FileRead,Rava.Files.FilesIssue>",
+        effects: 1,
+    },
+    Operation {
+        name: "limit file write",
+        code: 386,
+        parameters: &[("to", "Nat"), ("from", "FileWrite")],
+        result: "Outcome<FileWrite,Rava.Files.FilesIssue>",
+        effects: 2,
+    },
 ];
 
 pub fn is_operation(code: u32) -> bool {

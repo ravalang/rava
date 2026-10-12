@@ -14,8 +14,8 @@ enum Input {
 struct Reader {
     input: Input,
     maximum: usize,
-    /// A launch policy's read total: bytes spent by the grant lineage, and the total.
-    ledger: Option<(Arc<Mutex<u64>>, u64)>,
+    /// The read totals of the grant's lineage.
+    totals: crate::ledger::Ledgers,
     consumed: usize,
     chunk: usize,
     ended: bool,
@@ -108,38 +108,24 @@ impl ByteDriver for Reader {
                 ReadIssue::Interrupted(Vec::new()),
             ))));
         }
-        // The read total is reserved before reading; what this read does not deliver is
-        // returned afterwards, so concurrent streams of one grant cannot overspend it.
+        // The read totals are reserved before reading; what this read does not deliver is
+        // returned afterwards, so concurrent streams of one grant cannot overspend them. When a
+        // total is what limits this read, one byte more is read to tell the two cases apart.
         let per_stream = self.maximum.saturating_sub(self.consumed);
-        let (available, reserved) = match &self.ledger {
-            Some((spent, total)) => {
-                let mut spent = spent.lock().map_err(|_| {
-                    stopped(IoStop::Domain(DomainValue::FileRead(ReadIssue::Other(
-                        "quota-lock",
-                    ))))
-                })?;
-                let available = usize::try_from(total.saturating_sub(*spent)).unwrap_or(usize::MAX);
-                let reserved = maximum.min(per_stream).min(available);
-                *spent = spent.saturating_add(reserved as u64);
-                (available, reserved)
-            }
-            None => (usize::MAX, 0),
+        let wanted = maximum.min(per_stream);
+        let mut reservation = self.totals.reserve(wanted as u64);
+        let reserved = usize::try_from(reservation.remaining()).unwrap_or(usize::MAX);
+        let remaining = if reserved < wanted {
+            reserved
+        } else {
+            per_stream
         };
-        let refund = |ledger: &Option<(Arc<Mutex<u64>>, u64)>, unused: usize| {
-            if let Some((spent, _)) = ledger
-                && let Ok(mut spent) = spent.lock()
-            {
-                *spent = spent.saturating_sub(unused as u64);
-            }
-        };
-        let remaining = per_stream.min(available);
         let mut length = maximum.min(remaining.saturating_add(1));
         if let Some(Fault::ReadAfter(limit)) = self.fault {
             length = length.min(limit - self.consumed);
         }
         let mut bytes = Vec::new();
         if bytes.try_reserve_exact(length).is_err() {
-            refund(&self.ledger, reserved);
             return Err(stopped(IoStop::Domain(DomainValue::FileRead(
                 ReadIssue::TooLarge,
             ))));
@@ -163,14 +149,8 @@ impl ByteDriver for Reader {
                 ReadIssue::Interrupted(Vec::new()),
             )))
         });
-        let count = match count {
-            Ok(count) => count,
-            Err(stop) => {
-                refund(&self.ledger, reserved);
-                return Err(stop);
-            }
-        };
-        refund(&self.ledger, reserved.saturating_sub(count.min(remaining)));
+        let count = count?;
+        reservation.commit(count.min(remaining) as u64);
         bytes.truncate(count);
         self.consumed += count;
         if count > remaining {
@@ -281,11 +261,14 @@ impl Host {
                 let entry = self
                     .entry(grant, Kind::FileRead)
                     .map_err(|_| ReadIssue::Denied)?;
-                // Legacy grants bound each stream; launch policies bound only the total.
+                // Legacy grants bound each stream by their maximum; launch policies by
+                // `maximum_stream_bytes` when they set it, and by the read totals.
                 let maximum = if file_policy.bounded_streams {
                     entry.request.maximum
                 } else {
-                    usize::MAX
+                    file_policy
+                        .maximum_stream_bytes
+                        .map_or(usize::MAX, |n| usize::try_from(n).unwrap_or(usize::MAX))
                 };
                 let maximum = maximum.min(allowance);
                 let input = match &entry.storage {
@@ -332,14 +315,14 @@ impl Host {
         } else {
             None
         };
-        let ledger = match (file_policy.read_total, self.entry(grant, Kind::FileRead)) {
-            (Some(total), Ok(entry)) => Some((entry.read.clone(), total)),
-            _ => None,
-        };
+        let totals = self
+            .entry(grant, Kind::FileRead)
+            .map(|entry| entry.read_totals.clone())
+            .unwrap_or_default();
         let mut driver = Some(Box::new(Reader {
             input,
             maximum,
-            ledger,
+            totals,
             consumed: 0,
             chunk,
             ended: false,
@@ -453,6 +436,8 @@ struct Writer {
     active: Vec<Arc<AtomicBool>>,
     quota: Arc<Mutex<usize>>,
     maximum: usize,
+    /// Totals narrowings added to the grant's own `maximum`.
+    limits: crate::ledger::Ledgers,
     chunk: usize,
     count: usize,
     digest: Sha256,
@@ -561,7 +546,11 @@ impl ByteDriver for Writer {
             return Err(stop(IoStop::Denied, 0));
         }
         let mut accepted = 0;
-        let allowed = self.maximum.saturating_sub(*quota).min(content.len());
+        let allowed = self
+            .maximum
+            .saturating_sub(*quota)
+            .min(content.len())
+            .min(usize::try_from(self.limits.available()).unwrap_or(usize::MAX));
         while accepted < allowed {
             if waiting.cancellation.is_cancelled() {
                 return Err(stop(IoStop::Cancelled, accepted));
@@ -597,6 +586,8 @@ impl ByteDriver for Writer {
             self.digest.update(&content[accepted..accepted + n]);
             self.count += n;
             *quota += n;
+            // The serialization lock is held, so the narrowed totals still allow `n`.
+            self.limits.charge(n as u64);
             accepted += n;
         }
         if waiting.cancellation.is_cancelled() {
@@ -840,6 +831,7 @@ impl Host {
                 active: b.active.clone(),
                 quota: entry.written.clone(),
                 maximum: entry.request.maximum,
+                limits: entry.write_limits.clone(),
                 chunk,
                 count: 0,
                 digest: Sha256::new(),

@@ -310,7 +310,7 @@ fn serialized_signatures_exactly_match_the_closed_core_bridge() {
         .chain(rava_core::mathematics::OPERATIONS)
         .collect::<Vec<_>>();
     assert_eq!(operations.len(), core.len());
-    assert_eq!(operations.len(), 260);
+    assert_eq!(operations.len(), 268);
     let mut seen = std::collections::BTreeSet::new();
     for (module, row) in operations {
         let operation = core

@@ -30,6 +30,17 @@ public type Progress has
   completed of Nat
   uncertain of Bool
 
+public type FileReadAction is either
+  Read
+  or Inspect
+  or List
+
+public type FileWriteAction is either
+  Create
+  or Replace
+  or Rename
+  or Remove
+
 public type FilesIssue is either
   Missing
   or Denied
@@ -418,6 +429,264 @@ public def narrow file read(to folder of RelativePath, from reads of FileRead) r
 ## ```
 public def narrow file write(to folder of RelativePath, from writes of FileWrite) ret Outcome of FileWrite because FilesIssue requires [FileWrite] =
   return call _rava_files_narrow_file_write(to: folder, from: writes)
+
+## @rava 1
+## Capture read authority for one file inside a folder grant.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return a new FileRead grant for exactly one existing file inside the grant's folder. It keeps the held read and inspect actions; list does not apply to one file.
+## @origin
+## Arguments evaluate in written order. The path is interpreted inside the supplied grant's folder. The new grant names its file by the root path or by the file's own name.
+## @absence
+## A missing file yields Missing. A path that names a folder yields IsADirectory.
+## @failure
+## A revoked, expired or foreign grant, an exact-file grant, or a path outside the folder's scope yields Denied. A link in the path yields LinkInPath. Other host failures yield Other.
+## @faults
+## Heap, steps and process-guard admission remain execution faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires FileRead and revalidates the grant and every ancestor.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and read totals. Its slot is reclaimed when no value or open resource refers to it.
+## @cancellation
+## The host polls cancellation before and after resolving the path.
+## @cost
+## Path resolution and the new grant's bookkeeping are charged before the host call.
+## @interoperability
+## Unix access opens the file's folder by descriptor with no-follow components. The memory host follows the same rules.
+## @compatibility
+## The to and from labels and the issue cases are public.
+## @verification
+## Host tests for scope, actions and shared totals; reference and native compositions.
+## @example narrow-file-read-to-file check
+## ```rava
+## domain FilesExampleNarrowFileReadToFile
+## import Rava.Files as Files
+##
+## def example(to file of RelativePath, from reads of FileRead) ret Outcome of FileRead because Files.FilesIssue requires [FileRead] =
+##   return call Files.narrow file read to file(to: file, from: reads)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def narrow file read to file(to file of RelativePath, from reads of FileRead) ret Outcome of FileRead because FilesIssue requires [FileRead] =
+  return call _rava_files_narrow_file_read_to_file(to: file, from: reads)
+
+## @rava 1
+## Capture write authority for one file inside a folder grant.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return a new FileWrite grant for exactly one file inside the grant's folder; the file may not exist yet. It keeps the held create, replace and remove actions; rename does not apply to one file.
+## @origin
+## Arguments evaluate in written order. The path is interpreted inside the supplied grant's folder. The new grant names its file by the root path or by the file's own name.
+## @absence
+## An absent file is accepted; the new grant may create it. A path whose folder is missing yields Missing.
+## @failure
+## A revoked, expired or foreign grant, an exact-file grant, or a path outside the folder's scope yields Denied. A path that names a folder yields IsADirectory. A link in the path yields LinkInPath. Other host failures yield Other.
+## @faults
+## Heap, steps and process-guard admission remain execution faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires FileWrite and revalidates the grant and every ancestor.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and write totals. Its slot is reclaimed when no value or open resource refers to it.
+## @cancellation
+## The host polls cancellation before and after resolving the path.
+## @cost
+## Path resolution and the new grant's bookkeeping are charged before the host call.
+## @interoperability
+## Unix access opens the file's folder by descriptor with no-follow components. The memory host follows the same rules.
+## @compatibility
+## The to and from labels and the issue cases are public.
+## @verification
+## Host tests for scope, actions and shared totals; reference and native compositions.
+## @example narrow-file-write-to-file check
+## ```rava
+## domain FilesExampleNarrowFileWriteToFile
+## import Rava.Files as Files
+##
+## def example(to file of RelativePath, from writes of FileWrite) ret Outcome of FileWrite because Files.FilesIssue requires [FileWrite] =
+##   return call Files.narrow file write to file(to: file, from: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def narrow file write to file(to file of RelativePath, from writes of FileWrite) ret Outcome of FileWrite because FilesIssue requires [FileWrite] =
+  return call _rava_files_narrow_file_write_to_file(to: file, from: writes)
+
+## @rava 1
+## Keep only the listed read actions.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return a new FileRead grant over the same files that allows exactly the listed actions. An empty list allows nothing.
+## @origin
+## Arguments evaluate in written order. The actions come from the list; repeated actions count once.
+## @absence
+## An empty list yields a grant that allows no action.
+## @failure
+## A revoked, expired or foreign grant, or a listed action the grant does not hold, yields Denied. Nothing is dropped silently.
+## @faults
+## Heap, steps and process-guard admission remain execution faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires FileRead and revalidates the grant and every ancestor.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and read totals. Its slot is reclaimed when no value or open resource refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the list's length.
+## @interoperability
+## The memory and real hosts apply the same action checks.
+## @compatibility
+## The to and from labels, the FileReadAction cases and the issue cases are public.
+## @verification
+## Host tests for every action subset; reference and native compositions.
+## @example restrict-file-read check
+## ```rava
+## domain FilesExampleRestrictFileRead
+## import Rava.Files as Files
+##
+## def example(from reads of FileRead) ret Outcome of FileRead because Files.FilesIssue requires [FileRead] =
+##   return call Files.restrict file read(to: [Files.FileReadAction.Read], from: reads)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def restrict file read(to actions of List of FileReadAction, from reads of FileRead) ret Outcome of FileRead because FilesIssue requires [FileRead] =
+  return call _rava_files_restrict_file_read(to: actions, from: reads)
+
+## @rava 1
+## Keep only the listed write actions.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return a new FileWrite grant over the same files that allows exactly the listed actions. An empty list allows nothing.
+## @origin
+## Arguments evaluate in written order. The actions come from the list; repeated actions count once.
+## @absence
+## An empty list yields a grant that allows no action.
+## @failure
+## A revoked, expired or foreign grant, or a listed action the grant does not hold, yields Denied. Nothing is dropped silently.
+## @faults
+## Heap, steps and process-guard admission remain execution faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires FileWrite and revalidates the grant and every ancestor.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and write totals. Its slot is reclaimed when no value or open resource refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the list's length.
+## @interoperability
+## The memory and real hosts apply the same action checks.
+## @compatibility
+## The to and from labels, the FileWriteAction cases and the issue cases are public.
+## @verification
+## Host tests for every action subset; reference and native compositions.
+## @example restrict-file-write check
+## ```rava
+## domain FilesExampleRestrictFileWrite
+## import Rava.Files as Files
+##
+## def example(from writes of FileWrite) ret Outcome of FileWrite because Files.FilesIssue requires [FileWrite] =
+##   return call Files.restrict file write(to: [Files.FileWriteAction.Create], from: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def restrict file write(to actions of List of FileWriteAction, from writes of FileWrite) ret Outcome of FileWrite because FilesIssue requires [FileWrite] =
+  return call _rava_files_restrict_file_write(to: actions, from: writes)
+
+## @rava 1
+## Set a total for the bytes read through a new grant.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return a new FileRead grant over the same files whose reads, together, deliver at most the given number of bytes. Every byte also counts against each total its ancestors set.
+## @origin
+## Arguments evaluate in written order. The total counts bytes delivered from now on through the new grant and its own narrowings.
+## @absence
+## A total of zero allows only reads that deliver no bytes.
+## @failure
+## A revoked, expired or foreign grant, or a total larger than the smallest total the grant already has, yields Denied; it is never lowered silently. A read past the total yields TooLarge from the read operation.
+## @faults
+## Heap, steps and process-guard admission remain execution faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires FileRead and revalidates the grant and every ancestor.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and read totals, and adds its own. Its slot is reclaimed when no value or open resource refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Constant; each later read charges every total in the chain.
+## @interoperability
+## The memory and real hosts count the same delivered bytes.
+## @compatibility
+## The to and from labels and the issue cases are public.
+## @verification
+## Host tests for chained totals on whole reads and streams; reference and native compositions.
+## @example limit-file-read check
+## ```rava
+## domain FilesExampleLimitFileRead
+## import Rava.Files as Files
+##
+## def example(from reads of FileRead) ret Outcome of FileRead because Files.FilesIssue requires [FileRead] =
+##   return call Files.limit file read(to: 4096, from: reads)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def limit file read(to bytes of Nat, from reads of FileRead) ret Outcome of FileRead because FilesIssue requires [FileRead] =
+  return call _rava_files_limit_file_read(to: bytes, from: reads)
+
+## @rava 1
+## Set a total for the bytes written through a new grant.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Return a new FileWrite grant over the same files whose writes, together, accept at most the given number of bytes. Every byte also counts against each total its ancestors set.
+## @origin
+## Arguments evaluate in written order. The total counts bytes accepted from now on through the new grant and its own narrowings.
+## @absence
+## A total of zero allows only empty writes.
+## @failure
+## A revoked, expired or foreign grant, or a total larger than the smallest total the grant already has, yields Denied; it is never lowered silently. A write past the total yields TooLarge from the write operation.
+## @faults
+## Heap, steps and process-guard admission remain execution faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires FileWrite and revalidates the grant and every ancestor.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and write totals, and adds its own. Its slot is reclaimed when no value or open resource refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Constant; each later write charges every total in the chain.
+## @interoperability
+## The memory and real hosts count the same accepted bytes.
+## @compatibility
+## The to and from labels and the issue cases are public.
+## @verification
+## Host tests for chained totals on whole writes and streams; reference and native compositions.
+## @example limit-file-write check
+## ```rava
+## domain FilesExampleLimitFileWrite
+## import Rava.Files as Files
+##
+## def example(from writes of FileWrite) ret Outcome of FileWrite because Files.FilesIssue requires [FileWrite] =
+##   return call Files.limit file write(to: 4096, from: writes)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def limit file write(to bytes of Nat, from writes of FileWrite) ret Outcome of FileWrite because FilesIssue requires [FileWrite] =
+  return call _rava_files_limit_file_write(to: bytes, from: writes)
 
 ## @rava 1
 ## List direct child entries in ascending unsigned byte order.

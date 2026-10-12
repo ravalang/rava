@@ -52,3 +52,46 @@ public type EnvironmentIssue is either
 ## ```
 public def environment value(named name of String, using grant of EnvironmentGrant) ret Outcome of (Option of String) because EnvironmentIssue requires [Environment] =
   return call _rava_environment_environment_value(named: name, using: grant)
+
+## @rava 1
+## Keep only some of an environment grant's names.
+## @capabilities ["SYS-04"]
+## @since "0.0.2"
+## @profiles ["rava-0.0.2"]
+## @meaning
+## Return a new EnvironmentGrant that selects exactly the listed names, each of which the grant already selects. It reads the same captured snapshot.
+## @origin
+## Arguments evaluate in written order. The names come from the list; repeated names count once.
+## @absence
+## An empty list yields a grant that selects no name.
+## @failure
+## A revoked, expired, foreign or wrong-kind grant, or a name the grant does not select, yields Denied; a malformed name yields InvalidName.
+## @faults
+## Managed allocation limits produce R011 runtime faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires the Environment effect and an EnvironmentGrant.
+## @lifecycle
+## The new grant shares its ancestors' snapshot, revocation and lifetime. Its slot is reclaimed when no value refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the total length of the listed names.
+## @interoperability
+## Names are case-sensitive ASCII, compared byte for byte.
+## @compatibility
+## The to and from labels, the issue cases and their order are public.
+## @verification
+## Host tests for name subsets and the shared snapshot; reference and native compositions.
+## @example narrow-environment check
+## ```rava
+## domain NarrowEnvironment
+## import Rava.Environment as Environment
+## def main(settings of Environment.EnvironmentGrant) ret Bool requires [Environment] =
+##   return when call Environment.narrow environment(to: ["APP_MODE"], from: settings)
+##     is perfect with _ then
+##       yield true
+##     is imperfect with _ then
+##       yield false
+## ```
+public def narrow environment(to names of List of String, from grant of EnvironmentGrant) ret Outcome of EnvironmentGrant because EnvironmentIssue requires [Environment] =
+  return call _rava_environment_narrow_environment(to: names, from: grant)

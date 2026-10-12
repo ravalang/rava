@@ -481,3 +481,46 @@ public def presentation(for info of TerminalInfo, color policy of ColorPolicy) r
           yield Presentation.Ansi
         is false then
           yield Presentation.Plain
+
+## @rava 1
+## Set a total for the bytes written through a new Console grant.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Return a new Console grant whose writes to every channel, together, accept at most the given number of bytes. Every byte also counts against each total its ancestors set.
+## @origin
+## Arguments evaluate in written order. The total counts bytes accepted from now on through the new grant and its own narrowings.
+## @absence
+## A total of zero allows only empty writes.
+## @failure
+## A revoked, expired or foreign grant, or a total larger than the smallest total the grant already has, yields Denied; it is never lowered silently. A write past the total yields TooLarge from the write operation.
+## @faults
+## Heap, steps and process-guard admission are execution faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires Console authority and revalidates the grant and every ancestor.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and write totals, and adds its own. Its slot is reclaimed when no value or open channel refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Constant; each later write charges every total in the chain.
+## @interoperability
+## Standard output and standard error share the total; reading standard input is not counted.
+## @compatibility
+## The to and from labels and the issue cases are public.
+## @verification
+## Host tests for chained totals across channels; reference and native compositions.
+## @example limit-console check
+## ```rava
+## domain ConsoleExampleLimit
+## import Rava.Console as Terminal
+## def main(using terminal of Console) ret Bool requires [Console] =
+##   return when call Terminal.limit console(to: 1024, from: terminal)
+##     is perfect with _ then
+##       yield true
+##     is anything then
+##       yield false
+## ```
+public def limit console(to bytes of Nat, from console of Console) ret Outcome of Console because (ConsoleIssue) requires [Console] =
+  return call _rava_console_limit_console(to: bytes, from: console)

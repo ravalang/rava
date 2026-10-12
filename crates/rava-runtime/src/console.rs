@@ -58,7 +58,10 @@ impl Runtime {
             out,
         )
         .map_err(|e| RuntimeError::Verification(Box::new(e)))?;
-        let op = &rava_core::console::OPERATIONS[(code - 352) as usize];
+        let op = rava_core::console::OPERATIONS
+            .iter()
+            .find(|op| op.code == code)
+            .ok_or(RuntimeError::InvalidKind)?;
         let allowed = self.effect_frames.last().copied().unwrap_or(0);
         if op.effects & !allowed != 0 {
             return Err(RuntimeError::Host(rava_host::HostError::effects(
@@ -70,6 +73,22 @@ impl Runtime {
         self.tick()?;
         if code == 356 {
             return self.console_line(args, out);
+        }
+        if code == 388 {
+            let total = self.ri(args[0].0, args[0].1)?.to_u64().unwrap_or(u64::MAX);
+            let Ok(grant) = self.grant_value(args[1].0, args[1].1, rava_host::Kind::Console) else {
+                return self.console_failure(out, Issue::Denied);
+            };
+            return match self.host.limit_console(grant, total) {
+                Ok(narrowed) => {
+                    let value = self.narrowed_value(self.payload_kind(out, 0)?, narrowed, 0)?;
+                    self.tagged(out, 0, value)
+                }
+                Err(rava_host::NarrowingIssue::Limit { resource, limit }) => Err(
+                    RuntimeError::budget(resource, limit as u64, Some(limit as u64 + 1)),
+                ),
+                Err(_) => self.console_failure(out, Issue::Denied),
+            };
         }
         if code == 357 {
             let Some(code) = self.get(self.rf(args[0].0, args[0].1, 0)?)?.to_u8() else {

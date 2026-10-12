@@ -58,9 +58,14 @@ def main(using console of Console) ret Terminal.ExitStatus requires [FileRead, F
       yield true
     is anything then
       yield false
+  let limited be when call Terminal.limit console(to: 8, from: console)
+    is perfect with grant then
+      yield grant
+    is anything then
+      return call Terminal.failure()
   let bytes be call read input(using: console)
-  let output_ok be call write content(content: bytes, errors: false, using: console)
-  let error_ok be call write content(content: bytes, errors: true, using: console)
+  let output_ok be call write content(content: bytes, errors: false, using: limited)
+  let error_ok be call write content(content: bytes, errors: true, using: limited)
   return when output_ok and error_ok and info_ok
     is true then
       yield call Terminal.success()

@@ -124,3 +124,55 @@ pub(crate) fn place(entries: &mut Vec<Entry>, free: &mut Vec<usize>, index: usiz
         entries[index] = entry;
     }
 }
+
+impl Host {
+    /// Starts each grant's lifetime: `(grant, seconds)` from now on the host monotonic clock.
+    /// When a lifetime ends the grant is revoked, so open readers, writers and streams stop
+    /// as they do for revocation, and validation reports the grant as expired.
+    pub(crate) fn start_lifetimes(
+        &mut self,
+        lifetimes: &[(Grant, u64)],
+    ) -> Result<(), crate::HostError> {
+        if lifetimes.is_empty() {
+            return Ok(());
+        }
+        let now = self.monotonic().ok_or_else(|| {
+            crate::HostError::state(
+                "start a grant lifetime",
+                "this host has no monotonic reading",
+                "Select a monotonic reading on a test host before launching grants with lifetimes.",
+            )
+        })?;
+        let mut timers = Vec::with_capacity(lifetimes.len());
+        for (grant, seconds) in lifetimes {
+            let deadline = now.saturating_add(seconds.saturating_mul(1_000_000_000));
+            let Some(entry) = self.entries.get_mut(grant.index) else {
+                continue;
+            };
+            entry.deadline = Some(entry.deadline.map_or(deadline, |d| d.min(deadline)));
+            timers.push((*seconds, entry.active.clone()));
+        }
+        // A test host's clock moves only when a test sets it; validation checks it there.
+        if self.test {
+            return Ok(());
+        }
+        timers.sort_by_key(|(seconds, _)| *seconds);
+        let started = std::time::Instant::now();
+        std::thread::Builder::new()
+            .name("rava-grant-lifetimes".into())
+            .stack_size(64 * 1024)
+            .spawn(move || {
+                for (seconds, flag) in timers {
+                    let end = started + std::time::Duration::from_secs(seconds);
+                    if let Some(wait) = end.checked_duration_since(std::time::Instant::now()) {
+                        std::thread::sleep(wait);
+                    }
+                    flag.store(false, Ordering::Release);
+                }
+            })
+            .map(|_| ())
+            .map_err(|error| {
+                crate::HostError::internal("start the grant lifetime timer", error.to_string())
+            })
+    }
+}

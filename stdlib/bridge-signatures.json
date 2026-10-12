@@ -1044,6 +1044,25 @@
           ],
           "result": "Outcome<Rava.Console.ExitStatus,Rava.Console.ConsoleIssue>",
           "effects": []
+        },
+        {
+          "code": 388,
+          "effects": [
+            "Console"
+          ],
+          "intrinsic": "_rava_console_limit_console",
+          "name": "limit console",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "Nat"
+            },
+            {
+              "label": "from",
+              "type": "Console"
+            }
+          ],
+          "result": "Outcome<Console,Rava.Console.ConsoleIssue>"
         }
       ],
       "types": [
@@ -1307,6 +1326,25 @@
             }
           ],
           "result": "Outcome<Option<String>,Rava.Environment.EnvironmentIssue>"
+        },
+        {
+          "code": 387,
+          "effects": [
+            "Environment"
+          ],
+          "intrinsic": "_rava_environment_narrow_environment",
+          "name": "narrow environment",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "List<String>"
+            },
+            {
+              "label": "from",
+              "type": "Rava.Environment.EnvironmentGrant"
+            }
+          ],
+          "result": "Outcome<Rava.Environment.EnvironmentGrant,Rava.Environment.EnvironmentIssue>"
         }
       ],
       "types": [
@@ -1780,6 +1818,120 @@
           "effects": [
             "FileWrite"
           ]
+        },
+        {
+          "code": 381,
+          "effects": [
+            "FileRead"
+          ],
+          "intrinsic": "_rava_files_narrow_file_read_to_file",
+          "name": "narrow file read to file",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "RelativePath"
+            },
+            {
+              "label": "from",
+              "type": "FileRead"
+            }
+          ],
+          "result": "Outcome<FileRead,Rava.Files.FilesIssue>"
+        },
+        {
+          "code": 382,
+          "effects": [
+            "FileWrite"
+          ],
+          "intrinsic": "_rava_files_narrow_file_write_to_file",
+          "name": "narrow file write to file",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "RelativePath"
+            },
+            {
+              "label": "from",
+              "type": "FileWrite"
+            }
+          ],
+          "result": "Outcome<FileWrite,Rava.Files.FilesIssue>"
+        },
+        {
+          "code": 383,
+          "effects": [
+            "FileRead"
+          ],
+          "intrinsic": "_rava_files_restrict_file_read",
+          "name": "restrict file read",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "List<Rava.Files.FileReadAction>"
+            },
+            {
+              "label": "from",
+              "type": "FileRead"
+            }
+          ],
+          "result": "Outcome<FileRead,Rava.Files.FilesIssue>"
+        },
+        {
+          "code": 384,
+          "effects": [
+            "FileWrite"
+          ],
+          "intrinsic": "_rava_files_restrict_file_write",
+          "name": "restrict file write",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "List<Rava.Files.FileWriteAction>"
+            },
+            {
+              "label": "from",
+              "type": "FileWrite"
+            }
+          ],
+          "result": "Outcome<FileWrite,Rava.Files.FilesIssue>"
+        },
+        {
+          "code": 385,
+          "effects": [
+            "FileRead"
+          ],
+          "intrinsic": "_rava_files_limit_file_read",
+          "name": "limit file read",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "Nat"
+            },
+            {
+              "label": "from",
+              "type": "FileRead"
+            }
+          ],
+          "result": "Outcome<FileRead,Rava.Files.FilesIssue>"
+        },
+        {
+          "code": 386,
+          "effects": [
+            "FileWrite"
+          ],
+          "intrinsic": "_rava_files_limit_file_write",
+          "name": "limit file write",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "Nat"
+            },
+            {
+              "label": "from",
+              "type": "FileWrite"
+            }
+          ],
+          "result": "Outcome<FileWrite,Rava.Files.FilesIssue>"
         }
       ],
       "types": [
@@ -1912,6 +2064,46 @@
             {
               "name": "modified",
               "type": "Option<Instant>"
+            }
+          ]
+        },
+        {
+          "kind": "variant",
+          "name": "Rava.Files.FileReadAction",
+          "cases": [
+            {
+              "name": "Read",
+              "payload": null
+            },
+            {
+              "name": "Inspect",
+              "payload": null
+            },
+            {
+              "name": "List",
+              "payload": null
+            }
+          ]
+        },
+        {
+          "kind": "variant",
+          "name": "Rava.Files.FileWriteAction",
+          "cases": [
+            {
+              "name": "Create",
+              "payload": null
+            },
+            {
+              "name": "Replace",
+              "payload": null
+            },
+            {
+              "name": "Rename",
+              "payload": null
+            },
+            {
+              "name": "Remove",
+              "payload": null
             }
           ]
         },

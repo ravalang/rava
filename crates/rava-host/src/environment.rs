@@ -39,8 +39,8 @@ pub enum EnvironmentLookup {
 /// The captured values of one installed grant.
 #[derive(Debug)]
 pub(crate) struct Snapshot {
-    request: EnvironmentRequest,
-    values: BTreeMap<String, EnvironmentValue>,
+    pub(crate) request: EnvironmentRequest,
+    pub(crate) values: BTreeMap<String, EnvironmentValue>,
 }
 
 impl EnvironmentRequest {

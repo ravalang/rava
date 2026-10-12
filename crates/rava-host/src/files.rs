@@ -34,6 +34,9 @@ impl Actions {
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }
+    pub const fn intersection(self, other: Self) -> Self {
+        Self(self.0 & other.0)
+    }
     /// The action a policy spells `name`.
     pub fn named(name: &str) -> Option<Self> {
         Self::NAMES
@@ -72,8 +75,11 @@ pub struct Policy {
     pub actions: Actions,
     pub scope: Scope,
     /// Legacy file-read grants bound each opened stream by the request's maximum. Launch
-    /// policies bound only whole reads; streams run to the end of the file.
+    /// policies bound only whole reads; streams run to the end of the file unless
+    /// `maximum_stream_bytes` bounds them.
     pub bounded_streams: bool,
+    /// A launch policy's bound on the bytes one opened stream may read.
+    pub maximum_stream_bytes: Option<u64>,
     /// Bytes the grant and its narrowings may read in total; `None` is no total.
     pub read_total: Option<u64>,
 }
@@ -85,6 +91,7 @@ impl Default for Policy {
             actions: Actions::ALL_READ.union(Actions::LEGACY_WRITE),
             scope: Scope::Tree,
             bounded_streams: true,
+            maximum_stream_bytes: None,
             read_total: None,
         }
     }
@@ -567,10 +574,40 @@ impl Host {
         kind: Kind,
         b: &mut Budget<'_>,
     ) -> Result<Grant> {
-        self::path(path)?;
-        // Only a whole tree has folders beneath its root to narrow to.
-        if self.file_policy(grant, kind)?.scope != Scope::Tree {
-            return Err(Issue::Denied.into());
+        self.narrow_file_with(grant, Narrowing::Folder(path), kind, b)
+    }
+    /// A new grant holding less than `grant`: a folder beneath a whole tree, one file, fewer
+    /// actions or a smaller total. It shares the grant's revocation and totals. Asking for
+    /// anything the grant does not hold is `Denied`, never quietly reduced.
+    pub fn narrow_file_with(
+        &mut self,
+        grant: Grant,
+        narrowing: Narrowing<'_>,
+        kind: Kind,
+        b: &mut Budget<'_>,
+    ) -> Result<Grant> {
+        let held = self.file_policy(grant, kind)?;
+        let path = match narrowing {
+            Narrowing::Folder(path) | Narrowing::File(path) => {
+                self::path(path)?;
+                path
+            }
+            Narrowing::Actions(_) | Narrowing::Total(_) => "",
+        };
+        match narrowing {
+            // Only a whole tree has folders beneath its root to narrow to.
+            Narrowing::Folder(_) if held.scope != Scope::Tree => return Err(Issue::Denied.into()),
+            // A folder's own entries reach no deeper than one name.
+            Narrowing::File(path)
+                if held.scope == Scope::Exact
+                    || held.scope == Scope::Direct && path.contains('/') =>
+            {
+                return Err(Issue::Denied.into());
+            }
+            Narrowing::Actions(actions) if !held.actions.contains(actions) => {
+                return Err(Issue::Denied.into());
+            }
+            _ => {}
         }
         b.hold(4096)?;
         b.active = self.file_active(grant, kind)?;
@@ -586,6 +623,12 @@ impl Host {
                 .lock()
                 .map_err(|_| Issue::Other("namespace-lock"))?;
             let e = self.entry(grant, kind).map_err(|_| Issue::Denied)?;
+            if e.lineage.len() > crate::MAXIMUM_NARROWINGS {
+                return Err(Failure::GrantLimit {
+                    resource: "grant lineage depth",
+                    limit: crate::MAXIMUM_NARROWINGS,
+                });
+            }
             let root_bytes = e.request.root.as_ref().map_or(0, |p| p.as_os_str().len());
             b.hold(
                 root_bytes
@@ -594,37 +637,71 @@ impl Host {
                     .and_then(|n| n.checked_add(e.request.name.len().checked_mul(2)?))
                     .ok_or(Failure::Allocation)?,
             )?;
-            let storage = match &e.storage {
-                Storage::Real(root) => Storage::Real(crate::files_unix::directory(root, path)?),
-                Storage::Memory(files, root) => {
-                    if crate::files_memory::metadata(files, &self.file_nodes, root, path, b)?.kind
-                        != EntryKind::Directory
-                    {
-                        return Err(Issue::NotADirectory.into());
-                    }
-                    let root = crate::files_memory::budgeted_root(root, b)?;
-                    let path =
-                        crate::files_memory::join_path(&root, std::iter::once(path.as_bytes()), b)?;
-                    let captured = self
-                        .file_nodes
-                        .lock()
-                        .map_err(|_| Issue::Other("memory-lock"))?
-                        .bounded_root(path, b)?;
-                    Storage::Memory(files.clone(), captured)
-                }
-                Storage::None => return Err(Issue::Denied.into()),
-            };
-            if e.lineage.len() > crate::MAXIMUM_NARROWINGS {
-                return Err(Failure::GrantLimit {
-                    resource: "grant lineage depth",
-                    limit: crate::MAXIMUM_NARROWINGS,
-                });
-            }
             let mut request = e.request.clone();
             request.name = format!("{}#{}", request.name, self.narrowings);
-            request.root = Some(request.root.unwrap_or_default().join(path));
+            let mut policy = held;
+            let mut exact = e.exact.clone();
+            let mut read_totals = e.read_totals.clone();
+            let mut write_limits = e.write_limits.clone();
+            let storage = match narrowing {
+                Narrowing::Folder(path) => {
+                    request.root = Some(request.root.unwrap_or_default().join(path));
+                    self.folder_storage(&e.storage, path, b)?
+                }
+                Narrowing::File(path) => {
+                    let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
+                    let found = match &e.storage {
+                        Storage::Real(root) => crate::files_unix::metadata(root, path, b),
+                        Storage::Memory(files, root) => {
+                            crate::files_memory::metadata(files, &self.file_nodes, root, path, b)
+                        }
+                        Storage::None => return Err(Issue::Denied.into()),
+                    };
+                    match (found, kind) {
+                        (Ok(info), _) if info.kind == EntryKind::Directory => {
+                            return Err(Issue::IsADirectory.into());
+                        }
+                        (Ok(info), _) if info.kind != EntryKind::File => {
+                            return Err(Issue::Denied.into());
+                        }
+                        (Ok(_), _) => {}
+                        // A write grant may create the file it names.
+                        (Err(Failure::Domain(Issue::Missing)), Kind::FileWrite) => {}
+                        (Err(failure), _) => return Err(failure),
+                    }
+                    request.root = Some(request.root.unwrap_or_default().join(path));
+                    policy.scope = Scope::Exact;
+                    policy.actions = policy.actions.intersection(if kind == Kind::FileRead {
+                        Actions::READ.union(Actions::INSPECT)
+                    } else {
+                        Actions::CREATE
+                            .union(Actions::REPLACE)
+                            .union(Actions::REMOVE)
+                    });
+                    exact = Some(name.to_owned());
+                    if folder.is_empty() {
+                        duplicate(&e.storage)?
+                    } else {
+                        self.folder_storage(&e.storage, folder, b)?
+                    }
+                }
+                Narrowing::Actions(actions) => {
+                    policy.actions = actions;
+                    duplicate(&e.storage)?
+                }
+                Narrowing::Total(total) => {
+                    if kind == Kind::FileRead {
+                        read_totals = read_totals.with_total(total, None).ok_or(Issue::Denied)?;
+                    } else {
+                        write_limits = write_limits
+                            .with_total(total, Some(e.request.maximum as u64))
+                            .ok_or(Issue::Denied)?;
+                    }
+                    duplicate(&e.storage)?
+                }
+            };
+            request.file_policy = Some(policy);
             let written = e.written.clone();
-            let read = e.read.clone();
             let mut lineage = e.lineage.clone();
             let active = Arc::new(AtomicBool::new(true));
             lineage.push(active.clone());
@@ -638,9 +715,11 @@ impl Host {
                 narrowed: true,
                 released: false,
                 reclaimed: false,
+                deadline: e.deadline,
                 written,
-                read,
-                exact: None,
+                read_totals,
+                write_limits,
+                exact,
                 file_resource_grant: Arc::default(),
             };
             if index == self.entries.len() {
@@ -665,6 +744,53 @@ impl Host {
         ticket.settle();
         result
     }
+    /// The storage of an existing folder beneath `storage`.
+    fn folder_storage(&self, storage: &Storage, path: &str, b: &mut Budget<'_>) -> Result<Storage> {
+        Ok(match storage {
+            Storage::Real(root) => Storage::Real(crate::files_unix::directory(root, path)?),
+            Storage::Memory(files, root) => {
+                if crate::files_memory::metadata(files, &self.file_nodes, root, path, b)?.kind
+                    != EntryKind::Directory
+                {
+                    return Err(Issue::NotADirectory.into());
+                }
+                let root = crate::files_memory::budgeted_root(root, b)?;
+                let path =
+                    crate::files_memory::join_path(&root, std::iter::once(path.as_bytes()), b)?;
+                let captured = self
+                    .file_nodes
+                    .lock()
+                    .map_err(|_| Issue::Other("memory-lock"))?
+                    .bounded_root(path, b)?;
+                Storage::Memory(files.clone(), captured)
+            }
+            Storage::None => return Err(Issue::Denied.into()),
+        })
+    }
+}
+
+/// What a file narrowing keeps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Narrowing<'a> {
+    /// A folder beneath a whole-tree grant.
+    Folder(&'a str),
+    /// One file in the grant's folder or tree; for writing it may not exist yet.
+    File(&'a str),
+    /// Exactly these actions, each already held.
+    Actions(Actions),
+    /// A cumulative byte total, no larger than any total the grant already has.
+    Total(u64),
+}
+
+/// Another handle on the same storage, for a narrowing over the same files.
+fn duplicate(storage: &Storage) -> Result<Storage> {
+    Ok(match storage {
+        Storage::Real(root) => {
+            Storage::Real(root.try_clone().map_err(|_| Issue::Other("descriptor"))?)
+        }
+        Storage::Memory(files, root) => Storage::Memory(files.clone(), root.clone()),
+        Storage::None => Storage::None,
+    })
 }
 
 pub(super) fn partial(f: Failure, count: usize) -> Failure {

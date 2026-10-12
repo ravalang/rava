@@ -1589,7 +1589,7 @@ fn files_documentation_preserves_public_contracts_and_checks_every_example() {
         .iter()
         .filter(|o| o["symbol"]["key"]["module"]["domain"] == "Rava.Files")
         .collect();
-    assert_eq!(operations.len(), 24);
+    assert_eq!(operations.len(), 30);
     assert!(
         operations.iter().all(|o| o["completeness"] == "complete"),
         "{operations:?}"
@@ -1604,7 +1604,7 @@ fn files_documentation_preserves_public_contracts_and_checks_every_example() {
         );
     }
     let results = export.check_examples(&mut examples::PackageExamples::new(&package));
-    assert!(results.len() >= 24);
+    assert!(results.len() >= 30);
     for result in results {
         assert_eq!(
             result.status,
@@ -1646,7 +1646,7 @@ fn console_documentation_preserves_public_contracts_and_checks_every_example() {
         .iter()
         .filter(|o| o["symbol"]["key"]["module"]["domain"] == "Rava.Console")
         .collect();
-    assert_eq!(operations.len(), 10);
+    assert_eq!(operations.len(), 11);
     assert!(
         operations.iter().all(|o| o["completeness"] == "complete"),
         "{operations:?}"
