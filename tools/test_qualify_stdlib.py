@@ -67,8 +67,6 @@ class QualificationTests(unittest.TestCase):
         results += [{'binary_sha256': report['application_native']['sha256'],
                      'arguments_hex': ['2d2d', *row['arguments_hex']],
                      'stdout_sha256': e02.digest(row['output'].encode())} for row in case['application']]
-        results += [{'binary_sha256': row['native']['sha256'], 'arguments_hex': [],
-                     'stdout_sha256': e02.digest(b'true\n')} for row in report['operations']]
         report['source_removed_native'] = {'status': 'passed', 'cases': len(results), 'results': results}
         if processes:
             rows = [{'expected_exit': 0, 'stdout_sha256': e02.digest(b'')} for _ in range(3)]
@@ -129,7 +127,7 @@ class QualificationTests(unittest.TestCase):
         self.assertEqual(counts['stdlib']['operation_cases'], 16)
         self.assertEqual(counts['e02']['application_executions'], 16)
         self.assertEqual(counts['e02']['operations'], e02_tests.OPERATION_COUNT)
-        self.assertEqual(counts['e02']['source_removed_native'], 9 + e02_tests.OPERATION_COUNT)
+        self.assertEqual(counts['e02']['source_removed_native'], 9)
         self.assertEqual(counts['e02']['expected_assertion_failures'], 4)
 
     def test_each_required_stage_rejects_missing_or_partial_evidence(self):

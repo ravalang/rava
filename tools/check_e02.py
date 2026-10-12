@@ -313,6 +313,9 @@ def verify(compiler, runtime, standard_root, fixture_root, work, call, *, identi
     call(command, expected=None, expected_exit=0) returns stdout after settled
     execution. The caller retains commands/logs and rejects signals, interruption
     and unexpected stderr. Returned native triples can run after source removal.
+    Each operation program instead runs again as soon as it is built, with its
+    source deleted and the standard library moved aside, and is then deleted, so
+    the check holds one of them at a time (about 72 MB each with the debug runtime).
     """
     compiler, runtime, standard_root, fixture_root, work = map(Path,
         (compiler, runtime, standard_root, fixture_root, work))
@@ -443,11 +446,17 @@ def verify(compiler, runtime, standard_root, fixture_root, work, call, *, identi
         invoke(f'operation-{index}-reference', [compiler, 'reference', source], b'true\n')
         successful(f'operation-{index}-build', [compiler, 'build', source, '-o', binary, '--json'])
         invoke(f'operation-{index}-native', [binary], b'true\n')
-        binaries.append((binary, (), b'true\n'))
         operations.append({'module': key[0], 'name': key[1], 'example': example['id'],
                            'source_sha256': example['content_digest'], 'engines': list(ENGINES),
                            'output': 'true\n', 'native': artifact(binary)})
         source.unlink()
+        aside = standard_root.with_name(standard_root.name + ' moved aside')
+        standard_root.rename(aside)
+        try:
+            invoke(f'operation-{index}-without-sources', [binary], b'true\n')
+        finally:
+            aside.rename(standard_root)
+        binary.unlink()
     require(load_fixture(fixture_root)[1] == sources and
             {path: (package / path).read_bytes() for path in sources} == sources,
             'qualification changed fixture sources')
@@ -565,7 +574,7 @@ def validate_report(report, *, compiler_sha256, runtime_sha256, bundle_digest, b
     required_commands.update(prefix + path for path in SOURCE_PATHS if path.endswith('.rava')
                              for prefix in ('format-', 'format-idempotent-'))
     required_commands.update(f'operation-{index}-{stage}' for index in range(len(expected))
-                             for stage in ('reference', 'build', 'native'))
+                             for stage in ('reference', 'build', 'native', 'without-sources'))
     require({row['label'] for row in commands} == required_commands, 'E02 command inventory incomplete')
     require(commands and all(is_digest(row['stdout_sha256']) and row['stdout_bytes'] >= 0 and
             row['expected_exit'] == (1 if row['label'] in ('tests-reference', 'tests-native') else 0)
@@ -585,8 +594,6 @@ def validate_report(report, *, compiler_sha256, runtime_sha256, bundle_digest, b
         expected_removed.extend({'binary_sha256': report['application_native']['sha256'],
                                  'arguments_hex': [b'--'.hex(), *row['arguments_hex']],
                                  'stdout_sha256': digest(row['output'].encode())} for row in case['application'])
-        expected_removed.extend({'binary_sha256': row['native']['sha256'], 'arguments_hex': [],
-                                 'stdout_sha256': digest(b'true\n')} for row in report['operations'])
         require(isinstance(removed, dict) and removed.get('status') == 'passed' and
                 removed.get('cases') == len(expected_removed) and removed.get('results') == expected_removed,
                 'E02 source-removed native qualification incomplete')

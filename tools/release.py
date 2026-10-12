@@ -530,6 +530,8 @@ def qualify(bundle, out, env, native_flag):
         e02_editor = check_e02_lsp_features(e02_replies, standard_root)
         # Every native case runs again after both all source programs and the
         # installed payload have gone. Successful initial builds alone are insufficient.
+        # E02's operation programs already ran without their sources and the payload
+        # as each was built.
         standard_source.unlink()
         shutil.rmtree(package)
         # Remove every E02 source copy while preserving only its native outputs.

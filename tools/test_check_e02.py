@@ -303,7 +303,8 @@ class E02Tests(unittest.TestCase):
         labels += ['format-reference-' + row['name'] for row in self.case['application']]
         labels += [prefix + name for name in ('app.rava', 'configuration.rava', 'checks.rava')
                    for prefix in ('format-', 'format-idempotent-')]
-        labels += [f'operation-{i}-{stage}' for i in range(OPERATION_COUNT) for stage in ('reference', 'build', 'native')]
+        labels += [f'operation-{i}-{stage}' for i in range(OPERATION_COUNT)
+                   for stage in ('reference', 'build', 'native', 'without-sources')]
         report = {'schema': 'rava.e02-qualification', 'version': 1, 'status': 'passed',
             'scope': c.SCOPE, 'init_sources': c.source_inventory(c.starter_sources()),
             'engines': list(c.ENGINES), 'pair': {'compiler': native, 'runtime': native},
@@ -342,6 +343,13 @@ class E02Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'source or artifact'):
             self.check_summary(report)
 
+    def test_each_operation_program_runs_without_sources_once_built(self):
+        report = self.summary_fixture()
+        report['commands'] = [row for row in report['commands']
+                              if row['label'] != 'operation-0-without-sources']
+        with self.assertRaisesRegex(ValueError, 'inventory'):
+            self.check_summary(report)
+
     def test_final_report_requires_exact_source_removed_native_arguments_and_outputs(self):
         report = self.summary_fixture()
         with self.assertRaisesRegex(ValueError, 'source-removed'):
@@ -349,8 +357,6 @@ class E02Tests(unittest.TestCase):
         results = [{'binary_sha256': 'c' * 64, 'arguments_hex': [], 'stdout_sha256': c.digest(b'50\n')}]
         results += [{'binary_sha256': 'c' * 64, 'arguments_hex': ['2d2d', *row['arguments_hex']],
                      'stdout_sha256': c.digest(row['output'].encode())} for row in self.case['application']]
-        results += [{'binary_sha256': 'c' * 64, 'arguments_hex': [], 'stdout_sha256': c.digest(b'true\n')}
-                    for _ in report['operations']]
         report['source_removed_native'] = {'status': 'passed', 'cases': len(results), 'results': results}
         self.check_summary(report, require_source_removed=True)
         for change in (lambda r: r['results'].pop(),
