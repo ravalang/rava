@@ -260,7 +260,7 @@ pub(super) fn execute(
             return 0;
         }
     }
-    if ["run", "build", "reference", "inspect", "plan"].contains(&action.as_str())
+    if ["run", "build", "reference", "inspect", "plan", "migrate"].contains(&action.as_str())
         && program.entry().is_none()
     {
         report(
@@ -276,6 +276,9 @@ pub(super) fn execute(
             json_output,
         );
         return 1;
+    }
+    if action == "migrate" {
+        return migrate_grants(&package, program, &grants, json_output);
     }
     let launch = if ["run", "reference"].contains(&action.as_str()) {
         let selected = match program.selected_entry() {
@@ -403,4 +406,57 @@ fn selection_metadata(
         + grants.capacity() * std::mem::size_of::<String>()
         + grants.iter().map(String::capacity).sum::<usize>()
         + input_metadata
+}
+
+/// `rava migrate`: prints the launch policy equivalent to the manifest's legacy selections.
+fn migrate_grants(
+    package: &rava_compiler::package::Package,
+    program: &rava_core::VerifiedProgram,
+    grants: &[String],
+    json_output: bool,
+) -> u8 {
+    let params = match crate::launch_policy::entry_grants(program) {
+        Ok(params) => params,
+        Err(diagnostic) => {
+            report_sources(&package.sources(), &[diagnostic], json_output);
+            return 1;
+        }
+    };
+    let working_directory = match std::env::current_dir() {
+        Ok(directory) => directory,
+        Err(error) => {
+            let failure = rava_host::HostError::io("read the working directory", None, &error);
+            report(None, &[failure.diagnostic("E_GRANT")], json_output);
+            return 1;
+        }
+    };
+    match rava_host::policy::migrate(
+        package.manifest_source.text(),
+        &package.root,
+        grants,
+        &params,
+        &working_directory,
+    ) {
+        Ok(migration) => {
+            let text = if json_output {
+                let value = serde_json::json!({
+                    "success": true,
+                    "policy": migration.policy,
+                    "changes": migration.changes,
+                });
+                format!("{value}\n")
+            } else {
+                migration.policy
+            };
+            if crate::write_stdout(&text).is_ok() {
+                0
+            } else {
+                74
+            }
+        }
+        Err(error) => {
+            report(None, &[error.diagnostic("E_GRANT")], json_output);
+            1
+        }
+    }
 }

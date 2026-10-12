@@ -533,3 +533,75 @@ fn grant_purposes_come_from_the_entry_documentation() {
         }
     }
 }
+
+#[test]
+fn migrate_prints_a_policy_that_launches_the_same_grants() {
+    let fixture = Fixture::new();
+    fs::create_dir(fixture.root.join("data")).unwrap();
+    fs::write(fixture.root.join("data/in.txt"), "hello").unwrap();
+    fs::write(
+        fixture.root.join("rava.toml"),
+        MANIFEST.replace(
+            "[grants]\n",
+            "[grants.source]\nkind = \"file-read\"\nroot = \"data\"\nmaximum_bytes = 64\n\n[grants.target]\nkind = \"file-write\"\nroot = \".\"\nmaximum_bytes = 64\npersistence = \"written\"\n",
+        ),
+    )
+    .unwrap();
+    let output = fixture.rava(&[
+        "migrate",
+        "--manifest",
+        "rava.toml",
+        "--grant",
+        "input=source",
+        "--grant",
+        "output=target",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let policy = stdout(&output);
+    assert!(policy.contains("# Changed meaning: Roots are absolute paths"));
+    assert!(policy.contains("maximum_stream_bytes = 64"));
+    fs::write(fixture.root.join("migrated.toml"), &policy).unwrap();
+    let output = fixture.rava(&[
+        "plan",
+        "--manifest",
+        "rava.toml",
+        "--grants",
+        "migrated.toml",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(stdout(&output).contains("maximum_buffered_read_bytes: 64 (policy)"));
+    for action in ["run", "reference"] {
+        fixture.reset();
+        copied(&fixture.rava(&[
+            action,
+            "--manifest",
+            "rava.toml",
+            "--grants",
+            "migrated.toml",
+        ]));
+        assert_eq!(fixture.output().as_deref(), Some("hello"), "{action}");
+    }
+    let json = fixture.rava(&[
+        "migrate",
+        "--manifest",
+        "rava.toml",
+        "--grant",
+        "input=source",
+        "--grant",
+        "output=target",
+        "--json",
+    ]);
+    let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(value["success"], true);
+    assert_eq!(value["policy"], policy.as_str());
+    assert_eq!(value["changes"].as_array().unwrap().len(), 1);
+    // A missing selection fails as a legacy launch would.
+    let output = fixture.rava(&[
+        "migrate",
+        "--manifest",
+        "rava.toml",
+        "--grant",
+        "input=source",
+    ]);
+    assert!(!output.status.success());
+}

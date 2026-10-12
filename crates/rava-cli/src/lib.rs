@@ -53,6 +53,7 @@ pub const HELP: &str = concat!(
     "  rava inspect --permissions FILE|--manifest PATH|--executable PROGRAM [--json]\n",
     "  rava plan FILE|--manifest PATH|--executable PROGRAM [--grants POLICY] [--read LABEL=PATH] [--write LABEL=PATH] [--json]\n",
     "  rava launch PROGRAM [--grants POLICY] [--read LABEL=PATH] [--write LABEL=PATH] [-- ARGUMENTS...]\n",
+    "  rava migrate --manifest PATH --grant LABEL=NAME [--grant LABEL=NAME] [--json]\n",
     "  rava lock --manifest PATH [--json]\n",
     "  rava lock --manifest PATH --toolchain FILE [--configuration NAME] [--migrate] [--json]\n",
     "  rava check|build|run|reference|explain|doc|test|format --manifest PATH --toolchain FILE [--configuration NAME]\n",
@@ -420,6 +421,59 @@ fn parse_permissions(name: &str, args: &[OsString]) -> Result<Command, UsageErro
         }
     })
 }
+/// `rava migrate --manifest PATH --grant LABEL=NAME ... [--json]`.
+fn parse_migrate(args: &[OsString]) -> Result<Command, UsageError> {
+    let mut json = false;
+    let mut manifest = None;
+    let mut grants = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        let arg = &args[i];
+        if arg == "--json" {
+            if json {
+                return Err(UsageError::duplicate("--json"));
+            }
+            json = true;
+        } else if arg == "--manifest" {
+            if manifest.is_some() {
+                return Err(UsageError::duplicate("--manifest"));
+            }
+            i += 1;
+            manifest =
+                Some(PathBuf::from(args.get(i).cloned().ok_or_else(|| {
+                    UsageError::missing("--manifest", "a path")
+                })?));
+        } else if arg == "--grant" {
+            i += 1;
+            let mapping = args
+                .get(i)
+                .and_then(|a| a.to_str())
+                .ok_or_else(|| UsageError::missing("--grant", "LABEL=NAME"))?;
+            grants.push(mapping.to_owned());
+        } else {
+            return Err(UsageError::only(&arg.to_string_lossy(), &["migrate"]));
+        }
+        i += 1;
+    }
+    let manifest = manifest.ok_or_else(|| UsageError::missing("migrate", "--manifest PATH"))?;
+    Ok(Command::Package {
+        action: "migrate".into(),
+        manifest,
+        entry: None,
+        grants,
+        launch: launch_policy::LaunchOptions::default(),
+        locked: false,
+        output: None,
+        json,
+        syntax_only: false,
+        format_check: false,
+        toolchain: None,
+        configuration: None,
+        migrate: false,
+        native_policy: None,
+        native_output_root: None,
+    })
+}
 fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command, UsageError> {
     let args: Vec<_> = args.into_iter().collect();
     match args.as_slice() {
@@ -468,6 +522,9 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
         .ok_or_else(|| UsageError::from(UsageProblem::CommandEncoding))?;
     if matches!(name, "inspect" | "plan" | "launch") {
         return parse_permissions(name, &args[1..]);
+    }
+    if name == "migrate" {
+        return parse_migrate(&args[1..]);
     }
     if ![
         "check",

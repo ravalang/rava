@@ -5,6 +5,7 @@
 mod description;
 mod document;
 mod executable;
+mod migrate;
 mod plan;
 mod profile;
 #[cfg(unix)]
@@ -13,6 +14,7 @@ mod spawn;
 pub use description::{Description, MAXIMUM_DESCRIPTION_BYTES, Requirement, kind_of};
 pub use document::DocumentInput;
 pub use executable::{ELF_SECTION, MACHO_SECTION, MACHO_SEGMENT, read_description};
+pub use migrate::{Migration, migrate};
 pub use plan::{LimitOrigin, LimitValue, Origin, Plan, PlanEntry, PlanLimit};
 pub use profile::{LOCAL_V1, LOCAL_V1_ENFORCEMENT, Profile};
 #[cfg(unix)]
