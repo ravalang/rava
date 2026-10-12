@@ -7854,7 +7854,7 @@
     {
       "producer": "crates/rava-host/src/console.rs::write",
       "constructors": 1,
-      "sha256": "d1d545a8f698673f490ebfd3f331195a86f5fa452673f8892527e262ded02988"
+      "sha256": "5654a69d6c96c5431166513a6dde7829421ab29670b3cd5b769d2db63ab2ca80"
     },
     {
       "producer": "crates/rava-host/src/error.rs::requirement",
@@ -16978,11 +16978,12 @@
             "GuardUnavailable",
             "Directions",
             "Allocation",
+            "GrantLimit",
             "Steps",
             "Depth",
             "ExecutionProgress"
           ],
-          "sha256": "7c9482e8e3aad072e86d5707325b39e14f6ee5a309b039a830889c4799a9306e"
+          "sha256": "53132da2c018aea7069cce11aa62c6159b0288ae5a4e7c0f18b307fd7050304d"
         },
         {
           "name": "DeadlineIssue",
@@ -17029,6 +17030,16 @@
             "Other"
           ],
           "sha256": "5477ca59b971fc07f114fd0db71fc6eb37e1c8efbb512b63d78d764323a948fc"
+        },
+        {
+          "name": "NarrowingIssue",
+          "source": "crates/rava-host/src/narrowing.rs",
+          "variants": [
+            "Denied",
+            "InvalidName",
+            "Limit"
+          ],
+          "sha256": "be4c94c69d33a828afee992cfa97ca99892f553c88cfe20f21b723179cf8917b"
         },
         {
           "name": "GuardError",

@@ -105,7 +105,7 @@ rava run --manifest rava.toml --grants copy-policy.toml
 
 | Kind | Resource and actions | `limits` and their defaults |
 | --- | --- | --- |
-| `file-read` | `root`; `actions` from `read`, `inspect`, `list`; `recursive` for a folder | `maximum_read_bytes` (no total), `maximum_buffered_read_bytes` (8 MiB per whole read), `maximum_entries` (65,536) |
+| `file-read` | `root`; `actions` from `read`, `inspect`, `list`; `recursive` for a folder | `maximum_read_bytes` (no total), `maximum_buffered_read_bytes` (8 MiB per whole read), `maximum_stream_bytes` (none: each opened stream reads to the end), `maximum_entries` (65,536) |
 | `file-write` | `root`; `actions` from `create`, `replace`, `rename`, `remove`; `recursive` for a folder; `persistence` (`written`, `accepted` or `durable`) | `maximum_write_bytes` (no total), `maximum_entries` (65,536) |
 | `console` | `actions = ["write"]` | `maximum_write_bytes` (no total) |
 | `state` | none | `maximum_cells` (65,536 live) |
@@ -116,15 +116,49 @@ rava run --manifest rava.toml --grants copy-policy.toml
 | `entropy` | none | `maximum_entropy_bytes`, `maximum_calls` |
 | `secret` | `slots`, `create` | `maximum_live_handles`, `maximum_live_bytes`, `maximum_in_flight`, `maximum_operations`, `maximum_password_operations` |
 | `secret-export` | `from`, `purposes` | `maximum_export_bytes`, `maximum_calls` |
-| `provider` | `operations`, `endpoints`, `credential_env` | `maximum_message_bytes`, `timeout_nanoseconds` |
+| `provider` | `operations`, `endpoints`, `credential_env` | `maximum_message_bytes`, `timeout_nanoseconds`, `maximum_calls` |
 
 A limit is a nonnegative integer in the unit its name states.
 - A live bound, such as `maximum_cells`, is at least 1.
 - A cumulative total of local IO, such as `maximum_read_bytes`, may be 0, meaning zero bytes. With
   no total, a stream runs to the end of the file.
-- Metered counters (entropy, secret, export) are always stated, as a finite number or
-  `"unlimited"`.
-- A provider grant's limits are bounds per message and per call. It has no call total yet.
+- Metered counters (entropy, secret, export and provider calls) are always stated, as a finite
+  number or `"unlimited"`.
+- A provider's `maximum_calls` counts calls when they are sent: a call refused before it is sent
+  spends nothing, and a call that is sent stays spent even if it then fails. When the total is
+  spent, further calls are refused as unauthorized.
+
+Any grant may set `lifetime_seconds`, a whole number of seconds from launch, at most
+4,294,967,295. When it ends, the grant is revoked: open readers, writers and streams stop as they
+do for revocation, and later operations return `Denied`. The host measures it on its own clock,
+so the program needs no Clock grant. Without it, a grant lasts for the whole run.
+
+`delegation` is refused under `local-v1`: a grant reaches worker tasks with every restriction,
+total and revocation kept, so there is no weaker form to choose.
+
+## Narrow a grant in code
+
+A program can give a function less than it holds. Each narrowing returns a new grant that shares
+the original's revocation, lifetime and totals. Asking for more than the grant holds returns
+`Denied`; nothing is quietly reduced.
+
+| Function | The new grant holds |
+| --- | --- |
+| `narrow file read`, `narrow file write` (`Rava.Files`) | a folder beneath a whole-tree grant |
+| `narrow file read to file`, `narrow file write to file` | one file in the grant's folder; a file to write may not exist yet |
+| `restrict file read`, `restrict file write` | exactly the listed `FileReadAction` or `FileWriteAction` cases, each already held |
+| `limit file read`, `limit file write` | a byte total, no larger than any total the grant already has |
+| `narrow environment` (`Rava.Environment`) | fewer of the grant's names, over the same captured values |
+| `limit console` (`Rava.Console`) | a byte total for the console's channels |
+
+Every byte read or written through a narrowed grant also counts against each total above it, so
+two narrowings with a total of 10 under a grant with a total of 15 read at most 15 together.
+
+A host holds at most 256 live grants. A narrowed grant is reclaimed once no value of it remains
+and no open stream, file or Cell uses it, so a loop can narrow as often as it needs. A chain of
+narrowings stops at 32. Passing either bound stops the program with a budget fault naming
+`live grants` or `grant lineage depth`. A grant narrowed inside a task stays in that task: a
+result or channel message that holds one is refused.
 
 ## See before you run
 
@@ -139,8 +173,8 @@ rava inspect --permissions --executable ./copy --json
 ```
 
 `rava plan` applies the same rules as a launch and prints each grant before anything runs: its
-resource as an absolute path, its actions, each limit with its origin (`profile` or `policy`), and
-what makes it broad, such as a whole folder tree. It exits with status 1, naming the label, when a
+resource as an absolute path, its actions, each limit with its origin (`profile` or `policy`), its
+lifetime, and what makes it broad, such as a whole folder tree. It exits with status 1, naming the label, when a
 requirement is not met. It checks that roots exist, but opens no data:
 
 ```sh
@@ -162,3 +196,17 @@ A project manifest may still declare `[grants]` tables, selected at launch with
 `--manifest PATH --grant LABEL=NAME`. They keep their meaning, including their required
 `maximum_bytes`. One launch uses one form: mixing `--grant` with `--grants`, `--read` or
 `--write` is refused.
+
+`rava migrate` prints the launch policy equivalent to a legacy launch's selections, and writes no
+file:
+
+```sh
+rava migrate --manifest rava.toml --grant input=source --grant output=target > policy.toml
+```
+
+Every value is written out, including those equal to the profile's defaults, so a later profile
+cannot change the policy. Comments at the top name what changes in meaning: roots become absolute
+paths, and a provider grant states `maximum_calls = "unlimited"`, because legacy provider grants
+had no call total. A legacy read bound also bounds each opened stream, so it becomes both
+`maximum_buffered_read_bytes` and `maximum_stream_bytes`. The command evaluates the policy it
+wrote and refuses it unless it grants exactly what the selections granted.
