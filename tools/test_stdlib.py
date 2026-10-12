@@ -440,6 +440,12 @@ class StandardLibraryTests(unittest.TestCase):
             self.assertEqual(len(calls), 3 * len(rows))
             self.assertEqual(len(binaries), len(rows))
             self.assertFalse(list(work.glob('*.rava')))
+            # With `settle`, each program is handed over once it has run, and none is kept.
+            settled = []
+            _, binaries = c.verify_operations(rows, Path('/installed/rava'), work, call, native=True,
+                                              settle=lambda binary, output: settled.append(binary))
+            self.assertEqual(binaries, [])
+            self.assertEqual(len(settled), len(rows))
 
     def test_json_failure_diagnostics_are_read_from_stderr(self):
         code = 'import sys; print(\'{"diagnostics":[{"code":"E_STANDARD_LIBRARY"}]}\',file=sys.stderr);sys.exit(1)'

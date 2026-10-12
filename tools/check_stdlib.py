@@ -569,8 +569,9 @@ def time_composition(root):
         raise ValueError('Time composition must cover every public operation')
     return case, host.decode()
 
-def verify_operations(rows, compiler, work, call, *, native):
-    """Use the same executable examples for development and extracted releases."""
+def verify_operations(rows, compiler, work, call, *, native, settle=None):
+    """Use the same executable examples for development and extracted releases. Each native
+    program is returned for a later run, or handed to `settle` once it has run."""
     binaries = []
     for index, row in enumerate(rows):
         source = work / f'string-case-{index}.rava'
@@ -581,7 +582,10 @@ def verify_operations(rows, compiler, work, call, *, native):
             executable = work / f'string-case-{index}'
             call([compiler, 'build', source, '-o', executable, '--json'])
             call([executable], expected=expected)
-            binaries.append((executable, expected))
+            if settle is None:
+                binaries.append((executable, expected))
+            else:
+                settle(executable, expected)
         source.unlink()
     return rows, binaries
 
@@ -612,7 +616,19 @@ def verify(root, payload_tool, compiler, runtime=None):
         call([payload_tool, '--check', library])
         call([payload_tool, '--write', library], success=False)
         env['RAVA_STANDARD_LIBRARY'] = str(library)
-        rows, binaries = verify_operations(operation_matrix(root), compiler, work, call, native=runtime is not None)
+        def without_library(binary, expected_output):
+            """Rerun a native program while the standard library is moved away, then delete it,
+            so the check holds one program at a time (about 72 MB each with the debug runtime)."""
+            current = Path(env['RAVA_STANDARD_LIBRARY'])
+            aside = current.with_name(current.name + ' moved aside')
+            current.rename(aside)
+            try:
+                call([binary], expected=expected_output)
+            finally:
+                aside.rename(current)
+            binary.unlink()
+        rows, _ = verify_operations(operation_matrix(root), compiler, work, call, native=runtime is not None,
+                                    settle=without_library)
         composition = list_composition(root)
         list_source = work / 'list-composition.rava'
         list_source.write_text(composition['source'])
@@ -622,7 +638,7 @@ def verify(root, payload_tool, compiler, runtime=None):
             list_binary = work / 'list-composition'
             call([compiler, 'build', list_source, '-o', list_binary, '--json'])
             call([list_binary], expected=list_output)
-            binaries.append((list_binary, list_output))
+            without_library(list_binary, list_output)
         list_source.unlink()
         numeric = numeric_composition(root)
         numeric_source = work / 'numeric-composition.rava'
@@ -633,7 +649,7 @@ def verify(root, payload_tool, compiler, runtime=None):
             numeric_binary = work / 'numeric-composition'
             call([compiler, 'build', numeric_source, '-o', numeric_binary, '--json'])
             call([numeric_binary], expected=numeric_output)
-            binaries.append((numeric_binary, numeric_output))
+            without_library(numeric_binary, numeric_output)
         numeric_source.unlink()
         binary = binary_composition(root)
         binary_source = work / 'binary-composition.rava'
@@ -644,7 +660,7 @@ def verify(root, payload_tool, compiler, runtime=None):
             binary_program = work / 'binary-composition'
             call([compiler, 'build', binary_source, '-o', binary_program, '--json'])
             call([binary_program], expected=binary_output)
-            binaries.append((binary_program, binary_output))
+            without_library(binary_program, binary_output)
         binary_source.unlink()
         pattern = pattern_composition(root)
         pattern_source = work / 'pattern-composition.rava'
@@ -655,7 +671,7 @@ def verify(root, payload_tool, compiler, runtime=None):
             pattern_program = work / 'pattern-composition'
             call([compiler, 'build', pattern_source, '-o', pattern_program, '--json'])
             call([pattern_program], expected=pattern_output)
-            binaries.append((pattern_program, pattern_output))
+            without_library(pattern_program, pattern_output)
         pattern_source.unlink()
         protocol = protocol_composition(root)
         protocol_source = work / 'protocol-composition.rava'
@@ -666,7 +682,7 @@ def verify(root, payload_tool, compiler, runtime=None):
             protocol_program = work / 'protocol-composition'
             call([compiler, 'build', protocol_source, '-o', protocol_program, '--json'])
             call([protocol_program], expected=protocol_output)
-            binaries.append((protocol_program, protocol_output))
+            without_library(protocol_program, protocol_output)
         protocol_source.unlink()
         csv = csv_composition(root)
         csv_source = work / 'csv-composition.rava'
@@ -677,7 +693,7 @@ def verify(root, payload_tool, compiler, runtime=None):
             csv_program = work / 'csv-composition'
             call([compiler, 'build', csv_source, '-o', csv_program, '--json'])
             call([csv_program], expected=csv_output)
-            binaries.append((csv_program, csv_output))
+            without_library(csv_program, csv_output)
         csv_source.unlink()
         toml = toml_composition(root)
         toml_source = work / 'toml-composition.rava'
@@ -688,7 +704,7 @@ def verify(root, payload_tool, compiler, runtime=None):
             toml_program = work / 'toml-composition'
             call([compiler, 'build', toml_source, '-o', toml_program, '--json'])
             call([toml_program], expected=toml_output)
-            binaries.append((toml_program, toml_output))
+            without_library(toml_program, toml_output)
         toml_source.unlink()
         def language_0_0_2(name, domain, modules, source):
             """A manifest for a program of modules built on Rava.IO, which need 0.0.2 (Design 129)."""
@@ -706,7 +722,7 @@ def verify(root, payload_tool, compiler, runtime=None):
         if runtime:
             console_program = work / 'console-values'
             call([compiler, 'build', *console_values, '-o', console_program, '--json'])
-            binaries.append((console_program, console_output))
+            without_library(console_program, console_output)
         console_source.unlink()
         console_host_source = work / 'console-host.rava'
         console_host_source.write_text(console_host_text)
@@ -744,7 +760,7 @@ def verify(root, payload_tool, compiler, runtime=None):
         if runtime:
             time_program = work / 'time-values'
             call([compiler, 'build', *time_values, '-o', time_program, '--json'])
-            binaries.append((time_program, time_output))
+            without_library(time_program, time_output)
         time_source.unlink()
         time_host_source = work / 'time-host.rava'
         time_host_source.write_text(time_host_text)
@@ -767,7 +783,7 @@ def verify(root, payload_tool, compiler, runtime=None):
         if runtime:
             files_program = work / 'files-values'
             call([compiler, 'build', *files_values, '-o', files_program, '--json'])
-            binaries.append((files_program, files_output))
+            without_library(files_program, files_output)
         files_source.unlink()
         files_root = work / 'files-root'
         files_root.mkdir()
@@ -834,8 +850,6 @@ def verify(root, payload_tool, compiler, runtime=None):
             source.unlink()
             shutil.rmtree(relocated)
             call([executable], expected=b'1\n')
-            for binary, expected_output in binaries:
-                call([binary], expected=expected_output)
             raw_console([console_host_program, *console_arguments], 'console-native-without-payload')
             call([time_host_program, *time_arguments], expected=b'true\n')
             call([files_host_program, *host_arguments], expected=b'true\n')
