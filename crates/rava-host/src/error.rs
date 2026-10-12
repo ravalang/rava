@@ -12,6 +12,9 @@ pub enum GrantState {
     Unknown,
     ForeignHost,
     Revoked,
+    /// The grant's slot was reclaimed and may hold another grant.
+    Stale,
+    /// The grant's lifetime has ended.
     Expired,
     WrongKind,
     ProviderRevoked,
@@ -23,6 +26,7 @@ impl GrantState {
             Self::Unknown => "unknown",
             Self::ForeignHost => "foreign_host",
             Self::Revoked => "revoked",
+            Self::Stale => "stale",
             Self::Expired => "expired",
             Self::WrongKind => "wrong_kind",
             Self::ProviderRevoked => "provider_revoked",
@@ -78,8 +82,11 @@ impl HostError {
     ) -> Self {
         let subject = name.map_or_else(|| "This grant".into(), |s| format!("Grant `{s}`"));
         let detail = match state {
-            GrantState::Unknown | GrantState::ForeignHost | GrantState::Expired => {
+            GrantState::Unknown | GrantState::ForeignHost | GrantState::Stale => {
                 "Use a live capability issued by this program's host."
+            }
+            GrantState::Expired => {
+                "Its lifetime has ended. The runner grants it again for a new launch."
             }
             GrantState::WrongKind => {
                 "Pass a capability of the required kind through the matching argument label."
@@ -95,6 +102,7 @@ impl HostError {
             ),
             GrantState::Unknown => format!("{subject} is not registered with this host."),
             GrantState::ForeignHost => format!("{subject} belongs to another host."),
+            GrantState::Stale => format!("{subject} no longer exists; its slot was reclaimed."),
             GrantState::Expired => format!("{subject} has expired."),
             _ => format!("{subject} has been revoked."),
         };

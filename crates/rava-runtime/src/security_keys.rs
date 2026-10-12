@@ -60,8 +60,7 @@ impl Runtime {
     /// The launch grant a Security grant carrier names, if in range; the
     /// host checks liveness, kind and generation.
     fn security_grant(&self, value: u64, kind: u32) -> Option<Grant> {
-        let index = self.ri(value, kind).ok()?.to_usize()?;
-        self.grants.get(index).copied()
+        self.grant_of_value(value, kind)
     }
 
     /// The token a Secret or key value names in this runtime.

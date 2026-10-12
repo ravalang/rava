@@ -98,6 +98,9 @@ impl Runtime {
                     self.host.io_work().map_or(0, |p| p.io_directions_per_task) as u64,
                     None,
                 ),
+                Failure::GrantLimit { resource, limit } => {
+                    RuntimeError::budget(resource, limit as u64, Some(limit as u64 + 1))
+                }
                 Failure::Domain(_) | Failure::ExecutionProgress { .. } => unreachable!(),
             }),
         }
@@ -405,8 +408,8 @@ impl Runtime {
             // Finish accepts the exact original grant even after revocation.
             let requested = self
                 .ri(args[1].0, args[1].1)?
-                .to_usize()
-                .and_then(|i| self.grants.get(i).copied());
+                .to_u128()
+                .and_then(|n| self.host.grant_of(n));
             let task = self.resource_task;
             let mut progress = rava_host::files::Progress {
                 completed: 0,
@@ -480,23 +483,16 @@ impl Runtime {
                     Ok(g) => g,
                     Err(_) => return self.files_failure(out, Issue::Denied),
                 };
-                // Host and runtime grant registries retain narrowed authority.
-                self.temporary((self.grants.len() + 1) * 16, 1)?;
-                self.grants
-                    .try_reserve_exact(1)
-                    .map_err(|_| RuntimeError::allocation("file grants", None))?;
                 match self.files_call(4096, |h, b| {
                     let g = h.narrow_file_bounded(grant, &path, kind, b)?;
                     Ok((g, b.bytes))
                 })? {
                     Err(issue) => self.files_failure(out, issue),
                     Ok((grant, bytes)) => {
+                        // The host's bytes stay charged while the narrowed grant lives.
                         self.collection_temporary -= bytes;
-                        self.charged_bytes = self.revised_charge(0, bytes)?;
-                        let id = self.grants.len();
-                        self.grants.push(grant);
                         let value =
-                            self.wrapped_int(self.payload_kind(out, 0)?, BigInt::from(id))?;
+                            self.narrowed_value(self.payload_kind(out, 0)?, grant, bytes)?;
                         self.tagged(out, 0, value)
                     }
                 }

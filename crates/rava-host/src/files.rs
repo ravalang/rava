@@ -149,6 +149,11 @@ pub enum Failure {
     GuardUnavailable,
     Directions,
     Allocation,
+    /// A grant registry bound: `live grants` or `grant lineage depth`.
+    GrantLimit {
+        resource: &'static str,
+        limit: usize,
+    },
     Steps,
     Depth,
     ExecutionProgress {
@@ -411,17 +416,12 @@ impl Host {
             .ok_or_else(|| Issue::Denied.into())
     }
     pub fn file_active(&self, grant: Grant, kind: Kind) -> Result<Vec<Arc<AtomicBool>>> {
-        self.entry(grant, kind).map_err(|_| Issue::Denied)?;
+        let e = self.entry(grant, kind).map_err(|_| Issue::Denied)?;
         let mut flags = Vec::new();
-        let mut current = Some(grant);
-        while let Some(g) = current {
-            let e = self.entry(g, kind).map_err(|_| Issue::Denied)?;
-            flags
-                .try_reserve_exact(1)
-                .map_err(|_| Failure::Allocation)?;
-            flags.push(e.active.clone());
-            current = e.parent;
-        }
+        flags
+            .try_reserve_exact(e.lineage.len())
+            .map_err(|_| Failure::Allocation)?;
+        flags.extend(e.lineage.iter().cloned());
         Ok(flags)
     }
 }
@@ -572,12 +572,13 @@ impl Host {
         if self.file_policy(grant, kind)?.scope != Scope::Tree {
             return Err(Issue::Denied.into());
         }
-        if self.entries.len() >= 256 {
-            return Err(Failure::Allocation);
-        }
         b.hold(4096)?;
         b.active = self.file_active(grant, kind)?;
         b.visit(path.len() + 1)?;
+        let (index, generation) = self.vacant_slot().ok_or(Failure::GrantLimit {
+            resource: "live grants",
+            limit: crate::MAXIMUM_LIVE_GRANTS,
+        })?;
         let ticket = self.file_guard(b.cancellation)?;
         let result = (|| {
             let _namespace = self
@@ -613,38 +614,52 @@ impl Host {
                 }
                 Storage::None => return Err(Issue::Denied.into()),
             };
+            if e.lineage.len() > crate::MAXIMUM_NARROWINGS {
+                return Err(Failure::GrantLimit {
+                    resource: "grant lineage depth",
+                    limit: crate::MAXIMUM_NARROWINGS,
+                });
+            }
             let mut request = e.request.clone();
-            request.name = format!("{}#{}", request.name, self.entries.len());
+            request.name = format!("{}#{}", request.name, self.narrowings);
             request.root = Some(request.root.unwrap_or_default().join(path));
             let written = e.written.clone();
             let read = e.read.clone();
-            let index = self.entries.len();
-            // The host registry is shared metadata: admit its old/new capacity.
-            b.hold(
-                self.entries
-                    .capacity()
-                    .checked_mul(std::mem::size_of::<Entry>())
-                    .ok_or(Failure::Allocation)?,
-            )?;
-            b.push(
-                &mut self.entries,
-                Entry {
-                    request,
-                    generation: 1,
-                    active: Arc::new(AtomicBool::new(true)),
-                    storage,
-                    cells: Arc::new(AtomicUsize::new(0)),
-                    parent: Some(grant),
-                    written,
-                    read,
-                    exact: None,
-                    file_resource_grant: Arc::default(),
-                },
-            )?;
+            let mut lineage = e.lineage.clone();
+            let active = Arc::new(AtomicBool::new(true));
+            lineage.push(active.clone());
+            let entry = Entry {
+                request,
+                generation,
+                active,
+                storage,
+                cells: Arc::new(AtomicUsize::new(0)),
+                lineage,
+                narrowed: true,
+                released: false,
+                reclaimed: false,
+                written,
+                read,
+                exact: None,
+                file_resource_grant: Arc::default(),
+            };
+            if index == self.entries.len() {
+                // The host registry is shared metadata: admit its old/new capacity.
+                b.hold(
+                    self.entries
+                        .capacity()
+                        .checked_mul(std::mem::size_of::<Entry>())
+                        .ok_or(Failure::Allocation)?,
+                )?;
+                b.push(&mut self.entries, entry)?;
+            } else {
+                crate::registry::place(&mut self.entries, &mut self.free, index, entry);
+            }
+            self.narrowings += 1;
             Ok(Grant {
                 host: self.id,
                 index,
-                generation: 1,
+                generation,
             })
         })();
         ticket.settle();
@@ -661,6 +676,8 @@ pub(super) fn partial(f: Failure, count: usize) -> Failure {
         uncertain: false,
     };
     match f {
+        // Registry bounds stop a narrowing, which makes no namespace change.
+        Failure::GrantLimit { .. } => f,
         Failure::Directions => Failure::ExecutionProgress {
             fault: ExecutionLimit::Directions,
             progress,

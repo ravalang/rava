@@ -164,6 +164,8 @@ pub struct ExtensionResources {
     host: u64,
     extensions: &'static [HostExtension],
     grants: Vec<GrantSlot>,
+    /// Grant slots given back by `retire_grant`, reused with their next generation.
+    free_grants: Vec<u32>,
     slots: Vec<Option<Slot>>,
     generations: Vec<u64>,
     directions: Vec<(TaskId, std::sync::Weak<std::sync::atomic::AtomicUsize>)>,
@@ -210,6 +212,7 @@ impl ExtensionResources {
             host,
             extensions,
             grants: Vec::new(),
+            free_grants: Vec::new(),
             slots: Vec::new(),
             generations: Vec::new(),
             directions: Default::default(),
@@ -286,19 +289,52 @@ impl ExtensionResources {
             .find_map(|extension| extension.grant_kind(kind))
             .ok_or(Refusal::UnknownKind)?
             .nominal_type;
-        let slot = self.grants.len() as u32;
-        self.grants.push(GrantSlot {
-            kind,
-            generation: 1,
-            revoked: false,
-            active: Vec::new(),
-        });
+        let slot = match self.free_grants.pop() {
+            Some(slot) => {
+                let reused = &mut self.grants[slot as usize];
+                reused.kind = kind;
+                reused.revoked = false;
+                reused.active = Vec::new();
+                slot
+            }
+            None => {
+                self.grants.push(GrantSlot {
+                    kind,
+                    generation: 1,
+                    revoked: false,
+                    active: Vec::new(),
+                });
+                (self.grants.len() - 1) as u32
+            }
+        };
         Ok(GrantRef {
             host: self.host,
             kind,
             slot,
-            generation: 1,
+            generation: self.grants[slot as usize].generation,
         })
+    }
+
+    /// Gives back a grant slot that no resource uses. Its next issue has a new
+    /// generation, so the old reference is refused as stale. `false` while a resource uses it.
+    pub(crate) fn retire_grant(&mut self, grant: GrantRef) -> bool {
+        if grant.host != self.host {
+            return true;
+        }
+        if self.slots.iter().flatten().any(|slot| slot.grant == grant) {
+            return false;
+        }
+        if let Some(slot) = self.grants.get_mut(grant.slot as usize)
+            && slot.generation == grant.generation
+        {
+            slot.revoked = true;
+            slot.active = Vec::new();
+            if let Some(next) = slot.generation.checked_add(1) {
+                slot.generation = next;
+                self.free_grants.push(grant.slot);
+            }
+        }
+        true
     }
 
     fn slot_revoked(slot: &GrantSlot) -> bool {

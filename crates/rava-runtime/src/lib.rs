@@ -253,6 +253,11 @@ pub struct Runtime {
     provider_handles: std::collections::BTreeMap<u64, (u64, rava_host::providers::ProviderHandle)>,
     host: rava_host::Host,
     grants: Vec<rava_host::Grant>,
+    /// Grants narrowed by this runtime: number → (live grant values, heap bytes charged for the
+    /// grant). At zero values the charge is returned and the host may reclaim the slot.
+    created_grants: std::collections::BTreeMap<u128, (usize, usize)>,
+    /// Grant values counted in `created_grants`: handle → number.
+    grant_records: std::collections::BTreeMap<u64, u128>,
     cell_grants: std::collections::BTreeMap<u64, rava_host::Grant>,
     launch_parameters: Vec<(u32, String)>,
     launch_values: Vec<u64>,
@@ -349,6 +354,8 @@ impl Runtime {
             provider_handles: Default::default(),
             host: rava_host::Host::real(),
             grants: vec![],
+            created_grants: Default::default(),
+            grant_records: Default::default(),
             cell_grants: Default::default(),
             launch_parameters: vec![],
             launch_values: vec![],
@@ -933,6 +940,9 @@ impl Runtime {
         }
         if let Some(grant) = self.cell_grants.remove(&handle) {
             self.host.release_cell(grant);
+        }
+        if let Some(number) = self.grant_records.remove(&handle) {
+            self.release_grant_value(number);
         }
         let index = self.index(handle)?;
         let slot = &mut self.slots[index];

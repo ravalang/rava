@@ -216,7 +216,7 @@ impl Runtime {
                     }
                     let imperfect = child.variant(value, call.callback_result)?.case == 1;
                     let snapshot =
-                        child.snapshot(&[(value, call.callback_result)], result_budget)?;
+                        child.leaving_snapshot(&[(value, call.callback_result)], result_budget)?;
                     returned_bytes
                         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
                             n.checked_add(snapshot.charge)

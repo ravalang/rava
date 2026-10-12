@@ -165,7 +165,8 @@ impl Runtime {
                 let value = if self.role(*kind) == 37 {
                     self.capture_argument_value(*kind, input)?
                 } else {
-                    let value = self.wrapped_int(*kind, BigInt::from(grant_index))?;
+                    let number = self.grants[grant_index].number();
+                    let value = self.wrapped_int(*kind, BigInt::from(number))?;
                     grant_index += 1;
                     value
                 };
@@ -241,15 +242,81 @@ impl Runtime {
         if self.capability_kind(k)? != expected {
             return Err(RuntimeError::InvalidKind);
         }
-        let id = self.ri(v, k)?.to_usize().ok_or(RuntimeError::InvalidKind)?;
-        self.grant_index(id, expected)
+        let number = self.ri(v, k)?.to_u128().ok_or(RuntimeError::InvalidKind)?;
+        self.grant_number(number, expected)
     }
-    pub(super) fn grant_index(&self, id: usize, expected: Kind) -> Result<Grant, RuntimeError> {
-        let g = *self.grants.get(id).ok_or(RuntimeError::InvalidHandle)?;
+    /// The live grant a value's number names: its slot and generation.
+    pub(super) fn grant_number(&self, number: u128, expected: Kind) -> Result<Grant, RuntimeError> {
+        let g = self
+            .host
+            .grant_of(number)
+            .ok_or(RuntimeError::InvalidHandle)?;
         self.host
             .validate(g, expected)
             .map_err(RuntimeError::Host)?;
         Ok(g)
+    }
+    /// The grant a carrier value names, without checking it; the host checks liveness, kind
+    /// and generation when it is used.
+    pub(super) fn grant_of_value(&self, value: u64, kind: u32) -> Option<Grant> {
+        self.host.grant_of(self.ri(value, kind).ok()?.to_u128()?)
+    }
+    /// A grant value for a grant this runtime has just narrowed. The grant's host bookkeeping
+    /// (`host_bytes`) and this runtime's own are charged to the heap until no value of the
+    /// grant remains; then the charge is returned and the host may reclaim the grant.
+    pub(super) fn narrowed_value(
+        &mut self,
+        kind: u32,
+        grant: Grant,
+        host_bytes: usize,
+    ) -> Result<u64, RuntimeError> {
+        const RUNTIME_BYTES: usize = 64;
+        let number = grant.number();
+        let charge = host_bytes.saturating_add(RUNTIME_BYTES);
+        let value = match self.revised_charge(0, charge).and_then(|charged| {
+            self.charged_bytes = charged;
+            self.wrapped_int(kind, BigInt::from(number))
+                .inspect_err(|_| self.charged_bytes -= charge)
+        }) {
+            Ok(value) => value,
+            Err(error) => {
+                self.host.release(grant);
+                return Err(error);
+            }
+        };
+        self.created_grants.insert(number, (1, charge));
+        self.grant_records.insert(value, number);
+        Ok(value)
+    }
+    /// The number a grant carrier record holds, or `None` for any other value.
+    pub(super) fn grant_number_of(&self, handle: u64) -> Option<u128> {
+        let kind = self.actual_kind(handle).ok()?;
+        let carrier = rava_core::standard::carrier_role(self.role(kind))
+            .is_some_and(|carrier| rava_source::extensions::grant_kind(carrier.public).is_some());
+        if !carrier && self.role(kind) != 33 {
+            return None;
+        }
+        self.ri(handle, kind).ok()?.to_u128()
+    }
+    /// Counts another value of a grant this runtime narrowed, such as one a task returned.
+    pub(super) fn count_grant_value(&mut self, value: u64, number: u128) {
+        if let Some((count, _)) = self.created_grants.get_mut(&number) {
+            *count += 1;
+            self.grant_records.insert(value, number);
+        }
+    }
+    pub(super) fn release_grant_value(&mut self, number: u128) {
+        let Some((count, charge)) = self.created_grants.get_mut(&number) else {
+            return;
+        };
+        *count -= 1;
+        if *count == 0 {
+            self.charged_bytes -= *charge;
+            self.created_grants.remove(&number);
+            if let Some(grant) = self.host.grant_of(number) {
+                self.host.release(grant);
+            }
+        }
     }
     pub fn launch_selected(&mut self, selected: LaunchSelections) -> Result<(), RuntimeError> {
         let mut host = native_host()?;

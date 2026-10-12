@@ -228,7 +228,7 @@ impl Runtime {
                     return self.channel_issue(out, issue);
                 }
                 let snapshot =
-                    self.snapshot(&[(value, value_kind)], self.task_limits.transfer_bytes)?;
+                    self.leaving_snapshot(&[(value, value_kind)], self.task_limits.transfer_bytes)?;
                 let charge = snapshot.charge;
                 let message = WorkMessage {
                     snapshot,
@@ -647,8 +647,10 @@ impl Runtime {
                             child.validate_value(value, call.callback_result)?;
                             // Ports not closed by the worker settle as at scope exit.
                             child.work_ports = None;
-                            let snapshot =
-                                child.snapshot(&[(value, call.callback_result)], result_budget)?;
+                            let snapshot = child.leaving_snapshot(
+                                &[(value, call.callback_result)],
+                                result_budget,
+                            )?;
                             returned_bytes
                                 .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
                                     n.checked_add(snapshot.charge)

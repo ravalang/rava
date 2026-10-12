@@ -792,11 +792,11 @@ impl Runtime {
             }
             53 | 54 => {
                 self.task_resource(a, ak)?;
-                let id = self
+                let number = self
                     .get(self.rf(a, ak, 1)?)?
-                    .to_usize()
+                    .to_u128()
                     .ok_or(RuntimeError::InvalidKind)?;
-                self.grant_index(id, Kind::State)?;
+                self.grant_number(number, Kind::State)?;
                 if code == 53 {
                     self.rf(a, ak, 2)
                 } else {
@@ -930,7 +930,7 @@ impl Runtime {
                     .get(self.rf(a, ak, 3)?)?
                     .to_i64()
                     .ok_or(RuntimeError::InvalidKind)?;
-                if grant >= 0 && self.grant_index(grant as usize, Kind::FileRead).is_err() {
+                if grant >= 0 && self.grant_number(grant as u128, Kind::FileRead).is_err() {
                     return self.failed(out, "Denied");
                 }
                 if let Some(token) = self.stream_handles.get(&a).copied() {

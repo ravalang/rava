@@ -2,7 +2,6 @@
 //! EnvironmentGrant is a role-39 carrier whose `_storage` indexes the
 //! runtime's launch grants; the host holds the captured snapshot.
 use super::*;
-use num_traits::ToPrimitive;
 use rava_host::{EnvironmentLookup, EnvironmentValue, Grant};
 
 /// EnvironmentIssue cases, in declaration order.
@@ -20,8 +19,7 @@ impl Runtime {
     /// The launch grant a carrier names, if its handle is in range; the host
     /// checks liveness, kind and generation and answers Denied otherwise.
     fn environment_grant(&self, value: u64, kind: u32) -> Option<Grant> {
-        let index = self.ri(value, kind).ok()?.to_usize()?;
-        self.grants.get(index).copied()
+        self.grant_of_value(value, kind)
     }
 
     pub(super) fn environment_operation(

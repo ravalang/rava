@@ -41,6 +41,8 @@ mod mail;
 pub mod native_build;
 pub mod policy;
 pub mod providers;
+mod registry;
+pub use registry::{MAXIMUM_LIVE_GRANTS, MAXIMUM_NARROWINGS};
 mod smtp;
 pub mod source_files;
 mod streams;
@@ -183,7 +185,15 @@ struct Entry {
     active: Arc<AtomicBool>,
     storage: Storage,
     cells: Arc<AtomicUsize>,
-    parent: Option<Grant>,
+    /// The revocation flags of the entry's ancestors, root first, then its own (`active`).
+    /// Revoking any of them revokes the entry, whether or not the ancestor's slot was reclaimed.
+    lineage: Vec<Arc<AtomicBool>>,
+    /// Created by narrowing: reclaimed once the runtime releases it and nothing uses it.
+    narrowed: bool,
+    /// The runtime holds no value of this grant.
+    released: bool,
+    /// The slot was given back; its next entry has the next generation.
+    reclaimed: bool,
     written: Arc<Mutex<usize>>,
     /// Bytes read through this grant and its narrowings, for a launch policy's read total.
     read: Arc<Mutex<u64>>,
@@ -203,6 +213,10 @@ pub struct Host {
     console: console::ConsoleState,
     id: u64,
     entries: Vec<Entry>,
+    /// Reclaimed slots, reused before the table grows.
+    free: Vec<usize>,
+    /// Narrowings so far, which name narrowed entries uniquely.
+    narrowings: u64,
     fault: Option<Fault>,
     clock: Option<i128>,
     test: bool,
@@ -322,6 +336,8 @@ impl Host {
             file_leases: Arc::default(),
             id,
             entries: vec![],
+            free: vec![],
+            narrowings: 0,
             fault: None,
             clock: None,
             test: false,
@@ -396,6 +412,7 @@ impl Host {
         }
         if let Some((index, e)) = self.entries.iter().enumerate().find(|(index, e)| {
             e.request.name == request.name
+                && !e.reclaimed
                 && e.active.load(Ordering::Acquire)
                 && self
                     .providers
@@ -433,14 +450,6 @@ impl Host {
                 index,
                 generation: e.generation,
             });
-        }
-        if self.entries.len() >= 256 {
-            return Err(HostError::limit(
-                "register grant",
-                "registered grants",
-                256,
-                self.entries.len() + 1,
-            ));
         }
         if request.file_policy.is_some_and(|p| p.maximum_entries == 0)
             || request.file_policy.is_some()
@@ -573,7 +582,14 @@ impl Host {
             }
             _ => Storage::None,
         };
-        let index = self.entries.len();
+        let (index, generation) = self.vacant_slot().ok_or_else(|| {
+            HostError::limit(
+                "register grant",
+                "live grants",
+                MAXIMUM_LIVE_GRANTS,
+                MAXIMUM_LIVE_GRANTS + 1,
+            )
+        })?;
         if request.kind == Kind::TaskAuthority {
             if request.root.is_some() {
                 return Err(HostError::request(
@@ -588,22 +604,29 @@ impl Host {
         if let Some(provider) = provider {
             self.providers.states.insert(index, provider);
         }
-        self.entries.push(Entry {
-            request,
-            generation: 1,
-            active: Arc::new(AtomicBool::new(true)),
-            storage,
-            cells: Arc::new(AtomicUsize::new(0)),
-            parent: None,
-            written: Arc::default(),
-            read: Arc::default(),
-            exact,
-            file_resource_grant: Arc::default(),
-        });
+        let active = Arc::new(AtomicBool::new(true));
+        self.place(
+            index,
+            Entry {
+                request,
+                generation,
+                lineage: vec![active.clone()],
+                active,
+                storage,
+                cells: Arc::new(AtomicUsize::new(0)),
+                narrowed: false,
+                released: false,
+                reclaimed: false,
+                written: Arc::default(),
+                read: Arc::default(),
+                exact,
+                file_resource_grant: Arc::default(),
+            },
+        );
         Ok(Grant {
             host: self.id,
             index,
-            generation: 1,
+            generation,
         })
     }
     pub fn application_urls(&self, g: Grant) -> Result<(&str, usize), HostError> {
@@ -637,10 +660,10 @@ impl Host {
             .entries
             .get(g.index)
             .ok_or_else(|| HostError::grant(None, kind.source(), None, GrantState::Unknown))?;
-        let state = if !e.active.load(Ordering::Acquire) {
+        let state = if e.reclaimed || e.generation != g.generation {
+            Some(GrantState::Stale)
+        } else if e.lineage.iter().any(|flag| !flag.load(Ordering::Acquire)) {
             Some(GrantState::Revoked)
-        } else if e.generation != g.generation {
-            Some(GrantState::Expired)
         } else if e.request.kind != kind {
             Some(GrantState::WrongKind)
         } else if kind == Kind::ProviderGrant
@@ -661,9 +684,6 @@ impl Host {
                 Some(e.request.kind.source()),
                 state,
             ));
-        }
-        if let Some(parent) = e.parent {
-            self.entry(parent, kind)?;
         }
         Ok(e)
     }
@@ -723,6 +743,7 @@ impl Host {
                 .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
                     Some(n.saturating_sub(1))
                 });
+            self.reclaim_if_unused(g.index);
         }
     }
     pub fn now(&self, g: Grant) -> Result<i128, HostError> {
@@ -1186,9 +1207,17 @@ impl Host {
                 "Only a whole-tree file grant can be narrowed to a folder beneath its root.",
             ));
         }
+        if e.lineage.len() > MAXIMUM_NARROWINGS {
+            return Err(HostError::limit(
+                "attenuate grant",
+                "grant lineage depth",
+                MAXIMUM_NARROWINGS,
+                e.lineage.len(),
+            ));
+        }
         let mut request = e.request.clone();
         request.maximum = maximum;
-        request.name = format!("{}#{}", request.name, self.entries.len());
+        request.name = format!("{}#{}", request.name, self.narrowings);
         if let Some(root) = &mut request.root {
             *root = root.join(&sub);
         } else if !sub.is_empty() {
@@ -1217,31 +1246,40 @@ impl Host {
         let written = Arc::clone(&e.written);
         let read = Arc::clone(&e.read);
         let exact = e.exact.clone();
-        let index = self.entries.len();
-        if index >= 256 {
-            return Err(HostError::limit(
+        let mut lineage = e.lineage.clone();
+        let (index, generation) = self.vacant_slot().ok_or_else(|| {
+            HostError::limit(
                 "attenuate grant",
-                "registered grants",
-                256,
-                index.saturating_add(1),
-            ));
-        }
-        self.entries.push(Entry {
-            request,
-            generation: 1,
-            active: Arc::new(AtomicBool::new(true)),
-            storage,
-            cells: Arc::new(AtomicUsize::new(0)),
-            parent: Some(g),
-            written,
-            read,
-            exact,
-            file_resource_grant: Arc::default(),
-        });
+                "live grants",
+                MAXIMUM_LIVE_GRANTS,
+                MAXIMUM_LIVE_GRANTS + 1,
+            )
+        })?;
+        let active = Arc::new(AtomicBool::new(true));
+        lineage.push(active.clone());
+        self.narrowings += 1;
+        self.place(
+            index,
+            Entry {
+                request,
+                generation,
+                active,
+                storage,
+                cells: Arc::new(AtomicUsize::new(0)),
+                lineage,
+                narrowed: true,
+                released: false,
+                reclaimed: false,
+                written,
+                read,
+                exact,
+                file_resource_grant: Arc::default(),
+            },
+        );
         Ok(Grant {
             host: self.id,
             index,
-            generation: 1,
+            generation,
         })
     }
 }
@@ -1777,7 +1815,10 @@ impl Host {
                 active: entry.active.clone(),
                 storage,
                 cells: entry.cells.clone(),
-                parent: entry.parent,
+                lineage: entry.lineage.clone(),
+                narrowed: entry.narrowed,
+                released: entry.released,
+                reclaimed: entry.reclaimed,
                 written: entry.written.clone(),
                 read: entry.read.clone(),
                 exact: entry.exact.clone(),
@@ -1795,6 +1836,8 @@ impl Host {
             console: self.console.clone(),
             id: self.id,
             entries,
+            free: self.free.clone(),
+            narrowings: self.narrowings,
             fault: self.fault,
             clock: self.clock,
             test: self.test,

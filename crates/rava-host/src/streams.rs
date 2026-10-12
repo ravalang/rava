@@ -24,6 +24,12 @@ pub(super) struct Input {
     ended: bool,
     read_fault: Option<usize>,
 }
+impl Input {
+    /// The registry slot and generation of the grant the stream was opened under.
+    pub(super) fn grant_slot(&self) -> (usize, u64) {
+        (self.grant.index, self.grant.generation)
+    }
+}
 #[derive(Debug)]
 enum InputData {
     File(std::fs::File),
@@ -195,6 +201,10 @@ impl Host {
             InputData::File(file) => unix::close(file).is_ok(),
             InputData::Memory { .. } => true,
         };
+        // A released grant gives its slot back once its last stream closes.
+        if input.grant.index < self.entries.len() {
+            self.reclaim_if_unused(input.grant.index);
+        }
         if !eligible {
             return Err(PullIssue::Denied);
         }

@@ -33,6 +33,32 @@ pub(super) struct Schemas {
     mutable: bool,
 }
 impl Runtime {
+    /// A snapshot for another task's runtime, through a result or a channel. A grant narrowed
+    /// here cannot leave: other runtimes' hosts do not hold its slot.
+    pub(super) fn leaving_snapshot(
+        &mut self,
+        roots: &[(u64, u32)],
+        maximum: usize,
+    ) -> Result<Snapshot, RuntimeError> {
+        if !self.grant_records.is_empty() {
+            let managed = roots
+                .iter()
+                .filter_map(|(v, k)| records::managed(*k).then_some(*v))
+                .collect::<Vec<_>>();
+            for handle in self.reachable_roots(&managed, None)? {
+                if self.grant_records.contains_key(&handle) {
+                    let kind = self.actual_kind(handle)?;
+                    return Err(RuntimeError::Host(rava_host::HostError::resource(
+                        "transfer task value",
+                        self.display_type(kind, ""),
+                        "it was narrowed inside the producing task",
+                        "Narrow the grant in the task that uses it, or return what the task produced with it.",
+                    )));
+                }
+            }
+        }
+        self.snapshot(roots, maximum)
+    }
     pub(super) fn snapshot(
         &mut self,
         roots: &[(u64, u32)],
@@ -304,6 +330,14 @@ impl Runtime {
                         token,
                     ),
                 );
+            }
+        }
+        // A returned value of a grant this runtime narrowed keeps that grant's slot alive.
+        if !self.created_grants.is_empty() {
+            for handle in mapping.values().copied() {
+                if let Some(number) = self.grant_number_of(handle) {
+                    self.count_grant_value(handle, number);
+                }
             }
         }
         let result = *mapping.get(&root).ok_or(RuntimeError::InvalidHandle)?;
