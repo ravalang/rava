@@ -438,6 +438,14 @@ impl Runtime {
             )));
         }
         self.tick()?;
+        if (394..=398).contains(&code) {
+            let grant = if matches!(code, 394 | 397) {
+                "FileRead"
+            } else {
+                "FileWrite"
+            };
+            return self.domain_stream(code - 245, grant, args, out);
+        }
         if code == 328 {
             return self.wrapped_string(out, String::new());
         }

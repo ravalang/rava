@@ -110,7 +110,7 @@ impl CollectionOp {
 mod tests {
     #[test]
     fn every_collection_operation_has_a_surface_identity() {
-        for code in 0..=388 {
+        for code in 0..=398 {
             if let Ok(op) = super::CollectionOp::from_code(code) {
                 assert!(!op.diagnostic_name().is_empty());
             }

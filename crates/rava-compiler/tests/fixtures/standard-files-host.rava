@@ -5,23 +5,23 @@ import Rava.IO as IO
 def io exercise(at target of RelativePath, using writes of FileWrite, reading reads of FileRead) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
   return when call Files.open file writer(to: target, using: writes)
     is perfect with writer then
-      let wrote be call IO.write bytes(content: call encode utf8(from: "hello"), to: writer, wait: IO.Wait.Unbounded)
+      let wrote be call Files.write to file(content: call encode utf8(from: "hello"), to: writer, wait: IO.Wait.Unbounded)
       let wrote_ok be wrote == (perfect with IO.WriteProgress {accepted: 5, uncertain: 0})
-      let flushed be call IO.flush writer(writer: writer, wait: IO.Wait.Unbounded)
+      let flushed be call Files.flush file writer(writer: writer, wait: IO.Wait.Unbounded)
       let flush_ok be when flushed
         is perfect with receipt then
           yield receipt.byte_count == 5 and receipt.path == target and receipt.atomic
         is anything then
           yield false
-      let closed be call IO.close writer(writer: writer)
+      let closed be call Files.close file writer(writer: writer)
       let closed_ok be closed == (perfect with ())
       yield when call Files.open file reader(from: target, using: reads)
         is perfect with reader then
-          let content be call IO.read bytes(from: reader, maximum: 5, wait: IO.Wait.Unbounded)
+          let content be call Files.read from file(from: reader, maximum: 5, wait: IO.Wait.Unbounded)
           let content_ok be content == (perfect with (present with call encode utf8(from: "hello")))
-          let ended be call IO.read bytes(from: reader, maximum: 5, wait: IO.Wait.Unbounded)
+          let ended be call Files.read from file(from: reader, maximum: 5, wait: IO.Wait.Unbounded)
           let ended_ok be ended == (perfect with absent)
-          let read_closed be call IO.close reader(reader: reader)
+          let read_closed be call Files.close file reader(reader: reader)
           let read_closed_ok be read_closed == (perfect with ())
           yield flush_ok and wrote_ok and content_ok and ended_ok and closed_ok and read_closed_ok
         is anything then

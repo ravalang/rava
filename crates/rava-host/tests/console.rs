@@ -88,11 +88,18 @@ fn test_io_registration_preserves_console_acquisition_and_transfers() {
     h.close_resource(reader, 1).unwrap().unwrap();
     for channel in [Channel::Output, Channel::Error] {
         let writer = open(&h, g, channel);
+        // Console stream operations check that a stream belongs to a console grant.
+        assert_eq!(h.stream_grant_kind(writer), Some("Console"));
         h.write_bytes(writer, 1, b"output", Ok(EffectiveWait::Unbounded), &c)
             .unwrap()
             .unwrap();
         assert_eq!(fixture.output(channel), b"output");
         h.close_resource(writer, 1).unwrap().unwrap();
+        assert_eq!(
+            h.stream_grant_kind(writer),
+            None,
+            "a closed stream names no grant"
+        );
     }
 }
 #[test]

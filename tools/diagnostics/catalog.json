@@ -4979,6 +4979,7 @@
       ],
       "producers": [
         "crates/rava-source/src/diagnostic/entry.rs::missing",
+        "crates/rava-source/src/diagnostic/entry.rs::optional_grant_language",
         "crates/rava-source/src/diagnostic/entry.rs::parameters"
       ],
       "codes": [
@@ -7439,7 +7440,7 @@
     {
       "producer": "crates/rava-codegen/src/lib.rs::emit_for_entry",
       "constructors": 1,
-      "sha256": "a012ada7fb2d9f53c9f3ae5121bc1d2f2e787ab653c88a4aae5096abecef715a"
+      "sha256": "ccb02ae6c405952499cae21ca2d1e94cf2733267b55c59cad3d45ca2d744fa1e"
     },
     {
       "producer": "crates/rava-compiler/src/concept_lowering.rs::failure",
@@ -7910,6 +7911,11 @@
       "producer": "crates/rava-source/src/diagnostic/entry.rs::parameters",
       "constructors": 1,
       "sha256": "4485ca5455a047b947e923ff8bf1ed6f220b48df0bebd9c8877622a45df12cf0"
+    },
+    {
+      "producer": "crates/rava-source/src/diagnostic/entry.rs::optional_grant_language",
+      "constructors": 1,
+      "sha256": "c764d2ccc977b8c0c01d3b0cebab993b8ce927914482312924b1badde3924d5e"
     },
     {
       "producer": "crates/rava-source/src/diagnostic/output.rs::diagnostic",

@@ -396,6 +396,11 @@ impl Host {
         self.resources.as_ref().ok_or(IoFault(Refusal::UnknownKind))
     }
 
+    /// The kind of the grant a stream was opened under, for operations that serve one domain's
+    /// streams: `Console`, `FileRead` or `FileWrite`.
+    pub fn stream_grant_kind(&self, token: ResourceRef) -> Option<&'static str> {
+        self.table().ok()?.resource_grant_kind(token)
+    }
     pub(crate) fn table(&self) -> Result<MutexGuard<'_, ExtensionResources>, IoFault> {
         Ok(self
             .resource_table()?

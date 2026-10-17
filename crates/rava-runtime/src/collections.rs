@@ -295,6 +295,15 @@ impl Runtime {
                 .len(),
             // Grant narrowing: two arguments each.
             381..=388 => 2,
+            // Console and file stream operations.
+            389..=393 => rava_core::console::OPERATIONS
+                .iter()
+                .find(|op| op.code == operation)
+                .map_or(0, |op| op.parameters.len()),
+            394..=398 => rava_core::files::OPERATIONS
+                .iter()
+                .find(|op| op.code == operation)
+                .map_or(0, |op| op.parameters.len()),
             300..=323 => rava_core::protocols::OPERATIONS[(operation - 300) as usize]
                 .parameters
                 .len(),
@@ -410,8 +419,8 @@ impl Runtime {
             271..=278 => self.statistics_operation(operation, args, out),
             279..=286 => self.binary_operation(operation, args, out),
             358..=380 => self.time_operation(operation, args, out),
-            352..=357 | 388 => self.console_operation(operation, args, out),
-            328..=351 | 381..=386 => self.files_operation(operation, args, out),
+            352..=357 | 388..=393 => self.console_operation(operation, args, out),
+            328..=351 | 381..=386 | 394..=398 => self.files_operation(operation, args, out),
             387 => self.environment_operation(operation, args, out),
             326..=327 => self.toml_operation(operation, args, out),
             324..=325 => self.csv_operation(operation, args, out),

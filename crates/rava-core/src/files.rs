@@ -237,6 +237,61 @@ pub const OPERATIONS: &[Operation] = &[
         result: "Outcome<FileWrite,Rava.Files.FilesIssue>",
         effects: 2,
     },
+    Operation {
+        name: "read from file",
+        code: 394,
+        parameters: &[
+            ("from", "Rava.IO.Reader<FileReadIssue,CloseIssue>"),
+            ("maximum", "Nat"),
+            ("wait", "Rava.IO.Wait"),
+        ],
+        result: "Outcome<Option<Bytes>,Rava.IO.ReadFailure<FileReadIssue>>",
+        effects: 1,
+    },
+    Operation {
+        name: "write to file",
+        code: 395,
+        parameters: &[
+            ("content", "Bytes"),
+            (
+                "to",
+                "Rava.IO.Writer<FileWriteIssue,WriteReceipt,CloseIssue>",
+            ),
+            ("wait", "Rava.IO.Wait"),
+        ],
+        result: "Outcome<Rava.IO.WriteProgress,Rava.IO.WriteFailure<FileWriteIssue>>",
+        effects: 2,
+    },
+    Operation {
+        name: "flush file writer",
+        code: 396,
+        parameters: &[
+            (
+                "writer",
+                "Rava.IO.Writer<FileWriteIssue,WriteReceipt,CloseIssue>",
+            ),
+            ("wait", "Rava.IO.Wait"),
+        ],
+        result: "Outcome<WriteReceipt,Rava.IO.FlushFailure<FileWriteIssue,WriteReceipt>>",
+        effects: 2,
+    },
+    Operation {
+        name: "close file reader",
+        code: 397,
+        parameters: &[("reader", "Rava.IO.Reader<FileReadIssue,CloseIssue>")],
+        result: "Outcome<Unit,Rava.IO.CloseFailure<CloseIssue>>",
+        effects: 1,
+    },
+    Operation {
+        name: "close file writer",
+        code: 398,
+        parameters: &[(
+            "writer",
+            "Rava.IO.Writer<FileWriteIssue,WriteReceipt,CloseIssue>",
+        )],
+        result: "Outcome<Unit,Rava.IO.CloseFailure<CloseIssue>>",
+        effects: 2,
+    },
 ];
 
 pub fn is_operation(code: u32) -> bool {

@@ -1394,3 +1394,223 @@ public def temporary path(of scratch of TemporaryDirectory) ret RelativePath =
 ## ```
 public def finish temporary directory(directory scratch of TemporaryDirectory, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
   return call _rava_files_finish_temporary_directory(directory: scratch, using: writes)
+
+## @rava 1
+## Read up to a number of bytes from a file reader, as IO's read bytes does, needing only FileRead.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Read up to a number of bytes from a file reader, as IO's read bytes does, needing only FileRead. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Files's streams, by their reason types, and requires only FileRead.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## maximum bounds the bytes returned; absent is the end of the file, observed after a zero-byte read.
+## @failure
+## ReadFailure of FileReadIssue keeps the bytes already read, as IO's read bytes does.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires FileRead only. Bytes read count against the grant's read totals and stream bound.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example read-from-file check
+## ```rava
+## domain FilesExampleReadFromFile
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(from reader of IO.Reader of (FileReadIssue, CloseIssue)) ret Outcome of (Option of Bytes) because IO.ReadFailure of (FileReadIssue) requires [FileRead] =
+##   return call Files.read from file(from: reader, maximum: 64, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def read from file(from reader of IO.Reader of (FileReadIssue, CloseIssue), maximum of Nat, wait of IO.Wait) ret Outcome of (Option of Bytes) because IO.ReadFailure of (FileReadIssue) requires [FileRead] =
+  return call _rava_files_read_from_file(from: reader, maximum: maximum, wait: wait)
+
+## @rava 1
+## Write bytes to a file writer, as IO's write bytes does, needing only FileWrite.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Write bytes to a file writer, as IO's write bytes does, needing only FileWrite. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Files's streams, by their reason types, and requires only FileWrite.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## Empty content writes nothing and succeeds.
+## @failure
+## WriteFailure of FileWriteIssue reports the accepted prefix and any uncertain bytes.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires FileWrite only. Written bytes count against the grant's write totals.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example write-to-file check
+## ```rava
+## domain FilesExampleWriteToFile
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(to writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) ret Outcome of IO.WriteProgress because IO.WriteFailure of (FileWriteIssue) requires [FileWrite] =
+##   return call Files.write to file(content: call encode utf8(from: "line"), to: writer, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def write to file(content of Bytes, to writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue), wait of IO.Wait) ret Outcome of IO.WriteProgress because IO.WriteFailure of (FileWriteIssue) requires [FileWrite] =
+  return call _rava_files_write_to_file(content: content, to: writer, wait: wait)
+
+## @rava 1
+## Flush a file writer and publish its content once, as IO's flush writer does, needing only FileWrite.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Flush a file writer and publish its content once, as IO's flush writer does, needing only FileWrite. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Files's streams, by their reason types, and requires only FileWrite.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## A writer with nothing written publishes an empty file.
+## @failure
+## FlushFailure of FileWriteIssue and WriteReceipt keeps the receipt when one is available.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires FileWrite only.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example flush-file-writer check
+## ```rava
+## domain FilesExampleFlushFileWriter
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) ret Outcome of WriteReceipt because IO.FlushFailure of (FileWriteIssue, WriteReceipt) requires [FileWrite] =
+##   return call Files.flush file writer(writer: writer, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def flush file writer(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue), wait of IO.Wait) ret Outcome of WriteReceipt because IO.FlushFailure of (FileWriteIssue, WriteReceipt) requires [FileWrite] =
+  return call _rava_files_flush_file_writer(writer: writer, wait: wait)
+
+## @rava 1
+## Close a file reader, as IO's close reader does, needing only FileRead.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Close a file reader, as IO's close reader does, needing only FileRead. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Files's streams, by their reason types, and requires only FileRead.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## Closing at the end of the file succeeds.
+## @failure
+## CloseFailure of CloseIssue reports a failed settlement; the reader is consumed either way.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires FileRead only. Closing works after revocation, so a revoked reader can still be settled.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example close-file-reader check
+## ```rava
+## domain FilesExampleCloseFileReader
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(reader of IO.Reader of (FileReadIssue, CloseIssue)) ret Outcome of Unit because IO.CloseFailure of (CloseIssue) requires [FileRead] =
+##   return call Files.close file reader(reader: reader)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def close file reader(reader of IO.Reader of (FileReadIssue, CloseIssue)) ret Outcome of Unit because IO.CloseFailure of (CloseIssue) requires [FileRead] =
+  return call _rava_files_close_file_reader(reader: reader)
+
+## @rava 1
+## Close a file writer, as IO's close writer does, needing only FileWrite.
+## @capabilities ["SYS-01", "SYS-02"]
+## @since "stdlib-evolution"
+## @profiles ["rava-files-0.0.2"]
+## @meaning
+## Close a file writer, as IO's close writer does, needing only FileWrite. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Files's streams, by their reason types, and requires only FileWrite.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## Closing an unflushed writer discards its content. Close never flushes implicitly.
+## @failure
+## CloseFailure of CloseIssue reports a failed settlement, including discarded unflushed content.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires FileWrite only. Closing works after revocation, so a revoked writer can still be settled.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example close-file-writer check
+## ```rava
+## domain FilesExampleCloseFileWriter
+## import Rava.Files as Files
+## import Rava.IO as IO
+##
+## def example(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) ret Outcome of Unit because IO.CloseFailure of (CloseIssue) requires [FileWrite] =
+##   return call Files.close file writer(writer: writer)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def close file writer(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) ret Outcome of Unit because IO.CloseFailure of (CloseIssue) requires [FileWrite] =
+  return call _rava_files_close_file_writer(writer: writer)

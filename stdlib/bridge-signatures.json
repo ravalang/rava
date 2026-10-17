@@ -1063,6 +1063,101 @@
             }
           ],
           "result": "Outcome<Console,Rava.Console.ConsoleIssue>"
+        },
+        {
+          "code": 389,
+          "effects": [
+            "Console"
+          ],
+          "intrinsic": "_rava_console_read_from_console",
+          "name": "read from console",
+          "parameters": [
+            {
+              "label": "from",
+              "type": "Rava.IO.Reader<Rava.Console.ConsoleIssue,Rava.Console.ConsoleIssue>"
+            },
+            {
+              "label": "maximum",
+              "type": "Nat"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Option<Bytes>,Rava.IO.ReadFailure<Rava.Console.ConsoleIssue>>"
+        },
+        {
+          "code": 390,
+          "effects": [
+            "Console"
+          ],
+          "intrinsic": "_rava_console_write_to_console",
+          "name": "write to console",
+          "parameters": [
+            {
+              "label": "content",
+              "type": "Bytes"
+            },
+            {
+              "label": "to",
+              "type": "Rava.IO.Writer<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt,Rava.Console.ConsoleIssue>"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.IO.WriteProgress,Rava.IO.WriteFailure<Rava.Console.ConsoleIssue>>"
+        },
+        {
+          "code": 391,
+          "effects": [
+            "Console"
+          ],
+          "intrinsic": "_rava_console_flush_console_writer",
+          "name": "flush console writer",
+          "parameters": [
+            {
+              "label": "writer",
+              "type": "Rava.IO.Writer<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt,Rava.Console.ConsoleIssue>"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Console.ConsoleReceipt,Rava.IO.FlushFailure<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt>>"
+        },
+        {
+          "code": 392,
+          "effects": [
+            "Console"
+          ],
+          "intrinsic": "_rava_console_close_console_reader",
+          "name": "close console reader",
+          "parameters": [
+            {
+              "label": "reader",
+              "type": "Rava.IO.Reader<Rava.Console.ConsoleIssue,Rava.Console.ConsoleIssue>"
+            }
+          ],
+          "result": "Outcome<Unit,Rava.IO.CloseFailure<Rava.Console.ConsoleIssue>>"
+        },
+        {
+          "code": 393,
+          "effects": [
+            "Console"
+          ],
+          "intrinsic": "_rava_console_close_console_writer",
+          "name": "close console writer",
+          "parameters": [
+            {
+              "label": "writer",
+              "type": "Rava.IO.Writer<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt,Rava.Console.ConsoleIssue>"
+            }
+          ],
+          "result": "Outcome<Unit,Rava.IO.CloseFailure<Rava.Console.ConsoleIssue>>"
         }
       ],
       "types": [
@@ -1932,6 +2027,101 @@
             }
           ],
           "result": "Outcome<FileWrite,Rava.Files.FilesIssue>"
+        },
+        {
+          "code": 394,
+          "effects": [
+            "FileRead"
+          ],
+          "intrinsic": "_rava_files_read_from_file",
+          "name": "read from file",
+          "parameters": [
+            {
+              "label": "from",
+              "type": "Rava.IO.Reader<FileReadIssue,CloseIssue>"
+            },
+            {
+              "label": "maximum",
+              "type": "Nat"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Option<Bytes>,Rava.IO.ReadFailure<FileReadIssue>>"
+        },
+        {
+          "code": 395,
+          "effects": [
+            "FileWrite"
+          ],
+          "intrinsic": "_rava_files_write_to_file",
+          "name": "write to file",
+          "parameters": [
+            {
+              "label": "content",
+              "type": "Bytes"
+            },
+            {
+              "label": "to",
+              "type": "Rava.IO.Writer<FileWriteIssue,WriteReceipt,CloseIssue>"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.IO.WriteProgress,Rava.IO.WriteFailure<FileWriteIssue>>"
+        },
+        {
+          "code": 396,
+          "effects": [
+            "FileWrite"
+          ],
+          "intrinsic": "_rava_files_flush_file_writer",
+          "name": "flush file writer",
+          "parameters": [
+            {
+              "label": "writer",
+              "type": "Rava.IO.Writer<FileWriteIssue,WriteReceipt,CloseIssue>"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<WriteReceipt,Rava.IO.FlushFailure<FileWriteIssue,WriteReceipt>>"
+        },
+        {
+          "code": 397,
+          "effects": [
+            "FileRead"
+          ],
+          "intrinsic": "_rava_files_close_file_reader",
+          "name": "close file reader",
+          "parameters": [
+            {
+              "label": "reader",
+              "type": "Rava.IO.Reader<FileReadIssue,CloseIssue>"
+            }
+          ],
+          "result": "Outcome<Unit,Rava.IO.CloseFailure<CloseIssue>>"
+        },
+        {
+          "code": 398,
+          "effects": [
+            "FileWrite"
+          ],
+          "intrinsic": "_rava_files_close_file_writer",
+          "name": "close file writer",
+          "parameters": [
+            {
+              "label": "writer",
+              "type": "Rava.IO.Writer<FileWriteIssue,WriteReceipt,CloseIssue>"
+            }
+          ],
+          "result": "Outcome<Unit,Rava.IO.CloseFailure<CloseIssue>>"
         }
       ],
       "types": [

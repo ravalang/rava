@@ -574,6 +574,16 @@ impl ExtensionResources {
         }
     }
 
+    /// The kind of the grant a live resource was opened under, as the grant was issued
+    /// (`Console`, `FileRead`, `FileWrite`); `None` for a stale or foreign token.
+    pub(crate) fn resource_grant_kind(&self, token: ResourceRef) -> Option<&'static str> {
+        if token.host != self.host {
+            return None;
+        }
+        let entry = self.slots.get(token.slot as usize)?.as_ref()?;
+        (entry.generation == token.generation && entry.kind.nominal_type == token.kind)
+            .then_some(entry.grant.kind)
+    }
     fn entry(&mut self, token: ResourceRef, task: TaskId) -> Result<&mut Slot, Refusal> {
         if token.host != self.host {
             return Err(Refusal::WrongHost);

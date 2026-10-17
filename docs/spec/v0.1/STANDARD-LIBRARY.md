@@ -440,7 +440,10 @@ host's timers is refused, and a Deadline from another host is unsupported.
 
 `Rava.IO` also defines the common byte-stream interface that file, console and network support
 provide. `Rava.Files` acquires file readers and writers and `Rava.Console` the standard
-input, output and error streams; network support will provide more.
+input, output and error streams; network support will provide more. Because one IO function serves
+every kind of stream, it requires the full effect ceiling below. `Rava.Console` and `Rava.Files`
+each mirror the five byte operations for their own streams, requiring only `Console`, or
+`FileRead` or `FileWrite`, so a program that prints declares `Console` and not `Network`.
 
 | Function and labels | Result |
 | --- | --- |
@@ -955,7 +958,7 @@ specifies cancellation, checked allocation, parser stack and rollback boundaries
 
 ## Paths, files and temporary ownership
 
-`Rava.Files` supplies 24 operations over Core's explicit FileRead and FileWrite
+`Rava.Files` supplies 35 operations over Core's explicit FileRead and FileWrite
 capabilities. Its path operations construct the root, append one checked child,
 find the parent or file name, list segments and render a relative path. Narrowing
 retains ancestor revocation and shared grant quotas. Enumeration supplies direct
@@ -972,7 +975,9 @@ completed-change evidence. FileWrite grants require `remove = true` for removal;
 `maximum_entries` bounds enumeration and namespace work. Unspecified entry limits
 use 65,536. Traversal has an execution depth ceiling of 128.
 
-File readers and writers use Rava.IO. This regular-file profile accepts Unbounded
+File readers and writers use Rava.IO, or `read from file`, `write to file`, `flush file writer`,
+`close file reader` and `close file writer`, which run the same kernels and require only
+`FileRead` or `FileWrite`. This regular-file profile accepts Unbounded
 waits; Immediate and finite waits return UnsupportedWait before host work.
 Writers stage their content, publish once on flush, and freeze content at that
 point. A durability failure permits retrying durability only. Closing accepted,
@@ -993,10 +998,14 @@ composition example.
 
 ## Console streams and application exit
 
-Rava.Console supplies ten operations: standard input, standard output, standard
-error, terminal info, render line, exit status, success, failure, exit code and
-presentation. Design 125 specifies their contracts. Console grants use positive
-maximum_bytes and share the allowance across process channels. IO owners lease
+Rava.Console supplies sixteen operations: standard input, standard output, standard
+error, terminal info, render line, exit status, success, failure, exit code,
+presentation and limit console, and the stream operations `read from console`,
+`write to console`, `flush console writer`, `close console reader` and
+`close console writer`, which run IO's kernels on console streams and require only
+`Console`. Design 125 specifies the console contracts. A launch policy's console grant
+lists `read` and `write`, and its `maximum_write_bytes` counts written bytes; a legacy
+grant's `maximum_bytes` is shared across process channels. IO owners lease
 one channel until consuming close; byte operations retain partial progress.
 The real macOS profile supports Unbounded waits and protects writes from SIGPIPE.
 Other real writer targets currently return Unavailable.

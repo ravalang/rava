@@ -524,3 +524,223 @@ public def presentation(for info of TerminalInfo, color policy of ColorPolicy) r
 ## ```
 public def limit console(to bytes of Nat, from console of Console) ret Outcome of Console because (ConsoleIssue) requires [Console] =
   return call _rava_console_limit_console(to: bytes, from: console)
+
+## @rava 1
+## Read up to a number of bytes from a console reader, as IO's read bytes does, needing only Console.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Read up to a number of bytes from a console reader, as IO's read bytes does, needing only Console. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Console's streams, by their reason types, and requires only Console.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## maximum bounds the bytes returned; absent is the end of standard input, observed after a zero-byte read.
+## @failure
+## ReadFailure of ConsoleIssue keeps the bytes already read, as IO's read bytes does.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires Console only. Under a launch policy the reader exists only for a grant with the read action.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example read-from-console check
+## ```rava
+## domain ConsoleExampleReadFromConsole
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+##
+## def example(from reader of IO.Reader of (Terminal.ConsoleIssue, Terminal.ConsoleIssue)) ret Outcome of (Option of Bytes) because IO.ReadFailure of (Terminal.ConsoleIssue) requires [Console] =
+##   return call Terminal.read from console(from: reader, maximum: 64, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def read from console(from reader of IO.Reader of (ConsoleIssue, ConsoleIssue), maximum of Nat, wait of IO.Wait) ret Outcome of (Option of Bytes) because IO.ReadFailure of (ConsoleIssue) requires [Console] =
+  return call _rava_console_read_from_console(from: reader, maximum: maximum, wait: wait)
+
+## @rava 1
+## Write bytes to a console writer, as IO's write bytes does, needing only Console.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Write bytes to a console writer, as IO's write bytes does, needing only Console. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Console's streams, by their reason types, and requires only Console.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## Empty content writes nothing and succeeds.
+## @failure
+## WriteFailure of ConsoleIssue reports the accepted prefix and any uncertain bytes; TooLarge marks the grant's write total.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires Console only. Written bytes count against the grant's write totals.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example write-to-console check
+## ```rava
+## domain ConsoleExampleWriteToConsole
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+##
+## def example(to writer of IO.Writer of (Terminal.ConsoleIssue, Terminal.ConsoleReceipt, Terminal.ConsoleIssue)) ret Outcome of IO.WriteProgress because IO.WriteFailure of (Terminal.ConsoleIssue) requires [Console] =
+##   return call Terminal.write to console(content: call encode utf8(from: "line"), to: writer, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def write to console(content of Bytes, to writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue), wait of IO.Wait) ret Outcome of IO.WriteProgress because IO.WriteFailure of (ConsoleIssue) requires [Console] =
+  return call _rava_console_write_to_console(content: content, to: writer, wait: wait)
+
+## @rava 1
+## Flush a console writer and return its cumulative receipt, as IO's flush writer does, needing only Console.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Flush a console writer and return its cumulative receipt, as IO's flush writer does, needing only Console. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Console's streams, by their reason types, and requires only Console.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## A writer with nothing written flushes and reports zero accepted bytes.
+## @failure
+## FlushFailure of ConsoleIssue and ConsoleReceipt keeps the receipt when one is available.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires Console only.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example flush-console-writer check
+## ```rava
+## domain ConsoleExampleFlushConsoleWriter
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+##
+## def example(writer of IO.Writer of (Terminal.ConsoleIssue, Terminal.ConsoleReceipt, Terminal.ConsoleIssue)) ret Outcome of Terminal.ConsoleReceipt because IO.FlushFailure of (Terminal.ConsoleIssue, Terminal.ConsoleReceipt) requires [Console] =
+##   return call Terminal.flush console writer(writer: writer, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def flush console writer(writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue), wait of IO.Wait) ret Outcome of ConsoleReceipt because IO.FlushFailure of (ConsoleIssue, ConsoleReceipt) requires [Console] =
+  return call _rava_console_flush_console_writer(writer: writer, wait: wait)
+
+## @rava 1
+## Close a console reader, as IO's close reader does, needing only Console.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Close a console reader, as IO's close reader does, needing only Console. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Console's streams, by their reason types, and requires only Console.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## Closing at the end of input succeeds.
+## @failure
+## CloseFailure of ConsoleIssue reports a failed settlement; the reader is consumed either way.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires Console only. Closing works after revocation, so a revoked reader can still be settled.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example close-console-reader check
+## ```rava
+## domain ConsoleExampleCloseConsoleReader
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+##
+## def example(reader of IO.Reader of (Terminal.ConsoleIssue, Terminal.ConsoleIssue)) ret Outcome of Unit because IO.CloseFailure of (Terminal.ConsoleIssue) requires [Console] =
+##   return call Terminal.close console reader(reader: reader)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def close console reader(reader of IO.Reader of (ConsoleIssue, ConsoleIssue)) ret Outcome of Unit because IO.CloseFailure of (ConsoleIssue) requires [Console] =
+  return call _rava_console_close_console_reader(reader: reader)
+
+## @rava 1
+## Close a console writer, as IO's close writer does, needing only Console.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Close a console writer, as IO's close writer does, needing only Console. Generic IO serves every kind of stream and so requires its full effect ceiling; this operation accepts only Rava.Console's streams, by their reason types, and requires only Console.
+## @origin
+## Arguments evaluate in written order. The stream was opened under an explicitly supplied grant.
+## @absence
+## Closing without writing succeeds. Close never flushes implicitly.
+## @failure
+## CloseFailure of ConsoleIssue reports a failed settlement; the writer is consumed either way.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults. A stream opened under another domain's grant reaching this operation is a host invariant fault, and nothing is transferred.
+## @authority
+## Requires Console only. Closing works after revocation, so a revoked writer can still be settled.
+## @lifecycle
+## The stream is a task-owned affine resource, as IO's operations treat it.
+## @cancellation
+## Host calls poll cancellation and revocation between chunks and interrupted attempts, as IO's operations do.
+## @cost
+## The same as the IO operation it mirrors: bounded chunks, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for each domain's streams, the effect each requires and the refusal of another domain's stream.
+## @example close-console-writer check
+## ```rava
+## domain ConsoleExampleCloseConsoleWriter
+## import Rava.Console as Terminal
+## import Rava.IO as IO
+##
+## def example(writer of IO.Writer of (Terminal.ConsoleIssue, Terminal.ConsoleReceipt, Terminal.ConsoleIssue)) ret Outcome of Unit because IO.CloseFailure of (Terminal.ConsoleIssue) requires [Console] =
+##   return call Terminal.close console writer(writer: writer)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def close console writer(writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue)) ret Outcome of Unit because IO.CloseFailure of (ConsoleIssue) requires [Console] =
+  return call _rava_console_close_console_writer(writer: writer)

@@ -1589,7 +1589,7 @@ fn files_documentation_preserves_public_contracts_and_checks_every_example() {
         .iter()
         .filter(|o| o["symbol"]["key"]["module"]["domain"] == "Rava.Files")
         .collect();
-    assert_eq!(operations.len(), 30);
+    assert_eq!(operations.len(), 35);
     assert!(
         operations.iter().all(|o| o["completeness"] == "complete"),
         "{operations:?}"
@@ -1646,7 +1646,7 @@ fn console_documentation_preserves_public_contracts_and_checks_every_example() {
         .iter()
         .filter(|o| o["symbol"]["key"]["module"]["domain"] == "Rava.Console")
         .collect();
-    assert_eq!(operations.len(), 11);
+    assert_eq!(operations.len(), 16);
     assert!(
         operations.iter().all(|o| o["completeness"] == "complete"),
         "{operations:?}"

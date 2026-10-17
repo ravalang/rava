@@ -5,8 +5,8 @@ import Rava.IO as IO
 def read input(using console of Console) ret Bytes requires [FileRead, FileWrite, Network, Console, State] =
   return when call Terminal.standard input(using: console)
     is perfect with reader then
-      let result be call IO.read bytes(from: reader, maximum: 4, wait: IO.Wait.Unbounded)
-      let closed be call IO.close reader(reader: reader)
+      let result be call Terminal.read from console(from: reader, maximum: 4, wait: IO.Wait.Unbounded)
+      let closed be call Terminal.close console reader(reader: reader)
       let closed_ok be when closed
         is anything then
           yield true
@@ -30,9 +30,9 @@ def write content(content of Bytes, errors of Bool, using console of Console) re
       yield call Terminal.standard output(using: console)
   return when acquired
     is perfect with writer then
-      let wrote be call IO.write bytes(content: content, to: writer, wait: IO.Wait.Unbounded)
-      let flushed be call IO.flush writer(writer: writer, wait: IO.Wait.Unbounded)
-      let closed be call IO.close writer(writer: writer)
+      let wrote be call Terminal.write to console(content: content, to: writer, wait: IO.Wait.Unbounded)
+      let flushed be call Terminal.flush console writer(writer: writer, wait: IO.Wait.Unbounded)
+      let closed be call Terminal.close console writer(writer: writer)
       let flush_ok be when flushed
         is perfect with receipt then
           yield receipt.accepted == 4

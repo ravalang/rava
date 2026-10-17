@@ -71,6 +71,9 @@ impl Runtime {
             )));
         }
         self.tick()?;
+        if (389..=393).contains(&code) {
+            return self.domain_stream(code - 240, "Console", args, out);
+        }
         if code == 356 {
             return self.console_line(args, out);
         }

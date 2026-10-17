@@ -57,6 +57,67 @@ pub const OPERATIONS: &[Operation] = &[
         result: "Outcome<Console,Rava.Console.ConsoleIssue>",
         effects: 32,
     },
+    Operation {
+        name: "read from console",
+        code: 389,
+        parameters: &[
+            (
+                "from",
+                "Rava.IO.Reader<Rava.Console.ConsoleIssue,Rava.Console.ConsoleIssue>",
+            ),
+            ("maximum", "Nat"),
+            ("wait", "Rava.IO.Wait"),
+        ],
+        result: "Outcome<Option<Bytes>,Rava.IO.ReadFailure<Rava.Console.ConsoleIssue>>",
+        effects: 32,
+    },
+    Operation {
+        name: "write to console",
+        code: 390,
+        parameters: &[
+            ("content", "Bytes"),
+            (
+                "to",
+                "Rava.IO.Writer<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt,Rava.Console.ConsoleIssue>",
+            ),
+            ("wait", "Rava.IO.Wait"),
+        ],
+        result: "Outcome<Rava.IO.WriteProgress,Rava.IO.WriteFailure<Rava.Console.ConsoleIssue>>",
+        effects: 32,
+    },
+    Operation {
+        name: "flush console writer",
+        code: 391,
+        parameters: &[
+            (
+                "writer",
+                "Rava.IO.Writer<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt,Rava.Console.ConsoleIssue>",
+            ),
+            ("wait", "Rava.IO.Wait"),
+        ],
+        result: "Outcome<Rava.Console.ConsoleReceipt,Rava.IO.FlushFailure<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt>>",
+        effects: 32,
+    },
+    Operation {
+        name: "close console reader",
+        code: 392,
+        parameters: &[(
+            "reader",
+            "Rava.IO.Reader<Rava.Console.ConsoleIssue,Rava.Console.ConsoleIssue>",
+        )],
+        result: "Outcome<Unit,Rava.IO.CloseFailure<Rava.Console.ConsoleIssue>>",
+        effects: 32,
+    },
+    Operation {
+        name: "close console writer",
+        code: 393,
+        parameters: &[(
+            "writer",
+            "Rava.IO.Writer<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt,Rava.Console.ConsoleIssue>",
+        )],
+        result: "Outcome<Unit,Rava.IO.CloseFailure<Rava.Console.ConsoleIssue>>",
+        effects: 32,
+    },
 ];
 
 pub fn is_operation(code: u32) -> bool {

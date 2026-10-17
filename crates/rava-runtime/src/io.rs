@@ -225,6 +225,29 @@ impl Runtime {
         })
     }
 
+    /// A console or file stream operation: the generic byte operation `generic` (149–153) on a
+    /// stream opened under a grant of kind `grant`. The reason types already name the domain;
+    /// the stream's grant is checked as well, and a stream of another domain is a host invariant
+    /// fault, never a transfer.
+    pub(super) fn domain_stream(
+        &mut self,
+        generic: u32,
+        grant: &str,
+        args: &[(u64, u32)],
+        out: u32,
+    ) -> Result<u64, RuntimeError> {
+        // `write bytes` takes the content first and the writer second.
+        let (value, kind) = args[usize::from(generic == 150)];
+        let (_, token) = self.io_resource(value, kind)?;
+        if self.host.stream_grant_kind(token) != Some(grant) {
+            return Err(RuntimeError::Host(rava_host::HostError::internal(
+                "check the stream's domain",
+                "This operation serves another domain's streams.",
+            )));
+        }
+        self.byte_operation(generic, args, out)
+    }
+
     /// `read bytes`, `write bytes`, `flush writer` and the closes.
     fn byte_operation(
         &mut self,

@@ -159,6 +159,13 @@ pub fn operation(domain: &str, id: &str) -> Option<&'static HostOperation> {
                 .any(|kind| kind.owner == domain)
         })
         .find_map(|extension| extension.operation(id))
+        // Rava.Console's and Rava.Files's stream operations are registered with the IO
+        // extension, which owns the Reader and Writer kinds they use.
+        .or_else(|| {
+            matches!(domain, "Rava.Console" | "Rava.Files")
+                .then(|| IO.operation(id))
+                .flatten()
+        })
 }
 
 /// `rava.io` (Design 112, WP06): the selected environment grant, whose
@@ -308,6 +315,204 @@ pub const IO: HostExtension = HostExtension {
             ],
             commit_evidence: None,
             settlement_evidence: "Rava.IO.ConnectionClose",
+            cancellation_contract: io_contracts::CLOSE,
+        },
+        // Rava.Console's and Rava.Files's stream operations: the same kernels on the shared
+        // Reader and Writer kinds, each needing only its domain's effect.
+        HostOperation {
+            id: "read from console",
+            parameters: &[
+                (
+                    "from",
+                    "Rava.IO.Reader<Rava.Console.ConsoleIssue,Rava.Console.ConsoleIssue>",
+                ),
+                ("maximum", "Nat"),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Option<Bytes>,Rava.IO.ReadFailure<Rava.Console.ConsoleIssue>>",
+            effects: &["Console"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Reader",
+                usage: ResourceUsage::BorrowForCall,
+            }],
+            commit_evidence: Some("Rava.IO.ReadFailure"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::READ,
+        },
+        HostOperation {
+            id: "write to console",
+            parameters: &[
+                ("content", "Bytes"),
+                (
+                    "to",
+                    "Rava.IO.Writer<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt,Rava.Console.ConsoleIssue>",
+                ),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Rava.IO.WriteProgress,Rava.IO.WriteFailure<Rava.Console.ConsoleIssue>>",
+            effects: &["Console"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 1,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::BorrowForCall,
+            }],
+            commit_evidence: Some("Rava.IO.WriteProgress"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::WRITE,
+        },
+        HostOperation {
+            id: "flush console writer",
+            parameters: &[
+                (
+                    "writer",
+                    "Rava.IO.Writer<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt,Rava.Console.ConsoleIssue>",
+                ),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Rava.Console.ConsoleReceipt,Rava.IO.FlushFailure<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt>>",
+            effects: &["Console"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::BorrowForCall,
+            }],
+            commit_evidence: Some("Rava.Console.ConsoleReceipt"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::FLUSH,
+        },
+        HostOperation {
+            id: "close console reader",
+            parameters: &[(
+                "reader",
+                "Rava.IO.Reader<Rava.Console.ConsoleIssue,Rava.Console.ConsoleIssue>",
+            )],
+            result: "Outcome<Unit,Rava.IO.CloseFailure<Rava.Console.ConsoleIssue>>",
+            effects: &["Console"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Reader",
+                usage: ResourceUsage::Consume,
+            }],
+            commit_evidence: None,
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::CLOSE,
+        },
+        HostOperation {
+            id: "close console writer",
+            parameters: &[(
+                "writer",
+                "Rava.IO.Writer<Rava.Console.ConsoleIssue,Rava.Console.ConsoleReceipt,Rava.Console.ConsoleIssue>",
+            )],
+            result: "Outcome<Unit,Rava.IO.CloseFailure<Rava.Console.ConsoleIssue>>",
+            effects: &["Console"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::Consume,
+            }],
+            commit_evidence: None,
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::CLOSE,
+        },
+        HostOperation {
+            id: "read from file",
+            parameters: &[
+                ("from", "Rava.IO.Reader<FileReadIssue,CloseIssue>"),
+                ("maximum", "Nat"),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Option<Bytes>,Rava.IO.ReadFailure<FileReadIssue>>",
+            effects: &["FileRead"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Reader",
+                usage: ResourceUsage::BorrowForCall,
+            }],
+            commit_evidence: Some("Rava.IO.ReadFailure"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::READ,
+        },
+        HostOperation {
+            id: "write to file",
+            parameters: &[
+                ("content", "Bytes"),
+                (
+                    "to",
+                    "Rava.IO.Writer<FileWriteIssue,WriteReceipt,CloseIssue>",
+                ),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Rava.IO.WriteProgress,Rava.IO.WriteFailure<FileWriteIssue>>",
+            effects: &["FileWrite"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 1,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::BorrowForCall,
+            }],
+            commit_evidence: Some("Rava.IO.WriteProgress"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::WRITE,
+        },
+        HostOperation {
+            id: "flush file writer",
+            parameters: &[
+                (
+                    "writer",
+                    "Rava.IO.Writer<FileWriteIssue,WriteReceipt,CloseIssue>",
+                ),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<WriteReceipt,Rava.IO.FlushFailure<FileWriteIssue,WriteReceipt>>",
+            effects: &["FileWrite"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::BorrowForCall,
+            }],
+            commit_evidence: Some("WriteReceipt"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::FLUSH,
+        },
+        HostOperation {
+            id: "close file reader",
+            parameters: &[("reader", "Rava.IO.Reader<FileReadIssue,CloseIssue>")],
+            result: "Outcome<Unit,Rava.IO.CloseFailure<CloseIssue>>",
+            effects: &["FileRead"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Reader",
+                usage: ResourceUsage::Consume,
+            }],
+            commit_evidence: None,
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::CLOSE,
+        },
+        HostOperation {
+            id: "close file writer",
+            parameters: &[(
+                "writer",
+                "Rava.IO.Writer<FileWriteIssue,WriteReceipt,CloseIssue>",
+            )],
+            result: "Outcome<Unit,Rava.IO.CloseFailure<CloseIssue>>",
+            effects: &["FileWrite"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::Consume,
+            }],
+            commit_evidence: None,
+            settlement_evidence: "Rava.IO.CloseFailure",
             cancellation_contract: io_contracts::CLOSE,
         },
     ],
