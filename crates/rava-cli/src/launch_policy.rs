@@ -87,10 +87,7 @@ pub fn entry_grants(
         .selected_entry()?
         .parameters
         .iter()
-        .filter_map(|p| match &p.source {
-            rava_core::entry::Input::Grant(kind) => Some((p.label.clone(), kind.clone())),
-            _ => None,
-        })
+        .filter_map(|p| Some((p.label.clone(), p.source_type()?)))
         .collect())
 }
 

@@ -886,7 +886,7 @@ fn compile_module(
     module: rava_syntax::Module,
     sources: &[std::sync::Arc<SourceSnapshot>],
 ) -> Result<VerifiedProgram, Vec<Diagnostic>> {
-    compile_module_for(core::LanguageProfile::V0_1, source, module, sources)
+    compile_module_for(core::LanguageProfile::CURRENT, source, module, sources)
 }
 fn compile_module_for(
     profile: core::LanguageProfile,

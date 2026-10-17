@@ -1000,7 +1000,9 @@ fn execute_with_arguments(
                 .map_err(|error| vec![error])
         });
     }
-    let standard_context = rava_compiler::standard::StandardContext::capture();
+    // A file without a manifest is checked as the language under development.
+    let standard_context = rava_compiler::standard::StandardContext::capture()
+        .with_profile(rava_core::LanguageProfile::CURRENT);
 
     let json_output = match &command {
         Command::Tooling(options) => options.json,
@@ -1231,9 +1233,18 @@ fn execute_with_arguments(
             return 1;
         }
     };
-    // A single file takes its authority from a launch policy or flags.
+    // A single file takes its authority from a launch policy or flags. An entry whose grant
+    // parameters are all optional needs neither: each unbound label receives `absent`.
+    let all_optional = launch_policy::entry_grants(&program).is_ok_and(|parameters| {
+        !parameters.is_empty()
+            && parameters
+                .iter()
+                .all(|(_, ty)| ty.starts_with("Option of "))
+    });
     let launch = match &command {
-        Command::Run { launch, .. } | Command::Reference { launch, .. } if !launch.is_empty() => {
+        Command::Run { launch, .. } | Command::Reference { launch, .. }
+            if !launch.is_empty() || all_optional =>
+        {
             let parameters = match launch_policy::entry_grants(&program) {
                 Ok(parameters) => parameters,
                 Err(d) => {

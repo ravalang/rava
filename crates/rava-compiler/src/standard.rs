@@ -288,8 +288,9 @@ impl StandardContext {
         }
     }
     /// The same selection checked under `profile`. A package's manifest
-    /// selects its language; a source compiled without one is 0.0.1 unless
-    /// its embedding selects another.
+    /// selects its language; a context is 0.0.1 unless its embedding selects
+    /// another, and the CLI and the editor check a file without a manifest as
+    /// `LanguageProfile::CURRENT`.
     pub fn with_profile(mut self, profile: rava_core::LanguageProfile) -> Self {
         self.profile = profile;
         self

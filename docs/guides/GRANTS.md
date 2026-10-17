@@ -136,6 +136,31 @@ so the program needs no Clock grant. Without it, a grant lasts for the whole run
 `delegation` is refused under `local-v1`: a grant reaches worker tasks with every restriction,
 total and revocation kept, so there is no weaker form to choose.
 
+## Optional grants
+
+From language 0.0.3, an entry parameter may be `Option of` a grant kind, for a feature the
+program can do without:
+
+```rava
+def main(cache of Option of FileRead) ret String requires [FileRead] =
+  return when cache
+    is present with reads then
+      yield "with a cache"
+    is absent then
+      yield "without a cache"
+```
+
+- A launch that binds the label, such as `--read cache=./cache`, supplies `present` with the
+  grant.
+- A launch that leaves it unbound supplies `absent`. A program whose grant parameters are all
+  optional needs no policy or flag at all.
+- A binding whose grant cannot be installed, such as a folder that does not exist, also supplies
+  `absent`. `rava plan` names the reason, and the launch itself prints nothing.
+- `rava inspect --permissions` marks the parameter `optional`.
+- A required parameter beside it still needs exactly one binding.
+
+`absent` means no authority, never a default grant: the program follows its own fallback.
+
 ## Narrow a grant in code
 
 A program can give a function less than it holds. Each narrowing returns a new grant that shares

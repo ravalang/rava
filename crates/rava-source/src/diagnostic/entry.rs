@@ -111,3 +111,31 @@ pub fn parameters(invalid: &[(String, String, Span)], allowed: &[&str]) -> Diagn
     d.notes.push("Accept a capability here and read the needed input through it, or move the ordinary parameter to a function called by `main`.".into());
     d.explained(e)
 }
+
+/// An `Option of` grant entry parameter in a language before 0.0.3, which first admits it.
+pub fn optional_grant_language(label: &str, ty: &str, span: Span, language: &str) -> Diagnostic {
+    let mut e = Explanation::new(Reason::EntryRequirement);
+    e.fact(FactValue::Operation("launch main".into()), None);
+    e.fact(
+        FactValue::Requirement {
+            rule: "R073".into(),
+            detail: "An optional grant parameter needs language 0.0.3.".into(),
+        },
+        Some(span),
+    );
+    let mut d = Diagnostic::error(
+        "E_ENTRY",
+        format!("`{label}:` is an optional grant, which language {language} does not admit."),
+    );
+    d.rule = Some("R073");
+    d.labels.push(Label {
+        span,
+        message: format!("`{label}:` is {ty}"),
+        primary: true,
+    });
+    d.notes.push(
+        "Select `language = \"0.0.3\"` in rava.toml, or take the grant itself and require it."
+            .into(),
+    );
+    d.explained(e)
+}

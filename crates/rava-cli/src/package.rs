@@ -291,10 +291,7 @@ pub(super) fn execute(
         let params = selected
             .parameters
             .iter()
-            .filter_map(|p| match &p.source {
-                rava_core::entry::Input::Grant(kind) => Some((p.label.clone(), kind.clone())),
-                _ => None,
-            })
+            .filter_map(|p| Some((p.label.clone(), p.source_type()?)))
             .collect::<Vec<_>>();
         // A launch policy or flags replace the manifest's legacy grant selections.
         let selected = if options.is_empty() {

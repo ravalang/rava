@@ -28,8 +28,9 @@ fn quoted(name: &str) -> String {
 }
 pub(crate) fn manifest(name: &str) -> String {
     format!(
-        "[project]\nname = {}\nlanguage = \"0.0.3\"\nunicode = \"16.0.0\"\nmarkdown = \"commonmark-0.31.2-safe\"\n\n[grants]\n\n[modules]\nApplication = \"application.rava\"\n",
-        quoted(name)
+        "[project]\nname = {}\nlanguage = \"{}\"\nunicode = \"16.0.0\"\nmarkdown = \"commonmark-0.31.2-safe\"\n\n[grants]\n\n[modules]\nApplication = \"application.rava\"\n",
+        quoted(name),
+        rava_core::LanguageProfile::CURRENT.language()
     )
 }
 

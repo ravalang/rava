@@ -40,8 +40,15 @@ pub struct PlanLimit {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case", tag = "source")]
 pub enum Origin {
-    Policy { document: String, line: usize },
-    Flag { option: &'static str },
+    Policy {
+        document: String,
+        line: usize,
+    },
+    Flag {
+        option: &'static str,
+    },
+    /// An optional label the launch leaves without a grant.
+    Unbound,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -63,6 +70,34 @@ pub struct PlanEntry {
     pub lifetime_seconds: Option<u64>,
     /// Reasons this grant is broad, such as a whole folder tree.
     pub broad: Vec<&'static str>,
+    /// Why an optional label receives `absent`: unbound, or the reason its grant could not be
+    /// installed. `None` for a label that receives its grant.
+    pub absent: Option<String>,
+}
+
+impl PlanEntry {
+    /// An optional label that receives `absent`, for `reason`.
+    pub(crate) fn absent(
+        label: &str,
+        grant: &str,
+        origin: Origin,
+        kind: &'static str,
+        reason: String,
+    ) -> Self {
+        Self {
+            label: label.to_owned(),
+            grant: grant.to_owned(),
+            origin,
+            kind,
+            resource: None,
+            scope: None,
+            actions: Vec::new(),
+            limits: Vec::new(),
+            lifetime_seconds: None,
+            broad: Vec::new(),
+            absent: Some(reason),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -91,7 +126,16 @@ impl Plan {
             let origin = match &entry.origin {
                 Origin::Policy { document, line } => format!("{document} line {line}"),
                 Origin::Flag { option } => (*option).to_owned(),
+                Origin::Unbound => "no binding".to_owned(),
             };
+            if let Some(reason) = &entry.absent {
+                let _ = writeln!(
+                    out,
+                    "\n{}: optional {}, absent ({origin}): {reason}",
+                    entry.label, entry.kind
+                );
+                continue;
+            }
             let _ = writeln!(
                 out,
                 "\n{}: {} grant `{}`, from {origin}",

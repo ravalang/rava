@@ -583,8 +583,11 @@ pub struct ToolingWorkspace {
     configured_registry: Option<configured::Shared>,
 }
 impl Default for ToolingWorkspace {
+    /// A file without a manifest is checked as the language under development, as the CLI does.
     fn default() -> Self {
-        Self::with_standard_context(StandardContext::capture())
+        Self::with_standard_context(
+            StandardContext::capture().with_profile(rava_core::LanguageProfile::CURRENT),
+        )
     }
 }
 impl ToolingWorkspace {
@@ -604,7 +607,8 @@ impl ToolingWorkspace {
         Ok(Self {
             documents: BTreeMap::new(),
             cache: crate::cache::ToolingCache::with_limits(sources, analyses)?,
-            standard_context: StandardContext::capture(),
+            standard_context: StandardContext::capture()
+                .with_profile(rava_core::LanguageProfile::CURRENT),
             selection: Default::default(),
             selection_parent_bytes: 0,
             scope_revision: 0,

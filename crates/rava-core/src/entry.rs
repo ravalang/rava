@@ -25,7 +25,20 @@ pub struct Parameter {
     pub label: String,
     pub nominal_type: Type,
     pub source: Input,
+    /// An `Option of` grant parameter (language 0.0.3): the launch supplies `absent` when the
+    /// label has no grant. `source` names the grant kind inside the Option.
+    pub optional: bool,
     pub span: Span,
+}
+impl Parameter {
+    /// The type a launch binds: the grant kind, or `Option of` it for an optional parameter.
+    pub fn source_type(&self) -> Option<String> {
+        match &self.source {
+            Input::Grant(kind) if self.optional => Some(format!("Option of {kind}")),
+            Input::Grant(kind) => Some(kind.clone()),
+            Input::Arguments => None,
+        }
+    }
 }
 #[derive(Clone, Debug)]
 pub struct Entry {
@@ -130,7 +143,23 @@ impl VerifiedProgram {
         let mut arguments = false;
         for p in &main.parameters {
             let role = Schema::role(self, p.ty.native_kind());
-            let source = if role == TypeRole::Arguments as u8 {
+            // An `Option of` a grant kind, which language 0.0.3 admits.
+            let optional = (role == TypeRole::Option as u8)
+                .then(|| Schema::cases(self, p.ty.native_kind()))
+                .flatten()
+                .and_then(|cases| cases.first().and_then(|(_, payload)| *payload))
+                .and_then(|inner| self.grant_kind(inner));
+            if optional.is_some() && self.profile() < crate::LanguageProfile::V0_3 {
+                return Err(entry::optional_grant_language(
+                    &p.label,
+                    self.type_name(p.ty),
+                    p.span,
+                    self.profile().language(),
+                ));
+            }
+            let source = if let Some(kind) = &optional {
+                Some(Input::Grant(kind.clone()))
+            } else if role == TypeRole::Arguments as u8 {
                 if arguments
                     || crate::standard::validate_pattern(
                         self,
@@ -144,29 +173,15 @@ impl VerifiedProgram {
                     arguments = true;
                     Some(Input::Arguments)
                 }
-            } else if GRANTS.contains(&self.type_name(p.ty))
-                && crate::resources::validate_shape(self, p.ty.native_kind()).is_ok()
-            {
-                Some(Input::Grant(self.type_name(p.ty).into()))
-            } else if let Some(carrier) = crate::standard::carrier_role(role)
-                .filter(|carrier| rava_source::extensions::grant_kind(carrier.public).is_some())
-                && crate::standard::validate_pattern(
-                    self,
-                    &Pattern::parse(carrier.public),
-                    p.ty.native_kind(),
-                )
-                .is_ok()
-            {
-                // A bundled grant carrier, such as Rava.Environment's grant.
-                Some(Input::Grant(carrier.public.into()))
             } else {
-                None
+                self.grant_kind(p.ty.native_kind()).map(Input::Grant)
             };
             match source {
                 Some(source) => parameters.push(Parameter {
                     label: p.label.clone(),
                     nominal_type: p.ty,
                     source,
+                    optional: optional.is_some(),
                     span: p.span,
                 }),
                 None => invalid.push((p.label.clone(), self.type_name(p.ty).into(), p.span)),
@@ -181,11 +196,27 @@ impl VerifiedProgram {
                     .map(|carrier| carrier.public),
             );
             accepted.push("one imported Arguments");
+            accepted.push("Option of one of these grant kinds, in language 0.0.3");
             return Err(entry::parameters(&invalid, &accepted));
         }
         Ok(Entry {
             function,
             parameters,
         })
+    }
+    /// The grant kind a launch supplies for a value of `kind`: a Core grant, or a bundled grant
+    /// carrier such as Rava.Environment's grant.
+    fn grant_kind(&self, kind: u32) -> Option<String> {
+        let name = Schema::name(self, kind);
+        if GRANTS.contains(&name.as_str()) && crate::resources::validate_shape(self, kind).is_ok() {
+            return Some(name);
+        }
+        crate::standard::carrier_role(Schema::role(self, kind))
+            .filter(|carrier| rava_source::extensions::grant_kind(carrier.public).is_some())
+            .filter(|carrier| {
+                crate::standard::validate_pattern(self, &Pattern::parse(carrier.public), kind)
+                    .is_ok()
+            })
+            .map(|carrier| carrier.public.to_owned())
     }
 }

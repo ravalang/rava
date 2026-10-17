@@ -23,7 +23,7 @@ use rava_source::diagnostic::{FactValue, Reason};
 use sha2::{Digest, Sha256};
 use std::sync::{Arc, Mutex};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
 };
@@ -226,6 +226,8 @@ pub struct Host {
     free: Vec<usize>,
     /// Narrowings so far, which name narrowed entries uniquely.
     narrowings: u64,
+    /// The optional entry labels this launch left without a grant; each receives `absent`.
+    absent_entry: BTreeSet<String>,
     fault: Option<Fault>,
     clock: Option<i128>,
     test: bool,
@@ -332,6 +334,7 @@ impl Host {
             entries: vec![],
             free: vec![],
             narrowings: 0,
+            absent_entry: BTreeSet::new(),
             fault: None,
             clock: None,
             test: false,
@@ -1325,9 +1328,16 @@ pub struct LaunchSelections {
     pub provider_calls: BTreeMap<String, u64>,
     /// Each named console grant's actions, when a launch policy lists them.
     pub console: BTreeMap<String, console::ConsoleActions>,
+    /// The labels of optional entry parameters this launch leaves without a grant; they receive
+    /// `absent`, and have no request.
+    pub absent: BTreeSet<String>,
 }
 
 impl Host {
+    /// The optional entry labels the installed selections left without a grant.
+    pub fn absent_entry_labels(&self) -> &BTreeSet<String> {
+        &self.absent_entry
+    }
     /// Install every selected grant, environment snapshots and secret slots
     /// included, and return them in request order. Secret-export grants are
     /// installed last, after the secret grants they name.
@@ -1367,7 +1377,9 @@ impl Host {
             lifetimes,
             provider_calls,
             console,
+            absent,
         } = selected;
+        self.absent_entry = absent;
         let mut installed: Vec<Option<Grant>> = Vec::with_capacity(requests.len());
         let mut secrets: BTreeMap<String, Grant> = BTreeMap::new();
         for request in &requests {
@@ -1478,6 +1490,7 @@ impl From<Vec<Request>> for LaunchSelections {
             lifetimes: BTreeMap::new(),
             provider_calls: BTreeMap::new(),
             console: BTreeMap::new(),
+            absent: BTreeSet::new(),
         }
     }
 }
@@ -1545,7 +1558,18 @@ pub fn launch_selections(
             ));
         }
     }
-    if selected.len() != parameters.len() {
+    let required = parameters
+        .iter()
+        .filter(|(_, ty)| !ty.starts_with("Option of "))
+        .count();
+    if selected
+        .keys()
+        .any(|label| !parameters.iter().any(|(p, _)| p == label))
+        || parameters
+            .iter()
+            .filter(|(_, ty)| !ty.starts_with("Option of "))
+            .any(|(p, _)| !selected.contains_key(p.as_str()))
+    {
         let mut error = HostError::selection(
             "main",
             "exactly one grant per parameter",
@@ -1554,7 +1578,7 @@ pub fn launch_selections(
         );
         error.fact(FactValue::Arity {
             role: "entry grant selections".into(),
-            expected: parameters.len(),
+            expected: required,
             actual: selected.len(),
         });
         error.fact(FactValue::Labels {
@@ -1566,7 +1590,17 @@ pub fn launch_selections(
     let mut result = vec![];
     let mut environments = BTreeMap::new();
     let mut security = BTreeMap::new();
+    let mut absent = BTreeSet::new();
     for (label, ty) in parameters {
+        // An optional parameter, `Option of K`, may be left unmapped; it receives `absent`.
+        let (optional, ty) = match ty.strip_prefix("Option of ") {
+            Some(inner) => (true, inner),
+            None => (false, ty.as_str()),
+        };
+        if optional && !selected.contains_key(label.as_str()) {
+            absent.insert(label.clone());
+            continue;
+        }
         let name = selected.remove(label.as_str()).ok_or_else(|| {
             HostError::selection(
                 label,
@@ -1829,6 +1863,7 @@ pub fn launch_selections(
         lifetimes: BTreeMap::new(),
         provider_calls: BTreeMap::new(),
         console: BTreeMap::new(),
+        absent,
     })
 }
 
@@ -1890,6 +1925,7 @@ impl Host {
             entries,
             free: self.free.clone(),
             narrowings: self.narrowings,
+            absent_entry: self.absent_entry.clone(),
             fault: self.fault,
             clock: self.clock,
             test: self.test,

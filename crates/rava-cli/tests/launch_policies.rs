@@ -34,7 +34,7 @@ def main(input reader of FileRead, output writer of FileWrite) ret String requir
       yield \"write refused\"
 ";
 
-const MANIFEST: &str = "[project]\nname = \"copy\"\nlanguage = \"0.0.1\"\nunicode = \"16.0.0\"\nmarkdown = \"commonmark-0.31.2-safe\"\n\n[grants]\n\n[modules]\n\"Copy\" = \"copy.rava\"\n";
+const MANIFEST: &str = "[project]\nname = \"copy\"\nlanguage = \"0.0.3\"\nunicode = \"16.0.0\"\nmarkdown = \"commonmark-0.31.2-safe\"\n\n[grants]\n\n[modules]\n\"Copy\" = \"copy.rava\"\n";
 
 struct Fixture {
     root: PathBuf,

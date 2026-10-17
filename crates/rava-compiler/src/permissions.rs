@@ -28,10 +28,7 @@ pub fn permission_description(program: &VerifiedProgram) -> Result<Description, 
     let grants: Vec<(String, String)> = entry
         .parameters
         .iter()
-        .filter_map(|p| match &p.source {
-            Input::Grant(kind) => Some((p.label.clone(), kind.clone())),
-            Input::Arguments => None,
-        })
+        .filter_map(|p| Some((p.label.clone(), p.source_type()?)))
         .collect();
     let arguments = entry
         .parameters

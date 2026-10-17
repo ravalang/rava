@@ -29,16 +29,22 @@ fn profiles_name_their_effects_in_bit_order() {
     assert_eq!(LanguageProfile::V0_2.effect_mask(), 0x3ff);
     assert_eq!(KNOWN_EFFECT_BITS, 0x3ff);
     assert_eq!(
-        (LanguageProfile::V0_1.name(), LanguageProfile::V0_2.name()),
-        ("rava-0.0.1", "rava-0.0.2")
+        (
+            LanguageProfile::V0_1.name(),
+            LanguageProfile::V0_2.name(),
+            LanguageProfile::V0_3.name()
+        ),
+        ("rava-0.0.1", "rava-0.0.2", "rava-0.0.3")
     );
+    assert_eq!(LanguageProfile::CURRENT, LanguageProfile::V0_3);
     // Manifests name the semantic version; `0.1` is 0.0.1's earlier spelling.
     for (text, profile) in [
         ("0.0.1", Some(LanguageProfile::V0_1)),
         ("0.1", Some(LanguageProfile::V0_1)),
         ("0.0.2", Some(LanguageProfile::V0_2)),
+        ("0.0.3", Some(LanguageProfile::V0_3)),
         ("0.2", None),
-        ("0.0.3", None),
+        ("0.0.4", None),
     ] {
         assert_eq!(LanguageProfile::from_language(text), profile, "{text}");
     }

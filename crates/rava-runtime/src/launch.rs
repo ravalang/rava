@@ -114,7 +114,16 @@ impl Runtime {
                 ArgumentLaunchError::UnexpectedInput { count: input.len() },
             )));
         }
-        let grant_count = parameters.len() - arguments;
+        // An optional parameter whose label the launch left without a grant receives `absent`
+        // and consumes no grant.
+        let absent = self.host.absent_entry_labels().clone();
+        let grant_count = parameters
+            .iter()
+            .filter(|(label, kind)| {
+                self.role(*kind) != 37
+                    && !(self.optional_grant(*kind).is_some() && absent.contains(label))
+            })
+            .count();
         if grant_count != self.grants.len() {
             return Err(RuntimeError::Host({
                 let mut error = HostError::selection(
@@ -136,10 +145,17 @@ impl Runtime {
             }));
         }
         let mut grant_index = 0;
-        for (_, kind) in parameters {
+        for (label, kind) in parameters {
             if self.role(*kind) == 37 {
                 rava_core::arguments::validate_shape(self, *kind)
                     .map_err(|error| RuntimeError::Verification(Box::new(error)))?;
+            } else if let Some(inner) = self.optional_grant(*kind) {
+                if !absent.contains(label) {
+                    self.host
+                        .validate(self.grants[grant_index], self.capability_kind(inner)?)
+                        .map_err(RuntimeError::Host)?;
+                    grant_index += 1;
+                }
             } else {
                 self.host
                     .validate(self.grants[grant_index], self.capability_kind(*kind)?)
@@ -158,9 +174,18 @@ impl Runtime {
                 RuntimeError::allocation("entry values", Some(parameters.len() as u64))
             })?;
             let mut grant_index = 0usize;
-            for (_, kind) in parameters {
+            for (label, kind) in parameters {
                 let value = if self.role(*kind) == 37 {
                     self.capture_argument_value(*kind, input)?
+                } else if let Some(inner) = self.optional_grant(*kind) {
+                    if absent.contains(label) {
+                        self.tagged(*kind, 1, 0)?
+                    } else {
+                        let number = self.grants[grant_index].number();
+                        let grant = self.wrapped_int(inner, BigInt::from(number))?;
+                        grant_index += 1;
+                        self.tagged(*kind, 0, grant)?
+                    }
                 } else {
                     let number = self.grants[grant_index].number();
                     let value = self.wrapped_int(*kind, BigInt::from(number))?;
@@ -196,6 +221,14 @@ impl Runtime {
             }
         }
         result
+    }
+    /// The grant kind inside an `Option of` grant entry parameter (language 0.0.3).
+    fn optional_grant(&self, kind: u32) -> Option<u32> {
+        (self.role(kind) == rava_core::TypeRole::Option as u8)
+            .then(|| rava_core::resources::Schema::cases(self, kind))
+            .flatten()
+            .and_then(|cases| cases.first().and_then(|(_, payload)| *payload))
+            .filter(|inner| self.capability_kind(*inner).is_ok())
     }
     fn capability_kind(&self, kind: u32) -> Result<Kind, RuntimeError> {
         // A bundled grant carrier's host kind is registered by its extension.
@@ -323,11 +356,16 @@ impl Runtime {
         self.install_host(host, grants)
     }
     /// The type a launch manifest selects for an entry parameter: a grant
-    /// carrier's public name, as entry descriptors spell it, or the type label.
-    fn selected_type(&self, kind: u32) -> &str {
+    /// carrier's public name, as entry descriptors spell it, or the type label;
+    /// `Option of` it for an optional parameter.
+    fn selected_type(&self, kind: u32) -> String {
+        if let Some(inner) = self.optional_grant(kind) {
+            return format!("Option of {}", self.selected_type(inner));
+        }
         rava_core::standard::carrier_role(self.role(kind))
             .filter(|carrier| rava_source::extensions::grant_kind(carrier.public).is_some())
             .map_or_else(|| self.display_type(kind, ""), |carrier| carrier.public)
+            .to_owned()
     }
     pub(super) fn launch_begin_parameter(&mut self, kind: u32) -> Result<(), RuntimeError> {
         if self.role(kind) == 37 {
@@ -340,7 +378,7 @@ impl Runtime {
             {
                 return Err(RuntimeError::InvalidKind);
             }
-        } else {
+        } else if self.optional_grant(kind).is_none() {
             self.capability_kind(kind)?;
         }
         if self.launch_parameters.len() >= 256 {
@@ -461,7 +499,7 @@ impl Runtime {
             .launch_parameters
             .iter()
             .filter(|(kind, _)| self.role(*kind) != 37)
-            .map(|(k, l)| (l.clone(), self.selected_type(*k).to_owned()))
+            .map(|(k, l)| (l.clone(), self.selected_type(*k)))
             .collect::<Vec<_>>();
         let legacy = manifest.is_some() || !mappings.is_empty();
         if legacy && (policy.is_some() || !flags.is_empty()) {
@@ -469,7 +507,10 @@ impl Runtime {
                 "Choose one source of grants: `--manifest` with `--grant`, or `--grants` and launch flags.",
             ));
         }
-        if policy.is_some() || !flags.is_empty() {
+        // Optional parameters alone need no grant source: each unbound label receives `absent`.
+        let all_optional =
+            !params.is_empty() && params.iter().all(|(_, ty)| ty.starts_with("Option of "));
+        if policy.is_some() || !flags.is_empty() || (all_optional && !legacy) {
             let inputs = rava_host::policy::Inputs {
                 document: policy.map(PolicySource::read).transpose()?,
                 flags,

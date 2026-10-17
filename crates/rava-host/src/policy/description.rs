@@ -30,7 +30,7 @@ pub struct Requirement {
     pub source_type: String,
     /// The schema 2 kind a launch policy grants it with.
     pub kind: String,
-    /// `required`; optional grants arrive with the next language profile.
+    /// `required`, or `optional` for an `Option of` grant parameter (language 0.0.3).
     pub necessity: String,
     /// The resource shapes this host accepts for the kind.
     pub selectors: Vec<String>,
@@ -74,13 +74,17 @@ impl Description {
         let grants = grants
             .iter()
             .map(|(label, source_type)| {
-                let kind = kind_of(source_type).unwrap_or("unsupported");
+                let (necessity, inner) = match source_type.strip_prefix("Option of ") {
+                    Some(inner) => ("optional", inner),
+                    None => ("required", source_type.as_str()),
+                };
+                let kind = kind_of(inner).unwrap_or("unsupported");
                 let (selectors, actions) = shapes(kind);
                 Requirement {
                     label: label.clone(),
                     source_type: source_type.clone(),
                     kind: kind.to_owned(),
-                    necessity: "required".to_owned(),
+                    necessity: necessity.to_owned(),
                     selectors: selectors.iter().map(|s| (*s).to_owned()).collect(),
                     actions: actions.iter().map(|s| (*s).to_owned()).collect(),
                     purpose: purpose(label),

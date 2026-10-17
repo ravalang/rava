@@ -78,6 +78,9 @@ pub enum LanguageProfile {
     V0_3,
 }
 impl LanguageProfile {
+    /// The language under development: what `rava init` writes and what a source without a
+    /// manifest is checked as. Rava is unreleased, so only this version is maintained.
+    pub const CURRENT: Self = Self::V0_3;
     /// The language's semantic version, as a manifest selects it:
     /// `language = "0.0.2"`.
     pub fn language(self) -> &'static str {

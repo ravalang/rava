@@ -181,6 +181,12 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
     let mut bindings = toml::Table::new();
     let mut grants = toml::Table::new();
     for (label, ty) in parameters {
+        // An optional parameter, `Option of K`, may be left unbound or fail to install; either
+        // way it receives `absent`, and the plan says why.
+        let (optional, ty) = match ty.strip_prefix("Option of ") {
+            Some(inner) => (true, inner),
+            None => (false, ty.as_str()),
+        };
         let (name, origin, body, lifetime) = match sources.get(label.as_str()) {
             Some(Source::Document(Binding::Grant(name))) => {
                 let (input, document) = document.as_ref().expect("a document binding");
@@ -210,6 +216,17 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                 },
                 None,
             ),
+            Some(Source::Document(Binding::Absent)) | None if optional => {
+                selections.absent.insert(label.clone());
+                entries.push(PlanEntry::absent(
+                    label,
+                    "",
+                    Origin::Unbound,
+                    description::kind_of(ty).unwrap_or("unsupported"),
+                    "unbound".into(),
+                ));
+                continue;
+            }
             Some(Source::Document(Binding::Absent)) | None => {
                 return Err(HostError::selection(
                     label,
@@ -234,7 +251,8 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                 Some(Source::Flag(flag)) => Some(*flag),
                 _ => None,
             };
-            let mut value = resolve(
+            let kind = body.kind_name();
+            let mut value = match resolve(
                 &name,
                 ty,
                 origin.clone(),
@@ -244,7 +262,21 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                 &inputs.working_directory,
                 flag,
                 &flat,
-            )?;
+            ) {
+                Ok(value) => value,
+                Err(error) if optional => {
+                    selections.absent.insert(label.clone());
+                    entries.push(PlanEntry::absent(
+                        label,
+                        &name,
+                        origin,
+                        kind,
+                        error.to_string(),
+                    ));
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
             value.entry.lifetime_seconds = lifetime;
             resolved.insert(name.clone(), value);
         }
@@ -420,6 +452,7 @@ fn resolve(
         limits: Vec::new(),
         lifetime_seconds: None,
         broad: Vec::new(),
+        absent: None,
     };
     let mut calls = None;
     let mut console = None;
