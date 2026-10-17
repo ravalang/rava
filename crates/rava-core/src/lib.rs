@@ -74,6 +74,8 @@ pub enum LanguageProfile {
     #[default]
     V0_1,
     V0_2,
+    /// The language under development: 0.0.2 plus optional grant entry parameters.
+    V0_3,
 }
 impl LanguageProfile {
     /// The language's semantic version, as a manifest selects it:
@@ -82,6 +84,7 @@ impl LanguageProfile {
         match self {
             Self::V0_1 => "0.0.1",
             Self::V0_2 => "0.0.2",
+            Self::V0_3 => "0.0.3",
         }
     }
     /// The language a manifest's `language` names. `0.1` is the earlier
@@ -90,6 +93,7 @@ impl LanguageProfile {
         match text {
             "0.0.1" | "0.1" => Some(Self::V0_1),
             "0.0.2" => Some(Self::V0_2),
+            "0.0.3" => Some(Self::V0_3),
             _ => None,
         }
     }
@@ -98,13 +102,14 @@ impl LanguageProfile {
         match self {
             Self::V0_1 => "rava-0.0.1",
             Self::V0_2 => "rava-0.0.2",
+            Self::V0_3 => "rava-0.0.3",
         }
     }
     /// The effect names this profile admits, in bit order.
     pub fn effect_names(self) -> &'static [&'static str] {
         match self {
             Self::V0_1 => &EFFECT_NAMES[..8],
-            Self::V0_2 => &EFFECT_NAMES[..],
+            Self::V0_2 | Self::V0_3 => &EFFECT_NAMES[..],
         }
     }
     /// The effect bits this profile admits.

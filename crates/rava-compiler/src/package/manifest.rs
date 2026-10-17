@@ -698,7 +698,7 @@ impl Manifest {
         let Some(profile) = rava_core::LanguageProfile::from_language(language) else {
             return Err(project
                 .invalid("language", "a supported language version", language)
-                .choices(&["0.0.1", "0.0.2"]));
+                .choices(&["0.0.1", "0.0.2", "0.0.3"]));
         };
         for (key, expected) in [
             ("unicode", "16.0.0"),
@@ -781,12 +781,12 @@ impl Manifest {
                     t.positive("maximum_cells")?;
                 }
                 "clock" => t.fields(&["kind"], &[])?,
-                "console" if profile == rava_core::LanguageProfile::V0_2 => {
+                "console" if profile >= rava_core::LanguageProfile::V0_2 => {
                     t.fields(&["kind", "maximum_bytes"], &[])?;
                     t.positive("maximum_bytes")?;
                 }
                 // Design 54: selected environment variables, from 0.0.2.
-                "environment" if profile == rava_core::LanguageProfile::V0_2 => {
+                "environment" if profile >= rava_core::LanguageProfile::V0_2 => {
                     t.fields(&["kind", "names", "maximum_bytes"], &[])?;
                     for name in t.strings("names")? {
                         if name.is_empty()
@@ -846,7 +846,7 @@ impl Manifest {
                         "clock",
                         "provider",
                     ];
-                    if profile == rava_core::LanguageProfile::V0_2 {
+                    if profile >= rava_core::LanguageProfile::V0_2 {
                         kinds.push("environment");
                         kinds.push("console");
                     }

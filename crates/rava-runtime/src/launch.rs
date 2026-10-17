@@ -2,10 +2,10 @@
 use super::*;
 use num_traits::ToPrimitive;
 use rava_host::{Grant, Host, HostError, IOWorkPolicy, Kind, LaunchSelections};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU8};
 
-/// Whether this native executable declared language 0.0.2.
-static NATIVE_0_2: AtomicBool = AtomicBool::new(false);
+/// The language profile this native executable declared, as `LanguageProfile as u8`.
+static NATIVE_PROFILE: AtomicU8 = AtomicU8::new(0);
 /// Whether this native executable uses the I/O test registration.
 static NATIVE_TEST_REGISTRATION: AtomicBool = AtomicBool::new(false);
 
@@ -14,17 +14,14 @@ pub(crate) fn declare_native_test_registration() {
 }
 
 pub(crate) fn declare_native_profile(profile: rava_core::LanguageProfile) {
-    NATIVE_0_2.store(
-        profile == rava_core::LanguageProfile::V0_2,
-        std::sync::atomic::Ordering::Relaxed,
-    );
+    NATIVE_PROFILE.store(profile as u8, std::sync::atomic::Ordering::Relaxed);
 }
 
 pub(crate) fn native_profile() -> rava_core::LanguageProfile {
-    if NATIVE_0_2.load(std::sync::atomic::Ordering::Relaxed) {
-        rava_core::LanguageProfile::V0_2
-    } else {
-        rava_core::LanguageProfile::V0_1
+    match NATIVE_PROFILE.load(std::sync::atomic::Ordering::Relaxed) {
+        2 => rava_core::LanguageProfile::V0_3,
+        1 => rava_core::LanguageProfile::V0_2,
+        _ => rava_core::LanguageProfile::V0_1,
     }
 }
 
@@ -55,7 +52,7 @@ fn launch_with(
     test_registration: bool,
 ) -> Result<Host, RuntimeError> {
     let mut host = Host::real();
-    if profile == rava_core::LanguageProfile::V0_2 {
+    if profile >= rava_core::LanguageProfile::V0_2 {
         let policy =
             IOWorkPolicy::release(rava_host::RELEASE_CLEANUP_GRACE).map_err(RuntimeError::Host)?;
         host.install_io_work(policy).map_err(RuntimeError::Host)?;
@@ -501,7 +498,7 @@ impl Runtime {
             )
             .map_err(RuntimeError::Host)?;
             self.launch_selected(selected)?;
-        } else if native_profile() == rava_core::LanguageProfile::V0_2 {
+        } else if native_profile() >= rava_core::LanguageProfile::V0_2 {
             self.install_host(native_host()?, Vec::new())?;
         }
         let parameters = self

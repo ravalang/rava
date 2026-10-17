@@ -1,4 +1,5 @@
-//! Language versions through the CLI (Design 112, the 0.0.2-rc-1 activation).
+//! Language versions through the CLI (Design 112, the 0.0.2-rc-1 activation; 0.0.3 adds
+//! optional grant entry parameters).
 //! A manifest selects `language = "0.0.2"` to use Rava.Environment, Rava.IO
 //! and Rava.Work; 0.0.1, also spelled `0.1`, keeps its eight effects and
 //! cannot import them; any other version is refused with the supported ones.
@@ -123,8 +124,14 @@ impl Drop for Fixture {
 }
 
 #[test]
-fn a_0_0_2_package_reads_its_environment_and_runs_workers_on_both_engines() {
-    let fixture = Fixture::new("0.0.2", PROGRAM, &format!("{ENVIRONMENT}{TASKS}"));
+fn a_0_0_2_or_0_0_3_package_reads_its_environment_and_runs_workers_on_both_engines() {
+    for language in ["0.0.2", "0.0.3"] {
+        a_package_reads_its_environment_and_runs_workers(language);
+    }
+}
+
+fn a_package_reads_its_environment_and_runs_workers(language: &str) {
+    let fixture = Fixture::new(language, PROGRAM, &format!("{ENVIRONMENT}{TASKS}"));
     let check = fixture.command("check", &[]);
     assert!(
         check.status.success(),
@@ -147,7 +154,7 @@ fn a_0_0_2_package_reads_its_environment_and_runs_workers_on_both_engines() {
         assert_eq!(
             String::from_utf8(output.stdout).unwrap(),
             "(\"production\", [1, 42])\n",
-            "{action}"
+            "{language} {action}"
         );
     }
 }
@@ -230,13 +237,13 @@ fn every_module_needs_at_least_the_language_of_its_dependencies() {
 
 #[test]
 fn other_language_versions_are_refused_with_the_supported_ones() {
-    for language in ["0.2", "0.0.3", "1.0.0"] {
+    for language in ["0.2", "0.0.4", "1.0.0"] {
         let fixture = Fixture::new(language, PROGRAM, TASKS);
         let output = fixture.command("check", &[]);
         assert!(!output.status.success(), "{language}");
         let errors = String::from_utf8_lossy(&output.stderr);
         assert!(
-            errors.contains("0.0.1") && errors.contains("0.0.2"),
+            errors.contains("0.0.1") && errors.contains("0.0.2") && errors.contains("0.0.3"),
             "{language}: {errors}"
         );
     }

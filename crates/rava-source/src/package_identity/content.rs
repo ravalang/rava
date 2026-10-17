@@ -441,9 +441,9 @@ fn read_manifest<'a>(
     let project = manifest.field("project")?;
     project.fields(&["language", "markdown", "unicode"])?;
     // The language versions `rava_core::LanguageProfile::from_language`
-    // admits: 0.0.1, its earlier spelling 0.1, and 0.0.2.
+    // admits: 0.0.1, its earlier spelling 0.1, 0.0.2 and 0.0.3.
     require(
-        ["0.0.1", "0.1", "0.0.2"].contains(&project.field("language")?.ascii()?)
+        ["0.0.1", "0.1", "0.0.2", "0.0.3"].contains(&project.field("language")?.ascii()?)
             && project.field("markdown")?.ascii()? == "commonmark-0.31.2-safe"
             && project.field("unicode")?.ascii()? == "16.0.0",
         "local manifest profile differs from the supported profiles",

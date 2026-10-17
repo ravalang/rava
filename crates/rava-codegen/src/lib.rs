@@ -459,12 +459,19 @@ fn emit_for_entry(
         .join(", ");
     ir.push_str("declare void @rava_effect_enter(i32)\ndeclare void @rava_effect_exit()\ndeclare void @rava_live_enter()\ndeclare void @rava_live_set(i32,i64,i32)\ndeclare void @rava_live_exit()\n");
     ir.push_str("declare void @rava_launch_parameter(i32)\ndeclare void @rava_launch_label(i32)\ndeclare void @rava_launch()\ndeclare i64 @rava_launch_get(i32)\n");
-    // A language 0.0.2 program declares its profile before launch, so the launch
-    // installs the I/O and work policy; 0.1 programs are emitted unchanged.
+    // A language 0.0.2 or later program declares its profile before launch, so the
+    // launch installs the I/O and work policy; 0.1 programs are emitted unchanged.
     let mut profile = String::new();
-    if program.profile() == rava_core::LanguageProfile::V0_2 {
+    if program.profile() >= rava_core::LanguageProfile::V0_2 {
+        let number = if program.profile() == rava_core::LanguageProfile::V0_2 {
+            2
+        } else {
+            3
+        };
         ir.push_str("declare void @rava_language_profile_v1(i32)\n");
-        profile.push_str("  call void @rava_language_profile_v1(i32 2)\n");
+        profile.push_str(&format!(
+            "  call void @rava_language_profile_v1(i32 {number})\n"
+        ));
     }
     // A program using the I/O test registration's operations declares it, so
     // its launch installs the registration (Design 112, increment 5).

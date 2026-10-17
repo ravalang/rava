@@ -61,7 +61,7 @@ STARTER = ('domain Application\n\ndef main() ret Int =\n  let scores be [10, 20,
 
 
 def starter_sources():
-    manifest = ('[project]\nname = "E02 starter"\nlanguage = "0.0.2"\nunicode = "16.0.0"\n'
+    manifest = ('[project]\nname = "E02 starter"\nlanguage = "0.0.3"\nunicode = "16.0.0"\n'
                 'markdown = "commonmark-0.31.2-safe"\n\n[grants]\n\n[modules]\n'
                 'Application = "application.rava"\n')
     return {'application.rava': STARTER.encode(), 'rava.toml': manifest.encode()}

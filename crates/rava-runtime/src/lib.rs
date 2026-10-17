@@ -1308,6 +1308,7 @@ mod abi {
         let profile = match profile {
             1 => rava_core::LanguageProfile::V0_1,
             2 => rava_core::LanguageProfile::V0_2,
+            3 => rava_core::LanguageProfile::V0_3,
             _ => fatal("declare the language profile", "unknown language profile"),
         };
         super::launch::declare_native_profile(profile);
