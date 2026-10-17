@@ -190,11 +190,13 @@ async fn search_page(State(state): State<Shared>, request: Request) -> Response 
             .map(|index| index.search(&query, 20))
             .unwrap_or_default();
         let results = search::results_html(&query, &hits);
-        match page.find("</form>") {
+        // The page's empty results element, whose contents React does not hydrate.
+        const PLACE: &str = "<div id=\"search-results\"></div>";
+        match page.find(PLACE) {
             Some(at) => format!(
-                "{}</form>{results}{}",
+                "{}<div id=\"search-results\">{results}</div>{}",
                 &page[..at],
-                &page[at + "</form>".len()..]
+                &page[at + PLACE.len()..]
             ),
             None => page,
         }

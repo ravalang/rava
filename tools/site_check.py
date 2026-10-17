@@ -189,6 +189,9 @@ def check_server(out, binary):
         status, _, body, _ = server.request('GET', '/search/?q=reverse')
         if status != 200 or 'result' not in body:
             problems.append('the search page gives no results without JavaScript')
+        elif '<div id="search-results"><section class="results"' not in body:
+            # Results anywhere else in the page do not match React's tree, and hydration removes them.
+            problems.append('the search results are outside the element React leaves alone')
         status, _, body, _ = server.request('GET', '/install.sh')
         if status != 200 or not body.startswith('#!/bin/sh'):
             problems.append('/install.sh is not served')

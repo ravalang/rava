@@ -50,7 +50,7 @@ fn make_site(root: &Path) {
         root,
         "search/index.html",
         &page(
-            "<main><div class=\"prose\"><h1>Search</h1><form action=\"/search/\" method=\"get\"></form></div></main>",
+            "<main><div class=\"prose\"><h1>Search</h1><form action=\"/search/\" method=\"get\"></form><div id=\"search-results\"></div></div></main>",
         ),
     );
     write(root, "consent/index.html", &page("choices"));
@@ -361,6 +361,11 @@ async fn search_answers_as_json_and_as_a_page_without_javascript() {
     let page = get(running.address, "/search/?q=reverse");
     assert!(page.text().contains("1 result") && page.text().contains("Rava.List: reverse"));
     assert!(
+        page.text()
+            .contains("<div id=\"search-results\"><section class=\"results\""),
+        "the results go inside the element React does not hydrate"
+    );
+    assert!(
         page.text().contains("&lt;b&gt;safely&lt;/b&gt;"),
         "{}",
         page.text()
@@ -371,7 +376,7 @@ async fn search_answers_as_json_and_as_a_page_without_javascript() {
             .contains("No results")
     );
     let bare = get(running.address, "/search/");
-    assert!(bare.text().contains("<form") && !bare.text().contains("results"));
+    assert!(bare.text().contains("<form") && !bare.text().contains("class=\"results\""));
     assert_eq!(get(running.address, "/api/versions").status, 200);
 }
 
