@@ -11,6 +11,9 @@ const MEMBERSHIP_PATH_SCRATCH: usize = size_of::<PathBuf>() + MAX_PROJECT_PATH_B
 pub(super) struct SelectedRoot {
     pub path: PathBuf,
     pub observed_manifest: bool,
+    /// A project found above an opened document inside a selected folder, kept
+    /// while a selected folder contains it.
+    pub found: bool,
 }
 #[derive(Clone, Debug, Default)]
 pub(super) struct Selection {
@@ -160,6 +163,7 @@ impl Selection {
             roots.push(SelectedRoot {
                 path,
                 observed_manifest,
+                found: false,
             });
         }
         roots.sort_unstable_by(|a, b| a.path.cmp(&b.path));
@@ -205,6 +209,7 @@ impl Selection {
             roots.push(SelectedRoot {
                 path: copy_path(&root.path)?,
                 observed_manifest: root.observed_manifest,
+                found: root.found,
             });
         }
         let mut authority = Vec::new();
@@ -284,7 +289,11 @@ impl ToolingWorkspace {
         Ok(())
     }
     pub fn selected_project_roots(&self) -> impl Iterator<Item = &Path> {
-        self.selection.roots.iter().map(|root| root.path.as_path())
+        self.selection
+            .roots
+            .iter()
+            .filter(|root| !root.found)
+            .map(|root| root.path.as_path())
     }
     /// A folder event is one transaction, including validation of removed paths.
     pub fn change_project_roots(
@@ -368,6 +377,7 @@ impl ToolingWorkspace {
             roots.push(SelectedRoot {
                 path: copy_path(&root.path)?,
                 observed_manifest: root.observed_manifest,
+                found: root.found,
             });
         }
         for root in added.roots {
@@ -376,6 +386,20 @@ impl ToolingWorkspace {
             }
         }
         drop(removed_paths);
+        // A found project goes with the last selected folder containing it.
+        let mut index = 0;
+        while index < roots.len() {
+            let root = &roots[index];
+            if root.found
+                && !roots
+                    .iter()
+                    .any(|folder| !folder.found && root.path.starts_with(&folder.path))
+            {
+                roots.remove(index);
+            } else {
+                index += 1;
+            }
+        }
         if roots.len() > MAX_PROJECT_ROOTS {
             return Err(limit(
                 "selected project directories",
@@ -486,6 +510,8 @@ impl ToolingWorkspace {
                 .map_err(|_| limit("project routing rows", MAX_PROJECT_ROOTS, root_count))?;
         }
         let mut failed = None;
+        // A loaded project whose folder holds the document but whose sources do not list it.
+        let mut unlisted = None;
         for index in 0..root_count {
             let root = copy_path(&self.selection.roots[index].path)?;
             let manifest = manifest_path(&root)?;
@@ -500,6 +526,9 @@ impl ToolingWorkspace {
                     match role {
                         Some(SourceRole::Application) => application.push(manifest),
                         Some(_) => dependencies.push(manifest),
+                        None if path.starts_with(&root) && unlisted.is_none() => {
+                            unlisted = Some(manifest)
+                        }
                         None => {}
                     }
                 }
@@ -531,13 +560,110 @@ impl ToolingWorkspace {
         if let Some(manifest) = dependencies.pop() {
             return Ok(Some(manifest));
         }
-        if self.remembered_authority(uri) {
+        if let Some(manifest) = self.nearest_project(&path, routing_bytes)? {
+            return Ok(Some(manifest));
+        }
+        // An unclaimed document is checked as a standalone file; one this session edited with
+        // a project still cannot be edited until a project lists it again.
+        if self.remembered_authority(uri)
+            && let Some(manifest) = unlisted
+        {
             return Err(require(
                 &path,
-                "This open document's previous project no longer includes it. Select its owning project before editing.",
+                &format!(
+                    "{} no longer lists this document. Add it to [modules] there before editing.",
+                    manifest.display()
+                ),
             ));
         }
         Ok(None)
+    }
+    /// The nearest `rava.toml` above `path` inside a selected folder, below the folder itself,
+    /// whose project lists `path`. That project is kept as a found root. A manifest
+    /// that does not load is reported when no nearer project lists the document.
+    fn nearest_project(
+        &mut self,
+        path: &Path,
+        scratch: usize,
+    ) -> Result<Option<PathBuf>, WorkspaceError> {
+        admit_selection(
+            self.live_selection_bytes()
+                .saturating_add(scratch)
+                .saturating_add(3 * MAX_PROJECT_PATH_BYTES + 30),
+            MAX_SELECTION_BYTES,
+        )?;
+        let Some(folder) = self
+            .selection
+            .roots
+            .iter()
+            .filter(|root| !root.found && path.starts_with(&root.path))
+            .max_by_key(|root| root.path.as_os_str().len())
+            .map(|root| copy_path(&root.path))
+            .transpose()?
+        else {
+            return Ok(None);
+        };
+        let mut failed = None;
+        let mut directory = path.parent();
+        while let Some(current) = directory.filter(|current| *current != folder) {
+            directory = current.parent();
+            let manifest = manifest_path(current)?;
+            if !manifest.exists() || self.selection.roots.iter().any(|root| root.path == current) {
+                continue;
+            }
+            let package = match self.load_editor_package(&manifest) {
+                Ok(package) => package,
+                Err(_) => {
+                    failed.get_or_insert(manifest);
+                    continue;
+                }
+            };
+            if membership(&package, path, current)?.is_none() {
+                continue;
+            }
+            if self.selection.roots.len() >= MAX_PROJECT_ROOTS {
+                return Err(limit(
+                    "selected and found projects",
+                    MAX_PROJECT_ROOTS,
+                    self.selection.roots.len() + 1,
+                ));
+            }
+            let root = copy_path(current)?;
+            let mut selection = self.selection.copy_for_update(
+                0,
+                0,
+                scratch
+                    .saturating_add(self.selection_parent_bytes)
+                    .saturating_add(size_of::<SelectedRoot>())
+                    .saturating_add(root.capacity()),
+            )?;
+            selection.roots.try_reserve_exact(1).map_err(|_| {
+                limit(
+                    "project selection allocation",
+                    MAX_SELECTION_BYTES,
+                    size_of::<SelectedRoot>(),
+                )
+            })?;
+            selection.roots.push(SelectedRoot {
+                path: root,
+                observed_manifest: true,
+                found: true,
+            });
+            selection.roots.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+            self.selection = Arc::new(selection);
+            self.remember_package_with_scratch(&package, scratch)?;
+            return Ok(Some(manifest));
+        }
+        match failed {
+            Some(manifest) => match self.load_editor_package(&manifest) {
+                Err(error) => Err(WorkspaceError::new(error.diagnostics, error.sources)),
+                Ok(_) => Err(require(
+                    &manifest,
+                    "Project membership changed during analysis. Request analysis again on the current project.",
+                )),
+            },
+            None => Ok(None),
+        }
     }
     fn ambiguous_selection(
         &self,
@@ -811,6 +937,7 @@ mod selection_storage_tests {
         let roots = vec![SelectedRoot {
             path: PathBuf::from("/selected/project"),
             observed_manifest: true,
+            found: false,
         }];
         let authority = vec![Arc::<str>::from("file:///selected/project/main.rava")];
         let selection = Selection { roots, authority };
@@ -850,6 +977,7 @@ mod selection_storage_tests {
                 roots: vec![SelectedRoot {
                     path: PathBuf::from("/selected"),
                     observed_manifest: false,
+                    found: false,
                 }],
                 authority: vec![Arc::from("file:///selected/main.rava")],
             }),
@@ -877,6 +1005,7 @@ mod selection_storage_tests {
                 roots: vec![SelectedRoot {
                     path: PathBuf::from("/selected"),
                     observed_manifest: false,
+                    found: false,
                 }],
                 authority: Vec::new(),
             }),
@@ -899,6 +1028,7 @@ mod selection_storage_tests {
                 roots: vec![SelectedRoot {
                     path: PathBuf::from("/selected"),
                     observed_manifest: false,
+                    found: false,
                 }],
                 authority: vec![Arc::from("file:///selected/main.rava")],
             }),

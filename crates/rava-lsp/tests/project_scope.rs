@@ -180,3 +180,54 @@ fn initialization_rejects_path_and_folder_limits_without_state_change() {
     assert!(roots(&server).is_empty());
     assert!(initialize(&mut server, json!({})).get("result").is_some());
 }
+
+#[test]
+fn a_project_in_an_opened_folder_gets_the_missing_module_fix() {
+    let fixture = Fixture::new();
+    let project = fixture.0.join("first");
+    fs::write(
+        project.join("rava.toml"),
+        "[project]\nname='nested'\nlanguage='0.0.1'\nunicode='16.0.0'\nmarkdown='commonmark-0.31.2-safe'\n[grants]\n[modules]\nApp='main.rava'\n",
+    )
+    .unwrap();
+    let source = "domain App\nimport Rava.Arguments as Args\ndef main(supplied of Args.Arguments) ret Int =\n  return 42\n";
+    fs::write(project.join("main.rava"), source).unwrap();
+    let mut server = Server::default();
+    // The opened folder holds the project one level down.
+    let folder = json!({"uri":uri_from_path(&fixture.0).unwrap(),"name":"all"});
+    initialize(&mut server, json!({"workspaceFolders":[folder]}));
+    let uri = uri_from_path(&project.join("main.rava")).unwrap();
+    let messages = server.handle(&json!({"jsonrpc":"2.0","method":"textDocument/didOpen",
+        "params":{"textDocument":{"uri":uri,"version":1,"text":source}}}));
+    let published = messages
+        .iter()
+        .filter(|m| m["method"] == "textDocument/publishDiagnostics")
+        .flat_map(|m| {
+            m["params"]["diagnostics"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .find(|d| d["code"] == "E_IMPORT")
+        .unwrap_or_else(|| panic!("{messages:?}"));
+    let reply = server
+        .handle(
+            &json!({"jsonrpc":"2.0","id":2,"method":"textDocument/codeAction",
+            "params":{"textDocument":{"uri":uri},"range":published["range"],
+                "context":{"diagnostics":[published]}}}),
+        )
+        .remove(0);
+    let actions = reply["result"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{reply}"));
+    assert_eq!(
+        actions[0]["title"],
+        "Add Rava.Arguments to [standard] in rava.toml"
+    );
+    let changes = actions[0]["edit"]["changes"].as_object().unwrap();
+    assert!(
+        changes
+            .keys()
+            .all(|target| target.ends_with("/first/rava.toml"))
+    );
+}

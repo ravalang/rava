@@ -217,3 +217,115 @@ fn nested_selected_application_membership_is_ambiguous() {
             .any(|note| note.contains("several selected projects"))
     );
 }
+
+#[test]
+fn a_project_inside_a_selected_folder_is_found() {
+    let fixture = Fixture::new();
+    let uri = fixture.uri("one/main.rava");
+    let mut workspace = ToolingWorkspace::default();
+    workspace
+        .set_project_roots(std::slice::from_ref(&fixture.0))
+        .unwrap();
+    workspace.open(&uri, 1, SOURCE).unwrap();
+    assert!(workspace.analyze(&uri).unwrap().successful);
+    assert!(workspace.format(&uri).is_ok());
+    assert_eq!(
+        workspace.selected_project_roots().count(),
+        1,
+        "a found project is not a selected folder"
+    );
+    // A project that stops listing the document names its manifest, and edits stop.
+    fs::write(fixture.path("one/other.rava"), SOURCE).unwrap();
+    fs::write(
+        fixture.path("one/rava.toml"),
+        MANIFEST.replace("main.rava", "other.rava"),
+    )
+    .unwrap();
+    let error = workspace.analyze(&uri).unwrap_err();
+    assert!(
+        error.diagnostics[0]
+            .notes
+            .iter()
+            .any(|note| note.contains("no longer lists this document")),
+        "{error}"
+    );
+    // Removing the folder drops the found project with it.
+    workspace
+        .change_project_roots(&[], std::slice::from_ref(&fixture.0))
+        .unwrap();
+    assert_eq!(workspace.selected_project_roots().count(), 0);
+    // A document no project includes, and that was never edited with one, is standalone.
+    let loose = fixture.uri("loose.rava");
+    fs::write(fixture.path("loose.rava"), SOURCE).unwrap();
+    workspace
+        .set_project_roots(std::slice::from_ref(&fixture.0))
+        .unwrap();
+    assert!(workspace.analyze(&loose).unwrap().successful);
+}
+
+/// Applies a one-line language-server edit to ASCII `text`.
+fn apply(text: &str, change: &serde_json::Value) -> String {
+    let offset = |at: &serde_json::Value| {
+        let line = at["line"].as_u64().unwrap() as usize;
+        let start: usize = text.split_inclusive('\n').take(line).map(str::len).sum();
+        start + at["character"].as_u64().unwrap() as usize
+    };
+    let (start, end) = (
+        offset(&change["range"]["start"]),
+        offset(&change["range"]["end"]),
+    );
+    format!(
+        "{}{}{}",
+        &text[..start],
+        change["newText"].as_str().unwrap(),
+        &text[end..]
+    )
+}
+
+#[test]
+fn a_missing_standard_module_carries_its_manifest_fix() {
+    let source = "domain App\nimport Rava.Arguments as Args\ndef main(supplied of Args.Arguments) ret Int =\n  return 42\n";
+    for manifest in [
+        MANIFEST.to_owned(),
+        format!("{MANIFEST}[standard]\nmodules = ['Rava.Json']\n"),
+    ] {
+        let fixture = Fixture::new();
+        fs::write(fixture.path("one/main.rava"), source).unwrap();
+        fs::write(fixture.path("one/rava.toml"), &manifest).unwrap();
+        let uri = fixture.uri("one/main.rava");
+        let bundle = fixture.path("standard");
+        rava_stdlib::write_payload(&bundle).unwrap();
+        let mut workspace = ToolingWorkspace::with_standard_context(
+            rava_compiler::standard::StandardContext::from_root(&bundle),
+        );
+        workspace
+            .set_project_roots(std::slice::from_ref(&fixture.0))
+            .unwrap();
+        workspace.open(&uri, 1, source).unwrap();
+        let error = workspace.analyze(&uri).unwrap_err();
+        let diagnostics = error
+            .lsp_diagnostics(&uri)
+            .into_values()
+            .flatten()
+            .collect::<Vec<_>>();
+        let message = diagnostics[0]["message"].as_str().unwrap();
+        assert!(
+            message.contains("Add Rava.Arguments to [standard] in rava.toml:"),
+            "{message}"
+        );
+        assert!(message.contains("\"Rava.Arguments\"]"), "{message}");
+        let fixes = editor::carried_fixes(&json!(diagnostics));
+        assert_eq!(fixes.len(), 1, "{diagnostics:?}");
+        assert_eq!(
+            fixes[0]["title"],
+            "Add Rava.Arguments to [standard] in rava.toml"
+        );
+        let changes = fixes[0]["edit"]["changes"].as_object().unwrap();
+        assert_eq!(changes.len(), 1);
+        let (target, edits) = changes.iter().next().unwrap();
+        assert!(target.ends_with("/one/rava.toml"), "{target}");
+        let fixed = apply(&manifest, &edits[0]);
+        fs::write(fixture.path("one/rava.toml"), &fixed).unwrap();
+        assert!(workspace.analyze(&uri).unwrap().successful, "{fixed}");
+    }
+}

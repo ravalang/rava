@@ -6,7 +6,7 @@ use rava_source::identity::ModuleIdentity;
 use rava_source::{Diagnostic, SourceLimit, SourceSnapshot, SourceStore};
 use rava_source::{
     Span,
-    diagnostic::{Explanation, FactValue, Reason},
+    diagnostic::{Explanation, FactValue, Proposal, ProposalKind, Reason},
 };
 use rava_syntax as ast;
 use sha2::{Digest, Sha256};
@@ -682,7 +682,7 @@ impl Package {
             &mut syntax_diagnostics,
             parse,
         )?;
-        let order = Self::module_order(&modules)?;
+        let order = Self::module_order_for(&modules, Some((&manifest, &manifest_source)))?;
         let (modules, order) = ModuleTable::from_legacy(modules, order)?;
         Ok(Self {
             root,
@@ -986,11 +986,20 @@ impl Package {
         })
     }
     fn module_order(modules: &BTreeMap<String, ModuleUnit>) -> Result<Vec<String>, Diagnostic> {
+        Self::module_order_for(modules, None)
+    }
+    /// `module_order`, whose diagnostic for a bundled module missing from `[standard]` shows and
+    /// proposes the edit to `manifest`, when the package has one.
+    fn module_order_for(
+        modules: &BTreeMap<String, ModuleUnit>,
+        manifest: Option<(&manifest::Manifest, &SourceSnapshot)>,
+    ) -> Result<Vec<String>, Diagnostic> {
         let mut order = Vec::new();
         let mut state = BTreeMap::new();
         fn visit(
             name: &str,
             modules: &BTreeMap<String, ModuleUnit>,
+            manifest: Option<(&manifest::Manifest, &SourceSnapshot)>,
             state: &mut BTreeMap<String, u8>,
             order: &mut Vec<String>,
             chain: &mut Vec<String>,
@@ -1051,6 +1060,25 @@ impl Package {
                         },
                         Some(import.domain_span),
                     );
+                    let admission = manifest
+                        .filter(|_| standard)
+                        .and_then(|(manifest, source)| {
+                            manifest.standard_admission(source, &import.domain)
+                        });
+                    if let Some((shown, edit)) = &admission {
+                        e.proposals.push(Proposal {
+                            kind: ProposalKind::Hint,
+                            preferred: true,
+                            needs_ownership_check: false,
+                            message: format!("Add {} to [standard] in rava.toml:", import.domain),
+                            preview: shown.clone(),
+                            preview_changes: vec![],
+                            assumption: None,
+                            edits: vec![edit.clone()],
+                            evidence: vec![],
+                            validation: None,
+                        });
+                    }
                     return Err(d::finish(
                         "E_IMPORT",
                         "R065",
@@ -1067,7 +1095,10 @@ impl Package {
                         },
                         Some(import.domain_span),
                         e,
-                        if standard {
+                        if admission.is_some() {
+                            // The proposal shows the edit.
+                            String::new()
+                        } else if standard {
                             format!(
                                 "Add `{}` to the modules array in [standard] in rava.toml.",
                                 import.domain
@@ -1124,7 +1155,15 @@ impl Package {
                     return Err(error);
                 }
                 edges.push(import.domain_span);
-                visit(&import.domain, modules, state, order, chain, edges)?;
+                visit(
+                    &import.domain,
+                    modules,
+                    manifest,
+                    state,
+                    order,
+                    chain,
+                    edges,
+                )?;
                 edges.pop();
             }
             chain.pop();
@@ -1136,6 +1175,7 @@ impl Package {
             visit(
                 name,
                 modules,
+                manifest,
                 &mut state,
                 &mut order,
                 &mut Vec::new(),

@@ -3,7 +3,7 @@ use super::diagnostics as d;
 use rava_host::toml_locations::Locations;
 use rava_source::{
     Diagnostic, SourceSnapshot, Span,
-    diagnostic::{Explanation, FactValue, Reason},
+    diagnostic::{Explanation, FactValue, Reason, SourceEdit},
 };
 use std::{collections::BTreeMap, sync::Arc};
 use toml::{Table, Value};
@@ -549,6 +549,64 @@ impl Manifest {
         }
         result.sort();
         Ok(result)
+    }
+    /// The edit to this manifest, whose text is `source`, that admits the bundled module `domain`,
+    /// with the TOML to show for it. An existing `[standard]` list gains the name after its last
+    /// entry; without the table, one is appended to the file.
+    pub(super) fn standard_admission(
+        &self,
+        source: &SourceSnapshot,
+        domain: &str,
+    ) -> Option<(String, SourceEdit)> {
+        let quoted = |name: &str| format!("\"{name}\"");
+        let Some(listed) = self
+            .data
+            .get("standard")
+            .and_then(|standard| standard.get("modules"))
+            .and_then(Value::as_array)
+        else {
+            let text = source.text();
+            let end = text.len();
+            let gap = if text.is_empty() || text.ends_with('\n') {
+                "\n"
+            } else {
+                "\n\n"
+            };
+            let table = format!("[standard]\nmodules = [{}]", quoted(domain));
+            return Some((
+                table.clone(),
+                SourceEdit {
+                    span: source.span(end..end).ok()?,
+                    replacement: format!("{gap}{table}\n"),
+                },
+            ));
+        };
+        let names = listed
+            .iter()
+            .filter_map(Value::as_str)
+            .chain([domain])
+            .map(quoted)
+            .collect::<Vec<_>>();
+        let shown = format!("modules = [{}]", names.join(", "));
+        let edit = match listed.len() {
+            0 => SourceEdit {
+                span: self.span(source, &["standard", "modules"], false)?,
+                replacement: format!("[{}]", quoted(domain)),
+            },
+            n => {
+                let last = self.span(
+                    source,
+                    &["standard", "modules", &(n - 1).to_string()],
+                    false,
+                )?;
+                let end = last.range().end;
+                SourceEdit {
+                    span: source.span(end..end).ok()?,
+                    replacement: format!(", {}", quoted(domain)),
+                }
+            }
+        };
+        Some((shown, edit))
     }
     pub(super) fn standard_span(&self, source: &SourceSnapshot, domain: &str) -> Option<Span> {
         let index = self

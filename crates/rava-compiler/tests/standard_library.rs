@@ -345,12 +345,16 @@ fn missing_admission_and_collisions_explain_the_original_entries() {
     let path = f.package(&[("App", "app.rava", MAIN)], "");
     let error = Package::load_with_context(&path, &context).unwrap_err();
     assert_eq!(error.diagnostics[0].code, "E_IMPORT");
+    // The proposal shows the manifest edit and carries it for an editor's quick fix.
+    let proposal = &error.diagnostics[0].explanation.as_ref().unwrap().proposals[0];
+    assert!(proposal.message.contains("to [standard] in rava.toml"));
     assert!(
-        error.diagnostics[0]
-            .notes
-            .iter()
-            .any(|help| help.contains("[standard]"))
+        proposal
+            .preview
+            .starts_with("[standard]\nmodules = [\"Rava.String\"]")
     );
+    assert_eq!(proposal.edits.len(), 1);
+    assert!(proposal.edits[0].replacement.contains("[standard]"));
     for domain in ["Rava.String", "Rava.STRING"] {
         let f = Fixture::new();
         let path = f.package(

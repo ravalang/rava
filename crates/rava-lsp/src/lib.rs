@@ -135,10 +135,18 @@ impl Server {
                 .format(&uri)
                 .map_err(|e| RequestError::workspace(-32803, e));
         }
-        let analysis = self
-            .workspace
-            .analyze(&uri)
-            .map_err(|e| RequestError::workspace(-32803, e))?;
+        // Fixes the diagnostics carry need no analysis, so a project that does not load, such as
+        // one importing a module missing from [standard], still gets them.
+        let carried = if method == "textDocument/codeAction" {
+            rava_tooling::editor::carried_fixes(&params["context"]["diagnostics"])
+        } else {
+            Vec::new()
+        };
+        let analysis = match self.workspace.analyze(&uri) {
+            Ok(analysis) => analysis,
+            Err(_) if !carried.is_empty() => return Ok(json!(carried)),
+            Err(e) => return Err(RequestError::workspace(-32803, e)),
+        };
         let uri = analysis
             .sources
             .get(&uri)
@@ -221,7 +229,13 @@ impl Server {
                 self.inlay_hints,
             ),
             "textDocument/codeAction" => {
-                rava_tooling::editor::code_actions(&analysis, &uri, &params["range"])
+                let mut actions = carried;
+                if let Value::Array(more) =
+                    rava_tooling::editor::code_actions(&analysis, &uri, &params["range"])
+                {
+                    actions.extend(more);
+                }
+                json!(actions)
             }
             _ => unreachable!(),
         })

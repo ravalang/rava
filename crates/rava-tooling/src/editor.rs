@@ -4,7 +4,10 @@ use rava_compiler::editor::{CallAssistance, Compatibility, Symbol, catalog_type}
 use rava_source::{SourceSnapshot, Span};
 use rava_syntax::{Kind, Token};
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 
 pub const TOKEN_TYPES: &[&str] = &[
     "namespace",
@@ -1191,6 +1194,61 @@ pub fn inlay_hints(analysis: &Analysis, uri: &str, range: &Value, enabled: bool)
     hints.dedup();
     json!(hints)
 }
+/// Quick fixes that the request's diagnostics carry: a proposal on `E_IMPORT` whose edits all
+/// change a project's `rava.toml`, as when a bundled module is missing from `[standard]`. They
+/// need no analysis, so they are offered even when the project does not load.
+pub fn carried_fixes(diagnostics: &Value) -> Vec<Value> {
+    let mut actions = Vec::new();
+    for diagnostic in diagnostics.as_array().into_iter().flatten() {
+        if diagnostic["code"] != "E_IMPORT" {
+            continue;
+        }
+        let proposals = &diagnostic["data"]["explanation"]["proposals"];
+        for proposal in proposals.as_array().into_iter().flatten() {
+            let mut changes = serde_json::Map::new();
+            let edits = proposal["edits"].as_array().into_iter().flatten();
+            let mut complete = true;
+            for edit in edits {
+                let at = &edit["location"];
+                let manifest = at["source"]
+                    .as_str()
+                    .map(Path::new)
+                    .filter(|path| path.file_name() == Some("rava.toml".as_ref()));
+                // Locations count lines and UTF-16 columns from 1; the editor counts from 0.
+                let point = |line: &str, column: &str| {
+                    Some(json!({"line": at[line].as_u64()?.checked_sub(1)?,
+                        "character": at[column].as_u64()?.checked_sub(1)?}))
+                };
+                let (Some(manifest), Some(start), Some(end), Some(text)) = (
+                    manifest,
+                    point("line", "utf16_column"),
+                    point("end_line", "end_utf16_column"),
+                    edit["replacement"].as_str(),
+                ) else {
+                    complete = false;
+                    break;
+                };
+                let Ok(target) = crate::workspace::uri_from_path(manifest) else {
+                    complete = false;
+                    break;
+                };
+                if let Value::Array(list) = changes.entry(target).or_insert_with(|| json!([])) {
+                    list.push(json!({"range": {"start": start, "end": end}, "newText": text}));
+                }
+            }
+            let title = proposal["message"].as_str().unwrap_or_default();
+            if complete && !changes.is_empty() && !title.is_empty() {
+                actions.push(
+                    json!({"title": title.trim_end_matches(':'), "kind": "quickfix",
+                    "diagnostics": [diagnostic], "isPreferred": true,
+                    "edit": {"changes": changes}}),
+                );
+            }
+        }
+    }
+    actions
+}
+
 pub fn code_actions(analysis: &Analysis, uri: &str, requested: &Value) -> Value {
     if analysis
         .source_role(uri)

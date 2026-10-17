@@ -127,8 +127,16 @@ analysis cache. Failure preserves the previous selection and open document
 versions. Omitted toolchain settings keep the current selection; an explicit
 `{"settings":{"rava":{"toolchain":null,"configuration":null}}}` clears it.
 
+Each folder the editor opens selects its own `rava.toml`. A document in a subfolder that no
+selected project includes uses the nearest `rava.toml` above it, up to the opened folder; that
+project stays known until its folder is closed. A document no project includes is checked as a
+standalone file. A document that was edited with a project whose `[modules]` no longer lists it
+cannot be edited until a project lists it again, and the message names that manifest.
+
 The initial code actions format a document, insert a uniquely determined argument
-label, and qualify a constructor when exactly one candidate passes the compiler.
+label, and qualify a constructor when exactly one candidate passes the compiler. When a
+bundled module is imported but missing from `[standard]`, a quick fix adds it to the
+project's `rava.toml`, even though the project cannot be checked until then.
 Run and check tasks discover the nearest `rava.toml` and use the normal CLI package
 and grant model; standalone files use the ordinary file commands. Task paths pass
 through environment variables into a POSIX shell, preserving spaces and shell
