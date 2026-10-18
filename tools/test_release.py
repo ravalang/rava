@@ -190,7 +190,7 @@ class ReleaseTests(unittest.TestCase):
         """Installed declarations retained independently of the checker tables."""
         declarations = (
             (10, 'Rava.Arguments',
-             ('arguments', 'argument bytes', 'argument strings'),
+             ('arguments', 'argument bytes', 'argument strings', 'render issue'),
              'Rava.Arguments.argument strings\n(from: Arguments)\n'
              '→ Outcome of (List of String) because Rava.Arguments.ArgumentIssue\n\nDocumentation',
              'Args.argument strings\n(from: Arguments)\n'
@@ -229,7 +229,7 @@ class ReleaseTests(unittest.TestCase):
         responses = self.literal_e02_editor_results(standard)
         result = r.check_e02_lsp_features(responses, standard)
         self.assertEqual(result['status'], 'passed')
-        self.assertEqual([row['completion_operations'] for row in result['modules']], [3, 15, 2])
+        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 2])
         signatures = {row['id']: row['result'] for row in responses if row['id'] in (13, 17, 21)}
         self.assertEqual([row['signature'] for row in result['modules']],
                          [signatures[identifier]['signatures'][0] for identifier in (13, 17, 21)])
@@ -307,7 +307,7 @@ class ReleaseTests(unittest.TestCase):
         standard = Path('/tmp/installed stdlib')
         responses = self.e02_editor_results(standard)
         result = r.check_e02_lsp_features(responses, standard)
-        self.assertEqual([row['completion_operations'] for row in result['modules']], [3, 15, 2])
+        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 2])
         self.assertTrue(result['failure_definition'])
         mutations = [lambda rows: rows.pop(),
                      lambda rows: rows[2]['result']['items'].pop(),
