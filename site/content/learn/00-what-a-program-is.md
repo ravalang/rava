@@ -1,6 +1,6 @@
 # L00 · What a program is
 
-*Part 0 · Before the first line. Needs: nothing. Checked on release {{release}}, language 0.0.2.*
+*Part 0 · Before the first line. Needs: nothing. Checked on release {{release}}, language 0.0.3.*
 
 **Aim.** Understand, before writing any code, what a program, a compiler and an executable are, and what
 Rava promises about the programs you will write.
@@ -101,7 +101,7 @@ work in later lessons.
 - **The toolchain**: the programs you install. `rava` checks, runs, builds, formats, tests and
   explains your programs. `rava-lsp` lets an editor understand Rava as you type.
 
-This tutorial teaches **language 0.0.2** with toolchain release **{{release}}**; the release each
+This tutorial teaches **language 0.0.3** with toolchain release **{{release}}**; the release each
 example ran on is printed above it. "rc" means *release candidate*: a version being tested before it
 becomes a full release. It runs on Macs with Apple silicon.
 
@@ -210,8 +210,8 @@ No computer is needed. Write your answers down before you read the ones below.
 
 ## Not yet
 
-- Printing text to the screen needs the console library and a permission you grant when you run
-  the program. This tutorial reaches it in Part 10; until then, results come back through `main`.
+- Printing text to the screen needs a permission you grant when you run the program. This tutorial
+  reaches it in Part 10, in *Talking to the terminal*; until then, results come back through `main`.
 - Only Macs with Apple silicon are supported for {{release}}.
 - There is no online playground; lesson L02 installs the toolchain on your Mac.
 

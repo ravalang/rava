@@ -2,7 +2,9 @@
 
 A bottom-up tutorial for a capable adult who has never programmed. It starts with what a program is and ends with the edge of the language. Each lesson teaches one thing, shows programs that were run on a stated release, and gives exercises with answers.
 
-The plan has **95 lessons in 18 parts**, written for language 0.0.2. Lessons are published as they are written and checked, so only the first is available today; the rest are listed here so that you can see where the path goes.
+The plan has **106 lessons in 18 parts**, written for language 0.0.3. Lessons are published as they are written and checked, so only the first is available today; the rest are listed here so that you can see where the path goes.
+
+You can start anywhere. The order below is the recommended path, not a gate: each lesson says what it relies on and links it, so you can begin with whatever you need and look back when a lesson asks.
 
 ## Before the first line
 
@@ -93,98 +95,109 @@ Narrative queries, grouping, joins, quantifiers, paths, and rules written as sen
 
 - L43 · Asking questions of a list: Filter, transform, order and trim a list in one readable sentence.
 - L44 · Totals and groups: Count, add and summarise, and group rows into reports.
-- L45 · Relating two lists: Match rows of one list with rows of another, and keep what has no match.
-- L46 · All, any, none, at least: Ask how many items satisfy a condition.
-- L47 · Reaching into data: Follow a path through nested records, safely.
-- L48 · Rules written as sentences: State a requirement in words and have it checked.
-- L49 · Checks that carry evidence: Turn a failed requirement into a value that explains itself.
+- L45 · Describing data: middle, spread and frequency: Summarise a list of numbers exactly: its median, quantiles, variance and most frequent values.
+- L46 · Relating two lists: Match rows of one list with rows of another, and keep what has no match.
+- L47 · All, any, none, at least: Ask how many items satisfy a condition.
+- L48 · Reaching into data: Follow a path through nested records, safely.
+- L49 · Rules written as sentences: State a requirement in words and have it checked.
+- L50 · Checks that carry evidence: Turn a failed requirement into a value that explains itself.
 
 ## Precision
 
 Exact and approximate numbers, rounding, time, calendars, Unicode text, bytes and structured text.
 
-- L50 · Exact and approximate numbers: Use floating-point only on purpose.
-- L51 · Rounding and money: Round exactly and say how, and calculate an invoice without losing a cent.
-- L52 · Durations and moments: Work with lengths of time and points on the timeline, exactly.
-- L53 · Calendars and time series: Reason about dates, time zones and sequences of events.
-- L54 · Text: counting and slicing: Count and cut text the way people see it.
-- L55 · Text: finding and comparing: Find things in text, and compare text the way people mean.
-- L56 · Text: splitting and rebuilding: Cut text apart, tidy it, and put it back together.
-- L57 · Numbers to text and back: Read numbers from text and write them as text.
-- L58 · Bytes: Handle raw data and convert between bytes and text.
-- L59 · Text for people: Write text that carries a language, paragraphs and provenance.
+- L51 · Whole numbers in depth: division, remainders and powers: Divide whole numbers with a chosen rounding, take remainders and powers, and keep counts non-negative.
+- L52 · Exact and approximate numbers: Use floating-point only on purpose.
+- L53 · Roots, logarithms and angles: Use square roots, logarithms and trigonometry on approximate numbers, and know how far to trust them.
+- L54 · Rounding and money: Round exactly and say how, and calculate an invoice without losing a cent.
+- L55 · Durations and moments: Work with lengths of time and points on the timeline, exactly.
+- L56 · Calendars and time series: Reason about dates, time zones and sequences of events.
+- L57 · Text: counting and slicing: Count and cut text the way people see it.
+- L58 · Text: finding and comparing: Find things in text, and compare text the way people mean.
+- L59 · Text: splitting and rebuilding: Cut text apart, tidy it, and put it back together.
+- L60 · Patterns in text: Find, capture and replace text by pattern, within limits Rava checks.
+- L61 · Numbers to text and back: Read numbers from text and write them as text.
+- L62 · Bytes: Handle raw data and convert between bytes and text.
+- L63 · Hex, base64 and binary numbers: Turn bytes into text that survives copying, and read and write numbers in binary formats.
+- L64 · Text for people: Write text that carries a language, paragraphs and provenance.
 
 ## Effects and authority
 
 What a program may touch: effects, grants, input, files, streams, state, clocks and randomness.
 
-- L60 · Effects: what a function may do: Know which functions only calculate and which touch the world.
-- L61 · Grants: what a program is allowed: Give a program exactly the authority it needs, and nothing more.
-- L62 · Input to a program: Receive arguments and environment values, and report a result to the shell.
-- L63 · Reading files: Read a file from a folder you were granted, and cope when it is missing.
-- L64 · Writing files: Save results safely, and know what happened.
-- L65 · Streams and ownership: Read a file piece by piece, and see how Rava makes sure it is closed.
-- L66 · Mutable state: Keep a value that changes, with the authority to do so.
-- L67 · Clocks and randomness: Use the real time and random numbers without losing reproducibility.
+- L65 · Effects: what a function may do: Know which functions only calculate and which touch the world.
+- L66 · Grants: what a program is allowed: Give a program exactly the authority it needs, and nothing more.
+- L67 · Input to a program: Receive arguments and environment values, and report a result to the shell.
+- L68 · Talking to the terminal: Print text and lists, write errors to standard error, and present untrusted lines safely.
+- L69 · Reading files: Read a file from a folder you were granted, and cope when it is missing.
+- L70 · Writing files: Save results safely, and know what happened.
+- L71 · Folders: walking, noticing changes, temporary space: Walk a folder tree, notice what changed between two looks, and work in a temporary folder that is removed when you finish.
+- L72 · Streams and ownership: Read a file piece by piece, and see how Rava makes sure it is closed.
+- L73 · Giving less authority: Hand a helper a narrower grant: one file instead of a folder, fewer actions, a smaller byte total.
+- L74 · Mutable state: Keep a value that changes, with the authority to do so.
+- L75 · Clocks and randomness: Use the real time and random numbers without losing reproducibility.
 
 ## Many things at once
 
 Tasks, deadlines, scoped workers and channels.
 
-- L68 · Tasks: Run several pieces of work together and keep every result.
-- L69 · Deadlines and waiting: Say how long you are willing to wait.
-- L70 · Scoped workers and channels: Let workers talk to each other through bounded channels.
+- L76 · Tasks: Run several pieces of work together and keep every result.
+- L77 · Deadlines and waiting: Say how long you are willing to wait.
+- L78 · Scoped workers and channels: Let workers talk to each other through bounded channels.
 
 ## Documents and media
 
 JSON, data trees, HTML, Markdown, interface fragments, saved reports and audio.
 
-- L71 · JSON: Write, read and render JSON as checked values.
-- L72 · Data trees and decoding: Pick values out of data you do not know the shape of, and decode it into types.
-- L73 · HTML and Markdown: Build documents from typed pieces, safely.
-- L74 · Interface fragments with JSX: Compose interface pieces as ordinary functions.
-- L75 · A saved report: Put it all together: build a document and write it to a file.
-- L76 · Sound: Read audio safely and handle confidence values.
+- L79 · JSON: Write, read and render JSON as checked values.
+- L80 · Data trees and decoding: Pick values out of data you do not know the shape of, and decode it into types.
+- L81 · CSV and TOML: Read and write spreadsheet rows and configuration files, with failures that point at the exact place.
+- L82 · HTML and Markdown: Build documents from typed pieces, safely.
+- L83 · Interface fragments with JSX: Compose interface pieces as ordinary functions.
+- L84 · Web addresses: Parse, inspect, build and resolve URLs without cutting strings by hand.
+- L85 · Headers and cookies: Represent HTTP header names, header values and cookies as checked values.
+- L86 · A saved report: Put it all together: build a document and write it to a file.
+- L87 · Sound: Read audio safely and handle confidence values.
 
 ## Services
 
 Provider services, email and reliable multi-step workflows.
 
-- L77 · Provider services: Call a speech or text service through a checked, authorised boundary.
-- L78 · Email: Build a checked message and send it through a provider.
-- L79 · Reliable workflows: Compose several fallible steps so that completed work is never lost.
+- L88 · Provider services: Call a speech or text service through a checked, authorised boundary.
+- L89 · Email: Build a checked message and send it through a provider.
+- L90 · Reliable workflows: Compose several fallible steps so that completed work is never lost.
 
 ## Programs made of modules
 
 Domains, hiding and exposing, manifests, packages, locks, documentation and tests.
 
-- L80 · Modules and domains: Split a program into files, and keep names from clashing.
-- L81 · Hiding and exposing: Decide what other code may see of your types.
-- L82 · Manifests, packages and locks: Describe a package completely, and make its build reproducible.
-- L83 · Documenting and testing your code: Write documentation that is checked, and tests that run in isolation.
+- L91 · Modules and domains: Split a program into files, and keep names from clashing.
+- L92 · Hiding and exposing: Decide what other code may see of your types.
+- L93 · Manifests, packages and locks: Describe a package completely, and make its build reproducible.
+- L94 · Documenting and testing your code: Write documentation that is checked, and tests that run in isolation.
 
 ## The tools in depth
 
 Diagnostics, explanations, the two engines, native builds and the editor.
 
-- L84 · Reading diagnostics: Read every message the compiler can give you, quickly.
-- L85 · Explaining a program: Ask the compiler what your program means.
-- L86 · Two engines and native programs: Understand how a program is run, built and limited.
-- L87 · The editor in depth: Use everything the language server offers.
+- L95 · Reading diagnostics: Read every message the compiler can give you, quickly.
+- L96 · Explaining a program: Ask the compiler what your program means.
+- L97 · Two engines and native programs: Understand how a program is run, built and limited.
+- L98 · The editor in depth: Use everything the language server offers.
 
 ## Security
 
 Digests, secrets and keys, authentication, signatures, sealed data and passwords.
 
-- L88 · Integrity and identifiers: Fingerprint data and make identifiers.
-- L89 · Secrets and keys: Hold secrets so they cannot leak by accident.
-- L90 · Authenticating, signing and sealing: Prove who made data, that it is unchanged, and keep it private.
+- L99 · Integrity and identifiers: Fingerprint data and make identifiers.
+- L100 · Secrets and keys: Hold secrets so they cannot leak by accident.
+- L101 · Authenticating, signing and sealing: Prove who made data, that it is unchanged, and keep it private.
 
 ## The summit
 
 Native code at the edge, how Rava works inside, what is not here yet, and capstone projects.
 
-- L91 · Native code at the edge: Understand how Rava calls code written in another language, and what protects you.
-- L92 · How Rava works inside: See the whole design from the top: the core, the typing rules and the promises.
-- L93 · What is not here yet: Know the edges of the language today, and where the roadmap is heading.
-- L94 · Capstone projects: Build complete programs that use the whole language.
+- L102 · Native code at the edge: Understand how Rava calls code written in another language, and what protects you.
+- L103 · How Rava works inside: See the whole design from the top: the core, the typing rules and the promises.
+- L104 · What is not here yet: Know the edges of the language today, and where the roadmap is heading.
+- L105 · Capstone projects: Build complete programs that use the whole language.
