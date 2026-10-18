@@ -4,7 +4,9 @@
     {
       "domain": "Rava.Arguments",
       "path": "Rava/Arguments.rava",
-      "dependencies": []
+      "dependencies": [
+        "Rava.String"
+      ]
     },
     {
       "domain": "Rava.Binary",

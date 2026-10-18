@@ -826,6 +826,20 @@
       "kind": "failure",
       "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render decimal(value: 0.125, places: 2)) == (imperfect with Strings.DecimalRenderingIssue.MorePlacesNeeded with Strings.PlacesNeeded {needed: 3})\n",
       "output": "true\n"
+    },
+    {
+      "name": "render strings",
+      "operation": "render strings",
+      "kind": "success",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render strings(in: [\"a\", \"a\", \"\", \"two words\", \"q\\\"\\\\\", \"\\t\\n\\r\", \"\\u{1b}\\u{85}\\u{202e}\", \"\\u{5b57}\"])) == (\"[\\\"a\\\", \\\"a\\\", \\\"\\\", \\\"two words\\\", \\\"q\\\\\\\"\\\\\\\\\\\", \\\"\\\\t\\\\n\\\\r\\\", \\\"\\\\u{1b}\\\\u{85}\\\\u{202e}\\\", \\\"\\u{5b57}\\\"]\")\n",
+      "output": "true\n"
+    },
+    {
+      "name": "render strings empty",
+      "operation": "render strings",
+      "kind": "empty",
+      "source": "import Rava.String as Strings\n\ndef main() ret Bool =\n  return (call Strings.render strings(in: [])) == (\"[]\")\n",
+      "output": "true\n"
     }
   ]
 }

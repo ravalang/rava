@@ -231,7 +231,7 @@ pub fn signatures(value: &Value) {
             "Rava.IO" => [143].into_iter().chain(149..=154).collect(),
             "Rava.Work" => (144..=147).collect(),
             "Rava.Security" => (158..=199).collect(),
-            "Rava.String" => (117..=132).chain(200..=225).collect(),
+            "Rava.String" => (117..=132).chain(200..=225).chain([399]).collect(),
             "Rava.Text" => vec![235],
             _ => vec![],
         };
@@ -361,7 +361,7 @@ pub fn signatures(value: &Value) {
         (117..=147)
             .chain(149..=154)
             .chain(158..=199)
-            .chain(200..=398)
+            .chain(200..=399)
             .collect()
     );
     /// Each generic layout's base name and parameter count: a layout named
@@ -942,6 +942,7 @@ fn bridge_contract() -> Value {
                                 op!(223, "String", "render natural", ["value" => "Nat", "base" => "Rava.String.NumberBase"], "String"),
                                 op!(224, "String", "render fraction", ["value" => "Number"], "String"),
                                 op!(225, "String", "render decimal", ["value" => "Number", "places" => "Nat"], "Outcome<String,Rava.String.DecimalRenderingIssue>"),
+                                op!(399, "String", "render strings", ["in" => "List<String>"], "String"),
                             ],
                             "types": [
                                 variant("Rava.String.DecimalRenderingIssue", &[("NonTerminating", None), ("MorePlacesNeeded", Some("Rava.String.PlacesNeeded"))]),

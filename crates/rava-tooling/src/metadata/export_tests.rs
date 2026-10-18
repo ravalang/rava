@@ -269,10 +269,10 @@ fn metadata_admitted_standard_arguments_alias_and_string_authorship_survive_publ
         .iter()
         .filter(|o| o["symbol"]["key"]["module"]["domain"] == "Rava.String")
         .collect::<Vec<_>>();
-    assert_eq!(strings.len(), 45);
+    assert_eq!(strings.len(), 46);
     assert!(strings.iter().all(|o| o["completeness"] == "complete"));
     let results = export.check_examples(&mut examples::PackageExamples::new(&package));
-    assert_eq!(results.len(), 65);
+    assert_eq!(results.len(), 67); // Every String and Arguments example.
     for result in results {
         assert_eq!(
             result.status,
@@ -292,7 +292,7 @@ fn metadata_admitted_standard_arguments_alias_and_string_authorship_survive_publ
                     domain: "Rava.String".into()
                 })
             .count(),
-        45
+        46
     );
 }
 
@@ -1376,7 +1376,7 @@ fn pattern_documentation_preserves_public_contracts_and_checks_every_example() {
         );
     }
     let results = export.check_examples(&mut examples::PackageExamples::new(&package));
-    assert_eq!(results.len(), 59); // Fourteen Pattern and forty-five String examples.
+    assert_eq!(results.len(), 60); // Fourteen Pattern and forty-six String examples.
     for result in results {
         assert_eq!(
             result.status,
@@ -1435,7 +1435,7 @@ fn protocol_documentation_preserves_public_contracts_and_checks_every_example() 
         );
     }
     let results = export.check_examples(&mut examples::PackageExamples::new(&package));
-    assert_eq!(results.len(), 91); // URL, HTTP, String and Bytes examples.
+    assert_eq!(results.len(), 92); // URL, HTTP, String and Bytes examples.
     for result in results {
         assert_eq!(
             result.status,
@@ -1646,7 +1646,7 @@ fn console_documentation_preserves_public_contracts_and_checks_every_example() {
         .iter()
         .filter(|o| o["symbol"]["key"]["module"]["domain"] == "Rava.Console")
         .collect();
-    assert_eq!(operations.len(), 16);
+    assert_eq!(operations.len(), 20);
     assert!(
         operations.iter().all(|o| o["completeness"] == "complete"),
         "{operations:?}"

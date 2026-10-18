@@ -266,9 +266,9 @@ class StandardLibraryTests(unittest.TestCase):
         self.assertEqual(bridge['bridge_schema'], 2)
         self.assertEqual([row['module'] for row in signatures['modules']], sorted(c.BRIDGE_CODES))
         self.assertEqual([row['domain'] for row in catalog['modules']], sorted(c.BRIDGE_CODES))
-        self.assertEqual(sum(len(row['operations']) for row in signatures['modules']), 278)
+        self.assertEqual(sum(len(row['operations']) for row in signatures['modules']), 279)
         self.assertEqual(sum(len(row['types']) for row in signatures['modules']), 184)
-        self.assertEqual(len(c.signature_module(signatures, 'Rava.String')['operations']), 42)
+        self.assertEqual(len(c.signature_module(signatures, 'Rava.String')['operations']), 43)
         failure = c.signature_module(signatures, 'Rava.Failure')['types'][0]
         self.assertEqual(failure['name'], 'Rava.Failure.Failure<Rava.Codec.FieldIssue,Rava.Codec.CodecContext>')
         self.assertEqual([f['type'] for f in failure['fields']], ['Rava.Codec.FieldIssue', 'Rava.Codec.CodecContext'])
@@ -423,7 +423,7 @@ class StandardLibraryTests(unittest.TestCase):
 
     def test_matrix_requires_every_success_and_empty_case_and_preserves_execution(self):
         rows = c.operation_matrix(self.root)
-        self.assertEqual(len({row['operation'] for row in rows}), 42)
+        self.assertEqual(len({row['operation'] for row in rows}), 43)
         path = 'crates/rava-compiler/tests/fixtures/standard-string.json'
         with self.changed_json(path, lambda v: v['cases'][0].update(kind='unsupported-kind')):
             with self.assertRaisesRegex(ValueError, 'invalid String operation case'): c.operation_matrix(self.root)

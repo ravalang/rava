@@ -357,7 +357,7 @@ fn metered_shipped_standard_headers_preserve_bundle_bytes_and_declarations() {
         }
         offset += line.len();
     }
-    assert_eq!(declarations.len(), 45);
+    assert_eq!(declarations.len(), 46);
     let standard = SourceOwnershipTable::new(vec![SourceOwnership {
         snapshot,
         content_digest: hash(payload.bytes).to_string(),

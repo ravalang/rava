@@ -1,4 +1,5 @@
 domain Rava.Arguments
+import Rava.String as Strings
 
 public alias Arguments to KernelArguments
 
@@ -144,3 +145,60 @@ public def argument bytes(from value of Arguments) ret List of Bytes =
 ## ```
 public def argument strings(from value of Arguments) ret Outcome of (List of String) because ArgumentIssue =
   return call _rava_arguments_argument_strings(from: value)
+
+## @rava 1
+## Name an argument issue and its index.
+## @capabilities ["SYS-04"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return exactly `TooMany`, `TooLarge`, `ContainsNul(index(N))` or `InvalidEncoding(index(N))`,
+## where N is the zero-based argument index as an ungrouped decimal natural.
+## @origin
+## The caller supplies the issue.
+## @absence
+## Every issue has a rendering; there is no empty result.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Runtime allocation and work limits follow R011.
+## @authority inapplicable
+## This pure operation requires no grant.
+## @lifecycle
+## The returned String owns its bytes.
+## @cancellation inapplicable
+## No external work or resource lifetime is introduced.
+## @cost
+## Linear in the decimal digits of the index.
+## @interoperability
+## Ordinary Rava over String's render natural; the output contains no terminal control sequence
+## and no trailing line feed.
+## @compatibility
+## The value label and the four spellings are stable.
+## @verification
+## The example checks an encoding issue; runtime tests cover every case.
+## @example render-issue test
+## ```rava
+## domain ArgumentRenderIssue
+## import Rava.Arguments as Args
+## def main() ret Bool =
+##   return when call Args.arguments(from: [call encode utf8(from: "ok"), call encode utf8(from: "a\u{0}b")])
+##     is perfect with value then
+##       yield false
+##     is imperfect with reason then
+##       yield call Args.render issue(value: reason) == "ContainsNul(index(1))"
+## ```
+public def render issue(value of ArgumentIssue) ret String =
+  return when value
+    is ArgumentIssue.TooMany then
+      yield "TooMany"
+    is ArgumentIssue.TooLarge then
+      yield "TooLarge"
+    is ArgumentIssue.ContainsNul with place then
+      yield call indexed(name: "ContainsNul", place: place)
+    is ArgumentIssue.InvalidEncoding with place then
+      yield call indexed(name: "InvalidEncoding", place: place)
+
+def indexed(name of String, place of Index) ret String =
+  let digits be call Strings.render natural(value: place.value, base: Strings.NumberBase.Decimal)
+  return call concatenate(left: name, right: call concatenate(left: "(index(", right: call concatenate(left: digits, right: "))")))

@@ -487,7 +487,7 @@ fn public_interfaces_retain_standard_and_reachable_type_origins() {
             .values()
             .filter(|d| d["kind"] == "function")
             .count(),
-        45
+        46
     );
 }
 

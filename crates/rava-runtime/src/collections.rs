@@ -320,7 +320,7 @@ impl Runtime {
                 .ok_or(RuntimeError::InvalidKind)?
                 .parameters
                 .len(),
-            117..=132 | 200..=225 => rava_core::strings::OPERATIONS
+            117..=132 | 200..=225 | 399 => rava_core::strings::OPERATIONS
                 .iter()
                 .find(|o| o.code == operation)
                 .ok_or(RuntimeError::InvalidKind)?
@@ -413,7 +413,7 @@ impl Runtime {
             143 | 149..=157 => self.io_operation(operation, args, out),
             144..=147 => self.work_operation(operation, args, out),
             158..=199 => self.security_operation(operation, args, out),
-            117..=132 | 200..=225 => self.string_operation(operation, args, out),
+            117..=132 | 200..=225 | 399 => self.string_operation(operation, args, out),
             226..=234 => self.bytes_operation(operation, args, out),
             238..=270 => self.mathematics_operation(operation, args, out),
             271..=278 => self.statistics_operation(operation, args, out),

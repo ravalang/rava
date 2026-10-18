@@ -236,7 +236,7 @@ impl Runtime {
                 let output = self.string_read(a, None, |s, _, m| unicode::casing(s, code, m))?;
                 self.allocate_string(output)
             }
-            200..=218 => self.string_text_operation(code, args, out),
+            200..=218 | 399 => self.string_text_operation(code, args, out),
             219..=225 => self.string_number_operation(code, args, out),
             _ => Err(RuntimeError::InvalidKind),
         }

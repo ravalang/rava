@@ -49,6 +49,22 @@ public type TerminalProfile is either
   Unicode17Narrow
 
 ## @rava 1
+## The stage at which printing stopped, with that stage's own failure.
+public type PrintStop is either
+  Acquire with ConsoleIssue
+  or Write with IO.IOStop of (ConsoleIssue)
+  or Flush with IO.FlushFailure of (ConsoleIssue, ConsoleReceipt)
+  or Close with Pair of ConsoleReceipt and (IO.CloseFailure of (ConsoleIssue))
+
+## @rava 1
+## A print that stopped: the first stage that failed, the bytes accepted and uncertain across the
+## whole output, and a close failure that followed a failed write or flush.
+public type PrintFailure has
+  reason of PrintStop
+  progress of IO.WriteProgress
+  cleanup of Option of (IO.CloseFailure of (ConsoleIssue))
+
+## @rava 1
 ## Acquire the process input as an owned byte reader.
 ## @capabilities ["SYS-03"]
 ## @since "stdlib-evolution"
@@ -744,3 +760,234 @@ public def close console reader(reader of IO.Reader of (ConsoleIssue, ConsoleIss
 ## ```
 public def close console writer(writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue)) ret Outcome of Unit because IO.CloseFailure of (ConsoleIssue) requires [Console] =
   return call _rava_console_close_console_writer(writer: writer)
+
+## @rava 1
+## Write text to standard output, then flush and close it, needing only Console.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## Acquire standard output, write the UTF-8 bytes of `value` exactly, flush and close the writer. Nothing is added: no quotes, line feed, normalization, styling or newline conversion. Terminal control sequences in `value` are written as they are; render line gives the terminal-safe form.
+## @origin
+## Arguments evaluate in written order. The channel comes from the explicitly supplied Console grant.
+## @absence
+## An empty value writes no bytes and still acquires, flushes and closes the channel.
+## @failure
+## PrintFailure names the first stage that failed (Acquire, Write, Flush or Close), the bytes accepted and uncertain across the whole output, and, as cleanup, a close failure that followed a failed write or flush.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults.
+## @authority
+## Requires Console only and borrows the grant. Written bytes count against the grant's write totals.
+## @lifecycle
+## The call owns its writer from acquisition to close and closes it on every outcome. A writer already holding the channel gives Busy.
+## @cancellation
+## The console stream operations poll cancellation and revocation; a stopped write is not repeated.
+## @cost
+## Linear in the bytes of `value`, with one acquire, flush and close.
+## @interoperability
+## Ordinary Rava over write to console, flush console writer and close console writer, the same on both engines.
+## @compatibility
+## The labels, the result and the failure record are public.
+## @verification
+## Engine tests print on both engines and check each failure stage and its progress.
+## @example print check
+## ```rava
+## domain ConsoleExamplePrint
+## import Rava.Console as Terminal
+##
+## def greet(using console of Console) ret Outcome of Unit because Terminal.PrintFailure requires [Console] =
+##   return call Terminal.print(value: "Hello", using: console)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def print(value of String, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+  return call print text(value: value, line: false, error: false, using: console)
+
+## @rava 1
+## Write text and one line feed to standard output, then flush and close it, needing only Console.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## As print, followed by exactly one LF byte, also when `value` is empty or already ends in LF. The LF is written as a second write on the same writer, so the text is not copied.
+## @origin
+## Arguments evaluate in written order. The channel comes from the explicitly supplied Console grant.
+## @absence
+## An empty value writes only the LF.
+## @failure
+## PrintFailure names the first stage that failed (Acquire, Write, Flush or Close), the bytes accepted and uncertain across the text and the LF, and, as cleanup, a close failure that followed a failed write or flush.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults.
+## @authority
+## Requires Console only and borrows the grant. The text and the LF count against the grant's write totals.
+## @lifecycle
+## The call owns its writer from acquisition to close and closes it on every outcome. A writer already holding the channel gives Busy.
+## @cancellation
+## The console stream operations poll cancellation and revocation; a stopped write is not repeated.
+## @cost
+## Linear in the bytes of `value`, with one acquire, flush and close.
+## @interoperability
+## Ordinary Rava over write to console, flush console writer and close console writer, the same on both engines.
+## @compatibility
+## The labels, the result and the failure record are public.
+## @verification
+## Engine tests print on both engines and check each failure stage and its progress.
+## @example print-line check
+## ```rava
+## domain ConsoleExamplePrintLine
+## import Rava.Console as Terminal
+##
+## def greet(using console of Console) ret Outcome of Unit because Terminal.PrintFailure requires [Console] =
+##   return call Terminal.print line(value: "Hello", using: console)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def print line(value of String, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+  return call print text(value: value, line: true, error: false, using: console)
+
+## @rava 1
+## Write text to standard error, then flush and close it, needing only Console.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## As print, on standard error instead of standard output. No order between the two channels is promised.
+## @origin
+## Arguments evaluate in written order. The channel comes from the explicitly supplied Console grant.
+## @absence
+## An empty value writes no bytes and still acquires, flushes and closes the channel.
+## @failure
+## PrintFailure names the first stage that failed (Acquire, Write, Flush or Close), the bytes accepted and uncertain across the whole output, and, as cleanup, a close failure that followed a failed write or flush.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults.
+## @authority
+## Requires Console only and borrows the grant. Written bytes count against the grant's write totals.
+## @lifecycle
+## The call owns its writer from acquisition to close and closes it on every outcome. A writer already holding the channel gives Busy.
+## @cancellation
+## The console stream operations poll cancellation and revocation; a stopped write is not repeated.
+## @cost
+## Linear in the bytes of `value`, with one acquire, flush and close.
+## @interoperability
+## Ordinary Rava over write to console, flush console writer and close console writer, the same on both engines.
+## @compatibility
+## The labels, the result and the failure record are public.
+## @verification
+## Engine tests print on both engines and check each failure stage and its progress.
+## @example print-error check
+## ```rava
+## domain ConsoleExamplePrintError
+## import Rava.Console as Terminal
+##
+## def warn(using console of Console) ret Outcome of Unit because Terminal.PrintFailure requires [Console] =
+##   return call Terminal.print error(value: "careful", using: console)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def print error(value of String, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+  return call print text(value: value, line: false, error: true, using: console)
+
+## @rava 1
+## Write text and one line feed to standard error, then flush and close it, needing only Console.
+## @capabilities ["SYS-03"]
+## @since "stdlib-evolution"
+## @profiles ["rava-console-0.0.2"]
+## @meaning
+## As print line, on standard error instead of standard output. No order between the two channels is promised.
+## @origin
+## Arguments evaluate in written order. The channel comes from the explicitly supplied Console grant.
+## @absence
+## An empty value writes only the LF.
+## @failure
+## PrintFailure names the first stage that failed (Acquire, Write, Flush or Close), the bytes accepted and uncertain across the text and the LF, and, as cleanup, a close failure that followed a failed write or flush.
+## @faults
+## Heap, steps, live values and process-guard admission are execution faults.
+## @authority
+## Requires Console only and borrows the grant. The text and the LF count against the grant's write totals.
+## @lifecycle
+## The call owns its writer from acquisition to close and closes it on every outcome. A writer already holding the channel gives Busy.
+## @cancellation
+## The console stream operations poll cancellation and revocation; a stopped write is not repeated.
+## @cost
+## Linear in the bytes of `value`, with one acquire, flush and close.
+## @interoperability
+## Ordinary Rava over write to console, flush console writer and close console writer, the same on both engines.
+## @compatibility
+## The labels, the result and the failure record are public.
+## @verification
+## Engine tests print on both engines and check each failure stage and its progress.
+## @example print-error-line check
+## ```rava
+## domain ConsoleExamplePrintErrorLine
+## import Rava.Console as Terminal
+##
+## def warn(using console of Console) ret Outcome of Unit because Terminal.PrintFailure requires [Console] =
+##   return call Terminal.print error line(value: "careful", using: console)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def print error line(value of String, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+  return call print text(value: value, line: true, error: true, using: console)
+
+def print text(value of String, line of Bool, error of Bool, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+  let acquired be when error
+    is true then
+      yield call standard error(using: console)
+    is false then
+      yield call standard output(using: console)
+  return when acquired
+    is imperfect with issue then
+      yield imperfect with PrintFailure { reason: PrintStop.Acquire with issue, progress: IO.WriteProgress { accepted: 0, uncertain: 0 }, cleanup: absent }
+    is perfect with writer then
+      let written be call write text(to: writer, value: value, line: line)
+      let progress be when written
+        is perfect with done then
+          yield done
+        is imperfect with failure then
+          yield failure.progress
+      let stage be when written
+        is imperfect with failure then
+          yield imperfect with PrintStop.Write with failure.reason
+        is perfect with _ then
+          yield when call flush console writer(writer: writer, wait: IO.Wait.Unbounded)
+            is perfect with receipt then
+              yield perfect with receipt
+            is imperfect with failure then
+              yield imperfect with PrintStop.Flush with failure
+      let closed be call close console writer(writer: writer)
+      yield call settled(stage: stage, progress: progress, closed: closed)
+
+def write text(to writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue), value of String, line of Bool) ret Outcome of IO.WriteProgress because IO.WriteFailure of (ConsoleIssue) requires [Console] =
+  let first be when call write to console(content: call encode utf8(from: value), to: writer, wait: IO.Wait.Unbounded)
+    is perfect with progress then
+      yield progress
+    is imperfect with failure then
+      return imperfect with failure
+  return when line
+    is false then
+      yield perfect with first
+    is true then
+      yield when call write to console(content: call encode utf8(from: "\n"), to: writer, wait: IO.Wait.Unbounded)
+        is perfect with progress then
+          yield perfect with IO.WriteProgress { accepted: first.accepted + progress.accepted, uncertain: progress.uncertain }
+        is imperfect with failure then
+          yield imperfect with IO.WriteFailure { reason: failure.reason, progress: IO.WriteProgress { accepted: first.accepted + failure.progress.accepted, uncertain: failure.progress.uncertain } }
+
+def settled(stage of Outcome of ConsoleReceipt because PrintStop, progress of IO.WriteProgress, closed of Outcome of Unit because IO.CloseFailure of (ConsoleIssue)) ret Outcome of Unit because PrintFailure =
+  return when stage
+    is perfect with receipt then
+      yield when closed
+        is perfect with _ then
+          yield perfect with ()
+        is imperfect with failure then
+          yield imperfect with PrintFailure { reason: PrintStop.Close with (receipt, failure), progress: progress, cleanup: absent }
+    is imperfect with reason then
+      yield when closed
+        is perfect with _ then
+          yield imperfect with PrintFailure { reason: reason, progress: progress, cleanup: absent }
+        is imperfect with failure then
+          yield imperfect with PrintFailure { reason: reason, progress: progress, cleanup: present with failure }

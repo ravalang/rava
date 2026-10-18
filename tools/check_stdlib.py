@@ -105,7 +105,7 @@ def unique(values, message):
 # The accepted Design 69 closed schema-2 ABI. This is the canonical signature-table digest,
 # independently pinned beside the Rust build_support::bridge_contract table.
 # Formatting of bridge-signatures.json does not change this contract identity.
-BRIDGE_SIGNATURE_SHA256 = '78623ee7380b42fa2527df23641866bf7e1f4417f274420ece8e32818ea7cd19'
+BRIDGE_SIGNATURE_SHA256 = '82d3d6e88cccf1785285f582aa4e23dcfd1948e195842fa2a65ae17010bd41f0'
 BRIDGE_CODES = {'Rava.Arguments': range(133, 136), 'Rava.Binary': range(279, 287), 'Rava.Bytes': range(226, 235),
                 'Rava.Codec': range(136, 138), 'Rava.Csv': range(324, 326), 'Rava.Files': [*range(328, 352), *range(381, 387), *range(394, 399)], 'Rava.Console': [*range(352, 358), *range(388, 394)], 'Rava.Time': range(358, 381), 'Rava.Toml': range(326, 328),
                 'Rava.Environment': [142, 387], 'Rava.Failure': range(0),
@@ -113,7 +113,7 @@ BRIDGE_CODES = {'Rava.Arguments': range(133, 136), 'Rava.Binary': range(279, 287
                 'Rava.Json': range(138, 140), 'Rava.List': range(236, 238),
                 'Rava.Mathematics': range(238, 271), 'Rava.Pattern': range(287, 300), 'Rava.Url': range(300, 315), 'Rava.Http': range(315, 324), 'Rava.Random': range(140, 142),
                 'Rava.Security': range(158, 200), 'Rava.Statistics': range(271, 279),
-                'Rava.String': [*range(117, 133), *range(200, 226)], 'Rava.Text': [235],
+                'Rava.String': [*range(117, 133), *range(200, 226), 399], 'Rava.Text': [235],
                 'Rava.Work': range(144, 148)}
 # The bundled carriers (Design 112): each public type's private kernel.
 CARRIER_BINDINGS = {'Rava.Arguments.Arguments': 'KernelArguments',
@@ -220,7 +220,7 @@ def signatures_valid(value):
     unique(all_codes, 'duplicate bridge opcode')
     unique(all_types, 'duplicate bridge type')
     # 148 is `run workers`, which lowers to a Core operation of its own.
-    if sorted(all_codes) != [*range(117, 148), *range(149, 155), *range(158, 399)] or digest(canonical(value)) != BRIDGE_SIGNATURE_SHA256:
+    if sorted(all_codes) != [*range(117, 148), *range(149, 155), *range(158, 400)] or digest(canonical(value)) != BRIDGE_SIGNATURE_SHA256:
         raise ValueError('closed bridge signature contract differs')
 
 
@@ -550,11 +550,11 @@ def files_composition(root):
 def console_composition(root):
     raw = (root / 'crates/rava-compiler/tests/fixtures/standard-console.json').read_bytes()
     host = (root / 'crates/rava-compiler/tests/fixtures/standard-console-host.rava').read_bytes()
-    if digest(raw) != 'b7187dfc78093cf48374f53d75ed815e8050c74060ad42ed630d5e42ed00df36' or digest(host) != 'b311738b99298c88f331c774a5f464cad861f3c2904ee494a56bc92e0e839b8a':
+    if digest(raw) != '5bd41cec05f359096a07969e663acdbef8a88da5b5cde13600090111f6225bd0' or digest(host) != 'b311738b99298c88f331c774a5f464cad861f3c2904ee494a56bc92e0e839b8a':
         raise ValueError('Console composition identity differs')
     case = parse_json(raw)
     expected = set(re.findall(r'^public def (.*?)\(', (root / 'stdlib/Rava/Console.rava').read_text(), re.M))
-    if len(expected) != 16 or any(f'call Terminal.{name}(' not in case['source'] + host.decode() for name in expected):
+    if len(expected) != 20 or any(f'call Terminal.{name}(' not in case['source'] + host.decode() for name in expected):
         raise ValueError('Console composition must cover every public operation')
     return case, host.decode()
 
@@ -717,7 +717,7 @@ def verify(root, payload_tool, compiler, runtime=None):
         console_source = work / 'console-values.rava'
         console_source.write_text(console['source'])
         console_output = console['output'].encode()
-        console_values = language_0_0_2('console-values', 'ConsoleValues', ['Rava.Console'], console_source)
+        console_values = language_0_0_2('console-values', 'ConsoleValues', ['Rava.Console', 'Rava.String'], console_source)
         call([compiler, 'reference', *console_values], expected=console_output)
         if runtime:
             console_program = work / 'console-values'

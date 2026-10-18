@@ -27,7 +27,7 @@ LATER = ('Rava.Binary', 'Rava.Bytes', 'Rava.Console', 'Rava.Csv', 'Rava.Environm
          'Rava.Http', 'Rava.IO', 'Rava.List', 'Rava.Mathematics', 'Rava.Pattern', 'Rava.Random',
          'Rava.Security', 'Rava.Statistics', 'Rava.Text', 'Rava.Time', 'Rava.Toml', 'Rava.Url', 'Rava.Work')
 OPERATIONS = {
-    'Rava.Arguments': ('arguments', 'argument bytes', 'argument strings'),
+    'Rava.Arguments': ('arguments', 'argument bytes', 'argument strings', 'render issue'),
     'Rava.Codec': ('decode value', 'encode value', 'compose codecs', 'constrain codec',
                    'validate representation', 'record fields', 'required field', 'decode string',
                    'decode boolean', 'decode number', 'decode integer', 'decode natural',
@@ -46,7 +46,9 @@ OPERATIONS = {
                     'checked split string', 'checked replace all',
                     # Design 72's number spellings.
                     'parse integer', 'parse natural', 'parse number', 'render integer',
-                    'render natural', 'render fraction', 'render decimal'),
+                    'render natural', 'render fraction', 'render decimal',
+                    # The readable list form.
+                    'render strings'),
 }
 APPLICATION = ('success', 'invalid-argument-encoding', 'malformed-json', 'missing-field',
                'unknown-field', 'wrong-kind-field', 'domain-validation', 'argument-count')

@@ -1,7 +1,7 @@
 //! `Rava.String`'s text operations (Design 72 decisions 2–5, 10, 11 and 13):
 //! splitting, trimming, prefixes and suffixes,
 //! replacement, joining, repetition, padding, reversal, and case-insensitive
-//! comparison and search, codes 200–218.
+//! comparison and search, codes 200–218, and the readable list form, code 399.
 //!
 //! Every substring operation uses one matching rule: exact scalar sequences,
 //! leftmost first, matches never overlap, and an empty needle matches at every
@@ -490,8 +490,64 @@ impl Runtime {
                 };
                 self.tagged(out, 0, value)
             }
+            // render strings: size the whole result from the escapes, then build it once.
+            399 => {
+                let (list, list_kind) = args[0];
+                let items = self.list_values(list, list_kind)?;
+                // Brackets, a pair of quotes per element and ", " between elements.
+                let mut size =
+                    2 + 2 * items.len() as u128 + 2 * items.len().saturating_sub(1) as u128;
+                for &item in &items {
+                    size += self.string_read(item, None, |s, _, m| {
+                        m.ticks(s.len())?;
+                        Ok(s.chars().map(quoted_size).sum::<usize>())
+                    })? as u128;
+                }
+                let size = self.string_size(Some(size))?;
+                self.string_built(size, |runtime, output| {
+                    output.push('[');
+                    for (index, &item) in items.iter().enumerate() {
+                        if index > 0 {
+                            output.push_str(", ");
+                        }
+                        output.push('"');
+                        for c in runtime.get_string(item)?.chars() {
+                            push_quoted(c, output);
+                        }
+                        output.push('"');
+                    }
+                    output.push(']');
+                    Ok(())
+                })
+            }
             _ => Err(RuntimeError::InvalidKind),
         }
+    }
+}
+
+/// The bytes `c` takes inside a quoted element of render strings: quote,
+/// backslash, tab, LF and CR take two, the other controls and bidirectional
+/// scalars a shortest lowercase `\u{h}`, and everything else its UTF-8 bytes.
+fn quoted_size(c: char) -> usize {
+    match c {
+        '"' | '\\' | '\t' | '\n' | '\r' => 2,
+        c if super::console::escaped(c) => 4 + super::console::hex_digits(c as u32),
+        c => c.len_utf8(),
+    }
+}
+
+fn push_quoted(c: char, output: &mut String) {
+    match c {
+        '"' => output.push_str("\\\""),
+        '\\' => output.push_str("\\\\"),
+        '\t' => output.push_str("\\t"),
+        '\n' => output.push_str("\\n"),
+        '\r' => output.push_str("\\r"),
+        c if super::console::escaped(c) => {
+            use std::fmt::Write as _;
+            let _ = write!(output, "\\u{{{:x}}}", c as u32);
+        }
+        c => output.push(c),
     }
 }
 

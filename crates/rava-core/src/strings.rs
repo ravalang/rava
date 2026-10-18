@@ -311,12 +311,19 @@ pub const OPERATIONS: &[Operation] = &[
         result: "Outcome<String,Rava.String.DecimalRenderingIssue>",
         effects: 0,
     },
+    Operation {
+        name: "render strings",
+        code: 399,
+        parameters: &[("in", "List<String>")],
+        result: "String",
+        effects: 0,
+    },
 ];
 
-/// Whether `code` names a String kernel: 117–132, and Design 72's text
-/// operations and number spellings, 200–225.
+/// Whether `code` names a String kernel: 117–132, Design 72's text
+/// operations and number spellings, 200–225, and the readable list form, 399.
 pub fn is_operation(code: u32) -> bool {
-    (117..=132).contains(&code) || (200..=225).contains(&code)
+    (117..=132).contains(&code) || (200..=225).contains(&code) || code == 399
 }
 
 /// Validate source-owned nominal carriers and existing Core wrappers at both boundaries.

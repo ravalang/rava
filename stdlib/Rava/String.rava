@@ -2351,3 +2351,51 @@ public def render decimal(
   places of Nat
 ) ret Outcome of String because DecimalRenderingIssue =
   return call _rava_string_render_decimal(value: value, places: places)
+
+## @rava 1
+## Show a list of Strings as a readable, quoted list.
+## @capabilities ["DAT-01"]
+## @since "0.0.1"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Return `[` and `]` around the elements in their order, each in double quotes and separated by
+## a comma and a space. Inside an element, `"` becomes `\"`, `\` becomes `\\`, tab, LF and CR
+## become `\t`, `\n` and `\r`, and the other control and bidirectional scalars become lowercase
+## shortest `\u{h}`; other Unicode is unchanged. Empty strings, duplicates and embedded line
+## breaks stay distinguishable. This is a readable form, not a serialization format.
+## @origin
+## The caller supplies the list. No environment or host locale selects behavior.
+## @absence
+## An empty list gives `[]`; an empty element gives `""`.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## The output size is computed first and checked against the String ceiling
+## (`RAVA_MAX_STRING_BYTES`) before any byte is written; the result is built once. Exhausted
+## steps, collection entries or managed values produce R011 faults, never a truncated result.
+## @authority inapplicable
+## This pure operation requires no grant. Printing its result discloses exactly that text.
+## @lifecycle
+## Inputs remain immutable. The returned String owns its bytes.
+## @cancellation inapplicable
+## This value operation has no external task, commit or retry protocol.
+## @cost
+## Linear in the elements and their bytes: one pass to size the result and one to write it.
+## @interoperability
+## Reference and native execution use the same kernel. The output contains no terminal control
+## sequence and no trailing line feed.
+## @compatibility
+## The label, the brackets, separators, quotes and escapes are stable.
+## @verification
+## Both-engine tests check empty lists, empty strings, duplicates, quotes, controls, bidi scalars
+## and the String ceiling.
+## @example render-strings test
+## ```rava
+## domain StringRenderStringsExample
+## import Rava.String as Strings
+##
+## def main() ret Bool =
+##   return (call Strings.render strings(in: ["hello", "two words", "say \"hi\""])) == ("[\"hello\", \"two words\", \"say \\\"hi\\\"\"]")
+## ```
+public def render strings(in values of List of String) ret String =
+  return call _rava_string_render_strings(in: values)

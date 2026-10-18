@@ -171,6 +171,7 @@ their output size before copying any byte. A size beyond the String limit is a
 | `render natural(value: Nat, base: NumberBase)` | `String` |
 | `render fraction(value: Number)` | `String` |
 | `render decimal(value: Number, places: Nat)` | `Outcome of String because DecimalRenderingIssue` |
+| `render strings(in: List of String)` | `String` |
 
 Parsing accepts this grammar and nothing else: no whitespace, grouping comma,
 decimal comma or other digit script. A caller trims first.
@@ -211,6 +212,15 @@ and 5 gives `NonTerminating`, and a value that needs more places gives
 `MorePlacesNeeded` with `PlacesNeeded {needed: Nat}`, both decided before any
 digit is produced; `round number` with a `RoundingMode` comes first when rounding
 is wanted. Every rendering parses back to its value.
+
+`render strings` shows a list readably: `[` and `]` around the elements in order,
+each in double quotes and separated by `, `, so `["hello", "two words"]`. Inside an
+element `"` becomes `\"`, `\` becomes `\\`, tab, LF and CR become `\t`, `\n` and
+`\r`, and the other control and bidirectional scalars that `render line` escapes
+become lowercase shortest `\u{h}`; other Unicode is unchanged. An empty list is
+`[]`. Empty strings, duplicates and line breaks stay distinguishable. It is a
+readable form, not a serialization format. The result's size is computed first and
+checked against the String limit before it is built once.
 
 The existing String limit is 1,048,576 UTF-8 bytes, with the host setting
 `RAVA_MAX_STRING_BYTES`. Managed values and temporary storage remain bounded.
@@ -312,6 +322,7 @@ apply: 128 nesting levels, 16,384 nodes and 1 MiB of content and of projected ou
 | `arguments(from: List of Bytes)` | `Outcome of Arguments because ArgumentIssue` |
 | `argument bytes(from: Arguments)` | `List of Bytes` |
 | `argument strings(from: Arguments)` | `Outcome of (List of String) because ArgumentIssue` |
+| `render issue(value: ArgumentIssue)` | `String` |
 
 Arguments preserve order, duplicates, empty values and exact byte spelling.
 Construction admits count, lengths and NUL absence in that order; UTF-8 decoding
@@ -319,6 +330,8 @@ is explicit and reports the first invalid index. Limits are 4,096 values and
 1,048,576 bytes per value and in total. The launcher can supply one Arguments
 parameter alongside explicitly mapped capability parameters. Arguments support
 immutable sharing, task transfer and equality. Their storage remains opaque.
+`render issue` names an issue exactly: `TooMany`, `TooLarge`, `ContainsNul(index(N))`
+or `InvalidEncoding(index(N))`, with the zero-based index N in ungrouped decimal.
 
 `Rava.Failure` exports `Failure with any E, C`, an ordinary record with fields
 `reason of E` and `context of C`. It adds no automatic printing, retry or authority.
@@ -998,12 +1011,12 @@ composition example.
 
 ## Console streams and application exit
 
-Rava.Console supplies sixteen operations: standard input, standard output, standard
+Rava.Console supplies twenty operations: standard input, standard output, standard
 error, terminal info, render line, exit status, success, failure, exit code,
-presentation and limit console, and the stream operations `read from console`,
+presentation and limit console; the stream operations `read from console`,
 `write to console`, `flush console writer`, `close console reader` and
 `close console writer`, which run IO's kernels on console streams and require only
-`Console`. Design 125 specifies the console contracts. A launch policy's console grant
+`Console`; and the printing functions below. Design 125 specifies the console contracts. A launch policy's console grant
 lists `read` and `write`, and its `maximum_write_bytes` counts written bytes; a legacy
 grant's `maximum_bytes` is shared across process channels. IO owners lease
 one channel until consuming close; byte operations retain partial progress.
@@ -1016,6 +1029,33 @@ color preferences. A main returning bundled Console.ExitStatus emits no implicit
 stdout value and returns its validated 0..255 code after all owners settle.
 Plain reference and native launch support raw streams; reference --json refuses
 Console authority before program execution.
+
+| Function and labels | Result |
+| --- | --- |
+| `print(value: String, using: Console)` | `Outcome of Unit because PrintFailure` |
+| `print line(value: String, using: Console)` | `Outcome of Unit because PrintFailure` |
+| `print error(value: String, using: Console)` | `Outcome of Unit because PrintFailure` |
+| `print error line(value: String, using: Console)` | `Outcome of Unit because PrintFailure` |
+
+Each acquires standard output (`print`, `print line`) or standard error, writes the
+UTF-8 bytes of `value` exactly, flushes and closes the writer, and requires only
+`Console`. The `line` forms then write exactly one LF as a second write, also after
+an empty value or one already ending in LF. Nothing else is added or converted, so
+terminal control sequences in `value` reach the terminal; `render line` gives the
+safe form. An empty `print` still acquires, flushes and closes. They are ordinary
+Rava over the stream operations above, the same on both engines.
+
+`PrintFailure` has `reason of PrintStop`, `progress of IO.WriteProgress` and
+`cleanup of Option of (IO.CloseFailure of (ConsoleIssue))`. `PrintStop` is
+`Acquire with ConsoleIssue`, `Write with IO.IOStop of (ConsoleIssue)`,
+`Flush with IO.FlushFailure of (ConsoleIssue, ConsoleReceipt)` or
+`Close with Pair of ConsoleReceipt and (IO.CloseFailure of (ConsoleIssue))`. The reason
+is the first stage that failed, and a write failure is not followed by a flush.
+Progress counts the bytes of the whole output, LF included: the accepted prefix and
+the uncertain bytes after it, zero when acquisition failed. The writer is closed on
+every outcome; when that close fails after a failed write or flush, its failure is
+`cleanup`, and when it fails alone it is the `Close` reason. Repeating a failed print
+can repeat its accepted prefix.
 
 
 ## Clocks, calendars and exact time text

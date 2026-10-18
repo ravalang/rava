@@ -76,6 +76,8 @@ pub struct MemoryConsole {
     offset: Mutex<usize>,
     output: [Mutex<Vec<u8>>; 2],
     terminal: [TerminalInfo; 3],
+    failing_flushes: AtomicBool,
+    failing_closes: AtomicBool,
 }
 impl MemoryConsole {
     fn new(input: Vec<u8>, terminal: [TerminalInfo; 3]) -> Self {
@@ -84,7 +86,18 @@ impl MemoryConsole {
             offset: Mutex::new(0),
             output: Default::default(),
             terminal,
+            failing_flushes: AtomicBool::new(false),
+            failing_closes: AtomicBool::new(false),
         }
+    }
+    /// Make later flushes of output writers fail with `Other("flush")`, receipt unknown,
+    /// as an adapter failure a test can choose.
+    pub fn fail_flushes(&self, fail: bool) {
+        self.failing_flushes.store(fail, Ordering::Release);
+    }
+    /// Make later closes of console streams fail; the direction is released either way.
+    pub fn fail_closes(&self, fail: bool) {
+        self.failing_closes.store(fail, Ordering::Release);
     }
     pub fn output(&self, channel: Channel) -> Vec<u8> {
         assert_ne!(channel, Channel::Input);
@@ -244,6 +257,14 @@ impl Drop for ConsoleDriver {
 impl ResourceDriver for ConsoleDriver {
     fn close(&mut self) -> Result<Settlement, CloseFailure> {
         self.settle();
+        if let Some(memory) = &self.memory
+            && memory.failing_closes.load(Ordering::Acquire)
+        {
+            return Err(CloseFailure {
+                commitment: Commitment::Committed,
+                reason: "close",
+            });
+        }
         Ok(Settlement {
             commitment: Commitment::Committed,
             detail: "console direction released".into(),
@@ -414,6 +435,14 @@ impl ByteDriver for ConsoleDriver {
         if self.channel == Channel::Input {
             return Err(FlushStop {
                 reason: IoStop::Closed,
+                completed: None,
+            });
+        }
+        if let Some(memory) = &self.memory
+            && memory.failing_flushes.load(Ordering::Acquire)
+        {
+            return Err(FlushStop {
+                reason: IoStop::Domain(DomainValue::Console(Issue::Other("flush"))),
                 completed: None,
             });
         }

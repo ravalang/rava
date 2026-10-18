@@ -278,10 +278,10 @@ impl Runtime {
             .ok_or(RuntimeError::InvalidKind)
     }
 }
-fn escaped(c: char) -> bool {
+pub(super) fn escaped(c: char) -> bool {
     matches!(c as u32,0..=0x1f|0x7f..=0x9f|0x61c|0x200e..=0x200f|0x2028..=0x202e|0x2066..=0x2069)
 }
-fn hex_digits(mut n: u32) -> usize {
+pub(super) fn hex_digits(mut n: u32) -> usize {
     let mut size = 1;
     while n >= 16 {
         size += 1;

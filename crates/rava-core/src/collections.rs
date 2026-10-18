@@ -257,6 +257,7 @@ pub enum CollectionOp {
     FilesFlushFileWriter = 396,
     FilesCloseFileReader = 397,
     FilesCloseFileWriter = 398,
+    RenderStrings = 399,
 
     StatisticsApproximateTotal = 271,
     StatisticsApproximateAverage = 272,
@@ -652,6 +653,7 @@ impl CollectionOp {
             396 => Self::FilesFlushFileWriter,
             397 => Self::FilesCloseFileReader,
             398 => Self::FilesCloseFileWriter,
+            399 => Self::RenderStrings,
 
             271 => Self::StatisticsApproximateTotal,
             272 => Self::StatisticsApproximateAverage,

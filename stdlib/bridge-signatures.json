@@ -5905,6 +5905,19 @@
             }
           ],
           "result": "Outcome<String,Rava.String.DecimalRenderingIssue>"
+        },
+        {
+          "code": 399,
+          "effects": [],
+          "intrinsic": "_rava_string_render_strings",
+          "name": "render strings",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "List<String>"
+            }
+          ],
+          "result": "String"
         }
       ],
       "types": [
