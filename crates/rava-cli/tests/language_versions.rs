@@ -257,7 +257,7 @@ fn the_toolchain_reports_its_semantic_version() {
         .unwrap();
     assert!(output.status.success());
     let version = String::from_utf8(output.stdout).unwrap();
-    assert!(version.starts_with("rava 0.0.2-rc-5 "), "{version}");
+    assert!(version.starts_with("rava 0.0.3-rc-1 "), "{version}");
 }
 
 /// F5 (feedback on 0.0.2-rc-1): documentation, documentation tests and

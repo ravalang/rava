@@ -1140,7 +1140,7 @@ version = "1.0.0"
 
 [[package]]
 name = "rava-cli"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "base64",
  "ed25519-dalek",
@@ -1166,7 +1166,7 @@ dependencies = [
 
 [[package]]
 name = "rava-codegen"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "rava-compiler",
  "rava-core",
@@ -1181,7 +1181,7 @@ dependencies = [
 
 [[package]]
 name = "rava-compiler"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "libc",
  "num-bigint",
@@ -1205,7 +1205,7 @@ dependencies = [
 
 [[package]]
 name = "rava-core"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "rava-source",
  "rava-stdlib",
@@ -1216,7 +1216,7 @@ dependencies = [
 
 [[package]]
 name = "rava-diagnostics"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "rava-source",
  "serde",
@@ -1227,7 +1227,7 @@ dependencies = [
 
 [[package]]
 name = "rava-format"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "num-bigint",
  "num-rational",
@@ -1241,7 +1241,7 @@ dependencies = [
 
 [[package]]
 name = "rava-host"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "argon2",
  "base64",
@@ -1270,7 +1270,7 @@ dependencies = [
 
 [[package]]
 name = "rava-lsp"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "rava-compiler",
  "rava-diagnostics",
@@ -1283,7 +1283,7 @@ dependencies = [
 
 [[package]]
 name = "rava-media"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "rava-source",
  "sha2 0.10.9",
@@ -1292,7 +1292,7 @@ dependencies = [
 
 [[package]]
 name = "rava-reference"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "rava-adapter-sdk",
  "rava-compiler",
@@ -1304,7 +1304,7 @@ dependencies = [
 
 [[package]]
 name = "rava-runtime"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "caseless",
  "chacha20",
@@ -1350,7 +1350,7 @@ dependencies = [
 
 [[package]]
 name = "rava-services"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "base64",
  "httpdate",
@@ -1366,7 +1366,7 @@ dependencies = [
 
 [[package]]
 name = "rava-source"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1375,7 +1375,7 @@ dependencies = [
 
 [[package]]
 name = "rava-stdlib"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "libc",
  "serde",
@@ -1386,7 +1386,7 @@ dependencies = [
 
 [[package]]
 name = "rava-syntax"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "rava-source",
  "serde_json",
@@ -1394,7 +1394,7 @@ dependencies = [
 
 [[package]]
 name = "rava-tooling"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "rava-compiler",
  "rava-core",
@@ -2365,7 +2365,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "0.0.2-rc-5"
+version = "0.0.3-rc-1"
 dependencies = [
  "rava-codegen",
  "rava-compiler",

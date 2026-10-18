@@ -2,7 +2,7 @@
 # Install a Rava release (https://ravalang.org/install/).
 #
 #   curl -fsSL https://ravalang.org/install.sh | sh
-#   curl -fsSL https://ravalang.org/install.sh | sh -s -- --version 0.0.2-rc-5
+#   curl -fsSL https://ravalang.org/install.sh | sh -s -- --version 0.0.3-rc-1
 #
 # It downloads the release archive and its checksum, refuses to continue if they differ, unpacks
 # the archive into ~/.local/share/rava/versions/<version>/, points ~/.local/share/rava/current at
