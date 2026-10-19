@@ -931,8 +931,11 @@ impl Package {
                 .domain
                 .clone()
                 .unwrap_or_else(|| "$standalone".into());
+            // A file named without a folder (`two.rava`) has the empty path as its parent; its
+            // root is the current folder.
             let root = Path::new(source.name())
                 .parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
                 .unwrap_or_else(|| Path::new("."))
                 .to_path_buf();
             let mut modules = BTreeMap::from([(
