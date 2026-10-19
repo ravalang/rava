@@ -51,6 +51,10 @@ rava run copy.rava --read input=in.txt --write output=out.txt
   the folder's whole tree, to `read`, `inspect` and `list`.
 - `--write LABEL=PATH` grants `create` and `replace`, on exactly that file (which may not exist
   yet) or on the folder's tree. Renaming and removal need a launch policy.
+- `--site LABEL=ORIGIN` grants one HTTP origin, such as `--site web=https://api.example.com`,
+  with every method and all three actions, over public addresses and the public certificate
+  roots. A LAN address, fewer methods, a private certificate authority or a credential needs a
+  launch policy.
 
 Paths resolve against the working directory. A grant of one file is named by its own name, as
 above, or by the root path, `call root path()` in `Rava.Files`. Any other path is refused, so the
@@ -117,6 +121,7 @@ rava run --manifest rava.toml --grants copy-policy.toml
 | `secret` | `slots`, `create` | `maximum_live_handles`, `maximum_live_bytes`, `maximum_in_flight`, `maximum_operations`, `maximum_password_operations` |
 | `secret-export` | `from`, `purposes` | `maximum_export_bytes`, `maximum_calls` |
 | `provider` | `operations`, `endpoints`, `credential_env` | `maximum_message_bytes`, `timeout_nanoseconds`, `maximum_calls` |
+| `http-client` | `origins`, `schemes`, `ports`, `methods`, `actions` from `request`, `send-body`, `receive-body`, `paths`, `address_classes` or `address_cidrs`, `tls_trust`, `credentials` | `maximum_upload_bytes`, `maximum_download_bytes` (no totals), `maximum_buffered_response_bytes` (8 MiB), `maximum_active_requests` (8), `maximum_pending_requests` (32) |
 
 A limit is a nonnegative integer in the unit its name states.
 - A live bound, such as `maximum_cells`, is at least 1.
@@ -135,6 +140,44 @@ so the program needs no Clock grant. Without it, a grant lasts for the whole run
 
 `delegation` is refused under `local-v1`: a grant reaches worker tasks with every restriction,
 total and revocation kept, so there is no weaker form to choose.
+
+## Reach the network
+
+An `http-client` grant lets a program send HTTP requests through `Rava.HttpClient`, and only the
+ones its fields allow:
+
+```toml
+[grants.web]
+kind = "http-client"
+origins = ["https://api.example.com"]   # or "any"
+schemes = ["https"]
+methods = ["GET", "POST"]
+actions = ["request", "send-body", "receive-body"]
+paths = ["/v1/"]
+address_classes = ["public"]
+credentials = [{ origin = "https://api.example.com", methods = ["POST"], header = "authorization", prefix = "Bearer ", credential_env = "API_TOKEN" }]
+```
+
+- Values listed in one field are alternatives, and the fields apply together, so this grant
+  allows a GET or a POST to a path under `/v1/` of that one origin.
+- `origins`, `schemes`, `methods` and `actions` must be given. `ports` defaults to the listed
+  origins' own ports and must be given with `origins = "any"`. Plain `http` works only when
+  `schemes` lists it.
+- `address_classes` lists `public`, `private` (RFC 1918 and unique-local addresses),
+  `loopback`, `link-local` and `shared`, and `address_cidrs` lists ranges. At least one of them
+  is given, and when both are, an address must satisfy both.
+- `tls_trust = { certificates = "ca.pem" }` trusts a private certificate authority instead of the
+  public roots. The server's name is always checked, and nothing falls back to plain HTTP.
+- A credential is read from its environment variable at launch. The host adds its header only to
+  requests whose origin, method and path all match, the program never sees it and cannot set that
+  header, and a credential for an `http` origin is refused.
+- The top-level `protected_destinations` lists addresses and host names that no grant of the
+  launch may reach, beside the cloud metadata addresses and names the host always refuses.
+
+The host makes every check that needs no network before it looks up the name, then checks each
+address the name resolves to and connects only to those. Each call is one attempt over HTTP/1.1,
+with no redirects, retries, proxies, cookies or decompression, and the host sets `Host` and the
+framing headers itself.
 
 ## Optional grants
 
@@ -175,6 +218,10 @@ the original's revocation, lifetime and totals. Asking for more than the grant h
 | `limit file read`, `limit file write` | a byte total, no larger than any total the grant already has |
 | `narrow environment` (`Rava.Environment`) | fewer of the grant's names, over the same captured values |
 | `limit console` (`Rava.Console`) | a total for the bytes written to standard output and standard error |
+| `narrow http to origins` (`Rava.HttpClient`) | exactly the origins of the listed URLs, each reachable by the grant, with their credentials |
+| `narrow http to paths` | path prefixes within the grant's own |
+| `restrict http` | exactly the listed methods and `HttpAction` cases, each already held |
+| `limit http uploads`, `limit http downloads` | a byte total, no larger than any total the grant already has |
 
 Every byte read or written through a narrowed grant also counts against each total above it, so
 two narrowings with a total of 10 under a grant with a total of 15 read at most 15 together.

@@ -24,7 +24,7 @@ SOURCE_PATHS = ('rava.toml', 'app.rava', 'configuration.rava', 'checks.rava', 'c
 STANDARD = ('Rava.Arguments', 'Rava.Codec', 'Rava.Failure', 'Rava.Json', 'Rava.String')
 # Installed after E02; the E02 application still selects exactly STANDARD.
 LATER = ('Rava.Binary', 'Rava.Bytes', 'Rava.Console', 'Rava.Csv', 'Rava.Environment', 'Rava.Files',
-         'Rava.Http', 'Rava.IO', 'Rava.List', 'Rava.Mathematics', 'Rava.Pattern', 'Rava.Random',
+         'Rava.Http', 'Rava.HttpClient', 'Rava.IO', 'Rava.List', 'Rava.Mathematics', 'Rava.Pattern', 'Rava.Random',
          'Rava.Security', 'Rava.Statistics', 'Rava.Text', 'Rava.Time', 'Rava.Toml', 'Rava.Url', 'Rava.Work')
 OPERATIONS = {
     'Rava.Arguments': ('arguments', 'argument bytes', 'argument strings', 'render issue'),

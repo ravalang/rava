@@ -409,8 +409,8 @@ Generator never satisfies an entropy grant.
 ## Language 0.0.2: environment, waits, workers, byte streams and security
 
 A package selects language 0.0.2 with `language = "0.0.2"` in its manifest's `[project]` table.
-These four modules need it, and so do `Rava.Files`, `Rava.Console` and `Rava.Time`, which are built
-on `Rava.IO`'s readers, writers and waits: a module needs the latest language that any module it
+These four modules need it, and so do `Rava.Files`, `Rava.Console`, `Rava.Time` and
+`Rava.HttpClient`, which are built on `Rava.IO`'s readers, writers and waits: a module needs the latest language that any module it
 depends on needs. A 0.0.1 package that selects one is refused with "`Rava.IO` needs language
 0.0.2." Language 0.0.2 also adds the `Environment` and `Secret` effects.
 
@@ -932,6 +932,38 @@ backend offsets impose an additional u32 bound; standalone form encoding follows
 the host-selected String bound. Managed Strings retain no spare parser capacity.
 The pinned parser runs within admitted storage and is checked for cancellation
 at its boundaries; one backend invocation has no internal cancellation callback.
+
+## HTTP requests
+
+`Rava.HttpClient` sends HTTP requests under an `HttpGrant`, which a launch gives with an
+`http-client` grant or `--site` (`docs/guides/GRANTS.md`). It supplies fifteen operations, each
+requiring `Network` except `redirect target`:
+
+- `send request` makes one attempt and reads the whole response into memory, within the grant's
+  buffered bound of 8 MiB by default.
+- `open response` returns the status and headers with a reader for the body, which may be larger
+  than the buffered bound.
+- `open upload` sends a request's head and returns an `Upload` whose writer carries the body,
+  with `Content-Length` when a length is given and chunked otherwise. `finish upload` ends it
+  and returns the response with a reader, and `abandon upload` gives it up.
+- `read from response`, `close response reader`, `write to upload` and `flush upload` run IO's
+  kernels on HTTP streams and need only `Network`, like the console and file stream operations.
+- `redirect target` resolves a 301, 302, 303, 307 or 308 response's `Location` against the
+  request's URL. Following it is a new request that the grant must allow.
+- `narrow http to origins`, `narrow http to paths`, `restrict http`, `limit http uploads` and
+  `limit http downloads` return a grant holding less, as the file narrowings do.
+
+A request is a value: a `Method`, a `Url.Url`, a list of `Http.Header` and a body of `Bytes`.
+The host sets `Host` and the framing headers, and a request that sets one of them, a `Proxy-`
+header, or the header a credential supplies is refused with `ReservedHeader`. Received header
+values are `Bytes`, because servers may send octets a header value refuses. An error status such
+as 404 is a perfect `Response`.
+
+A failure is `HttpFailure`, a `Failure` of `HttpIssue` whose context says whether the request
+may have reached the server: `NotSubmitted` when nothing was sent, and `Unknown` once any byte
+may have been. Each call is one attempt over HTTP/1.1, with no redirects, retries, proxies,
+cookies or decompression, and one deadline from the `wait` covers it within phase timeouts of
+10 s for resolution, 10 s for connecting and 60 s idle.
 
 ## CSV rows and codecs
 
