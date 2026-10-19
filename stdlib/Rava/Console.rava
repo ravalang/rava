@@ -109,7 +109,10 @@ public type PrintFailure has
 ##     is anything then
 ##       yield false
 ## ```
-public def standard input(using argument0 of Console) ret Outcome of (IO.Reader of (ConsoleIssue, ConsoleIssue)) because (ConsoleIssue) requires [Console] =
+public def standard input(using argument0 of Console)
+    ret Outcome of (IO.Reader of (ConsoleIssue, ConsoleIssue))
+        because (ConsoleIssue)
+    requires [Console] =
   return call _rava_console_standard_input(using: argument0)
 
 ## @rava 1
@@ -157,7 +160,10 @@ public def standard input(using argument0 of Console) ret Outcome of (IO.Reader 
 ##     is anything then
 ##       yield false
 ## ```
-public def standard output(using argument0 of Console) ret Outcome of (IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue)) because (ConsoleIssue) requires [Console] =
+public def standard output(using argument0 of Console)
+    ret Outcome of (IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue))
+        because (ConsoleIssue)
+    requires [Console] =
   return call _rava_console_standard_output(using: argument0)
 
 ## @rava 1
@@ -205,7 +211,10 @@ public def standard output(using argument0 of Console) ret Outcome of (IO.Writer
 ##     is anything then
 ##       yield false
 ## ```
-public def standard error(using argument0 of Console) ret Outcome of (IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue)) because (ConsoleIssue) requires [Console] =
+public def standard error(using argument0 of Console)
+    ret Outcome of (IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue))
+        because (ConsoleIssue)
+    requires [Console] =
   return call _rava_console_standard_error(using: argument0)
 
 ## @rava 1
@@ -245,7 +254,12 @@ public def standard error(using argument0 of Console) ret Outcome of (IO.Writer 
 ## def main(using terminal of Console) ret Outcome of Terminal.TerminalInfo because Terminal.ConsoleIssue requires [Console] =
 ##   return call Terminal.terminal info(channel: Terminal.Channel.Output, using: terminal)
 ## ```
-public def terminal info(channel argument0 of Channel, using argument1 of Console) ret Outcome of (TerminalInfo) because (ConsoleIssue) requires [Console] =
+public def terminal info(
+    channel argument0 of Channel,
+    using argument1 of Console
+)
+    ret Outcome of (TerminalInfo) because (ConsoleIssue)
+    requires [Console] =
   return call _rava_console_terminal_info(channel: argument0, using: argument1)
 
 ## @rava 1
@@ -285,8 +299,19 @@ public def terminal info(channel argument0 of Channel, using argument1 of Consol
 ## def main() ret Terminal.RenderedLine =
 ##   return call Terminal.render line(value: "Ready", style: Terminal.Style.Success, presentation: Terminal.Presentation.Plain, profile: Terminal.TerminalProfile.Unicode17Narrow)
 ## ```
-public def render line(value argument0 of String, style argument1 of Style, presentation argument2 of Presentation, profile argument3 of TerminalProfile) ret RenderedLine =
-  return call _rava_console_render_line(value: argument0, style: argument1, presentation: argument2, profile: argument3)
+public def render line(
+    value argument0 of String,
+    style argument1 of Style,
+    presentation argument2 of Presentation,
+    profile argument3 of TerminalProfile
+)
+    ret RenderedLine =
+  return call _rava_console_render_line(
+    value: argument0,
+    style: argument1,
+    presentation: argument2,
+    profile: argument3
+  )
 
 ## @rava 1
 ## Construct a process exit status from an integer between zero and 255.
@@ -325,7 +350,8 @@ public def render line(value argument0 of String, style argument1 of Style, pres
 ## def main() ret Outcome of Terminal.ExitStatus because Terminal.ConsoleIssue =
 ##   return call Terminal.exit status(code: 42)
 ## ```
-public def exit status(code argument0 of Nat) ret Outcome of (ExitStatus) because (ConsoleIssue) =
+public def exit status(code argument0 of Nat)
+    ret Outcome of (ExitStatus) because (ConsoleIssue) =
   return call _rava_console_exit_status(code: argument0)
 
 ## @rava 1
@@ -485,7 +511,8 @@ public def exit code(of value of ExitStatus) ret Nat =
 ## def main() ret Terminal.Presentation =
 ##   return call Terminal.presentation(for: Terminal.TerminalInfo {terminal: false, columns: absent}, color: Terminal.ColorPolicy.WhenTerminal)
 ## ```
-public def presentation(for info of TerminalInfo, color policy of ColorPolicy) ret Presentation =
+public def presentation(for info of TerminalInfo, color policy of ColorPolicy)
+    ret Presentation =
   return when policy
     is ColorPolicy.Never then
       yield Presentation.Plain
@@ -538,7 +565,9 @@ public def presentation(for info of TerminalInfo, color policy of ColorPolicy) r
 ##     is anything then
 ##       yield false
 ## ```
-public def limit console(to bytes of Nat, from console of Console) ret Outcome of Console because (ConsoleIssue) requires [Console] =
+public def limit console(to bytes of Nat, from console of Console)
+    ret Outcome of Console because (ConsoleIssue)
+    requires [Console] =
   return call _rava_console_limit_console(to: bytes, from: console)
 
 ## @rava 1
@@ -582,7 +611,13 @@ public def limit console(to bytes of Nat, from console of Console) ret Outcome o
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def read from console(from reader of IO.Reader of (ConsoleIssue, ConsoleIssue), maximum of Nat, wait of IO.Wait) ret Outcome of (Option of Bytes) because IO.ReadFailure of (ConsoleIssue) requires [Console] =
+public def read from console(
+    from reader of IO.Reader of (ConsoleIssue, ConsoleIssue),
+    maximum of Nat,
+    wait of IO.Wait
+)
+    ret Outcome of (Option of Bytes) because IO.ReadFailure of (ConsoleIssue)
+    requires [Console] =
   return call _rava_console_read_from_console(from: reader, maximum: maximum, wait: wait)
 
 ## @rava 1
@@ -626,7 +661,13 @@ public def read from console(from reader of IO.Reader of (ConsoleIssue, ConsoleI
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def write to console(content of Bytes, to writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue), wait of IO.Wait) ret Outcome of IO.WriteProgress because IO.WriteFailure of (ConsoleIssue) requires [Console] =
+public def write to console(
+    content of Bytes,
+    to writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue),
+    wait of IO.Wait
+)
+    ret Outcome of IO.WriteProgress because IO.WriteFailure of (ConsoleIssue)
+    requires [Console] =
   return call _rava_console_write_to_console(content: content, to: writer, wait: wait)
 
 ## @rava 1
@@ -670,7 +711,13 @@ public def write to console(content of Bytes, to writer of IO.Writer of (Console
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def flush console writer(writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue), wait of IO.Wait) ret Outcome of ConsoleReceipt because IO.FlushFailure of (ConsoleIssue, ConsoleReceipt) requires [Console] =
+public def flush console writer(
+    writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue),
+    wait of IO.Wait
+)
+    ret Outcome of ConsoleReceipt
+        because IO.FlushFailure of (ConsoleIssue, ConsoleReceipt)
+    requires [Console] =
   return call _rava_console_flush_console_writer(writer: writer, wait: wait)
 
 ## @rava 1
@@ -714,7 +761,11 @@ public def flush console writer(writer of IO.Writer of (ConsoleIssue, ConsoleRec
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def close console reader(reader of IO.Reader of (ConsoleIssue, ConsoleIssue)) ret Outcome of Unit because IO.CloseFailure of (ConsoleIssue) requires [Console] =
+public def close console reader(
+    reader of IO.Reader of (ConsoleIssue, ConsoleIssue)
+)
+    ret Outcome of Unit because IO.CloseFailure of (ConsoleIssue)
+    requires [Console] =
   return call _rava_console_close_console_reader(reader: reader)
 
 ## @rava 1
@@ -758,7 +809,11 @@ public def close console reader(reader of IO.Reader of (ConsoleIssue, ConsoleIss
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def close console writer(writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue)) ret Outcome of Unit because IO.CloseFailure of (ConsoleIssue) requires [Console] =
+public def close console writer(
+    writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue)
+)
+    ret Outcome of Unit because IO.CloseFailure of (ConsoleIssue)
+    requires [Console] =
   return call _rava_console_close_console_writer(writer: writer)
 
 ## @rava 1
@@ -801,7 +856,9 @@ public def close console writer(writer of IO.Writer of (ConsoleIssue, ConsoleRec
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def print(value of String, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+public def print(value of String, using console of Console)
+    ret Outcome of Unit because PrintFailure
+    requires [Console] =
   return call print text(value: value, line: false, error: false, using: console)
 
 ## @rava 1
@@ -844,7 +901,9 @@ public def print(value of String, using console of Console) ret Outcome of Unit 
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def print line(value of String, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+public def print line(value of String, using console of Console)
+    ret Outcome of Unit because PrintFailure
+    requires [Console] =
   return call print text(value: value, line: true, error: false, using: console)
 
 ## @rava 1
@@ -887,7 +946,9 @@ public def print line(value of String, using console of Console) ret Outcome of 
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def print error(value of String, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+public def print error(value of String, using console of Console)
+    ret Outcome of Unit because PrintFailure
+    requires [Console] =
   return call print text(value: value, line: false, error: true, using: console)
 
 ## @rava 1
@@ -930,10 +991,19 @@ public def print error(value of String, using console of Console) ret Outcome of
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def print error line(value of String, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+public def print error line(value of String, using console of Console)
+    ret Outcome of Unit because PrintFailure
+    requires [Console] =
   return call print text(value: value, line: true, error: true, using: console)
 
-def print text(value of String, line of Bool, error of Bool, using console of Console) ret Outcome of Unit because PrintFailure requires [Console] =
+def print text(
+    value of String,
+    line of Bool,
+    error of Bool,
+    using console of Console
+)
+    ret Outcome of Unit because PrintFailure
+    requires [Console] =
   let acquired be when error
     is true then
       yield call standard error(using: console)
@@ -941,7 +1011,11 @@ def print text(value of String, line of Bool, error of Bool, using console of Co
       yield call standard output(using: console)
   return when acquired
     is imperfect with issue then
-      yield imperfect with PrintFailure { reason: PrintStop.Acquire with issue, progress: IO.WriteProgress { accepted: 0, uncertain: 0 }, cleanup: absent }
+      yield imperfect with PrintFailure {
+        reason: PrintStop.Acquire with issue,
+        progress: IO.WriteProgress {accepted: 0, uncertain: 0},
+        cleanup: absent
+      }
     is perfect with writer then
       let written be call write text(to: writer, value: value, line: line)
       let progress be when written
@@ -961,8 +1035,18 @@ def print text(value of String, line of Bool, error of Bool, using console of Co
       let closed be call close console writer(writer: writer)
       yield call settled(stage: stage, progress: progress, closed: closed)
 
-def write text(to writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue), value of String, line of Bool) ret Outcome of IO.WriteProgress because IO.WriteFailure of (ConsoleIssue) requires [Console] =
-  let first be when call write to console(content: call encode utf8(from: value), to: writer, wait: IO.Wait.Unbounded)
+def write text(
+    to writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleIssue),
+    value of String,
+    line of Bool
+)
+    ret Outcome of IO.WriteProgress because IO.WriteFailure of (ConsoleIssue)
+    requires [Console] =
+  let first be when call write to console(
+    content: call encode utf8(from: value),
+    to: writer,
+    wait: IO.Wait.Unbounded
+  )
     is perfect with progress then
       yield progress
     is imperfect with failure then
@@ -971,23 +1055,49 @@ def write text(to writer of IO.Writer of (ConsoleIssue, ConsoleReceipt, ConsoleI
     is false then
       yield perfect with first
     is true then
-      yield when call write to console(content: call encode utf8(from: "\n"), to: writer, wait: IO.Wait.Unbounded)
+      yield when call write to console(
+        content: call encode utf8(from: "\n"),
+        to: writer,
+        wait: IO.Wait.Unbounded
+      )
         is perfect with progress then
-          yield perfect with IO.WriteProgress { accepted: first.accepted + progress.accepted, uncertain: progress.uncertain }
+          yield perfect with IO.WriteProgress {
+            accepted: first.accepted + progress.accepted,
+            uncertain: progress.uncertain
+          }
         is imperfect with failure then
-          yield imperfect with IO.WriteFailure { reason: failure.reason, progress: IO.WriteProgress { accepted: first.accepted + failure.progress.accepted, uncertain: failure.progress.uncertain } }
+          yield imperfect with IO.WriteFailure {
+            reason: failure.reason,
+            progress: IO.WriteProgress {
+              accepted: first.accepted + failure.progress.accepted,
+              uncertain: failure.progress.uncertain
+            }
+          }
 
-def settled(stage of Outcome of ConsoleReceipt because PrintStop, progress of IO.WriteProgress, closed of Outcome of Unit because IO.CloseFailure of (ConsoleIssue)) ret Outcome of Unit because PrintFailure =
+def settled(
+    stage of Outcome of ConsoleReceipt because PrintStop,
+    progress of IO.WriteProgress,
+    closed of Outcome of Unit because IO.CloseFailure of (ConsoleIssue)
+)
+    ret Outcome of Unit because PrintFailure =
   return when stage
     is perfect with receipt then
       yield when closed
         is perfect with _ then
           yield perfect with ()
         is imperfect with failure then
-          yield imperfect with PrintFailure { reason: PrintStop.Close with (receipt, failure), progress: progress, cleanup: absent }
+          yield imperfect with PrintFailure {
+            reason: PrintStop.Close with (receipt, failure),
+            progress: progress,
+            cleanup: absent
+          }
     is imperfect with reason then
       yield when closed
         is perfect with _ then
-          yield imperfect with PrintFailure { reason: reason, progress: progress, cleanup: absent }
+          yield imperfect with PrintFailure {reason: reason, progress: progress, cleanup: absent}
         is imperfect with failure then
-          yield imperfect with PrintFailure { reason: reason, progress: progress, cleanup: present with failure }
+          yield imperfect with PrintFailure {
+            reason: reason,
+            progress: progress,
+            cleanup: present with failure
+          }

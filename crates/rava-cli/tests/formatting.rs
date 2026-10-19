@@ -286,7 +286,8 @@ fn final_layout_limit_refuses_to_overwrite_valid_source() {
     let mut text = String::from(
         "type Tree with any T is either\n  Leaf with T\n  or Branch with Pair of (Tree of (T)) and (Tree of (T))\ndef main() ret Int =\n",
     );
-    for i in 0..3200 {
+    // Enough lines that the source is within the token limit and its laid-out form is not.
+    for i in 0..3400 {
         text.push_str(&format!("  let t{i} as Tree of (Int) be Branch with ((Branch with ((Leaf with 57), (Branch with ((Leaf with -38), (Leaf with 34))))), (Leaf with 52))\n"));
     }
     text.push_str("  return 42\n");

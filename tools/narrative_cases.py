@@ -120,6 +120,17 @@ def vocabulary_cases() -> List[SourceCase]:
     c.good('sentence_zero_threshold',declarations+'A valid team must have at least 0 administrators\n'+function('return Team { ids: [] } satisfies valid team','Bool'),'true\n')
     c.good('sentence_counts_list_occurrences',declarations+'A valid team must have at least 3 administrators\n'+function('return Team { ids: [1,1,1] } satisfies valid team','Bool'),'true\n')
     c.good('sentence_declarations_can_follow_functions',team+selector+function('return Team { ids: [1,2,3] } satisfies valid team','Bool')+'A valid team must have at least 3 administrators\nnoun team names Team\nmembers administrators of Team use administrators\n','true\n')
+    large='rule large for Int =\n  it > 1\n'
+    for name,rule,cases in [
+        ('only_qualified','A valid team must have only large administrators',[('[2, 3]',True),('[2, 1]',False),('[]',True)]),
+        ('no_qualified','A valid team must have no large administrators',[('[1, 0]',True),('[1, 2]',False),('[]',True)]),
+        ('no_unqualified','A valid team must have no administrators',[('[]',True),('[1]',False)]),
+        ('qualified_count','A valid team must have at least 2 large administrators',[('[2, 3, 1]',True),('[2, 1, 1]',False)]),
+        ('percentage','A valid team must have at least 50% large administrators',[('[2, 1]',True),('[2, 1, 1]',False)]),
+        ('begins_with_an','An ordinary team must have at least 1 large administrators',[('[2]',True),('[1]',False)])]:
+        for index,(values,expected) in enumerate(cases):
+            subject=rule.split(' must ')[0].split(' ',1)[1]
+            c.good('sentence_'+name+'_'+str(index),declarations+large+rule+'\n'+function('return Team { ids: '+values+' } satisfies '+subject,'Bool'),BOOL(expected)+'\n',('R034',))
     c.bad('sentence_missing_noun',team+selector+'A valid team must have at least 3 administrators\n'+function('return 42'),'E_VOCABULARY')
     c.bad('sentence_missing_members',team+'noun team names Team\nA valid team must have at least 3 administrators\n'+function('return 42'),'E_VOCABULARY')
     c.bad('sentence_members_wrong_selector',team+'noun team names Team\nmembers administrators of Team use missing\n'+function('return 42'),'E_VOCABULARY')
@@ -209,8 +220,8 @@ def query_cases() -> List[SourceCase]:
         for operation,typ,expected in [('sum','Int','0' if empty else '6'),('average','Option of Number','absent' if empty else 'present(2)'),('minimum','Option of Int','absent' if empty else 'present(1)'),('maximum','Option of Int','absent' if empty else 'present(3)')]:
             c.good('query_'+operation+'_'+str(empty),function(setup+'return '+query('values','item','then calculate '+operation+' of item'),typ),expected+'\n')
     c.good('query_sum_exact_number',function('return '+query('[0.1,0.2]','item','then calculate sum of item'),'Number'),'0.3\n')
-    c.good('query_average_exact_number',function('return '+query('[0.1,0.2]','item','then calculate average of item'),'Option of Number'),'present(3/20)\n')
-    c.good('query_average_exact_int_fraction',function('return '+query('[1,2]','item','then calculate average of item'),'Option of Number'),'present(3/2)\n')
+    c.good('query_average_exact_number',function('return '+query('[0.1,0.2]','item','then calculate average of item'),'Option of Number'),'present(0.15)\n')
+    c.good('query_average_exact_int_fraction',function('return '+query('[1,2]','item','then calculate average of item'),'Option of Number'),'present(1.5)\n')
     c.good('query_string_minimum',function('return '+query('["z","a","c"]','item','then calculate minimum of item'),'Option of String'),'present("a")\n')
     c.good('query_enum_maximum','type Level is either\n  Low\n  or Medium\n  or High\n'+function('return '+query('[Medium,Low,High]','item','then calculate maximum of item'),'Option of Level'),'present(Level.High)\n')
     c.good('query_inner_join_duplicates',function('return '+query('[1,1,2]','left','then join with [1,1,3] as right on left is right into related'),'List of (Pair of Int and Int)'),'[(1, 1), (1, 1), (1, 1), (1, 1)]\n',('R042',))

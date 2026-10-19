@@ -40,6 +40,14 @@
       ]
     },
     {
+      "domain": "Rava.Database",
+      "path": "Rava/Database.rava",
+      "dependencies": [
+        "Rava.Failure",
+        "Rava.IO"
+      ]
+    },
+    {
       "domain": "Rava.Environment",
       "path": "Rava/Environment.rava",
       "dependencies": []
@@ -61,6 +69,16 @@
       "path": "Rava/Http.rava",
       "dependencies": [
         "Rava.String"
+      ]
+    },
+    {
+      "domain": "Rava.HttpClient",
+      "path": "Rava/HttpClient.rava",
+      "dependencies": [
+        "Rava.Failure",
+        "Rava.Http",
+        "Rava.IO",
+        "Rava.Url"
       ]
     },
     {

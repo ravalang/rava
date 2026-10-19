@@ -52,7 +52,8 @@ public type RandomIssue is either
 ##     is imperfect with issue then
 ##       yield issue is Random.RandomIssue.InvalidSeed
 ## ```
-public def seeded generator(from seed of Bytes) ret Outcome of Generator because RandomIssue =
+public def seeded generator(from seed of Bytes)
+    ret Outcome of Generator because RandomIssue =
   return call _rava_random_seeded_generator(from: seed)
 
 ## @rava 1
@@ -105,5 +106,6 @@ public def seeded generator(from seed of Bytes) ret Outcome of Generator because
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def generate bytes(count of Nat, using generator of Generator) ret Outcome of GeneratedBytes because RandomIssue =
+public def generate bytes(count of Nat, using generator of Generator)
+    ret Outcome of GeneratedBytes because RandomIssue =
   return call _rava_random_generate_bytes(count: count, using: generator)

@@ -1,5 +1,6 @@
-//! A line too long for its width breaks from the outside in, by role: first at its
-//! lowest-precedence operators, `or` before `and`, each new line starting with its operator. The
+//! A line too long for its width breaks from the outside in, by role: an inline conditional
+//! before its `then` and `otherwise`, otherwise at its lowest-precedence operators, `or` before
+//! `and`, each new line starting with its operator or clause word. The
 //! formatter adds the parentheses that break needs: the opening one ends the statement's line,
 //! the operands follow one level deeper, and the closing one stands alone at the statement's
 //! column. Parentheses the writer wrote are kept.
@@ -79,10 +80,24 @@ pub(super) fn layout(
     {
         expression = &expression[1..expression.len() - 1];
     }
-    let operator = ["or", "and"]
-        .into_iter()
-        .find(|word| !depth_zero_words(expression, word).is_empty())?;
-    let cuts = depth_zero_words(expression, operator);
+    // An inline conditional is the outermost structure of its line: it breaks before `then`
+    // and `otherwise`, and its condition keeps its own operators.
+    let conditional = expression
+        .first()
+        .is_some_and(|token| matches!(&token.kind, Kind::Word(word) if word == "when"));
+    let cuts = match (
+        conditional,
+        depth_zero_words(expression, "then").first(),
+        depth_zero_words(expression, "otherwise").first(),
+    ) {
+        (true, Some(&then), Some(&otherwise)) if then < otherwise => vec![then, otherwise],
+        _ => {
+            let operator = ["or", "and"]
+                .into_iter()
+                .find(|word| !depth_zero_words(expression, word).is_empty())?;
+            depth_zero_words(expression, operator)
+        }
+    };
     let mut operands = Vec::new();
     let mut from = 0;
     for cut in cuts {

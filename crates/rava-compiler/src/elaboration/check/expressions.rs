@@ -997,30 +997,28 @@ impl<'a> Checker<'a> {
         // A whole-number literal takes the type of the other operand, so when
         // only the left side is such a literal, the right side is typed first. Evaluation
         // still follows the written order.
-        let (left, right) = if !logical && whole_literal(left) && !whole_literal(right) {
-            let right = self.expr(right, ctx, None)?;
-            let left = self.expr_expected(
-                left,
-                ctx,
-                diagnostics::Expectation {
-                    ty: right.ty.clone(),
-                    reason: diagnostics::ExpectationReason::Operand(operation.clone()),
-                    origin: Some(right.span),
-                },
-            )?;
-            (left, right)
+        // One path for both orders keeps this recursive frame small: each nesting level of an
+        // expression passes through it.
+        let right_first = !logical && whole_literal(left) && !whole_literal(right);
+        let (first, second) = if right_first {
+            (right, left)
         } else {
-            let left = self.expr(left, ctx, logical.then_some(Ty::Bool))?;
-            let right = self.expr_expected(
-                right,
-                ctx,
-                diagnostics::Expectation {
-                    ty: left.ty.clone(),
-                    reason: diagnostics::ExpectationReason::Operand(operation.clone()),
-                    origin: Some(left.span),
-                },
-            )?;
             (left, right)
+        };
+        let first = self.expr(first, ctx, logical.then_some(Ty::Bool))?;
+        let second = self.expr_expected(
+            second,
+            ctx,
+            diagnostics::Expectation {
+                ty: first.ty.clone(),
+                reason: diagnostics::ExpectationReason::Operand(operation.clone()),
+                origin: Some(first.span),
+            },
+        )?;
+        let (left, right) = if right_first {
+            (second, first)
+        } else {
+            (first, second)
         };
         if let (Kind::Binding(binding), Kind::Missing(hole)) = (&left.kind, &right.kind)
             && let Some(gap) = self

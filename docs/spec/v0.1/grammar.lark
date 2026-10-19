@@ -72,7 +72,10 @@ suite: _NL _INDENT statement+ _DEDENT
 ?block_expr: match_block | condition_block | take_block | query_block | repeat_block | lambda_block
 match_block: "when" inline_expr _NL _INDENT match_arm+ otherwise_arm? _DEDENT
 condition_block: "when" _NL _INDENT condition_arm+ otherwise_arm _DEDENT
-condition_arm: or_expr "then" suite
+condition_arm: or_expr "then" condition_suite
+// A suite of its own, so that the parser state that ends it is not shared with a match arm's,
+// where `is` begins the next pattern rather than a comparison.
+condition_suite: _NL _INDENT statement+ _DEDENT -> suite
 match_arm: pattern ["where" inline_expr] "then" suite
 otherwise_arm: "otherwise" suite
 ?pattern: "is" inner_pattern

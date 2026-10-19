@@ -67,7 +67,8 @@ public type TomlValueIssue is either
 ##     is anything then
 ##       yield false
 ## ```
-public def parse toml(from source of String) ret Outcome of TomlDocument because TomlIssue =
+public def parse toml(from source of String)
+    ret Outcome of TomlDocument because TomlIssue =
   return call _rava_toml_parse_toml(from: source)
 ## @rava 1
 ## Validate a typed TOML document and render canonical text.
@@ -107,7 +108,8 @@ public def parse toml(from source of String) ret Outcome of TomlDocument because
 ##   let doc be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {"active": Tomls.TomlValue.BoolValue with true}}
 ##   return (call Tomls.render toml(value: doc)) == (perfect with "\"active\" = true\n")
 ## ```
-public def render toml(value of TomlDocument) ret Outcome of String because TomlIssue =
+public def render toml(value of TomlDocument)
+    ret Outcome of String because TomlIssue =
   return call _rava_toml_render_toml(value: value)
 ## @rava 1
 ## Compose TOML parsing and rendering as an explicit ValueCodec.
@@ -148,5 +150,6 @@ public def render toml(value of TomlDocument) ret Outcome of String because Toml
 ##   let doc be Tomls.TomlDocument {fields: a dictionary of String to Tomls.TomlValue with {"active": Tomls.TomlValue.BoolValue with true}}
 ##   return (call Codecs.encode value(value: doc, using: call Tomls.toml codec())) == (perfect with "\"active\" = true\n")
 ## ```
-public def toml codec() ret Codecs.ValueCodec of (String, TomlDocument, TomlIssue) =
+public def toml codec()
+    ret Codecs.ValueCodec of (String, TomlDocument, TomlIssue) =
   return Codecs.ValueCodec {decode: function parse toml, encode: function render toml}

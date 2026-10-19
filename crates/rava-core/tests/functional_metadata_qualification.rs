@@ -324,10 +324,11 @@ fn metadata_must_identify_one_existing_aggregate() {
     }
     let m = meta(Type::Record(RecordId(0)), TypeRole::Nominal, "Value");
     assert!(check(records, vec![], vec![m.clone(), m]).is_err());
-    for code in 0..=56 {
+    // Role 57 is a failed rule's evidence; 58 and 59 are the HTTP and database grants' carriers.
+    for code in 0..=59 {
         assert_eq!(TypeRole::from_code(code).unwrap() as u8, code);
     }
-    for code in 57..=255 {
+    for code in 60..=255 {
         assert!(TypeRole::from_code(code).is_err());
     }
     for (code, role) in [

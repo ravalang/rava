@@ -108,7 +108,8 @@ public type Signedness is either
 ## def main() ret Bool =
 ##   return (call Binary.encode hex(from: call encode utf8(from: ""), lettercase: Binary.HexCase.Lower)) == ""
 ## ```
-public def encode hex(from argument0 of Bytes, lettercase argument1 of HexCase) ret String =
+public def encode hex(from argument0 of Bytes, lettercase argument1 of HexCase)
+    ret String =
   return call _rava_binary_encode_hex(from: argument0, lettercase: argument1)
 
 ## @rava 1
@@ -172,7 +173,8 @@ public def encode hex(from argument0 of Bytes, lettercase argument1 of HexCase) 
 ## def main() ret Bool =
 ##   return (call Binary.decode hex(from: "")) == (perfect with call encode utf8(from: ""))
 ## ```
-public def decode hex(from argument0 of String) ret Outcome of Bytes because HexIssue =
+public def decode hex(from argument0 of String)
+    ret Outcome of Bytes because HexIssue =
   return call _rava_binary_decode_hex(from: argument0)
 
 ## @rava 1
@@ -236,7 +238,12 @@ public def decode hex(from argument0 of String) ret Outcome of Bytes because Hex
 ## def main() ret Bool =
 ##   return (call Binary.encode base64(from: call encode utf8(from: ""), alphabet: Binary.Base64Alphabet.Standard, padding: Binary.Base64Padding.Padded)) == ""
 ## ```
-public def encode base64(from argument0 of Bytes, alphabet argument1 of Base64Alphabet, padding argument2 of Base64Padding) ret String =
+public def encode base64(
+    from argument0 of Bytes,
+    alphabet argument1 of Base64Alphabet,
+    padding argument2 of Base64Padding
+)
+    ret String =
   return call _rava_binary_encode_base64(from: argument0, alphabet: argument1, padding: argument2)
 
 ## @rava 1
@@ -300,7 +307,12 @@ public def encode base64(from argument0 of Bytes, alphabet argument1 of Base64Al
 ## def main() ret Bool =
 ##   return (call Binary.decode base64(from: "", alphabet: Binary.Base64Alphabet.Standard, padding: Binary.Base64Padding.Padded)) == (perfect with call encode utf8(from: ""))
 ## ```
-public def decode base64(from argument0 of String, alphabet argument1 of Base64Alphabet, padding argument2 of Base64Padding) ret Outcome of Bytes because Base64Issue =
+public def decode base64(
+    from argument0 of String,
+    alphabet argument1 of Base64Alphabet,
+    padding argument2 of Base64Padding
+)
+    ret Outcome of Bytes because Base64Issue =
   return call _rava_binary_decode_base64(from: argument0, alphabet: argument1, padding: argument2)
 
 ## @rava 1
@@ -364,8 +376,19 @@ public def decode base64(from argument0 of String, alphabet argument1 of Base64A
 ## def main() ret Bool =
 ##   return (call integer hex(value: call Binary.write integer(value: 0, width: Binary.IntegerWidth.Bits8, signedness: Binary.Signedness.Unsigned, order: Binary.ByteOrder.BigEndian))) == "00"
 ## ```
-public def write integer(value argument0 of Int, width argument1 of IntegerWidth, signedness argument2 of Signedness, order argument3 of ByteOrder) ret Outcome of Bytes because IntegerEncodingIssue =
-  return call _rava_binary_write_integer(value: argument0, width: argument1, signedness: argument2, order: argument3)
+public def write integer(
+    value argument0 of Int,
+    width argument1 of IntegerWidth,
+    signedness argument2 of Signedness,
+    order argument3 of ByteOrder
+)
+    ret Outcome of Bytes because IntegerEncodingIssue =
+  return call _rava_binary_write_integer(
+    value: argument0,
+    width: argument1,
+    signedness: argument2,
+    order: argument3
+  )
 
 ## @rava 1
 ## Read integer.
@@ -428,8 +451,19 @@ public def write integer(value argument0 of Int, width argument1 of IntegerWidth
 ## def main() ret Bool =
 ##   return (call Binary.read integer(from: call read hex(value: "00"), width: Binary.IntegerWidth.Bits8, signedness: Binary.Signedness.Unsigned, order: Binary.ByteOrder.BigEndian)) == (perfect with 0)
 ## ```
-public def read integer(from argument0 of Bytes, width argument1 of IntegerWidth, signedness argument2 of Signedness, order argument3 of ByteOrder) ret Outcome of Int because BinarySizeIssue =
-  return call _rava_binary_read_integer(from: argument0, width: argument1, signedness: argument2, order: argument3)
+public def read integer(
+    from argument0 of Bytes,
+    width argument1 of IntegerWidth,
+    signedness argument2 of Signedness,
+    order argument3 of ByteOrder
+)
+    ret Outcome of Int because BinarySizeIssue =
+  return call _rava_binary_read_integer(
+    from: argument0,
+    width: argument1,
+    signedness: argument2,
+    order: argument3
+  )
 
 ## @rava 1
 ## Write float.
@@ -492,7 +526,8 @@ public def read integer(from argument0 of Bytes, width argument1 of IntegerWidth
 ## def main() ret Bool =
 ##   return (call float hex(value: call Binary.read float(from: call read hex(value: "010000000000f07f"), order: Binary.ByteOrder.LittleEndian), order: Binary.ByteOrder.LittleEndian)) == "010000000000f07f"
 ## ```
-public def write float(value argument0 of Float64, order argument1 of ByteOrder) ret Bytes =
+public def write float(value argument0 of Float64, order argument1 of ByteOrder)
+    ret Bytes =
   return call _rava_binary_write_float(value: argument0, order: argument1)
 
 ## @rava 1
@@ -556,5 +591,6 @@ public def write float(value argument0 of Float64, order argument1 of ByteOrder)
 ## def main() ret Bool =
 ##   return (call float hex(value: call Binary.read float(from: call read hex(value: "0000000000000000"), order: Binary.ByteOrder.BigEndian), order: Binary.ByteOrder.BigEndian)) == "0000000000000000"
 ## ```
-public def read float(from argument0 of Bytes, order argument1 of ByteOrder) ret Outcome of Float64 because BinarySizeIssue =
+public def read float(from argument0 of Bytes, order argument1 of ByteOrder)
+    ret Outcome of Float64 because BinarySizeIssue =
   return call _rava_binary_read_float(from: argument0, order: argument1)

@@ -252,7 +252,8 @@ public def grapheme count(of value of String) ret Nat =
 ## def main() ret Bool =
 ##   return (call Strings.scalar at(in: "éx", at: call index(value: 1))) == (present with "́")
 ## ```
-public def scalar at(in value of String, at index of Index) ret Option of String =
+public def scalar at(in value of String, at index of Index)
+    ret Option of String =
   return call _rava_string_scalar_at(in: value, at: index)
 
 ## @rava 1
@@ -301,7 +302,8 @@ public def scalar at(in value of String, at index of Index) ret Option of String
 ## def main() ret Bool =
 ##   return (call Strings.grapheme at(in: "éx", at: call index(value: 1))) == (present with "x")
 ## ```
-public def grapheme at(in value of String, at index of Index) ret Option of String =
+public def grapheme at(in value of String, at index of Index)
+    ret Option of String =
   return call _rava_string_grapheme_at(in: value, at: index)
 
 ## @rava 1
@@ -351,10 +353,8 @@ public def grapheme at(in value of String, at index of Index) ret Option of Stri
 ## def main() ret Bool =
 ##   return (call Strings.slice scalars(from: "éx", range: Strings.ScalarRange {start: call index(value: 1), until: call index(value: 2)})) == (perfect with "́")
 ## ```
-public def slice scalars(
-  from value of String,
-  range of ScalarRange
-) ret Outcome of String because StringRangeIssue =
+public def slice scalars(from value of String, range of ScalarRange)
+    ret Outcome of String because StringRangeIssue =
   return call _rava_string_slice_scalars(from: value, range: range)
 
 ## @rava 1
@@ -404,10 +404,8 @@ public def slice scalars(
 ## def main() ret Bool =
 ##   return (call Strings.slice graphemes(from: "éx", range: Strings.GraphemeRange {start: call index(value: 1), until: call index(value: 2)})) == (perfect with "x")
 ## ```
-public def slice graphemes(
-  from value of String,
-  range of GraphemeRange
-) ret Outcome of String because StringRangeIssue =
+public def slice graphemes(from value of String, range of GraphemeRange)
+    ret Outcome of String because StringRangeIssue =
   return call _rava_string_slice_graphemes(from: value, range: range)
 
 ## @rava 1
@@ -658,10 +656,11 @@ public def words(of value of String) ret List of String =
 ##   return (call Strings.find substring(in: "banana", matching: "ana", starting: call index(value: 0))) == (perfect with present with Strings.ScalarRange {start: call index(value: 1), until: call index(value: 4)})
 ## ```
 public def find substring(
-  in value of String,
-  matching needle of String,
-  starting index of Index
-) ret Outcome of (Option of ScalarRange) because StringSearchIssue =
+    in value of String,
+    matching needle of String,
+    starting index of Index
+)
+    ret Outcome of (Option of ScalarRange) because StringSearchIssue =
   return call _rava_string_find_substring(in: value, matching: needle, starting: index)
 
 ## @rava 1
@@ -710,7 +709,8 @@ public def find substring(
 ## def main() ret Bool =
 ##   return (call Strings.normalize string(from: "é", form: Strings.NormalizationForm.NFC)) == ("é")
 ## ```
-public def normalize string(from value of String, form of NormalizationForm) ret String =
+public def normalize string(from value of String, form of NormalizationForm)
+    ret String =
   return call _rava_string_normalize_string(from: value, form: form)
 
 ## @rava 1
@@ -909,7 +909,8 @@ public def fold string case(from value of String) ret String =
 ## def main() ret Bool =
 ##   return (call Strings.split string(of: "a,b,,c", separator: ",")) == (["a", "b", "", "c"])
 ## ```
-public def split string(of value of String, separator of String) ret List of String =
+public def split string(of value of String, separator of String)
+    ret List of String =
   return call _rava_string_split_string(of: value, separator: separator)
 
 ## @rava 1
@@ -961,10 +962,8 @@ public def split string(of value of String, separator of String) ret List of Str
 ##     is absent then
 ##       yield false
 ## ```
-public def split string once(
-  of value of String,
-  separator of String
-) ret Option of (Pair of String and String) =
+public def split string once(of value of String, separator of String)
+    ret Option of (Pair of String and String) =
   return call _rava_string_split_string_once(of: value, separator: separator)
 
 ## @rava 1
@@ -1209,7 +1208,8 @@ public def trim trailing whitespace(from value of String) ret String =
 ##     is absent then
 ##       yield false
 ## ```
-public def remove prefix(from value of String, prefix of String) ret Option of String =
+public def remove prefix(from value of String, prefix of String)
+    ret Option of String =
   return call _rava_string_remove_prefix(from: value, prefix: prefix)
 
 ## @rava 1
@@ -1259,7 +1259,8 @@ public def remove prefix(from value of String, prefix of String) ret Option of S
 ##     is absent then
 ##       yield false
 ## ```
-public def remove suffix(from value of String, suffix of String) ret Option of String =
+public def remove suffix(from value of String, suffix of String)
+    ret Option of String =
   return call _rava_string_remove_suffix(from: value, suffix: suffix)
 
 ## @rava 1
@@ -1399,7 +1400,8 @@ public def has suffix(in value of String, suffix of String) ret Bool =
 ## def main() ret Bool =
 ##   return call Strings.contains substring(in: "haystack", matching: "st")
 ## ```
-public def contains substring(in value of String, matching needle of String) ret Bool =
+public def contains substring(in value of String, matching needle of String)
+    ret Bool =
   return when call find substring(in: value, matching: needle, starting: call index(value: 0))
     is perfect with found then
       yield when found
@@ -1457,10 +1459,11 @@ public def contains substring(in value of String, matching needle of String) ret
 ##   return (call Strings.replace all(in: "a-b-c", matching: "-", with: "+")) == ("a+b+c")
 ## ```
 public def replace all(
-  in value of String,
-  matching needle of String,
-  with replacement of String
-) ret String =
+    in value of String,
+    matching needle of String,
+    with replacement of String
+)
+    ret String =
   return call _rava_string_replace_all(in: value, matching: needle, with: replacement)
 
 ## @rava 1
@@ -1510,10 +1513,11 @@ public def replace all(
 ##   return (call Strings.replace first(in: "a-b-c", matching: "-", with: "+")) == ("a+b-c")
 ## ```
 public def replace first(
-  in value of String,
-  matching needle of String,
-  with replacement of String
-) ret String =
+    in value of String,
+    matching needle of String,
+    with replacement of String
+)
+    ret String =
   return call _rava_string_replace_first(in: value, matching: needle, with: replacement)
 
 ## @rava 1
@@ -1559,7 +1563,8 @@ public def replace first(
 ## def main() ret Bool =
 ##   return (call Strings.join strings(in: ["a", "b", "c"], separator: ", ")) == ("a, b, c")
 ## ```
-public def join strings(in values of List of String, separator of String) ret String =
+public def join strings(in values of List of String, separator of String)
+    ret String =
   return call _rava_string_join_strings(in: values, separator: separator)
 
 ## @rava 1
@@ -1655,7 +1660,8 @@ public def repeat string(value of String, times of Nat) ret String =
 ## def main() ret Bool =
 ##   return (call Strings.pad start(value: "7", to: 3, filler: "0")) == ("007")
 ## ```
-public def pad start(value of String, to target of Nat, filler of String) ret String =
+public def pad start(value of String, to target of Nat, filler of String)
+    ret String =
   return call _rava_string_pad_start(value: value, to: target, filler: filler)
 
 ## @rava 1
@@ -1703,7 +1709,8 @@ public def pad start(value of String, to target of Nat, filler of String) ret St
 ## def main() ret Bool =
 ##   return (call Strings.pad end(value: "ab", to: 4, filler: ".")) == ("ab..")
 ## ```
-public def pad end(value of String, to target of Nat, filler of String) ret String =
+public def pad end(value of String, to target of Nat, filler of String)
+    ret String =
   return call _rava_string_pad_end(value: value, to: target, filler: filler)
 
 ## @rava 1
@@ -1855,10 +1862,11 @@ public def equal ignoring case(left of String, right of String) ret Bool =
 ##       yield false
 ## ```
 public def find ignoring case(
-  in value of String,
-  matching needle of String,
-  starting start of Index
-) ret Outcome of (Option of ScalarRange) because StringSearchIssue =
+    in value of String,
+    matching needle of String,
+    starting start of Index
+)
+    ret Outcome of (Option of ScalarRange) because StringSearchIssue =
   return call _rava_string_find_ignoring_case(in: value, matching: needle, starting: start)
 
 ## @rava 1
@@ -1908,10 +1916,8 @@ public def find ignoring case(
 ##     is perfect with _ then
 ##       yield false
 ## ```
-public def checked split string(
-  of value of String,
-  separator of String
-) ret Outcome of (List of String) because NeedleIssue =
+public def checked split string(of value of String, separator of String)
+    ret Outcome of (List of String) because NeedleIssue =
   return when separator == ""
     is true then
       yield imperfect with NeedleIssue.EmptyNeedle
@@ -1966,10 +1972,11 @@ public def checked split string(
 ##       yield false
 ## ```
 public def checked replace all(
-  in value of String,
-  matching needle of String,
-  with replacement of String
-) ret Outcome of String because NeedleIssue =
+    in value of String,
+    matching needle of String,
+    with replacement of String
+)
+    ret Outcome of String because NeedleIssue =
   return when needle == ""
     is true then
       yield imperfect with NeedleIssue.EmptyNeedle
@@ -2029,7 +2036,8 @@ public def checked replace all(
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def parse integer(from text of String) ret Outcome of Int because IntegerParseIssue =
+public def parse integer(from text of String)
+    ret Outcome of Int because IntegerParseIssue =
   return call _rava_string_parse_integer(from: text)
 
 ## @rava 1
@@ -2085,7 +2093,8 @@ public def parse integer(from text of String) ret Outcome of Int because Integer
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def parse natural(from text of String) ret Outcome of Nat because NaturalParseIssue =
+public def parse natural(from text of String)
+    ret Outcome of Nat because NaturalParseIssue =
   return call _rava_string_parse_natural(from: text)
 
 ## @rava 1
@@ -2144,7 +2153,8 @@ public def parse natural(from text of String) ret Outcome of Nat because Natural
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def parse number(from text of String) ret Outcome of Number because NumberParseIssue =
+public def parse number(from text of String)
+    ret Outcome of Number because NumberParseIssue =
   return call _rava_string_parse_number(from: text)
 
 ## @rava 1
@@ -2346,10 +2356,8 @@ public def render fraction(value of Number) ret String =
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def render decimal(
-  value of Number,
-  places of Nat
-) ret Outcome of String because DecimalRenderingIssue =
+public def render decimal(value of Number, places of Nat)
+    ret Outcome of String because DecimalRenderingIssue =
   return call _rava_string_render_decimal(value: value, places: places)
 
 ## @rava 1

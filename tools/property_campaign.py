@@ -17,6 +17,18 @@ ROOT = Path(__file__).resolve().parent.parent
 FAMILIES = ('integer', 'boolean', 'record', 'generic', 'closure', 'option', 'list', 'exact')
 
 
+
+def shown(value: Fraction) -> str:
+    """A Number as Rava shows it, found by searching for a power of ten its denominator divides:
+    the exact decimal when there is one, otherwise the reduced fraction."""
+    for places in range(64):
+        scale = 10 ** places
+        if scale % value.denominator == 0:
+            digits = str(abs(value.numerator) * (scale // value.denominator)).rjust(places + 1, '0')
+            sign = '-' if value < 0 else ''
+            return sign + digits if places == 0 else f'{sign}{digits[:-places]}.{digits[-places:]}'
+    return f'{value.numerator}/{value.denominator}'
+
 def expression(rng, depth):
     if not depth or rng.randrange(4) == 0:
         value = rng.randrange(-(1 << rng.choice((4, 32, 96))), 1 << rng.choice((4, 32, 96)))
@@ -58,7 +70,7 @@ def generated(seed, index, depth=4):
     elif family == 'exact':
         denominator = rng.randrange(1, 100)
         value = Fraction(a, denominator) + Fraction(b, denominator + 1)
-        expected = f'perfect({value})\n'
+        expected = f'perfect({shown(value)})\n'
         result = 'Outcome of Number because ArithmeticIssue'
         body = (f'let first_value be ({left} / {denominator})?\n'
                 f'let second_value be ({right} / {denominator+1})?\nreturn perfect with first_value plus second_value')

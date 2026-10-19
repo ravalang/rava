@@ -318,7 +318,7 @@ A subject may be empty but cannot contain control characters. An email needs tex
 
 ## Bundled modules
 
-The 24 explicitly imported bundled modules, among them `Rava.String` and its 45 pure Unicode
+The 26 explicitly imported bundled modules, among them `Rava.String` and its 45 pure Unicode
 operations, are specified in [STANDARD-LIBRARY.md](STANDARD-LIBRARY.md). Bundled declarations
 retain their verified source ownership and do not extend the implicit Core prelude.
 
@@ -329,7 +329,7 @@ The normative manifest format is TOML 1.0. Required top-level tables are `[proje
 ```toml
 [project]
 name = "meeting-reports"
-language = "0.0.1"
+language = "0.0.3"
 unicode = "16.0.0"
 markdown = "commonmark-0.31.2-safe"
 
@@ -355,7 +355,7 @@ timeout_nanoseconds = 60000000000
 
 Every modules-table path stays within the package root after symlink resolution, and every module name and path is unique under the target filesystem's case-folding rules. Mapped files declare the mapped domain name. Files without a domain compile as explicitly supplied standalone units. Each adapter receives one named grant whose operation and endpoint bounds remain fixed for that adapter.
 
-Project name is a nonempty String, language is `0.0.2` or `0.0.1` (whose earlier spelling `0.1` is still accepted), and the pinned profiles must be recognized. A file grant has kind, root, maximum_bytes, and for writes a persistence mode of accepted, written, or durable. A task grant has kind and maximum_tasks. In language 0.0.2 an environment grant has kind `environment`, names, and maximum_bytes. A provider grant has kind, operations, endpoints, credential_env, maximum_bytes, and timeout_nanoseconds. All numeric limits are positive integers. Roots resolve relative to the manifest directory and retain that base throughout execution. The host may deny any requested grant and must report the actual granted handles.
+Project name is a nonempty String, language is `0.0.2` or `0.0.1` (whose earlier spelling `0.1` is still accepted), and the pinned profiles must be recognized. A file grant has kind, root, maximum_bytes, and for writes a persistence mode of accepted, written, or durable. A task grant has kind and maximum_tasks. In language 0.0.2 an environment grant has kind `environment`, names, and maximum_bytes. A provider grant has kind, operations, endpoints, credential_env, maximum_bytes, and timeout_nanoseconds. These tables have no HTTP client or database kind, so a program that takes a `Rava.HttpClient.HttpGrant` launches with a launch policy or `--site`, and one that takes a `Rava.Database.DatabaseGrant` with a launch policy (`docs/guides/GRANTS.md`). All numeric limits are positive integers. Roots resolve relative to the manifest directory and retain that base throughout execution. The host may deny any requested grant and must report the actual granted handles.
 
 Provider endpoints are unique normalized HTTPS origins in declared order; the first is the primary origin. The transport returns redirects as typed failures. A later redirect policy must authorize each destination before forwarding credentials. Credentials are scoped to an adapter/endpoint combination and may be forwarded only within that authorization. Adapter installation and updates to other grants are separate deployment operations. Access to metadata services or other endpoints requires explicit authorization.
 

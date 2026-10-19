@@ -23,7 +23,11 @@ type Pairing with any Left, Right has
 def next index(after current of Index) ret Index =
   return call index(value: current.value + 1)
 
-def remaining count with any Item(after consumed of Index, in items of List of Item) ret Nat =
+def remaining count with any Item(
+    after consumed of Index,
+    in items of List of Item
+)
+    ret Nat =
   let reached be repeat with state be (items, consumed)
     when state.left
       is empty then
@@ -71,7 +75,8 @@ def remaining count with any Item(after consumed of Index, in items of List of I
 ## def main() ret List of Int =
 ##   return call Lists.prepend(value: 0, to: [1, 2])
 ## ```
-public def prepend with any Item(value of Item, to items of List of Item) ret List of Item =
+public def prepend with any Item(value of Item, to items of List of Item)
+    ret List of Item =
   return call _rava_list_prepend(value: value, to: items)
 
 ## @rava 1
@@ -155,7 +160,8 @@ public def reverse with any Item(in items of List of Item) ret List of Item =
 ## def main() ret List of Int =
 ##   return call Lists.first items(count: 2, in: [0, 1, 2])
 ## ```
-public def first items with any Item(count of Nat, in items of List of Item) ret List of Item =
+public def first items with any Item(count of Nat, in items of List of Item)
+    ret List of Item =
   let taken be repeat with state be (items, (call index(value: 0), []))
     when state.right.left.value < count
       is false then
@@ -165,7 +171,13 @@ public def first items with any Item(count of Nat, in items of List of Item) ret
           is empty then
             finish with state.right.right
           has first as head and rest as tail then
-            next with (tail, (call next index(after: state.right.left), call prepend(value: head, to: state.right.right)))
+            next with (
+              tail,
+              (
+                call next index(after: state.right.left),
+                call prepend(value: head, to: state.right.right)
+              )
+            )
   return call reverse(in: taken)
 
 ## @rava 1
@@ -207,7 +219,11 @@ public def first items with any Item(count of Nat, in items of List of Item) ret
 ## def main() ret List of Int =
 ##   return call Lists.items after first(count: 2, in: [0, 1, 2])
 ## ```
-public def items after first with any Item(count of Nat, in items of List of Item) ret List of Item =
+public def items after first with any Item(
+    count of Nat,
+    in items of List of Item
+)
+    ret List of Item =
   let remaining be repeat with state be (items, call index(value: 0))
     when state.right.value < count
       is false then
@@ -259,21 +275,41 @@ public def items after first with any Item(count of Nat, in items of List of Ite
 ## def main() ret Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue =
 ##   return call Lists.paired items(left: [1, 2], right: ["a", "b"])
 ## ```
-public def paired items with any Left, Right(left of List of Left, right of List of Right) ret Outcome of (List of (Pair of Left and Right)) because ListShapeIssue =
-  let outcome be repeat with state be Pairing { lefts: left, rights: right, paired: [], consumed: call index(value: 0) }
+public def paired items with any Left, Right(
+    left of List of Left,
+    right of List of Right
+)
+    ret Outcome of (List of (Pair of Left and Right)) because ListShapeIssue =
+  let outcome be repeat with state be Pairing {
+    lefts: left,
+    rights: right,
+    paired: [],
+    consumed: call index(value: 0)
+  }
     when state.lefts
       is empty then
         when state.rights
           is empty then
             finish with perfect with call reverse(in: state.paired)
           has first as extra and rest as more then
-            finish with imperfect with SizeMismatch with ListSizes { left: state.consumed.value, right: call remaining count(after: state.consumed, in: state.rights) }
+            finish with imperfect with SizeMismatch with ListSizes {
+              left: state.consumed.value,
+              right: call remaining count(after: state.consumed, in: state.rights)
+            }
       has first as head and rest as tail then
         when state.rights
           is empty then
-            finish with imperfect with SizeMismatch with ListSizes { left: call remaining count(after: state.consumed, in: state.lefts), right: state.consumed.value }
+            finish with imperfect with SizeMismatch with ListSizes {
+              left: call remaining count(after: state.consumed, in: state.lefts),
+              right: state.consumed.value
+            }
           has first as partner and rest as others then
-            next with Pairing { lefts: tail, rights: others, paired: call prepend(value: (head, partner), to: state.paired), consumed: call next index(after: state.consumed) }
+            next with Pairing {
+              lefts: tail,
+              rights: others,
+              paired: call prepend(value: (head, partner), to: state.paired),
+              consumed: call next index(after: state.consumed)
+            }
   return outcome
 
 ## @rava 1
@@ -315,13 +351,22 @@ public def paired items with any Left, Right(left of List of Left, right of List
 ## def main() ret Pair of (List of Int) and (List of String) =
 ##   return call Lists.separated pairs(in: [(1, "a"), (2, "b")])
 ## ```
-public def separated pairs with any Left, Right(in pairs of List of (Pair of Left and Right)) ret Pair of (List of Left) and (List of Right) =
+public def separated pairs with any Left, Right(
+    in pairs of List of (Pair of Left and Right)
+)
+    ret Pair of (List of Left) and (List of Right) =
   let split be repeat with state be (pairs, ([], []))
     when state.left
       is empty then
         finish with (call reverse(in: state.right.left), call reverse(in: state.right.right))
       has first as pair and rest as tail then
-        next with (tail, (call prepend(value: pair.left, to: state.right.left), call prepend(value: pair.right, to: state.right.right)))
+        next with (
+          tail,
+          (
+            call prepend(value: pair.left, to: state.right.left),
+            call prepend(value: pair.right, to: state.right.right)
+          )
+        )
   return split
 
 ## @rava 1
@@ -363,27 +408,45 @@ public def separated pairs with any Left, Right(in pairs of List of (Pair of Lef
 ## def main() ret Outcome of (List of (List of Int)) because Lists.ListShapeIssue =
 ##   return call Lists.chunks(in: [1, 2, 3], size: 2)
 ## ```
-public def chunks with any Item(in items of List of Item, size of Nat) ret Outcome of (List of (List of Item)) because ListShapeIssue =
+public def chunks with any Item(in items of List of Item, size of Nat)
+    ret Outcome of (List of (List of Item)) because ListShapeIssue =
   when size == 0
     is true then
       return imperfect with ZeroChunk
     is false then
-      let grouped be repeat with state be Chunking { remaining: items, current: [], filled: call index(value: 0), completed: [] }
+      let grouped be repeat with state be Chunking {
+        remaining: items,
+        current: [],
+        filled: call index(value: 0),
+        completed: []
+      }
         when state.remaining
           is empty then
             when state.filled.value == 0
               is true then
                 finish with call reverse(in: state.completed)
               is false then
-                finish with call reverse(in: call prepend(value: call reverse(in: state.current), to: state.completed))
+                finish with call reverse(
+                  in: call prepend(value: call reverse(in: state.current), to: state.completed)
+                )
           has first as head and rest as tail then
             let current be call prepend(value: head, to: state.current)
             let filled be call next index(after: state.filled)
             when filled.value < size
               is true then
-                next with Chunking { remaining: tail, current: current, filled: filled, completed: state.completed }
+                next with Chunking {
+                  remaining: tail,
+                  current: current,
+                  filled: filled,
+                  completed: state.completed
+                }
               is false then
-                next with Chunking { remaining: tail, current: [], filled: call index(value: 0), completed: call prepend(value: call reverse(in: current), to: state.completed) }
+                next with Chunking {
+                  remaining: tail,
+                  current: [],
+                  filled: call index(value: 0),
+                  completed: call prepend(value: call reverse(in: current), to: state.completed)
+                }
       return perfect with grouped
 
 ## @rava 1
@@ -425,7 +488,8 @@ public def chunks with any Item(in items of List of Item, size of Nat) ret Outco
 ## def main() ret List of Int =
 ##   return call Lists.flatten(in: [[], [1, 2], [], [3]])
 ## ```
-public def flatten with any Item(in lists of List of (List of Item)) ret List of Item =
+public def flatten with any Item(in lists of List of (List of Item))
+    ret List of Item =
   let flattened be repeat with state be (lists, [])
     when state.left
       is empty then
@@ -484,7 +548,12 @@ public def flatten with any Item(in lists of List of (List of Item)) ret List of
 ## def main() ret Int =
 ##   return call Lists.accumulate(over: [1, 2, 3], initial: 0, using: function append digit)
 ## ```
-public def accumulate with any Item, State(over items of List of Item, initial of State, using step of Function(state of State, item of Item) ret (State) requires []) ret State =
+public def accumulate with any Item, State(
+    over items of List of Item,
+    initial of State,
+    using step of Function(state of State, item of Item) ret (State) requires []
+)
+    ret State =
   let final be repeat with state be (items, initial)
     when state.left
       is empty then
@@ -542,7 +611,12 @@ public def accumulate with any Item, State(over items of List of Item, initial o
 ## def main() ret List of Int =
 ##   return call Lists.accumulated states(over: [1, 2, 3], initial: 0, using: function append digit)
 ## ```
-public def accumulated states with any Item, State(over items of List of Item, initial of State, using step of Function(state of State, item of Item) ret (State) requires []) ret List of State =
+public def accumulated states with any Item, State(
+    over items of List of Item,
+    initial of State,
+    using step of Function(state of State, item of Item) ret (State) requires []
+)
+    ret List of State =
   let states be repeat with state be (items, (initial, [initial]))
     when state.left
       is empty then
@@ -601,7 +675,11 @@ public def accumulated states with any Item, State(over items of List of Item, i
 ## def main() ret Option of Int =
 ##   return call Lists.first matching(in: [0, 2, -1], where: function first positive)
 ## ```
-public def first matching with any Item(in items of List of Item, where predicate of Function(item of Item) ret (Bool) requires []) ret Option of Item =
+public def first matching with any Item(
+    in items of List of Item,
+    where predicate of Function(item of Item) ret (Bool) requires []
+)
+    ret Option of Item =
   let found be repeat with state be items
     when state
       is empty then
@@ -663,7 +741,11 @@ public def first matching with any Item(in items of List of Item, where predicat
 ## def main() ret Option of Index =
 ##   return call Lists.first index(in: [0, 2, -1], where: function first positive)
 ## ```
-public def first index with any Item(in items of List of Item, where predicate of Function(item of Item) ret (Bool) requires []) ret Option of Index =
+public def first index with any Item(
+    in items of List of Item,
+    where predicate of Function(item of Item) ret (Bool) requires []
+)
+    ret Option of Index =
   let found be repeat with state be (items, call index(value: 0))
     when state.left
       is empty then
@@ -715,7 +797,8 @@ public def first index with any Item(in items of List of Item, where predicate o
 ## def main() ret Option of Int =
 ##   return call Lists.first item(in: [4, 5])
 ## ```
-public def first item with any Item(in items of List of Item) ret Option of Item =
+public def first item with any Item(in items of List of Item)
+    ret Option of Item =
   return extract first from items
 
 ## @rava 1
@@ -757,7 +840,8 @@ public def first item with any Item(in items of List of Item) ret Option of Item
 ## def main() ret Option of Int =
 ##   return call Lists.last item(in: [4, 5])
 ## ```
-public def last item with any Item(in items of List of Item) ret Option of Item =
+public def last item with any Item(in items of List of Item)
+    ret Option of Item =
   let last be repeat with state be (items, absent)
     when state.left
       is empty then
@@ -814,7 +898,11 @@ public def integers(starting start of Int, until end of Int) ret List of Int =
         next with (state.left - 1, call prepend(value: state.left, to: state.right))
   return ascending
 
-def reversed onto with any Item(in items of List of Item, onto accumulated of List of Item) ret List of Item =
+def reversed onto with any Item(
+    in items of List of Item,
+    onto accumulated of List of Item
+)
+    ret List of Item =
   return repeat with state be (items, accumulated)
     when state.left
       is empty then

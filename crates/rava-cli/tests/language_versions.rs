@@ -180,10 +180,17 @@ fn language_0_0_1_and_its_earlier_spelling_cannot_import_0_0_2_modules() {
     }
 }
 
-/// Design 129: Files, Console and Time are built on Rava.IO, so they need 0.0.2 too.
+/// Design 129: Files, Console and Time are built on Rava.IO, so they need 0.0.2 too, and so do
+/// the HTTP client and databases.
 #[test]
 fn modules_built_on_io_need_language_0_0_2() {
-    for module in ["Rava.Files", "Rava.Console", "Rava.Time"] {
+    for module in [
+        "Rava.Files",
+        "Rava.Console",
+        "Rava.Time",
+        "Rava.HttpClient",
+        "Rava.Database",
+    ] {
         for language in ["0.0.1", "0.1", "0.0.2"] {
             let fixture = Fixture::new(
                 language,
@@ -273,7 +280,7 @@ fn every_bundled_module_documents_and_exports_its_metadata() {
         .iter()
         .map(|row| row["domain"].as_str().unwrap().to_owned())
         .collect::<Vec<_>>();
-    assert_eq!(modules.len(), 24);
+    assert_eq!(modules.len(), 26);
     for module in modules {
         let fixture = Fixture::new(
             "0.0.2",

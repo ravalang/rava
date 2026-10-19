@@ -90,7 +90,7 @@ impl Host {
     }
 
     /// Registers a narrowed copy of `grant`'s entry, changed by `change`.
-    fn narrowed(
+    pub(crate) fn narrowed(
         &mut self,
         grant: Grant,
         kind: Kind,

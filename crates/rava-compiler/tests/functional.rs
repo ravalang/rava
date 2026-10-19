@@ -213,7 +213,7 @@ fn nat_arithmetic_is_closed_and_everything_else_is_refused() {
     for (body, message) in [
         (
             "def f(of count of Nat) ret Nat =\n  return count - 1\n",
-            "`minus` needs Int or Number; Nat does not provide it.",
+            "`-` needs Int or Number; Nat does not provide it.",
         ),
         (
             "def f(of count of Nat) ret Nat =\n  return count minus count\n",
@@ -221,7 +221,7 @@ fn nat_arithmetic_is_closed_and_everything_else_is_refused() {
         ),
         (
             "def f(of count of Nat, by step of Int) ret Nat =\n  return count + step\n",
-            "`plus` cannot combine Nat with Int.",
+            "`+` cannot combine Nat with Int.",
         ),
         (
             "def f(of count of Nat) ret Nat =\n  return -count\n",
@@ -229,11 +229,11 @@ fn nat_arithmetic_is_closed_and_everything_else_is_refused() {
         ),
         (
             "def f(of position of Index) ret Index =\n  return position + position\n",
-            "`plus` needs Int, Number or Nat; Index does not provide it.",
+            "`+` needs Int, Number or Nat; Index does not provide it.",
         ),
         (
             "def f(of count of Nat) ret Outcome of Number because ArithmeticIssue =\n  return count / count\n",
-            "`divided by` needs Int or Number; Nat does not provide it.",
+            "`/` needs Int or Number; Nat does not provide it.",
         ),
     ] {
         let errors = check(&format!("{header}{body}{main}")).unwrap_err();

@@ -163,7 +163,8 @@ public def root path() ret RelativePath =
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def child path(of folder of RelativePath, name entry of String) ret Outcome of RelativePath because PathIssue =
+public def child path(of folder of RelativePath, name entry of String)
+    ret Outcome of RelativePath because PathIssue =
   return call _rava_files_child_path(of: folder, name: entry)
 
 ## @rava 1
@@ -383,7 +384,9 @@ public def render path(value item of RelativePath) ret String =
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def narrow file read(to folder of RelativePath, from reads of FileRead) ret Outcome of FileRead because FilesIssue requires [FileRead] =
+public def narrow file read(to folder of RelativePath, from reads of FileRead)
+    ret Outcome of FileRead because FilesIssue
+    requires [FileRead] =
   return call _rava_files_narrow_file_read(to: folder, from: reads)
 
 ## @rava 1
@@ -427,7 +430,12 @@ public def narrow file read(to folder of RelativePath, from reads of FileRead) r
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def narrow file write(to folder of RelativePath, from writes of FileWrite) ret Outcome of FileWrite because FilesIssue requires [FileWrite] =
+public def narrow file write(
+    to folder of RelativePath,
+    from writes of FileWrite
+)
+    ret Outcome of FileWrite because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_narrow_file_write(to: folder, from: writes)
 
 ## @rava 1
@@ -470,7 +478,12 @@ public def narrow file write(to folder of RelativePath, from writes of FileWrite
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def narrow file read to file(to file of RelativePath, from reads of FileRead) ret Outcome of FileRead because FilesIssue requires [FileRead] =
+public def narrow file read to file(
+    to file of RelativePath,
+    from reads of FileRead
+)
+    ret Outcome of FileRead because FilesIssue
+    requires [FileRead] =
   return call _rava_files_narrow_file_read_to_file(to: file, from: reads)
 
 ## @rava 1
@@ -513,7 +526,12 @@ public def narrow file read to file(to file of RelativePath, from reads of FileR
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def narrow file write to file(to file of RelativePath, from writes of FileWrite) ret Outcome of FileWrite because FilesIssue requires [FileWrite] =
+public def narrow file write to file(
+    to file of RelativePath,
+    from writes of FileWrite
+)
+    ret Outcome of FileWrite because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_narrow_file_write_to_file(to: file, from: writes)
 
 ## @rava 1
@@ -556,7 +574,12 @@ public def narrow file write to file(to file of RelativePath, from writes of Fil
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def restrict file read(to actions of List of FileReadAction, from reads of FileRead) ret Outcome of FileRead because FilesIssue requires [FileRead] =
+public def restrict file read(
+    to actions of List of FileReadAction,
+    from reads of FileRead
+)
+    ret Outcome of FileRead because FilesIssue
+    requires [FileRead] =
   return call _rava_files_restrict_file_read(to: actions, from: reads)
 
 ## @rava 1
@@ -599,7 +622,12 @@ public def restrict file read(to actions of List of FileReadAction, from reads o
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def restrict file write(to actions of List of FileWriteAction, from writes of FileWrite) ret Outcome of FileWrite because FilesIssue requires [FileWrite] =
+public def restrict file write(
+    to actions of List of FileWriteAction,
+    from writes of FileWrite
+)
+    ret Outcome of FileWrite because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_restrict_file_write(to: actions, from: writes)
 
 ## @rava 1
@@ -642,7 +670,9 @@ public def restrict file write(to actions of List of FileWriteAction, from write
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def limit file read(to bytes of Nat, from reads of FileRead) ret Outcome of FileRead because FilesIssue requires [FileRead] =
+public def limit file read(to bytes of Nat, from reads of FileRead)
+    ret Outcome of FileRead because FilesIssue
+    requires [FileRead] =
   return call _rava_files_limit_file_read(to: bytes, from: reads)
 
 ## @rava 1
@@ -685,7 +715,9 @@ public def limit file read(to bytes of Nat, from reads of FileRead) ret Outcome 
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def limit file write(to bytes of Nat, from writes of FileWrite) ret Outcome of FileWrite because FilesIssue requires [FileWrite] =
+public def limit file write(to bytes of Nat, from writes of FileWrite)
+    ret Outcome of FileWrite because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_limit_file_write(to: bytes, from: writes)
 
 ## @rava 1
@@ -729,7 +761,9 @@ public def limit file write(to bytes of Nat, from writes of FileWrite) ret Outco
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def list directory(at folder of RelativePath, using reads of FileRead) ret Outcome of (List of DirectoryEntry) because FilesIssue requires [FileRead] =
+public def list directory(at folder of RelativePath, using reads of FileRead)
+    ret Outcome of (List of DirectoryEntry) because FilesIssue
+    requires [FileRead] =
   return call _rava_files_list_directory(at: folder, using: reads)
 
 ## @rava 1
@@ -773,7 +807,13 @@ public def list directory(at folder of RelativePath, using reads of FileRead) re
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def walk directory(at folder of RelativePath, depth levels of Nat, using reads of FileRead) ret Outcome of (List of WalkEntry) because FilesIssue requires [FileRead] =
+public def walk directory(
+    at folder of RelativePath,
+    depth levels of Nat,
+    using reads of FileRead
+)
+    ret Outcome of (List of WalkEntry) because FilesIssue
+    requires [FileRead] =
   return call _rava_files_walk_directory(at: folder, depth: levels, using: reads)
 
 ## @rava 1
@@ -817,7 +857,9 @@ public def walk directory(at folder of RelativePath, depth levels of Nat, using 
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def file info(at item of RelativePath, using reads of FileRead) ret Outcome of FileInfo because FilesIssue requires [FileRead] =
+public def file info(at item of RelativePath, using reads of FileRead)
+    ret Outcome of FileInfo because FilesIssue
+    requires [FileRead] =
   return call _rava_files_file_info(at: item, using: reads)
 
 ## @rava 1
@@ -861,7 +903,13 @@ public def file info(at item of RelativePath, using reads of FileRead) ret Outco
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def directory snapshot(at folder of RelativePath, depth levels of Nat, using reads of FileRead) ret Outcome of DirectorySnapshot because FilesIssue requires [FileRead] =
+public def directory snapshot(
+    at folder of RelativePath,
+    depth levels of Nat,
+    using reads of FileRead
+)
+    ret Outcome of DirectorySnapshot because FilesIssue
+    requires [FileRead] =
   return call _rava_files_directory_snapshot(at: folder, depth: levels, using: reads)
 
 ## @rava 1
@@ -905,7 +953,11 @@ public def directory snapshot(at folder of RelativePath, depth levels of Nat, us
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def snapshot changes(from earlier of DirectorySnapshot, to later of DirectorySnapshot) ret Outcome of (List of Change) because FilesIssue =
+public def snapshot changes(
+    from earlier of DirectorySnapshot,
+    to later of DirectorySnapshot
+)
+    ret Outcome of (List of Change) because FilesIssue =
   return call _rava_files_snapshot_changes(from: earlier, to: later)
 
 ## @rava 1
@@ -949,7 +1001,10 @@ public def snapshot changes(from earlier of DirectorySnapshot, to later of Direc
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def open file reader(from item of RelativePath, using reads of FileRead) ret Outcome of (IO.Reader of (FileReadIssue, CloseIssue)) because FileReadIssue requires [FileRead] =
+public def open file reader(from item of RelativePath, using reads of FileRead)
+    ret Outcome of (IO.Reader of (FileReadIssue, CloseIssue))
+        because FileReadIssue
+    requires [FileRead] =
   return call _rava_files_open_file_reader(from: item, using: reads)
 
 ## @rava 1
@@ -993,7 +1048,12 @@ public def open file reader(from item of RelativePath, using reads of FileRead) 
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def create directory(at folder of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+public def create directory(
+    at folder of RelativePath,
+    using writes of FileWrite
+)
+    ret Outcome of ChangeReceipt because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_create_directory(at: folder, using: writes)
 
 ## @rava 1
@@ -1037,7 +1097,12 @@ public def create directory(at folder of RelativePath, using writes of FileWrite
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def create directories(at folder of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+public def create directories(
+    at folder of RelativePath,
+    using writes of FileWrite
+)
+    ret Outcome of ChangeReceipt because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_create_directories(at: folder, using: writes)
 
 ## @rava 1
@@ -1081,7 +1146,9 @@ public def create directories(at folder of RelativePath, using writes of FileWri
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def remove file(at item of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+public def remove file(at item of RelativePath, using writes of FileWrite)
+    ret Outcome of ChangeReceipt because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_remove_file(at: item, using: writes)
 
 ## @rava 1
@@ -1125,7 +1192,12 @@ public def remove file(at item of RelativePath, using writes of FileWrite) ret O
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def remove empty directory(at folder of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+public def remove empty directory(
+    at folder of RelativePath,
+    using writes of FileWrite
+)
+    ret Outcome of ChangeReceipt because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_remove_empty_directory(at: folder, using: writes)
 
 ## @rava 1
@@ -1169,7 +1241,12 @@ public def remove empty directory(at folder of RelativePath, using writes of Fil
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def remove directory tree(at folder of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+public def remove directory tree(
+    at folder of RelativePath,
+    using writes of FileWrite
+)
+    ret Outcome of ChangeReceipt because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_remove_directory_tree(at: folder, using: writes)
 
 ## @rava 1
@@ -1213,7 +1290,13 @@ public def remove directory tree(at folder of RelativePath, using writes of File
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def move path(from source of RelativePath, to target of RelativePath, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+public def move path(
+    from source of RelativePath,
+    to target of RelativePath,
+    using writes of FileWrite
+)
+    ret Outcome of ChangeReceipt because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_move_path(from: source, to: target, using: writes)
 
 ## @rava 1
@@ -1257,7 +1340,10 @@ public def move path(from source of RelativePath, to target of RelativePath, usi
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def open file writer(to item of RelativePath, using writes of FileWrite) ret Outcome of (IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) because FileWriteIssue requires [FileWrite] =
+public def open file writer(to item of RelativePath, using writes of FileWrite)
+    ret Outcome of (IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue))
+        because FileWriteIssue
+    requires [FileWrite] =
   return call _rava_files_open_file_writer(to: item, using: writes)
 
 ## @rava 1
@@ -1301,7 +1387,12 @@ public def open file writer(to item of RelativePath, using writes of FileWrite) 
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def make temporary directory(inside folder of RelativePath, using writes of FileWrite) ret Outcome of TemporaryDirectory because FilesIssue requires [FileWrite] =
+public def make temporary directory(
+    inside folder of RelativePath,
+    using writes of FileWrite
+)
+    ret Outcome of TemporaryDirectory because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_make_temporary_directory(inside: folder, using: writes)
 
 ## @rava 1
@@ -1392,7 +1483,12 @@ public def temporary path(of scratch of TemporaryDirectory) ret RelativePath =
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def finish temporary directory(directory scratch of TemporaryDirectory, using writes of FileWrite) ret Outcome of ChangeReceipt because FilesIssue requires [FileWrite] =
+public def finish temporary directory(
+    directory scratch of TemporaryDirectory,
+    using writes of FileWrite
+)
+    ret Outcome of ChangeReceipt because FilesIssue
+    requires [FileWrite] =
   return call _rava_files_finish_temporary_directory(directory: scratch, using: writes)
 
 ## @rava 1
@@ -1436,7 +1532,13 @@ public def finish temporary directory(directory scratch of TemporaryDirectory, u
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def read from file(from reader of IO.Reader of (FileReadIssue, CloseIssue), maximum of Nat, wait of IO.Wait) ret Outcome of (Option of Bytes) because IO.ReadFailure of (FileReadIssue) requires [FileRead] =
+public def read from file(
+    from reader of IO.Reader of (FileReadIssue, CloseIssue),
+    maximum of Nat,
+    wait of IO.Wait
+)
+    ret Outcome of (Option of Bytes) because IO.ReadFailure of (FileReadIssue)
+    requires [FileRead] =
   return call _rava_files_read_from_file(from: reader, maximum: maximum, wait: wait)
 
 ## @rava 1
@@ -1480,7 +1582,13 @@ public def read from file(from reader of IO.Reader of (FileReadIssue, CloseIssue
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def write to file(content of Bytes, to writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue), wait of IO.Wait) ret Outcome of IO.WriteProgress because IO.WriteFailure of (FileWriteIssue) requires [FileWrite] =
+public def write to file(
+    content of Bytes,
+    to writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue),
+    wait of IO.Wait
+)
+    ret Outcome of IO.WriteProgress because IO.WriteFailure of (FileWriteIssue)
+    requires [FileWrite] =
   return call _rava_files_write_to_file(content: content, to: writer, wait: wait)
 
 ## @rava 1
@@ -1524,7 +1632,13 @@ public def write to file(content of Bytes, to writer of IO.Writer of (FileWriteI
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def flush file writer(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue), wait of IO.Wait) ret Outcome of WriteReceipt because IO.FlushFailure of (FileWriteIssue, WriteReceipt) requires [FileWrite] =
+public def flush file writer(
+    writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue),
+    wait of IO.Wait
+)
+    ret Outcome of WriteReceipt
+        because IO.FlushFailure of (FileWriteIssue, WriteReceipt)
+    requires [FileWrite] =
   return call _rava_files_flush_file_writer(writer: writer, wait: wait)
 
 ## @rava 1
@@ -1568,7 +1682,9 @@ public def flush file writer(writer of IO.Writer of (FileWriteIssue, WriteReceip
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def close file reader(reader of IO.Reader of (FileReadIssue, CloseIssue)) ret Outcome of Unit because IO.CloseFailure of (CloseIssue) requires [FileRead] =
+public def close file reader(reader of IO.Reader of (FileReadIssue, CloseIssue))
+    ret Outcome of Unit because IO.CloseFailure of (CloseIssue)
+    requires [FileRead] =
   return call _rava_files_close_file_reader(reader: reader)
 
 ## @rava 1
@@ -1612,5 +1728,9 @@ public def close file reader(reader of IO.Reader of (FileReadIssue, CloseIssue))
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def close file writer(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) ret Outcome of Unit because IO.CloseFailure of (CloseIssue) requires [FileWrite] =
+public def close file writer(
+    writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)
+)
+    ret Outcome of Unit because IO.CloseFailure of (CloseIssue)
+    requires [FileWrite] =
   return call _rava_files_close_file_writer(writer: writer)

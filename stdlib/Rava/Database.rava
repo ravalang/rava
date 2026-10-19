@@ -1,0 +1,1277 @@
+domain Rava.Database
+import Rava.Failure as Failures
+import Rava.IO as IO
+
+public alias DatabaseGrant to KernelDatabaseGrant
+
+## @rava 1
+## A session leased from a database grant's pool; closed by release database or close database.
+public closed type Lease has
+  handle of Int
+
+## @rava 1
+## A statement's rows as they are read; finished by finish rows or abandon rows.
+public closed type Cursor has
+  handle of Int
+
+public type Driver is either
+  SQLite
+  or PostgreSQL17
+
+public type SqlType is either
+  Boolean
+  or Integer
+  or Decimal
+  or Approximate
+  or Characters
+  or Binary
+
+public type Parameter is either
+  Null with SqlType
+  or Boolean with Bool
+  or Integer with Int
+  or Decimal with FiniteDecimal
+  or Approximate with Float64
+  or Characters with String
+  or Binary with Bytes
+
+public type SqlValue is either
+  Null
+  or Boolean with Bool
+  or Integer with Int
+  or Decimal with FiniteDecimal
+  or Approximate with Float64
+  or Characters with String
+  or Binary with Bytes
+
+public type Statement has
+  sql of String
+  parameters of List of Parameter
+
+public type Column has
+  name of String
+  native_type of String
+
+public type Row has
+  columns of List of Column
+  values of List of SqlValue
+
+public type RowIssue is either
+  MalformedRow
+  or MissingColumn
+  or AmbiguousColumn
+  or NullDisallowed
+  or WrongKind with SqlType
+
+public type RowContext has
+  at of Option of Index
+
+public alias RowFailure to Failures.Failure of (RowIssue, RowContext)
+
+public type Isolation is either
+  ReadCommitted
+  or RepeatableRead
+  or Serializable
+
+public type TransactionOptions has
+  isolation of Isolation
+  read_only of Bool
+
+public type Commitment is either
+  NotSubmitted
+  or InTransaction
+  or Committed
+  or RolledBack
+  or Unknown
+
+public type CommandReceipt has
+  affected of Option of Nat
+  commitment of Commitment
+
+public type Executed has
+  lease of Lease
+  receipt of CommandReceipt
+
+public type RowStep has
+  cursor of Cursor
+  row of Option of Row
+
+public type FinishedRows has
+  lease of Lease
+  receipt of CommandReceipt
+
+public type CloseReceipt has
+  reused of Bool
+  transaction of Commitment
+
+public type DatabaseOperation is either
+  Acquire
+  or Execute
+  or Query
+  or Next
+  or Finish
+  or Begin
+  or Commit
+  or Rollback
+  or Release
+  or Close
+  or Abandon
+  or Migrate
+
+public type DatabaseLimit is either
+  SqlBytes
+  or Parameters
+  or Columns
+  or ValueBytes
+  or RowBytes
+  or Rows
+  or ResultBytes
+  or NativeBytes
+  or Work
+  or Pool
+  or Migrations
+  or Storage
+
+public type DatabaseIssue is either
+  Denied
+  or Unavailable
+  or InvalidWait
+  or WouldBlock
+  or DeadlineExceeded
+  or Cancelled
+  or InvalidState
+  or InvalidStatement
+  or UnsupportedStatement
+  or ParameterCount
+  or ParameterType with Index
+  or OutOfRange with Index
+  or UnsupportedType with Index
+  or InvalidEncoding with Index
+  or LimitExceeded with DatabaseLimit
+  or Busy
+  or Conflict
+  or Constraint
+  or Authentication
+  or Transport
+  or Protocol
+  or Storage
+
+public type CleanupIssue is either
+  Rollback
+  or Reset
+  or Close
+
+public type CleanupFailure has
+  phase of CleanupIssue
+  reason of DatabaseIssue
+
+public type DatabaseContext has
+  operation of DatabaseOperation
+  driver of Driver
+  commitment of Commitment
+  delivered_rows of Nat
+  code of Option of String
+  cleanup of List of CleanupFailure
+
+public alias DatabaseFailure to Failures.Failure of (DatabaseIssue, DatabaseContext)
+
+public type DatabaseAction is either
+  Read
+  or Write
+  or Create
+  or Migrate
+
+public type Migration has
+  id of String
+  statements of List of String
+
+public type MigrationPlan has
+  namespace of String
+  steps of List of Migration
+
+public type MigrationRecord has
+  id of String
+  checksum of Bytes
+
+public type MigrationStatus has
+  applied of List of MigrationRecord
+  pending of List of String
+
+public type MigrationReport has
+  applied_now of List of MigrationRecord
+  already_applied of Nat
+
+public type MigrationIssue is either
+  InvalidPlan
+  or HistoryMismatch
+  or JournalInvalid
+  or Database with DatabaseFailure
+
+public type MigrationContext has
+  completed of List of MigrationRecord
+  uncertain of Option of MigrationRecord
+
+public alias MigrationFailure to Failures.Failure of (MigrationIssue, MigrationContext)
+
+## @rava 1
+## Lease a clean session for the grant's one database from its pool.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Return a lease on a session for the one database the grant names, from the launch grant's pool: an idle session of that database and mode, or a new one within the pool's limits. No application SQL runs.
+## @origin
+## The grant is a launch grant that lists one database, or one narrowed to a database by select database.
+## @absence
+## A grant that names no single database gives Denied before any work. A missing file without creation gives Unavailable.
+## @failure
+## A full pool waits within the wait while fewer than the pool's waiters wait, then gives LimitExceeded with Pool; Immediate takes only an idle session or gives WouldBlock. An oversized file gives LimitExceeded with Storage.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## The lease is a task-local affine resource holding one pool slot until release database or close database; scope exit and faults close it.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Opening a session runs the profile's setup once; a reused session costs a check of its state.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example lease-database check
+## ```rava
+## domain DatabaseExampleLeaseDatabase
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(using grant of Database.DatabaseGrant) ret Outcome of Database.Lease because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.lease database(using: grant, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def lease database(using grant of DatabaseGrant, wait of IO.Wait)
+    ret Outcome of Lease because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_lease_database(using: grant, wait: wait)
+
+## @rava 1
+## Run one statement that returns no rows, and continue with a fresh lease.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume the lease, run one rowless statement, and return the successor lease with the affected count and what is known of commitment.
+## @origin
+## The statement is a value: its SQL and its parameters in order, bound to ?1 to ?n.
+## @absence
+## A statement with result columns is UnsupportedStatement before it runs; use query rows. Affected is absent for a statement that changes no rows by itself.
+## @failure
+## SQL that is empty, holds NUL, holds more than one statement or does not prepare is InvalidStatement; placeholders that are not exactly ?1 to ?n are ParameterCount; a Boolean or Decimal parameter is UnsupportedType. A constraint violation is Constraint with RolledBack outside a transaction.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## Consumes the lease on every result; a failure settles the session before returning.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Linear in the SQL and parameter bytes, plus the engine's steps, all charged to the grant's work total.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example execute-statement check
+## ```rava
+## domain DatabaseExampleExecuteStatement
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(value of Database.Statement, in lease of Database.Lease) ret Outcome of Database.Executed because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.execute statement(value: value, in: lease, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def execute statement(
+    value of Statement,
+    in lease of Lease,
+    wait of IO.Wait
+)
+    ret Outcome of Executed because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_execute_statement(value: value, in: lease, wait: wait)
+
+## @rava 1
+## Start a statement that returns rows; read them through the returned cursor.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume the lease, prepare a statement with result columns and begin it. No result list is collected; next row reads one row at a time.
+## @origin
+## The statement is a value: its SQL and its parameters in order, bound to ?1 to ?n.
+## @absence
+## A rowless statement is UnsupportedStatement before it runs.
+## @failure
+## As execute statement. Reading needs read, and an INSERT with RETURNING needs both write and read.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## The cursor keeps the lease's session and pool slot until finish rows or abandon rows.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Linear in the SQL and parameter bytes; rows are paid as they are read.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example query-rows check
+## ```rava
+## domain DatabaseExampleQueryRows
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(for value of Database.Statement, in lease of Database.Lease) ret Outcome of Database.Cursor because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.query rows(for: value, in: lease, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def query rows(
+    for value of Statement,
+    in lease of Lease,
+    wait of IO.Wait
+)
+    ret Outcome of Cursor because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_query_rows(for: value, in: lease, wait: wait)
+
+## @rava 1
+## Read the next row of a cursor, or absent at its end.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume the cursor and return its successor with the next row copied out, or absent when the statement has ended. The end is repeatable.
+## @origin
+## The cursor comes from query rows or an earlier next row.
+## @absence
+## At the end the row is absent and the counters do not advance again.
+## @failure
+## A row past the grant's maximum_rows or a result past maximum_result_bytes is LimitExceeded before the row is published; a cell that is not valid UTF-8 text is InvalidEncoding with its column; a non-finite REAL is OutOfRange.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## Consumes the cursor; a failure discards the session and keeps the delivered row count.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Linear in the row's payload and column count.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example next-row check
+## ```rava
+## domain DatabaseExampleNextRow
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(in cursor of Database.Cursor) ret Outcome of Database.RowStep because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.next row(in: cursor, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def next row(in cursor of Cursor, wait of IO.Wait)
+    ret Outcome of RowStep because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_next_row(in: cursor, wait: wait)
+
+## @rava 1
+## Read what is left of a cursor without delivering it, complete the statement and return the lease.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume the cursor, drain its remaining rows under the statement's limits without delivering them, complete the statement and return the lease with its receipt.
+## @origin
+## The cursor comes from query rows or next row.
+## @absence
+## A cursor already at its end completes at once.
+## @failure
+## Drained rows count toward the row and result limits; passing them is LimitExceeded.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## Consumes the cursor; the returned lease holds the same session.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Linear in the drained rows' payload.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example finish-rows check
+## ```rava
+## domain DatabaseExampleFinishRows
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(in cursor of Database.Cursor) ret Outcome of Database.FinishedRows because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.finish rows(in: cursor, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def finish rows(in cursor of Cursor, wait of IO.Wait)
+    ret Outcome of FinishedRows because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_finish_rows(in: cursor, wait: wait)
+
+## @rava 1
+## Stop a cursor's statement, roll back, and discard the session.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume the cursor, interrupt its statement, roll back what it had open and discard the session. It never completes the statement to keep the session.
+## @origin
+## The cursor comes from query rows or next row.
+## @absence
+## None.
+## @failure
+## None beyond a stale cursor; the receipt says whether the rollback was acknowledged.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## Consumes the cursor and frees its pool slot.
+## @cancellation
+## Closing and abandoning are admitted during cancellation and revocation; they roll back an open transaction when they can, never commit, and release the session once.
+## @cost
+## Constant, plus the rollback.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example abandon-rows check
+## ```rava
+## domain DatabaseExampleAbandonRows
+## import Rava.Database as Database
+##
+## def example(in cursor of Database.Cursor) ret Outcome of Database.CloseReceipt because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.abandon rows(in: cursor)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def abandon rows(in cursor of Cursor)
+    ret Outcome of CloseReceipt because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_abandon_rows(in: cursor)
+
+## @rava 1
+## Start a transaction on an idle lease.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume an idle lease, start one transaction and return the active lease. SQLite admits Serializable only; a read-only transaction begins deferred and a writable one immediate.
+## @origin
+## The options are a value: the isolation and whether the transaction only reads.
+## @absence
+## None.
+## @failure
+## Another isolation is UnsupportedStatement before BEGIN; a lease already in a transaction is InvalidState; a lock not obtained within the wait is Busy or DeadlineExceeded.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## Consumes the lease; the active lease holds the same session.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Constant.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example begin-transaction check
+## ```rava
+## domain DatabaseExampleBeginTransaction
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(in lease of Database.Lease) ret Outcome of Database.Lease because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.begin transaction(in: lease, options: Database.TransactionOptions { isolation: Database.Isolation.Serializable, read_only: false }, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def begin transaction(
+    in lease of Lease,
+    options of TransactionOptions,
+    wait of IO.Wait
+)
+    ret Outcome of Lease because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_begin_transaction(in: lease, options: options, wait: wait)
+
+## @rava 1
+## Commit an active transaction once.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume the active lease, issue COMMIT once, and return the idle lease only with an acknowledged commit. Affected is absent.
+## @origin
+## The lease comes from begin transaction or a statement run inside it.
+## @absence
+## None.
+## @failure
+## A lease not in a transaction is InvalidState. A failed commit is never retried; its commitment is RolledBack when SQLite rolled back and Unknown otherwise.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## Consumes the lease.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Constant, plus the engine's commit.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example commit-transaction check
+## ```rava
+## domain DatabaseExampleCommitTransaction
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(in lease of Database.Lease) ret Outcome of Database.Executed because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.commit transaction(in: lease, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def commit transaction(in lease of Lease, wait of IO.Wait)
+    ret Outcome of Executed because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_commit_transaction(in: lease, wait: wait)
+
+## @rava 1
+## Roll back an active transaction.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume the active lease, issue ROLLBACK once, and return the idle lease with an acknowledged rollback.
+## @origin
+## The lease comes from begin transaction or a statement run inside it.
+## @absence
+## None.
+## @failure
+## A lease not in a transaction is InvalidState; an unacknowledged rollback keeps Unknown.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## Consumes the lease.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Constant, plus the engine's rollback.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example rollback-transaction check
+## ```rava
+## domain DatabaseExampleRollbackTransaction
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(in lease of Database.Lease) ret Outcome of Database.Executed because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.rollback transaction(in: lease, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def rollback transaction(in lease of Lease, wait of IO.Wait)
+    ret Outcome of Executed because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_rollback_transaction(in: lease, wait: wait)
+
+## @rava 1
+## Return an idle lease's session to its pool.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume an idle lease and return its session to the pool when it is in its baseline state and the pool reuses sessions; otherwise close it.
+## @origin
+## The lease comes from any lease-returning operation.
+## @absence
+## None.
+## @failure
+## A lease in an active transaction is InvalidState and is rolled back, never committed.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## Consumes the lease; the receipt keeps the last committed or rolled-back fact.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Constant.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example release-database check
+## ```rava
+## domain DatabaseExampleReleaseDatabase
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(in lease of Database.Lease) ret Outcome of Database.CloseReceipt because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.release database(in: lease, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def release database(in lease of Lease, wait of IO.Wait)
+    ret Outcome of CloseReceipt because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_release_database(in: lease, wait: wait)
+
+## @rava 1
+## Close a lease's session, rolling back an open transaction.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Consume any lease, roll back an open transaction when it can, and close the session; reused is false. Available after revocation and cancellation.
+## @origin
+## The lease comes from any lease-returning operation.
+## @absence
+## None.
+## @failure
+## None beyond a stale lease.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the database grant's rights for what each statement does: reading table data needs read, changing data needs write, and schema changes run only through apply migrations, which needs migrate.
+## @lifecycle
+## Consumes the lease and frees its pool slot.
+## @cancellation
+## Closing and abandoning are admitted during cancellation and revocation; they roll back an open transaction when they can, never commit, and release the session once.
+## @cost
+## Constant, plus a rollback.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example close-database check
+## ```rava
+## domain DatabaseExampleCloseDatabase
+## import Rava.Database as Database
+##
+## def example(in lease of Database.Lease) ret Outcome of Database.CloseReceipt because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.close database(in: lease)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def close database(in lease of Lease)
+    ret Outcome of CloseReceipt because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_close_database(in: lease)
+
+## @rava 1
+## The cell at a column index of a row.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## After checking the row's shape, return the exact cell at the zero-origin index; NULL succeeds.
+## @origin
+## The row comes from next row or is built by the program; a built row confers no database authority.
+## @absence
+## A missing index gives MissingColumn with that index.
+## @failure
+## A row whose column and value counts differ, or exceed 256, is MalformedRow.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## The function reads only its arguments and reaches nothing.
+## @lifecycle
+## Pure; the row is not consumed.
+## @cancellation inapplicable
+## The function does no external work.
+## @cost
+## Linear in the row's columns.
+## @interoperability inapplicable
+## The function reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example column-value check
+## ```rava
+## domain DatabaseExampleColumnValue
+## import Rava.Database as Database
+##
+## def example(in row of Database.Row) ret Outcome of Database.SqlValue because Database.RowFailure =
+##   return call Database.column value(at: call index(value: 0), in: row)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def column value(at index of Index, in row of Row)
+    ret Outcome of SqlValue because RowFailure =
+  return call _rava_database_column_value(at: index, in: row)
+
+## @rava 1
+## The cell of a column found by its exact name.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Find the column whose name equals the given name exactly. No match gives absent; one gives the cell, even NULL.
+## @origin
+## The row comes from next row or is built by the program.
+## @absence
+## No matching name gives absent; the empty name is a valid name.
+## @failure
+## Two matches give AmbiguousColumn with the second index; a malformed row is MalformedRow.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## The function reads only its arguments and reaches nothing.
+## @lifecycle
+## Pure; the row is not consumed.
+## @cancellation inapplicable
+## The function does no external work.
+## @cost
+## Linear in the columns times the name's length.
+## @interoperability inapplicable
+## The function reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example named-column check
+## ```rava
+## domain DatabaseExampleNamedColumn
+## import Rava.Database as Database
+##
+## def example(in row of Database.Row) ret Outcome of (Option of Database.SqlValue) because Database.RowFailure =
+##   return call Database.named column(named: "id", in: row)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def named column(named name of String, in row of Row)
+    ret Outcome of (Option of SqlValue) because RowFailure =
+  return call _rava_database_named_column(named: name, in: row)
+
+## @rava 1
+## A cell's Int value, when the cell holds one.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Return the value of a Integer cell exactly, with no conversion from other kinds.
+## @origin
+## The cell comes from column value or named column.
+## @absence
+## NULL gives NullDisallowed.
+## @failure
+## Any other kind gives WrongKind with Integer; at is absent until at database column adds it.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## The function reads only its arguments and reaches nothing.
+## @lifecycle
+## Pure.
+## @cancellation inapplicable
+## The function does no external work.
+## @cost
+## Constant, plus copying the value.
+## @interoperability inapplicable
+## The function reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example column-integer check
+## ```rava
+## domain DatabaseExampleColumnInteger
+## import Rava.Database as Database
+##
+## def example(from value of Database.SqlValue) ret Outcome of Int because Database.RowFailure =
+##   return call Database.column integer(from: value)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def column integer(from value of SqlValue)
+    ret Outcome of Int because RowFailure =
+  return call _rava_database_column_integer(from: value)
+
+## @rava 1
+## A cell's String value, when the cell holds one.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Return the value of a Characters cell exactly, with no conversion from other kinds.
+## @origin
+## The cell comes from column value or named column.
+## @absence
+## NULL gives NullDisallowed.
+## @failure
+## Any other kind gives WrongKind with Characters; at is absent until at database column adds it.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## The function reads only its arguments and reaches nothing.
+## @lifecycle
+## Pure.
+## @cancellation inapplicable
+## The function does no external work.
+## @cost
+## Constant, plus copying the value.
+## @interoperability inapplicable
+## The function reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example column-string check
+## ```rava
+## domain DatabaseExampleColumnString
+## import Rava.Database as Database
+##
+## def example(from value of Database.SqlValue) ret Outcome of String because Database.RowFailure =
+##   return call Database.column string(from: value)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def column string(from value of SqlValue)
+    ret Outcome of String because RowFailure =
+  return call _rava_database_column_string(from: value)
+
+## @rava 1
+## A cell's Bytes value, when the cell holds one.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Return the value of a Binary cell exactly, with no conversion from other kinds.
+## @origin
+## The cell comes from column value or named column.
+## @absence
+## NULL gives NullDisallowed.
+## @failure
+## Any other kind gives WrongKind with Binary; at is absent until at database column adds it.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## The function reads only its arguments and reaches nothing.
+## @lifecycle
+## Pure.
+## @cancellation inapplicable
+## The function does no external work.
+## @cost
+## Constant, plus copying the value.
+## @interoperability inapplicable
+## The function reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example column-bytes check
+## ```rava
+## domain DatabaseExampleColumnBytes
+## import Rava.Database as Database
+##
+## def example(from value of Database.SqlValue) ret Outcome of Bytes because Database.RowFailure =
+##   return call Database.column bytes(from: value)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def column bytes(from value of SqlValue)
+    ret Outcome of Bytes because RowFailure =
+  return call _rava_database_column_bytes(from: value)
+
+## @rava 1
+## A cell's FiniteDecimal value, when the cell holds one.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Return the value of a Decimal cell exactly, with no conversion from other kinds.
+## @origin
+## The cell comes from column value or named column.
+## @absence
+## NULL gives NullDisallowed.
+## @failure
+## Any other kind gives WrongKind with Decimal; at is absent until at database column adds it.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## The function reads only its arguments and reaches nothing.
+## @lifecycle
+## Pure.
+## @cancellation inapplicable
+## The function does no external work.
+## @cost
+## Constant, plus copying the value.
+## @interoperability inapplicable
+## The function reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example column-decimal check
+## ```rava
+## domain DatabaseExampleColumnDecimal
+## import Rava.Database as Database
+##
+## def example(from value of Database.SqlValue) ret Outcome of FiniteDecimal because Database.RowFailure =
+##   return call Database.column decimal(from: value)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def column decimal(from value of SqlValue)
+    ret Outcome of FiniteDecimal because RowFailure =
+  return call _rava_database_column_decimal(from: value)
+
+## @rava 1
+## The same row failure, with the column it concerns.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Return the failure with the given index as its context's column.
+## @origin
+## The failure comes from a column function.
+## @absence
+## None.
+## @failure
+## None.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## The function reads only its arguments and reaches nothing.
+## @lifecycle
+## Pure.
+## @cancellation inapplicable
+## The function does no external work.
+## @cost
+## Constant.
+## @interoperability inapplicable
+## The function reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example at-database-column check
+## ```rava
+## domain DatabaseExampleAtDatabaseColumn
+## import Rava.Database as Database
+##
+## def example(failure of Database.RowFailure) ret Database.RowFailure =
+##   return call Database.at database column(at: call index(value: 2), failure: failure)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def at database column(at index of Index, failure of RowFailure)
+    ret RowFailure =
+  return call _rava_database_at_database_column(at: index, failure: failure)
+
+## @rava 1
+## Report which steps of a migration plan are applied and which are pending.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Check the plan, take the journal's lock, create an absent empty journal, check the journal and the plan's prefix, and report the applied and pending steps without running any.
+## @origin
+## The plan is an ordinary value the program selects; installing a package never runs migrations.
+## @absence
+## A plan with no steps is valid only while the namespace has no history; both journal tables absent starts an empty journal.
+## @failure
+## An invalid plan is InvalidPlan before any lease; a journal with one table, another schema or gaps is JournalInvalid; a history that is not a prefix of the plan is HistoryMismatch; a failed step is Database with its failure, after the completed steps, and an unresolved commit is reported as uncertain.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the migrate right and a grant that names one database.
+## @lifecycle
+## Uses one session of the grant's pool, which is closed afterwards.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Linear in the plan's SQL, plus the steps' engine work.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example migration-status check
+## ```rava
+## domain DatabaseExampleMigrationStatus
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(plan of Database.MigrationPlan, using grant of Database.DatabaseGrant) ret Outcome of Database.MigrationStatus because Database.MigrationFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.migration status(for: plan, using: grant, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def migration status(
+    for plan of MigrationPlan,
+    using grant of DatabaseGrant,
+    wait of IO.Wait
+)
+    ret Outcome of MigrationStatus because MigrationFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_migration_status(for: plan, using: grant, wait: wait)
+
+## @rava 1
+## Apply a migration plan's pending steps in order.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Check the plan, then apply each pending step in order, each step's statements and its journal row in one transaction under the journal's lock, rechecking the journal first so a step a peer applied meanwhile is counted and not run again. Stop at the first failure.
+## @origin
+## The plan is an ordinary value the program selects; installing a package never runs migrations.
+## @absence
+## A plan with no steps is valid only while the namespace has no history; both journal tables absent starts an empty journal.
+## @failure
+## An invalid plan is InvalidPlan before any lease; a journal with one table, another schema or gaps is JournalInvalid; a history that is not a prefix of the plan is HistoryMismatch; a failed step is Database with its failure, after the completed steps, and an unresolved commit is reported as uncertain.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale, foreign or already consumed lease or cursor is an execution fault.
+## @authority
+## Requires the migrate right and a grant that names one database.
+## @lifecycle
+## Uses one session of the grant's pool, which is closed afterwards.
+## @cancellation
+## Cancellation or expiry stops new driver work and interrupts a running step; a receipt already recorded wins, otherwise the reason keeps the best observed commitment, and the consumed owner is settled before the call returns. Immediate gives WouldBlock where host progress is needed.
+## @cost
+## Linear in the plan's SQL, plus the steps' engine work.
+## @interoperability
+## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example apply-migrations check
+## ```rava
+## domain DatabaseExampleApplyMigrations
+## import Rava.Database as Database
+## import Rava.IO as IO
+##
+## def example(plan of Database.MigrationPlan, using grant of Database.DatabaseGrant) ret Outcome of Database.MigrationReport because Database.MigrationFailure requires [FileRead, FileWrite, Network, State] =
+##   return call Database.apply migrations(in: plan, using: grant, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def apply migrations(
+    in plan of MigrationPlan,
+    using grant of DatabaseGrant,
+    wait of IO.Wait
+)
+    ret Outcome of MigrationReport because MigrationFailure
+    requires [FileRead, FileWrite, Network, State] =
+  return call _rava_database_apply_migrations(in: plan, using: grant, wait: wait)
+
+## @rava 1
+## Narrow a database grant to one database by name.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Return a new grant naming exactly one database that the grant allows. With create, acquisition may create the file. Nothing touches the disk.
+## @origin
+## The name is data, such as a tenant's database; binding a tenant to a name is the program's decision, made before it narrows.
+## @absence
+## A missing file without create is Unavailable when a lease is acquired, not here.
+## @failure
+## An invalid name, a name the grant does not allow, or create without the create right is Denied.
+## @faults
+## Managed allocation limits produce R011 runtime faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires a database grant; it needs no effect because it only narrows.
+## @lifecycle
+## The new grant shares its parent's revocation, lifetime, totals and pool.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the name's length.
+## @interoperability inapplicable
+## The narrowing reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example select-database check
+## ```rava
+## domain DatabaseExampleSelectDatabase
+## import Rava.Database as Database
+##
+## def example(from grant of Database.DatabaseGrant) ret Outcome of Database.DatabaseGrant because Database.DatabaseFailure =
+##   return call Database.select database(named: "orders.db", create: false, from: grant)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def select database(
+    named name of String,
+    create of Bool,
+    from grant of DatabaseGrant
+)
+    ret Outcome of DatabaseGrant because DatabaseFailure =
+  return call _rava_database_select_database(named: name, create: create, from: grant)
+
+## @rava 1
+## Keep only some of a database grant's rights.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Return a new grant holding exactly the listed actions, each of which the grant already holds.
+## @origin
+## The actions are a list of DatabaseAction cases.
+## @absence
+## An empty list gives a grant that can open no session that does anything.
+## @failure
+## An action the grant does not hold is Denied.
+## @faults
+## Managed allocation limits produce R011 runtime faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires a database grant; it needs no effect because it only narrows.
+## @lifecycle
+## The new grant shares its parent's revocation, lifetime, totals and pool.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the list.
+## @interoperability inapplicable
+## The narrowing reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example restrict-database check
+## ```rava
+## domain DatabaseExampleRestrictDatabase
+## import Rava.Database as Database
+##
+## def example(from grant of Database.DatabaseGrant) ret Outcome of Database.DatabaseGrant because Database.DatabaseFailure =
+##   return call Database.restrict database(actions: [Database.DatabaseAction.Read], from: grant)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def restrict database(
+    actions of List of DatabaseAction,
+    from grant of DatabaseGrant
+)
+    ret Outcome of DatabaseGrant because DatabaseFailure =
+  return call _rava_database_restrict_database(actions: actions, from: grant)
+
+## @rava 1
+## Give a database grant a smaller storage total.
+## @capabilities ["DATA-01"]
+## @since "0.0.3"
+## @profiles ["rava-database-0.0.2"]
+## @meaning
+## Return a new grant whose database and journal bytes stay within the total; growth also counts against each total its ancestors have.
+## @origin
+## The total is in bytes.
+## @absence
+## A total of zero allows no growth.
+## @failure
+## A total larger than one the grant already has is Denied.
+## @faults
+## Managed allocation limits produce R011 runtime faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires a database grant; it needs no effect because it only narrows.
+## @lifecycle
+## The new grant shares its parent's revocation, lifetime, other totals and pool.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Constant.
+## @interoperability inapplicable
+## The narrowing reaches no external system.
+## @compatibility
+## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
+## @verification
+## Host tests for each rule against real SQLite files, and reference and native compositions.
+## @example limit-database-storage check
+## ```rava
+## domain DatabaseExampleLimitDatabaseStorage
+## import Rava.Database as Database
+##
+## def example(from grant of Database.DatabaseGrant) ret Outcome of Database.DatabaseGrant because Database.DatabaseFailure =
+##   return call Database.limit database storage(to: 10485760, from: grant)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def limit database storage(to total of Nat, from grant of DatabaseGrant)
+    ret Outcome of DatabaseGrant because DatabaseFailure =
+  return call _rava_database_limit_database_storage(to: total, from: grant)

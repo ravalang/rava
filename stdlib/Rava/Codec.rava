@@ -124,7 +124,11 @@ public alias FieldFailure to Failures.Failure of (FieldIssue, CodecContext)
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def decode value with any Representation, Value, Reason(from source of Representation, using codec of ValueCodec of (Representation, Value, Reason)) ret Outcome of Value because Reason =
+public def decode value with any Representation, Value, Reason(
+    from source of Representation,
+    using codec of ValueCodec of (Representation, Value, Reason)
+)
+    ret Outcome of Value because Reason =
   let decoder be codec.decode
   return call decoder(from: source)
 
@@ -179,7 +183,11 @@ public def decode value with any Representation, Value, Reason(from source of Re
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def encode value with any Representation, Value, Reason(value of Value, using codec of ValueCodec of (Representation, Value, Reason)) ret Outcome of Representation because Reason =
+public def encode value with any Representation, Value, Reason(
+    value of Value,
+    using codec of ValueCodec of (Representation, Value, Reason)
+)
+    ret Outcome of Representation because Reason =
   let encoder be codec.encode
   return call encoder(value: value)
 
@@ -235,7 +243,11 @@ public def encode value with any Representation, Value, Reason(value of Value, u
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def compose codecs with any Outer, Middle, Inner, Reason(first of ValueCodec of (Outer, Middle, Reason), second of ValueCodec of (Middle, Inner, Reason)) ret ValueCodec of (Outer, Inner, Reason) =
+public def compose codecs with any Outer, Middle, Inner, Reason(
+    first of ValueCodec of (Outer, Middle, Reason),
+    second of ValueCodec of (Middle, Inner, Reason)
+)
+    ret ValueCodec of (Outer, Inner, Reason) =
   let decode be function(from source of Outer) ret Outcome of Inner because Reason =
     let middle be (call decode value(from: source, using: first))?
     return call decode value(from: middle, using: second)
@@ -296,7 +308,11 @@ public def compose codecs with any Outer, Middle, Inner, Reason(first of ValueCo
 ##     is imperfect with reason then
 ##       yield reason is "positive required"
 ## ```
-public def constrain codec with any Representation, Value, Reason(using codec of ValueCodec of (Representation, Value, Reason), checking check of Function(value of Value) ret (Outcome of Unit because Reason) requires []) ret ValueCodec of (Representation, Value, Reason) =
+public def constrain codec with any Representation, Value, Reason(
+    using codec of ValueCodec of (Representation, Value, Reason),
+    checking check of Function(value of Value) ret (Outcome of Unit because Reason) requires []
+)
+    ret ValueCodec of (Representation, Value, Reason) =
   let decode be function(from source of Representation) ret Outcome of Value because Reason =
     let value be (call decode value(from: source, using: codec))?
     let checked be (call check(value: value))?
@@ -357,7 +373,11 @@ public def constrain codec with any Representation, Value, Reason(using codec of
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def validate representation with any Representation, Value, Reason(value of Representation, using codec of ValueCodec of (Representation, Value, Reason)) ret Outcome of Unit because Reason =
+public def validate representation with any Representation, Value, Reason(
+    value of Representation,
+    using codec of ValueCodec of (Representation, Value, Reason)
+)
+    ret Outcome of Unit because Reason =
   return when call decode value(from: value, using: codec)
     is perfect with _ then
       yield perfect with ()
@@ -406,11 +426,17 @@ public def validate representation with any Representation, Value, Reason(value 
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def record fields(from node of DataNode, allowing names of List of String) ret Outcome of (Dictionary of String to DataNode) because FieldFailure =
+public def record fields(
+    from node of DataNode,
+    allowing names of List of String
+)
+    ret Outcome of (Dictionary of String to DataNode) because FieldFailure =
   let repeated be call repeated name(in: names, seen: [])
   let unique be when repeated
     is present with name then
-      let failure be call field failure(reason: FieldIssue.DuplicateFields with DuplicateKey {key: name})
+      let failure be call field failure(
+        reason: FieldIssue.DuplicateFields with DuplicateKey {key: name}
+      )
       return imperfect with call at codec field(named: name, failure: failure)
     is absent then
       yield ()
@@ -469,7 +495,11 @@ public def record fields(from node of DataNode, allowing names of List of String
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def required field(named name of String, in fields of Dictionary of String to DataNode) ret Outcome of DataNode because FieldFailure =
+public def required field(
+    named name of String,
+    in fields of Dictionary of String to DataNode
+)
+    ret Outcome of DataNode because FieldFailure =
   return when extract value for name from fields
     is present with node then
       yield perfect with node
@@ -518,7 +548,8 @@ public def required field(named name of String, in fields of Dictionary of Strin
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def decode string(from node of DataNode) ret Outcome of String because FieldFailure =
+public def decode string(from node of DataNode)
+    ret Outcome of String because FieldFailure =
   return when node
     is DataNode.StringNode with value then
       yield perfect with value
@@ -566,7 +597,8 @@ public def decode string(from node of DataNode) ret Outcome of String because Fi
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def decode boolean(from node of DataNode) ret Outcome of Bool because FieldFailure =
+public def decode boolean(from node of DataNode)
+    ret Outcome of Bool because FieldFailure =
   return when node
     is DataNode.BoolNode with value then
       yield perfect with value
@@ -618,7 +650,8 @@ public def decode boolean(from node of DataNode) ret Outcome of Bool because Fie
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def decode number(from node of DataNode) ret Outcome of Number because FieldFailure =
+public def decode number(from node of DataNode)
+    ret Outcome of Number because FieldFailure =
   return when node
     is DataNode.NumberNode with value then
       yield perfect with value.value
@@ -670,7 +703,8 @@ public def decode number(from node of DataNode) ret Outcome of Number because Fi
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def decode integer(from node of DataNode) ret Outcome of Int because FieldFailure =
+public def decode integer(from node of DataNode)
+    ret Outcome of Int because FieldFailure =
   let number be (call decode number(from: node))?
   return when call _rava_codec_integral_number(value: number)
     is present with value then
@@ -727,7 +761,8 @@ public def decode integer(from node of DataNode) ret Outcome of Int because Fiel
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def decode natural(from node of DataNode) ret Outcome of Nat because FieldFailure =
+public def decode natural(from node of DataNode)
+    ret Outcome of Nat because FieldFailure =
   let integer be (call decode integer(from: node))?
   return when call as natural(value: integer)
     is perfect with value then
@@ -775,8 +810,15 @@ public def decode natural(from node of DataNode) ret Outcome of Nat because Fiel
 ##   let located be call Codecs.at codec field(named: "a.b", failure: original)
 ##   return located.reason is "missing" and call size(of: located.context.path) is 1
 ## ```
-public def at codec field with any Reason(named name of String, failure of Failures.Failure of (Reason, CodecContext)) ret Failures.Failure of (Reason, CodecContext) =
-  let path be call concatenate lists(left: [CodecPathSegment.Field with name], right: failure.context.path)
+public def at codec field with any Reason(
+    named name of String,
+    failure of Failures.Failure of (Reason, CodecContext)
+)
+    ret Failures.Failure of (Reason, CodecContext) =
+  let path be call concatenate lists(
+    left: [CodecPathSegment.Field with name],
+    right: failure.context.path
+  )
   return Failures.Failure {reason: failure.reason, context: CodecContext {path: path}}
 
 ## @rava 1
@@ -824,8 +866,15 @@ public def at codec field with any Reason(named name of String, failure of Failu
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def at codec element with any Reason(at index of Index, failure of Failures.Failure of (Reason, CodecContext)) ret Failures.Failure of (Reason, CodecContext) =
-  let path be call concatenate lists(left: [CodecPathSegment.Element with index], right: failure.context.path)
+public def at codec element with any Reason(
+    at index of Index,
+    failure of Failures.Failure of (Reason, CodecContext)
+)
+    ret Failures.Failure of (Reason, CodecContext) =
+  let path be call concatenate lists(
+    left: [CodecPathSegment.Element with index],
+    right: failure.context.path
+  )
   return Failures.Failure {reason: failure.reason, context: CodecContext {path: path}}
 
 ## @rava 1
@@ -870,7 +919,8 @@ public def at codec element with any Reason(at index of Index, failure of Failur
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def check tree limits(value of DataTree, within limits of TreeLimits) ret Outcome of Unit because FieldFailure =
+public def check tree limits(value of DataTree, within limits of TreeLimits)
+    ret Outcome of Unit because FieldFailure =
   return call _rava_codec_check_tree_limits(value: value, within: limits)
 
 def field failure(reason of FieldIssue) ret FieldFailure =
@@ -882,7 +932,9 @@ def kind failure(expected of NodeKind, from node of DataNode) ret FieldFailure =
       yield call field failure(reason: FieldIssue.NullDisallowed)
     otherwise
       let actual be call node kind(from: node)
-      yield call field failure(reason: FieldIssue.WrongKind with NodeMismatch {expected: expected, actual: actual})
+      yield call field failure(
+        reason: FieldIssue.WrongKind with NodeMismatch {expected: expected, actual: actual}
+      )
 
 def node kind(from node of DataNode) ret NodeKind =
   return when node
@@ -899,18 +951,31 @@ def node kind(from node of DataNode) ret NodeKind =
     is DataNode.ObjectNode with _ then
       yield NodeKind.Object
 
-def repeated name(in names of List of String, seen of List of String) ret Option of String =
+def repeated name(in names of List of String, seen of List of String)
+    ret Option of String =
   return when names
     is empty then
       yield absent
     has first as name and rest as remaining then
       let fresh be all seen as previous satisfy previous is not name
-      yield when fresh then (call repeated name(in: remaining, seen: call concatenate lists(left: [name], right: seen))) otherwise (present with name)
+      yield (
+        when fresh
+        then (call repeated name(in: remaining, seen: call concatenate lists(left: [name], right: seen)))
+        otherwise (present with name)
+      )
 
-def unknown name(in entries of List of (Pair of String and DataNode), allowing names of List of String) ret Option of String =
+def unknown name(
+    in entries of List of (Pair of String and DataNode),
+    allowing names of List of String
+)
+    ret Option of String =
   return when entries
     is empty then
       yield absent
     has first as entry and rest as remaining then
       let unknown be all names as name satisfy name is not entry.left
-      yield when unknown then (present with entry.left) otherwise (call unknown name(in: remaining, allowing: names))
+      yield (
+        when unknown
+        then (present with entry.left)
+        otherwise (call unknown name(in: remaining, allowing: names))
+      )

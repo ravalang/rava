@@ -50,7 +50,12 @@ public type EnvironmentIssue is either
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def environment value(named name of String, using grant of EnvironmentGrant) ret Outcome of (Option of String) because EnvironmentIssue requires [Environment] =
+public def environment value(
+    named name of String,
+    using grant of EnvironmentGrant
+)
+    ret Outcome of (Option of String) because EnvironmentIssue
+    requires [Environment] =
   return call _rava_environment_environment_value(named: name, using: grant)
 
 ## @rava 1
@@ -93,5 +98,10 @@ public def environment value(named name of String, using grant of EnvironmentGra
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def narrow environment(to names of List of String, from grant of EnvironmentGrant) ret Outcome of EnvironmentGrant because EnvironmentIssue requires [Environment] =
+public def narrow environment(
+    to names of List of String,
+    from grant of EnvironmentGrant
+)
+    ret Outcome of EnvironmentGrant because EnvironmentIssue
+    requires [Environment] =
   return call _rava_environment_narrow_environment(to: names, from: grant)

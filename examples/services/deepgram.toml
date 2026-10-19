@@ -1,7 +1,7 @@
 # Set the explicit model before live execution. Credential values stay in the host.
 [project]
 name = "rava-deepgram-example"
-language = "0.0.1"
+language = "0.0.3"
 unicode = "16.0.0"
 markdown = "commonmark-0.31.2-safe"
 [grants.reader]

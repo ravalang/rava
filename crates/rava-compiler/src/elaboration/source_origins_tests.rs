@@ -721,14 +721,15 @@ fn different_rules_with_the_same_signature_keep_distinct_targets_and_captures() 
         };
         assert!(*must);
         assert_eq!(fingerprint.len(), 64);
-        assert_eq!(recipe.targets.len(), 2);
+        // The rule, its generated explanation and evidence, and the dispatch.
+        assert_eq!(recipe.targets.len(), 4);
         let NormalizedOrigin::Source { origin, .. } =
             &prepared.function_origins[&recipe.targets[0]]
         else {
             panic!()
         };
         assert_eq!(&origin.declaration, rule);
-        let NormalizedOrigin::Generated(dispatch) = &prepared.function_origins[&recipe.targets[1]]
+        let NormalizedOrigin::Generated(dispatch) = &prepared.function_origins[&recipe.targets[3]]
         else {
             panic!()
         };

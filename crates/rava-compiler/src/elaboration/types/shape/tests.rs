@@ -135,6 +135,7 @@ const FIELDS: &[FieldFixture<'_>] = &[
             ("rule_name", "String"),
             ("rule_fingerprint", "String"),
             ("explanation", "Text"),
+            ("evidence", "RuleEvidence"),
         ],
     ),
     (
@@ -144,6 +145,18 @@ const FIELDS: &[FieldFixture<'_>] = &[
             ("rule_name", "String"),
             ("rule_fingerprint", "String"),
             ("explanation", "Text"),
+            ("evidence", "RuleEvidence"),
+        ],
+    ),
+    (
+        "RuleEvidence",
+        0,
+        &[
+            ("part", "String"),
+            ("checked", "Nat"),
+            ("held", "Nat"),
+            ("needed", "String"),
+            ("positions", "List<Position>"),
         ],
     ),
     ("DuplicateKey", 1, &[("key", "T")]),

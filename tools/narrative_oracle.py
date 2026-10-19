@@ -145,25 +145,15 @@ class Reader(core.Reader):
                 if (target, phrase) in self.members:
                     raise OracleError('duplicate members '+phrase)
                 self.members[target, phrase] = selector
-        for node in custom:
+        # Rules first, so that a sentence may be qualified by a rule declared after it.
+        for node in sorted(custom, key=lambda node: self.kind(node) != 'rule_decl'):
             kind, children = self.kind(node), self.children(node)
             if kind == 'rule_decl':
                 name = self.name(children[0])
                 target = self.name(children[1])
                 predicate = self.expr(children[2])
             elif kind == 'sentence_rule':
-                name = self.name(children[0])
-                noun = name.split()[-1]
-                target = self.nouns.get(noun)
-                selector = self.members.get((target, self.name(children[3])))
-                if target is None or selector not in self.functions:
-                    raise OracleError('missing narrative vocabulary for '+name)
-                function = self.functions[selector]
-                if len(function.parameters) != 1:
-                    raise OracleError('members selector must be unary')
-                source = Node('call', (selector, ((function.parameters[0][0], Node('name', ('it',))),)))
-                predicate = Node('quantify', ('count', self.name(children[1]),
-                    self.expr(children[2]), source, '__member', Node('const', (True,))))
+                name, target, predicate = self.sentence(children)
             else:
                 continue
             if name in self.rules:
@@ -175,6 +165,44 @@ class Reader(core.Reader):
         self.cases['AssessmentIssue.DifferentSubjects'] = ('AssessmentIssue', 'DifferentSubjects', False)
         self.cases['JsonIssue.NonTerminatingNumber'] = ('JsonIssue', 'NonTerminatingNumber', False)
         tree_oracle.register(self)
+
+    def sentence(self, children: List[Any]) -> Tuple[str, str, Node]:
+        """A sentence's rule name, subject type and predicate over `it`: the words after the
+        bound are a members phrase, or the longest members phrase that ends them preceded by
+        the name of a rule over its elements."""
+        name = self.name(children[0])
+        target = self.nouns.get(name.split()[-1])
+        words = self.name(children[2]).split()
+        readings = [(' '.join(words[:cut]), self.members[target, ' '.join(words[cut:])])
+                    for cut in range(len(words)) if (target, ' '.join(words[cut:])) in self.members]
+        if target is None or not readings:
+            raise OracleError('missing narrative vocabulary for '+name)
+        qualifier, selector = readings[0]
+        if qualifier and qualifier not in self.rules:
+            raise OracleError('unknown qualifier '+qualifier)
+        function = self.functions.get(selector)
+        if function is None or len(function.parameters) != 1:
+            raise OracleError('members selector must be unary')
+        source = Node('call', (selector, ((function.parameters[0][0], Node('name', ('it',))),)))
+        satisfied = (Node('rule-use', ('satisfies', qualifier, Node('name', ('__member',))))
+                     if qualifier else Node('const', (True,)))
+        bound = self.children(children[1])
+        spelled = self.name(children[1])
+        if not bound:
+            if spelled == 'only' and not qualifier:
+                raise OracleError('only needs a qualifier')
+            kind = 'all' if spelled == 'only' else 'none'
+            if not qualifier:
+                satisfied = Node('const', (True,))
+            return name, target, Node('quantify', (kind, '', None, source, '__member', satisfied))
+        if getattr(bound[1], 'type', None) == 'PERCENT':
+            if not qualifier:
+                raise OracleError('a percentage needs a qualifier')
+            threshold = Node('const', (Fraction(str(bound[1])[:-1])/100,))
+            return name, target, Node('quantify', ('percent', self.name(bound[0]), threshold,
+                source, '__member', satisfied))
+        return name, target, Node('quantify', ('count', self.name(bound[0]), self.expr(bound[1]),
+            source, '__member', satisfied))
 
     def expr(self, tree: Any) -> Node:
         kind = self.kind(tree)

@@ -1196,6 +1196,18 @@ fn static_roles_include_unreached_alternatives_and_reject_a_foreign_expression()
 
 #[test]
 fn maximum_authored_mixed_statement_and_expression_nesting_keeps_static_roles() {
+    // The compiler runs on the main thread of rava, rava-lsp and the tests' child processes
+    // (8 MiB on macOS and Linux). A test harness thread has 2 MiB, less than an unoptimized build
+    // needs at the deepest nesting a program may write, so the check runs on a thread of its own.
+    std::thread::Builder::new()
+        .stack_size(4 << 20)
+        .spawn(maximum_nesting)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+fn maximum_nesting() {
     let mut text = String::from("def main() ret Int =\n");
     for level in 0..63 {
         text.push_str(&format!(

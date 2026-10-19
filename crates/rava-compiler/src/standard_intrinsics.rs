@@ -116,6 +116,8 @@ pub(crate) const KERNEL_BINDINGS: &[(&str, &str)] = &[
     ("KernelEntropyGrant", "$KernelEntropyGrant"),
     ("KernelSecretGrant", "$KernelSecretGrant"),
     ("KernelSecretExportGrant", "$KernelSecretExportGrant"),
+    ("KernelHttpGrant", "$KernelHttpGrant"),
+    ("KernelDatabaseGrant", "$KernelDatabaseGrant"),
 ];
 /// The private type name of `carrier`'s kernel.
 pub(crate) fn kernel_binding(carrier: &rava_core::standard::Carrier) -> &'static str {
@@ -187,6 +189,8 @@ pub(crate) fn operations(domain: &str) -> &'static [Operation] {
         "Rava.Time" => rava_core::time::OPERATIONS,
         "Rava.Console" => rava_core::console::OPERATIONS,
         "Rava.Files" => rava_core::files::OPERATIONS,
+        "Rava.HttpClient" => rava_core::httpclient::OPERATIONS,
+        "Rava.Database" => rava_core::database::OPERATIONS,
         "Rava.Toml" => rava_core::toml::OPERATIONS,
         "Rava.Csv" => rava_core::csv::OPERATIONS,
         "Rava.Url" => rava_core::protocols::URL_OPERATIONS,

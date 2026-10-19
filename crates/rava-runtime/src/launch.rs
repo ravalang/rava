@@ -467,11 +467,13 @@ impl Runtime {
                             })?,
                     )
                 });
-            } else if arg == "--read" || arg == "--write" {
+            } else if arg == "--read" || arg == "--write" || arg == "--site" {
                 let kind = if arg == "--read" {
                     rava_host::policy::FlagKind::Read
-                } else {
+                } else if arg == "--write" {
                     rava_host::policy::FlagKind::Write
+                } else {
+                    rava_host::policy::FlagKind::Site
                 };
                 let value = args
                     .next()

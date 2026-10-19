@@ -15,9 +15,11 @@ public type QuantilePolicy is either
 public type QuantileIssue is either
   PointOutsideUnitInterval
 
-
 def half(of count of Int) ret Int =
-  return call Math.round to integer(value: (call as number(value: count)) * 0.5, mode: RoundingMode.Floor)
+  return call Math.round to integer(
+    value: (call as number(value: count)) * 0.5,
+    mode: RoundingMode.Floor
+  )
 
 def sorted numbers(in values of List of Number) ret List of Number =
   let ordered be from values as value
@@ -34,14 +36,14 @@ type Walk has
   steps of Int
 
 def number at(in values of List of Number, offset of Int) ret Option of Number =
-  let found be repeat with state be Walk { remaining: values, steps: offset }
+  let found be repeat with state be Walk {remaining: values, steps: offset}
     when state.remaining
       has first as head and rest as tail then
         when state.steps <= 0
           is true then
             finish with (when state.steps is 0 then (present with head) otherwise absent)
           is false then
-            next with Walk { remaining: tail, steps: state.steps - 1 }
+            next with Walk {remaining: tail, steps: state.steps - 1}
       is empty then
         finish with absent
   return found
@@ -218,9 +220,16 @@ type Run has
 ## def main() ret Bool =
 ##   return (call Stats.most frequent values(in: [3.0, 1.0, 2.0, 1.0, 2.0])) == ([1.0, 2.0])
 ## ```
-public def most frequent values(in values of List of Number) ret List of Number =
+public def most frequent values(in values of List of Number)
+    ret List of Number =
   let ordered be call sorted numbers descending(in: values)
-  let result be repeat with state be Run { remaining: ordered, current: absent, length: 0, best: 0, modes: [] }
+  let result be repeat with state be Run {
+    remaining: ordered,
+    current: absent,
+    length: 0,
+    best: 0,
+    modes: []
+  }
     when state.remaining
       has first as head and rest as tail then
         let same be when state.current
@@ -229,9 +238,19 @@ public def most frequent values(in values of List of Number) ret List of Number 
           is absent then
             yield false
         let length be when same then state.length + 1 otherwise 1
-        let modes be when length > state.best then [head] otherwise (when length is state.best then call Lists.prepend(value: head, to: state.modes) otherwise state.modes)
+        let modes be (
+          when length > state.best
+          then [head]
+          otherwise (when length is state.best then call Lists.prepend(value: head, to: state.modes) otherwise state.modes)
+        )
         let best be when length > state.best then length otherwise state.best
-        next with Run { remaining: tail, current: present with head, length: length, best: best, modes: modes }
+        next with Run {
+          remaining: tail,
+          current: present with head,
+          length: length,
+          best: best,
+          modes: modes
+        }
       is empty then
         finish with state.modes
   return result
@@ -308,7 +327,8 @@ public def most frequent values(in values of List of Number) ret List of Number 
 ## def main() ret Bool =
 ##   return (call Stats.variance(in: [1.0, 3.0], policy: Stats.VariancePolicy.Sample)) == (present with 2.0)
 ## ```
-public def variance(in values of List of Number, policy of VariancePolicy) ret Option of Number =
+public def variance(in values of List of Number, policy of VariancePolicy)
+    ret Option of Number =
   when call average(in: values)
     is present with mean then
       let squares be from values as value
@@ -400,7 +420,12 @@ public def variance(in values of List of Number, policy of VariancePolicy) ret O
 ## def main() ret Bool =
 ##   return (call Stats.quantile(in: [0.0, 10.0], at: 0.25, policy: Stats.QuantilePolicy.Linear)) == (perfect with present with 2.5)
 ## ```
-public def quantile(in values of List of Number, at point of Number, policy of QuantilePolicy) ret Outcome of (Option of Number) because QuantileIssue =
+public def quantile(
+    in values of List of Number,
+    at point of Number,
+    policy of QuantilePolicy
+)
+    ret Outcome of (Option of Number) because QuantileIssue =
   when point < 0.0 or point > 1.0
     is true then
       return imperfect with QuantileIssue.PointOutsideUnitInterval
@@ -414,11 +439,20 @@ public def quantile(in values of List of Number, at point of Number, policy of Q
           let position be (call as number(value: count - 1)) * point
           when policy
             is QuantilePolicy.Lower then
-              return perfect with call number at(in: ordered, offset: call Math.round to integer(value: position, mode: RoundingMode.Floor))
+              return perfect with call number at(
+                in: ordered,
+                offset: call Math.round to integer(value: position, mode: RoundingMode.Floor)
+              )
             is QuantilePolicy.Higher then
-              return perfect with call number at(in: ordered, offset: call Math.round to integer(value: position, mode: RoundingMode.Ceiling))
+              return perfect with call number at(
+                in: ordered,
+                offset: call Math.round to integer(value: position, mode: RoundingMode.Ceiling)
+              )
             is QuantilePolicy.NearestRank then
-              let ceiling be call Math.round to integer(value: (call as number(value: count)) * point, mode: RoundingMode.Ceiling)
+              let ceiling be call Math.round to integer(
+                value: (call as number(value: count)) * point,
+                mode: RoundingMode.Ceiling
+              )
               let offset be when ceiling is 0 then 0 otherwise ceiling - 1
               return perfect with call number at(in: ordered, offset: offset)
             is QuantilePolicy.Linear then
@@ -581,7 +615,8 @@ public def approximate total(in values of List of Float64) ret Float64 =
 ## def main() ret Bool =
 ##   return (call exact option(value: call Stats.approximate average(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 2.0)
 ## ```
-public def approximate average(in values of List of Float64) ret Option of Float64 =
+public def approximate average(in values of List of Float64)
+    ret Option of Float64 =
   return call _rava_statistics_approximate_average(in: values)
 
 ## @rava 1
@@ -657,7 +692,11 @@ public def approximate average(in values of List of Float64) ret Option of Float
 ## def main() ret Bool =
 ##   return (call exact option(value: call Stats.approximate variance(in: [call float(value: 1.0), call float(value: 3.0)], policy: Stats.VariancePolicy.Sample))) == (present with 2.0)
 ## ```
-public def approximate variance(in values of List of Float64, policy of VariancePolicy) ret Option of Float64 =
+public def approximate variance(
+    in values of List of Float64,
+    policy of VariancePolicy
+)
+    ret Option of Float64 =
   return call _rava_statistics_approximate_variance(in: values, policy: policy)
 
 ## @rava 1
@@ -732,7 +771,11 @@ public def approximate variance(in values of List of Float64, policy of Variance
 ## def main() ret Bool =
 ##   return (call exact option(value: call Stats.approximate standard deviation(in: [call float(value: 1.0), call float(value: 3.0)], policy: Stats.VariancePolicy.Population))) == (present with 1.0)
 ## ```
-public def approximate standard deviation(in values of List of Float64, policy of VariancePolicy) ret Option of Float64 =
+public def approximate standard deviation(
+    in values of List of Float64,
+    policy of VariancePolicy
+)
+    ret Option of Float64 =
   return call _rava_statistics_approximate_standard_deviation(in: values, policy: policy)
 
 ## @rava 1
@@ -808,7 +851,8 @@ public def approximate standard deviation(in values of List of Float64, policy o
 ## def main() ret Bool =
 ##   return (call exact option(value: call Stats.approximate median(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 2.0)
 ## ```
-public def approximate median(in values of List of Float64) ret Option of Float64 =
+public def approximate median(in values of List of Float64)
+    ret Option of Float64 =
   return call _rava_statistics_approximate_median(in: values)
 
 ## @rava 1
@@ -886,7 +930,12 @@ public def approximate median(in values of List of Float64) ret Option of Float6
 ## def main() ret Bool =
 ##   return (call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 1.0), call float(value: 3.0)], at: 0.25, policy: Stats.QuantilePolicy.Linear))) == (perfect with present with 1.5)
 ## ```
-public def approximate quantile(in values of List of Float64, at point of Number, policy of QuantilePolicy) ret Outcome of (Option of Float64) because QuantileIssue =
+public def approximate quantile(
+    in values of List of Float64,
+    at point of Number,
+    policy of QuantilePolicy
+)
+    ret Outcome of (Option of Float64) because QuantileIssue =
   return call _rava_statistics_approximate_quantile(in: values, at: point, policy: policy)
 
 ## @rava 1
@@ -959,7 +1008,8 @@ public def approximate quantile(in values of List of Float64, at point of Number
 ## def main() ret Bool =
 ##   return (call exact option(value: call Stats.approximate minimum(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 1.0)
 ## ```
-public def approximate minimum(in values of List of Float64) ret Option of Float64 =
+public def approximate minimum(in values of List of Float64)
+    ret Option of Float64 =
   return call _rava_statistics_approximate_minimum(in: values)
 
 ## @rava 1
@@ -1032,5 +1082,6 @@ public def approximate minimum(in values of List of Float64) ret Option of Float
 ## def main() ret Bool =
 ##   return (call exact option(value: call Stats.approximate maximum(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 3.0)
 ## ```
-public def approximate maximum(in values of List of Float64) ret Option of Float64 =
+public def approximate maximum(in values of List of Float64)
+    ret Option of Float64 =
   return call _rava_statistics_approximate_maximum(in: values)

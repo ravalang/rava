@@ -30,7 +30,6 @@ public type NonFiniteIssue is either
   or PositiveInfinity
   or NegativeInfinity
 
-
 ## @rava 1
 ## Natural difference.
 ## @capabilities ["VAL-04"]
@@ -97,7 +96,8 @@ public type NonFiniteIssue is either
 ## def main() ret Bool =
 ##   return (call Math.natural difference(of: 7, minus: 2)) == (perfect with 5)
 ## ```
-public def natural difference(of value of Nat, minus other of Nat) ret Outcome of Nat because RangeIssue =
+public def natural difference(of value of Nat, minus other of Nat)
+    ret Outcome of Nat because RangeIssue =
   return call as natural(value: call as integer(value: value) - call as integer(value: other))
 
 ## @rava 1
@@ -228,7 +228,11 @@ public def absolute integer(of value of Int) ret Int =
 ##   return (call Math.integer sign(of: -7)) == (Math.Sign.Negative)
 ## ```
 public def integer sign(of value of Int) ret Sign =
-  return when value < 0 then Sign.Negative otherwise (when value is 0 then Sign.Zero otherwise Sign.Positive)
+  return (
+    when value < 0
+    then Sign.Negative
+    otherwise (when value is 0 then Sign.Zero otherwise Sign.Positive)
+  )
 
 ## @rava 1
 ## Absolute number.
@@ -356,7 +360,11 @@ public def absolute number(of value of Number) ret Number =
 ##   return (call Math.number sign(of: 0.0)) == (Math.Sign.Zero)
 ## ```
 public def number sign(of value of Number) ret Sign =
-  return when value < 0.0 then Sign.Negative otherwise (when value is 0.0 then Sign.Zero otherwise Sign.Positive)
+  return (
+    when value < 0.0
+    then Sign.Negative
+    otherwise (when value is 0.0 then Sign.Zero otherwise Sign.Positive)
+  )
 
 ## @rava 1
 ## Whole number.
@@ -420,7 +428,8 @@ public def number sign(of value of Number) ret Sign =
 ## def main() ret Bool =
 ##   return (call Math.whole number(value: 12.0)) == (perfect with 12)
 ## ```
-public def whole number(value of Number) ret Outcome of Int because WholeNumberIssue =
+public def whole number(value of Number)
+    ret Outcome of Int because WholeNumberIssue =
   when call as integer(value: call denominator(of: value)) is 1
     is true then
       return perfect with call numerator(of: value)
@@ -491,7 +500,12 @@ public def whole number(value of Number) ret Outcome of Int because WholeNumberI
 ## def main() ret Bool =
 ##   return (call Math.round to multiple(value: 9.53, multiple: 0.05, mode: RoundingMode.NearestTiesEven)) == (perfect with 9.55)
 ## ```
-public def round to multiple(value of Number, multiple of Number, mode of RoundingMode) ret Outcome of Number because RoundingIssue =
+public def round to multiple(
+    value of Number,
+    multiple of Number,
+    mode of RoundingMode
+)
+    ret Outcome of Number because RoundingIssue =
   when value / multiple
     is imperfect with reason then
       return imperfect with RoundingIssue.NonPositiveMultiple
@@ -703,8 +717,17 @@ public def natural product(of left of Nat, and right of Nat) ret Nat =
 ## def main() ret Bool =
 ##   return (call Math.divide integers(dividend: -7, divisor: 3, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: 2})
 ## ```
-public def divide integers(dividend of Int, divisor of Int, policy of DivisionPolicy) ret Outcome of IntegerDivision because ArithmeticIssue =
-  return call _rava_mathematics_divide_integers(dividend: dividend, divisor: divisor, policy: policy)
+public def divide integers(
+    dividend of Int,
+    divisor of Int,
+    policy of DivisionPolicy
+)
+    ret Outcome of IntegerDivision because ArithmeticIssue =
+  return call _rava_mathematics_divide_integers(
+    dividend: dividend,
+    divisor: divisor,
+    policy: policy
+  )
 
 ## @rava 1
 ## Greatest common divisor.
@@ -1179,7 +1202,8 @@ public def numerator(of value of Number) ret Int =
 ## def main() ret Bool =
 ##   return (call Math.number power(base: -2.0, exponent: -3)) == (perfect with -0.125)
 ## ```
-public def number power(base of Number, exponent of Int) ret Outcome of Number because ArithmeticIssue =
+public def number power(base of Number, exponent of Int)
+    ret Outcome of Number because ArithmeticIssue =
   return call _rava_mathematics_number_power(base: base, exponent: exponent)
 
 ## @rava 1
@@ -1311,7 +1335,8 @@ public def round to integer(value of Number, mode of RoundingMode) ret Int =
 ## def main() ret Bool =
 ##   return (call Math.exact number(value: call Math.approximate subtract(of: call float(value: 5.0), minus: call float(value: 2.0)))) == (perfect with 3.0)
 ## ```
-public def approximate subtract(of left of Float64, minus right of Float64) ret Float64 =
+public def approximate subtract(of left of Float64, minus right of Float64)
+    ret Float64 =
   return call _rava_mathematics_approximate_subtract(of: left, minus: right)
 
 ## @rava 1
@@ -1439,7 +1464,8 @@ public def approximate multiply(left of Float64, right of Float64) ret Float64 =
 ## def main() ret Bool =
 ##   return (call Math.exact number(value: call Math.approximate divide(dividend: call float(value: 3.0), divisor: call float(value: 4.0)))) == (perfect with 0.75)
 ## ```
-public def approximate divide(dividend of Float64, divisor of Float64) ret Float64 =
+public def approximate divide(dividend of Float64, divisor of Float64)
+    ret Float64 =
   return call _rava_mathematics_approximate_divide(dividend: dividend, divisor: divisor)
 
 ## @rava 1
@@ -1632,7 +1658,8 @@ public def approximate absolute(of value of Float64) ret Float64 =
 ## def main() ret Bool =
 ##   return (call Math.approximate compare(left: call float(value: 2.0), right: call float(value: 3.0))) == (present with Math.Comparison.Less)
 ## ```
-public def approximate compare(left of Float64, right of Float64) ret Option of Comparison =
+public def approximate compare(left of Float64, right of Float64)
+    ret Option of Comparison =
   return call _rava_mathematics_approximate_compare(left: left, right: right)
 
 ## @rava 1
@@ -1698,7 +1725,8 @@ public def approximate compare(left of Float64, right of Float64) ret Option of 
 ## def main() ret Bool =
 ##   return (call Math.exact number(value: call float(value: 2.5))) == (perfect with 2.5)
 ## ```
-public def exact number(value of Float64) ret Outcome of Number because NonFiniteIssue =
+public def exact number(value of Float64)
+    ret Outcome of Number because NonFiniteIssue =
   return call _rava_mathematics_exact_number(value: value)
 
 ## @rava 1
@@ -2638,8 +2666,15 @@ public def approximate arc tangent(of value of Float64) ret Float64 =
 ## def main() ret Bool =
 ##   return (call Math.exact number(value: call Math.approximate arc tangent of ratio(numerator: call float(value: 0.0), denominator: call float(value: 1.0)))) == (perfect with 0.0)
 ## ```
-public def approximate arc tangent of ratio(numerator top of Float64, denominator bottom of Float64) ret Float64 =
-  return call _rava_mathematics_approximate_arc_tangent_of_ratio(numerator: top, denominator: bottom)
+public def approximate arc tangent of ratio(
+    numerator top of Float64,
+    denominator bottom of Float64
+)
+    ret Float64 =
+  return call _rava_mathematics_approximate_arc_tangent_of_ratio(
+    numerator: top,
+    denominator: bottom
+  )
 
 ## @rava 1
 ## Approximate hypotenuse.
@@ -2706,7 +2741,8 @@ public def approximate arc tangent of ratio(numerator top of Float64, denominato
 ## def main() ret Bool =
 ##   return (call Math.exact number(value: call Math.approximate hypotenuse(of: call float(value: 3.0), and: call float(value: 4.0)))) == (perfect with 5.0)
 ## ```
-public def approximate hypotenuse(of left of Float64, and right of Float64) ret Float64 =
+public def approximate hypotenuse(of left of Float64, and right of Float64)
+    ret Float64 =
   return call _rava_mathematics_approximate_hypotenuse(of: left, and: right)
 
 ## @rava 1

@@ -37,6 +37,9 @@ pub enum DomainValue {
     FileClose(&'static str),
     Console(crate::console::Issue),
     ConsoleReceipt(usize),
+    Http(crate::http_client::HttpIssue),
+    /// An upload's bytes handed to the connection.
+    HttpUpload(u64),
 }
 
 /// Design 63's IOStop; a domain reason carries its adapter value.
@@ -82,7 +85,7 @@ pub struct Waiting<'a> {
 
 impl Waiting<'_> {
     /// Cancellation first, then an expired deadline.
-    fn stopped(&self) -> Option<IoStop> {
+    pub(crate) fn stopped(&self) -> Option<IoStop> {
         if self.cancellation.is_cancelled() {
             return Some(IoStop::Cancelled);
         }
@@ -91,7 +94,7 @@ impl Waiting<'_> {
             _ => None,
         }
     }
-    fn slice(&self) -> Duration {
+    pub(crate) fn slice(&self) -> Duration {
         match self.wait {
             EffectiveWait::Until(at) => at
                 .saturating_duration_since(Instant::now())
