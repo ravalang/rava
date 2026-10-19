@@ -120,6 +120,17 @@ def vocabulary_cases() -> List[SourceCase]:
     c.good('sentence_zero_threshold',declarations+'A valid team must have at least 0 administrators\n'+function('return Team { ids: [] } satisfies valid team','Bool'),'true\n')
     c.good('sentence_counts_list_occurrences',declarations+'A valid team must have at least 3 administrators\n'+function('return Team { ids: [1,1,1] } satisfies valid team','Bool'),'true\n')
     c.good('sentence_declarations_can_follow_functions',team+selector+function('return Team { ids: [1,2,3] } satisfies valid team','Bool')+'A valid team must have at least 3 administrators\nnoun team names Team\nmembers administrators of Team use administrators\n','true\n')
+    large='rule large for Int =\n  it > 1\n'
+    for name,rule,cases in [
+        ('only_qualified','A valid team must have only large administrators',[('[2, 3]',True),('[2, 1]',False),('[]',True)]),
+        ('no_qualified','A valid team must have no large administrators',[('[1, 0]',True),('[1, 2]',False),('[]',True)]),
+        ('no_unqualified','A valid team must have no administrators',[('[]',True),('[1]',False)]),
+        ('qualified_count','A valid team must have at least 2 large administrators',[('[2, 3, 1]',True),('[2, 1, 1]',False)]),
+        ('percentage','A valid team must have at least 50% large administrators',[('[2, 1]',True),('[2, 1, 1]',False)]),
+        ('begins_with_an','An ordinary team must have at least 1 large administrators',[('[2]',True),('[1]',False)])]:
+        for index,(values,expected) in enumerate(cases):
+            subject=rule.split(' must ')[0].split(' ',1)[1]
+            c.good('sentence_'+name+'_'+str(index),declarations+large+rule+'\n'+function('return Team { ids: '+values+' } satisfies '+subject,'Bool'),BOOL(expected)+'\n',('R034',))
     c.bad('sentence_missing_noun',team+selector+'A valid team must have at least 3 administrators\n'+function('return 42'),'E_VOCABULARY')
     c.bad('sentence_missing_members',team+'noun team names Team\nA valid team must have at least 3 administrators\n'+function('return 42'),'E_VOCABULARY')
     c.bad('sentence_members_wrong_selector',team+'noun team names Team\nmembers administrators of Team use missing\n'+function('return 42'),'E_VOCABULARY')
