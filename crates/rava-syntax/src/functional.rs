@@ -685,7 +685,11 @@ impl Parser {
         let imperfect = arm(
             "imperfect",
             &issue,
-            construct("imperfect", case_span, construct(&case, case_span, name(&issue))),
+            construct(
+                "imperfect",
+                case_span,
+                construct(&case, case_span, name(&issue)),
+            ),
         );
         let depth = step.depth + 3;
         if depth >= MAX_DEPTH {

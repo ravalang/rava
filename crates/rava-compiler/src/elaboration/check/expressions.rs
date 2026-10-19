@@ -981,6 +981,7 @@ impl<'a> Checker<'a> {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn binary_expression(
         &mut self,
         op: &ast::Binary,

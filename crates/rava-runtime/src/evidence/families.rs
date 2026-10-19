@@ -193,6 +193,7 @@ pub(super) const FAMILIES: &[FamilyDescriptor] = &[
             field("rule_name", "String"),
             field("rule_fingerprint", "String"),
             field("explanation", "Text"),
+            field("evidence", "RuleEvidence"),
         ]),
     },
     FamilyDescriptor {
@@ -360,6 +361,7 @@ pub(super) const FAMILIES: &[FamilyDescriptor] = &[
             field("rule_name", "String"),
             field("rule_fingerprint", "String"),
             field("explanation", "Text"),
+            field("evidence", "RuleEvidence"),
         ]),
     },
     FamilyDescriptor {

@@ -409,9 +409,12 @@ fn format_once(
         {
             let end = operators::line_end(&tokens, token_index);
             let column = INDENT_WIDTH * structural_indent;
-            if let Some(text) =
-                operators::layout(source, &tokens[token_index..end], column, options.line_width)
-            {
+            if let Some(text) = operators::layout(
+                source,
+                &tokens[token_index..end],
+                column,
+                options.line_width,
+            ) {
                 output.push_str(&" ".repeat(column));
                 output.push_str(&text);
                 skip_until = end;
@@ -586,7 +589,9 @@ fn format_once(
                             .iter()
                             .rev()
                             .find(|token| !matches!(token.kind, Kind::Space | Kind::Comment))
-                            .is_some_and(|token| matches!(&token.kind, Kind::Word(word) if word == "of"));
+                            .is_some_and(
+                                |token| matches!(&token.kind, Kind::Word(word) if word == "of"),
+                            );
                     let broken = layout.is_some_and(|layout| {
                         layout.source_has_break
                             || layout.trailing_comma

@@ -437,15 +437,32 @@ impl Checker<'_> {
     /// The source of a part as written, rebuilt from its tokens with ordinary spacing. A chain
     /// link (`and is not 13`) is shown with its subject: `it is not 13`.
     fn written(&self, part: &ast::Expr) -> String {
+        let text = self.written_at(part.span);
+        let continues_subject = matches!(
+            &part.kind,
+            ast::ExprKind::Binary(_, left, _)
+                if matches!(&left.kind, ast::ExprKind::Name(name) if name == "it")
+                    && left.span.range().is_empty()
+        );
+        if continues_subject {
+            format!("it {text}")
+        } else {
+            text
+        }
+    }
+
+    /// The source within `span` as written, rebuilt from its tokens with ordinary spacing; empty
+    /// when the tokens are not at hand.
+    pub(super) fn written_at(&self, span: Span) -> String {
         let Ok(module) = self.module.checking() else {
             return String::new();
         };
-        let range = part.span.range();
+        let range = span.range();
         let mut text = String::new();
         let mut previous = None::<&ast::Kind>;
         for token in module.tokens.iter().filter(|token| {
-            token.span.file() == part.span.file()
-                && token.span.revision() == part.span.revision()
+            token.span.file() == span.file()
+                && token.span.revision() == span.revision()
                 && token.span.range().start >= range.start
                 && token.span.range().end <= range.end
         }) {
@@ -470,17 +487,7 @@ impl Checker<'_> {
             text.push_str(&piece);
             previous = Some(&token.kind);
         }
-        let continues_subject = matches!(
-            &part.kind,
-            ast::ExprKind::Binary(_, left, _)
-                if matches!(&left.kind, ast::ExprKind::Name(name) if name == "it")
-                    && left.span.range().is_empty()
-        );
-        if continues_subject {
-            format!("it {text}")
-        } else {
-            text
-        }
+        text
     }
 }
 

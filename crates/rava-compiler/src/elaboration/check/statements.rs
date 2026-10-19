@@ -359,7 +359,12 @@ impl Checker<'_> {
             return;
         };
         let (written, call) = match &syntax.kind {
-            ast::ExprKind::Call { name, .. } => {
+            ast::ExprKind::Call {
+                name, name_span, ..
+            } => {
+                // The name as the writer spelled it, with their alias, not as linking qualified it.
+                let spelled = self.written_at(**name_span);
+                let name = if spelled.is_empty() { name } else { &spelled };
                 let shown = name.rsplit('.').next().unwrap_or(name).to_owned();
                 (format!("`{shown}`"), format!("call {name}(…)"))
             }

@@ -939,9 +939,10 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
         };
         match &kind {
             Kind::Word(word) if word == "def" => {
-                let previous = out.iter().rev().find(|token| {
-                    !matches!(token.kind, Kind::Space | Kind::Comment)
-                });
+                let previous = out
+                    .iter()
+                    .rev()
+                    .find(|token| !matches!(token.kind, Kind::Space | Kind::Comment));
                 header = previous.is_none_or(|token| {
                     matches!(&token.kind, Kind::Newline | Kind::Indent | Kind::Dedent)
                         || matches!(&token.kind, Kind::Word(word) if word == "public")

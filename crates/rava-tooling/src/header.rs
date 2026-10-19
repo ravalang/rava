@@ -25,7 +25,6 @@ pub(super) fn header_end(tokens: &[Token], start: usize) -> Option<usize> {
     None
 }
 
-
 /// The tokens that carry meaning, without trivia.
 fn meaningful(tokens: &[Token]) -> Vec<&Token> {
     tokens
@@ -68,7 +67,9 @@ struct Parts<'a> {
 }
 
 fn parts<'a>(tokens: &[&'a Token]) -> Option<Parts<'a>> {
-    let open = tokens.iter().position(|token| token.kind == Kind::Symbol('('))?;
+    let open = tokens
+        .iter()
+        .position(|token| token.kind == Kind::Symbol('('))?;
     let mut depth = 0usize;
     let mut close = None;
     let mut parameters = vec![Vec::new()];
@@ -194,7 +195,12 @@ pub(super) fn layout(
 
 /// A clause that does not fit: a result type breaks before `because`, aligned under the start of
 /// the type; a `requires` list fills lines inside its brackets.
-fn broken_clause(source: &SourceSnapshot, tokens: &[&Token], column: usize, end: &str) -> Vec<String> {
+fn broken_clause(
+    source: &SourceSnapshot,
+    tokens: &[&Token],
+    column: usize,
+    end: &str,
+) -> Vec<String> {
     let indent = " ".repeat(column);
     match tokens.first().map(|token| &token.kind) {
         Some(Kind::Word(word)) if word == "ret" => {
@@ -218,7 +224,10 @@ fn broken_clause(source: &SourceSnapshot, tokens: &[&Token], column: usize, end:
         Some(Kind::Word(word)) if word == "requires" => {
             let names = tokens
                 .iter()
-                .filter(|token| matches!(token.kind, Kind::Word(_)) && !matches!(&token.kind, Kind::Word(w) if w == "requires"))
+                .filter(|token| {
+                    matches!(token.kind, Kind::Word(_))
+                        && !matches!(&token.kind, Kind::Word(w) if w == "requires")
+                })
                 .map(|token| raw(source, token).to_owned())
                 .collect::<Vec<_>>();
             let item_column = column + INDENT_WIDTH;
@@ -253,9 +262,11 @@ fn broken_clause(source: &SourceSnapshot, tokens: &[&Token], column: usize, end:
 }
 
 fn depth_before(tokens: &[&Token], index: usize) -> usize {
-    tokens[..index].iter().fold(0usize, |depth, token| match &token.kind {
-        Kind::Symbol('(' | '[' | '{') => depth + 1,
-        Kind::Symbol(')' | ']' | '}') => depth.saturating_sub(1),
-        _ => depth,
-    })
+    tokens[..index]
+        .iter()
+        .fold(0usize, |depth, token| match &token.kind {
+            Kind::Symbol('(' | '[' | '{') => depth + 1,
+            Kind::Symbol(')' | ']' | '}') => depth.saturating_sub(1),
+            _ => depth,
+        })
 }

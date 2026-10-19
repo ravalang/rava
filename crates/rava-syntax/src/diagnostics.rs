@@ -555,7 +555,10 @@ impl Parser {
             ),
             Grammar::TopLevelWildcard => (
                 "Write `is anything` here, or drop the subject and list the conditions.",
-                &["is anything where ⟨condition⟩ then", "when (no subject) ⟨condition⟩ then"],
+                &[
+                    "is anything where ⟨condition⟩ then",
+                    "when (no subject) ⟨condition⟩ then",
+                ],
                 "`_` stands for a value inside a pattern, such as `is Paid with _`, while a whole arm that matches any subject is `is anything`, and a list of conditions is written as `when` on its own line followed by each condition and `then`.",
             ),
             Grammar::BecauseCase => (

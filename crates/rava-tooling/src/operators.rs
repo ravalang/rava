@@ -9,11 +9,16 @@ use super::*;
 pub(super) fn line_end(tokens: &[Token], start: usize) -> usize {
     tokens[start..]
         .iter()
-        .position(|token| matches!(token.kind, Kind::Newline | Kind::Indent | Kind::Dedent | Kind::Eof))
+        .position(|token| {
+            matches!(
+                token.kind,
+                Kind::Newline | Kind::Indent | Kind::Dedent | Kind::Eof
+            )
+        })
         .map_or(tokens.len(), |offset| start + offset)
 }
 
-fn depth_zero_words<'a>(tokens: &[&'a Token], word: &str) -> Vec<usize> {
+fn depth_zero_words(tokens: &[&Token], word: &str) -> Vec<usize> {
     let mut depth = 0usize;
     let mut found = Vec::new();
     for (index, token) in tokens.iter().enumerate() {
@@ -64,8 +69,12 @@ pub(super) fn layout(
         return None;
     }
     // Parentheses that already wrap the whole expression are kept, and the break goes inside.
-    if expression.first().is_some_and(|token| token.kind == Kind::Symbol('('))
-        && expression.last().is_some_and(|token| token.kind == Kind::Symbol(')'))
+    if expression
+        .first()
+        .is_some_and(|token| token.kind == Kind::Symbol('('))
+        && expression
+            .last()
+            .is_some_and(|token| token.kind == Kind::Symbol(')'))
         && closes_at_end(expression)
     {
         expression = &expression[1..expression.len() - 1];

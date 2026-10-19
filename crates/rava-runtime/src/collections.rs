@@ -329,7 +329,8 @@ impl Runtime {
             4..=7 | 12 | 17 | 20 | 21 => 2,
             22 => 3,
             63..=68 => 1,
-            33..=62 | 69..=116 => rava_core::resources::OPERATIONS
+            // A failed rule's evidence: its count, quantity text and positions.
+            33..=62 | 69..=116 | 400..=402 => rava_core::resources::OPERATIONS
                 .iter()
                 .find(|o| o.code == operation)
                 .ok_or(RuntimeError::InvalidKind)?
@@ -733,7 +734,10 @@ impl Runtime {
 pub(crate) fn quantity_text(held: &[bool], deciding: bool) -> String {
     let total = held.len();
     let holders = held.iter().filter(|flag| **flag).count();
-    let mut text = format!("{holders} of {total} {}", if holders == 1 { "does" } else { "do" });
+    let mut text = format!(
+        "{holders} of {total} {}",
+        if holders == 1 { "does" } else { "do" }
+    );
     if total > 0 && (holders * 100) % total == 0 {
         text.push_str(&format!(" ({}%)", holders * 100 / total));
     }
@@ -747,7 +751,11 @@ pub(crate) fn quantity_text(held: &[bool], deciding: bool) -> String {
     if positions.is_empty() {
         return text;
     }
-    let shown = positions.iter().take(10).map(usize::to_string).collect::<Vec<_>>();
+    let shown = positions
+        .iter()
+        .take(10)
+        .map(usize::to_string)
+        .collect::<Vec<_>>();
     let listed = if positions.len() > 10 {
         format!("{} and {} more", shown.join(", "), positions.len() - 10)
     } else if let Some((last, rest)) = shown.split_last()
@@ -777,8 +785,14 @@ mod quantity_text_tests {
             quantity_text(&[true, true, false, false, true], false),
             "3 of 5 do (60%). Positions 3 and 4 do not."
         );
-        assert_eq!(quantity_text(&[true, false], false), "1 of 2 does (50%). Position 2 does not.");
-        assert_eq!(quantity_text(&[true, false, false], true), "1 of 3 does. Position 1 does.");
+        assert_eq!(
+            quantity_text(&[true, false], false),
+            "1 of 2 does (50%). Position 2 does not."
+        );
+        assert_eq!(
+            quantity_text(&[true, false, false], true),
+            "1 of 3 does. Position 1 does."
+        );
         assert_eq!(quantity_text(&[false, false], true), "0 of 2 do (0%).");
         assert_eq!(quantity_text(&[], false), "0 of 0 do.");
         assert_eq!(
