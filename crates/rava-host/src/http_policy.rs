@@ -408,6 +408,30 @@ pub fn classify(address: IpAddr) -> Option<AddressClass> {
     }
 }
 
+/// The destinations no grant of a launch may reach: the host's pinned table (`protected-v1`)
+/// and the launch policy's own `protected_destinations`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Protected {
+    pub ranges: Vec<Cidr>,
+    pub names: Vec<String>,
+}
+impl Protected {
+    /// Whether a host name is protected, before any lookup.
+    pub fn name(&self, host: &str) -> bool {
+        let host = host.trim_end_matches('.').to_ascii_lowercase();
+        PROTECTED_NAMES.contains(&host.as_str()) || self.names.contains(&host)
+    }
+    /// Whether a resolved address is protected.
+    pub fn address(&self, address: IpAddr) -> bool {
+        let address = normalized(address);
+        PROTECTED_ADDRESSES
+            .iter()
+            .filter_map(|text| text.parse::<IpAddr>().ok())
+            .any(|pinned| pinned == address)
+            || self.ranges.iter().any(|range| range.contains(address))
+    }
+}
+
 /// Destinations refused under every grant of every launch (`protected-v1`): cloud metadata
 /// addresses and names. A launch policy may add its own; it can remove none.
 pub const PROTECTED_ADDRESSES: [&str; 2] = ["169.254.169.254", "fd00:ec2::254"];

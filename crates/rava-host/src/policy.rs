@@ -184,6 +184,9 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         .unwrap_or_default();
     let mut resolved: BTreeMap<String, Resolved> = BTreeMap::new();
     let mut selections = LaunchSelections::default();
+    if let Some((_, document)) = &document {
+        selections.protected = document.protected.clone();
+    }
     let mut entries = Vec::new();
     let mut bindings = toml::Table::new();
     let mut grants = toml::Table::new();
@@ -354,6 +357,29 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
     let document = toml::to_string(&text).map_err(|error| {
         HostError::internal("write the resolved launch policy", error.to_string())
     })?;
+    let protected = if selections.http.is_empty() {
+        Vec::new()
+    } else {
+        crate::http_policy::PROTECTED_ADDRESSES
+            .iter()
+            .chain(crate::http_policy::PROTECTED_NAMES.iter())
+            .map(|destination| ((*destination).to_owned(), "pinned table protected-v1"))
+            .chain(
+                selections
+                    .protected
+                    .ranges
+                    .iter()
+                    .map(|range| (format!("{}/{}", range.address, range.prefix), "launch policy"))
+                    .chain(
+                        selections
+                            .protected
+                            .names
+                            .iter()
+                            .map(|name| (name.clone(), "launch policy")),
+                    ),
+            )
+            .collect()
+    };
     Ok(Evaluated {
         selections,
         document,
@@ -362,6 +388,7 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
             profile_identity: profile.identity(),
             enforcement: LOCAL_V1_ENFORCEMENT,
             entries,
+            protected,
         },
     })
 }

@@ -1334,6 +1334,8 @@ pub struct LaunchSelections {
     pub console: BTreeMap<String, console::ConsoleActions>,
     /// Each named HTTP client grant's policy.
     pub http: BTreeMap<String, http_policy::HttpPolicy>,
+    /// The launch policy's own protected destinations.
+    pub protected: http_policy::Protected,
     /// The labels of optional entry parameters this launch leaves without a grant; they receive
     /// `absent`, and have no request.
     pub absent: BTreeSet<String>,

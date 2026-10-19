@@ -106,6 +106,9 @@ pub struct Plan {
     pub profile_identity: String,
     pub enforcement: &'static str,
     pub entries: Vec<PlanEntry>,
+    /// Destinations no HTTP grant of the launch may reach, with the list each comes from;
+    /// empty when the launch has no HTTP grant.
+    pub protected: Vec<(String, &'static str)>,
 }
 
 impl Plan {
@@ -175,6 +178,13 @@ impl Plan {
             }
             if !entry.broad.is_empty() {
                 let _ = writeln!(out, "  broad     {}", entry.broad.join("; "));
+            }
+        }
+        if !self.protected.is_empty() {
+            let _ = writeln!(out);
+            let _ = writeln!(out, "protected destinations, refused under every grant:");
+            for (destination, list) in &self.protected {
+                let _ = writeln!(out, "  {destination} ({list})");
             }
         }
         out

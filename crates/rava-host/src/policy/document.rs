@@ -34,6 +34,9 @@ pub(super) struct Document {
     pub profile: Profile,
     pub bindings: Vec<(String, Binding)>,
     pub grants: BTreeMap<String, GrantSpec>,
+    /// The deployment's own destinations that no grant of this launch may reach, added to the
+    /// host's pinned table.
+    pub protected: crate::http_policy::Protected,
 }
 
 #[derive(Clone, Debug)]
@@ -222,7 +225,11 @@ impl<'a> Reader<'a> {
                 "Flatten the policy; grants need two levels and their limits a third.",
             ));
         }
-        self.known(&table, &[], &["schema", "profile", "bindings", "grants"])?;
+        self.known(
+            &table,
+            &[],
+            &["schema", "profile", "bindings", "grants", "protected_destinations"],
+        )?;
         match table.get("schema") {
             Some(Value::Integer(2)) => {}
             Some(value) => {
@@ -358,10 +365,31 @@ impl<'a> Reader<'a> {
                 return Err(error);
             }
         }
+        let mut protected = crate::http_policy::Protected::default();
+        for (index, text) in self
+            .texts(&table, &[], "protected_destinations")?
+            .unwrap_or_default()
+            .iter()
+            .enumerate()
+        {
+            match crate::http_policy::Cidr::parse(text) {
+                Some(range) => protected.ranges.push(range),
+                None if !text.is_empty() && !text.contains(['/', ':', ' ']) => {
+                    protected.names.push(text.to_ascii_lowercase())
+                }
+                None => {
+                    return Err(self.wrong(
+                        &["protected_destinations", &index.to_string()],
+                        "an address range or a host name",
+                    ));
+                }
+            }
+        }
         Ok(Document {
             profile,
             bindings,
             grants,
+            protected,
         })
     }
 
