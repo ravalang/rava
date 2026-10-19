@@ -9,8 +9,12 @@ use crate::{
         ResourceReservation, Settlement, TaskId,
     },
     files,
-    http_policy::{HttpPolicy, Method, Origin, Protected, Scheme, TlsTrust},
+    http_policy::{
+        HttpActions, HttpPolicy, Method, Origin, Origins, Protected, Scheme, TlsTrust, path_within,
+    },
     io::{ByteDriver, DomainValue, FlushStop, IoStop, ReadStop, Waiting, WriteStop},
+    ledger::{Ledgers, Reservation},
+    narrowing::NarrowingIssue,
     providers::Secret,
     transport::{Cancellation, Executor, Resolver, SystemResolver},
 };
@@ -20,7 +24,7 @@ use std::{
     net::{IpAddr, SocketAddr},
     sync::{
         Arc, Condvar, Mutex, OnceLock,
-        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     task::Waker,
     time::{Duration, Instant},
@@ -57,6 +61,7 @@ pub enum HttpIssue {
     CredentialInUrl,
     ReservedHeader,
     UploadTooLarge,
+    IncompleteUpload,
     AddressRefused,
     Unavailable,
     TlsFailure,
@@ -114,12 +119,14 @@ const RESERVED_HEADERS: [&str; 8] = [
 /// One installed HTTP client grant.
 pub(crate) struct HttpGrantState {
     pub policy: HttpPolicy,
-    /// Each credential's value, in the policy's order; read once at launch.
-    credentials: Vec<Secret>,
+    /// Each credential's value, in the policy's order; read once at launch and shared with
+    /// the grant's narrowings.
+    credentials: Vec<Arc<Secret>>,
     /// The PEM roots of a private trust, read once at launch.
     roots: Option<Vec<Vec<u8>>>,
-    uploaded: AtomicU64,
-    downloaded: AtomicU64,
+    /// The upload and download totals: the policy's own, then each narrowing's.
+    uploads: Ledgers,
+    downloads: Ledgers,
     /// This grant's active and waiting requests; changed only under the launch's slot lock.
     active: AtomicUsize,
     pending: AtomicUsize,
@@ -173,7 +180,10 @@ impl Host {
                     "Set the credential's environment variable before the launch, or remove the credential.",
                 )
             })?;
-            credentials.push(Secret::new(format!("{}{value}", credential.prefix)));
+            credentials.push(Arc::new(Secret::new(format!(
+                "{}{value}",
+                credential.prefix
+            ))));
         }
         let roots = match &policy.tls_trust {
             TlsTrust::Public => None,
@@ -212,14 +222,16 @@ impl Host {
             maximum: 1,
             persistence: Persistence::Accepted,
         })?;
+        let (policy_upload, policy_download) =
+            (policy.limits.upload_total, policy.limits.download_total);
         self.http.grants.insert(
             grant.index,
             Arc::new(HttpGrantState {
                 policy,
                 credentials,
                 roots,
-                uploaded: AtomicU64::new(0),
-                downloaded: AtomicU64::new(0),
+                uploads: total(policy_upload),
+                downloads: total(policy_download),
                 active: AtomicUsize::new(0),
                 pending: AtomicUsize::new(0),
             }),
@@ -254,9 +266,9 @@ impl Host {
             executor,
             resolver,
             protected,
+            upload: reservation,
         } = started;
         let upload = request.body.len() as u64;
-        let charged = state.clone();
         let result = executor
             .run_task(async move {
                 let _admission = admission;
@@ -294,15 +306,7 @@ impl Host {
                 issue: HttpIssue::Unavailable,
                 commitment: Commitment::Unknown,
             }));
-        if matches!(
-            result,
-            Err(HttpFailure {
-                commitment: Commitment::NotSubmitted,
-                ..
-            })
-        ) {
-            charged.uploaded.fetch_sub(upload, Ordering::AcqRel);
-        }
+        settle_upload(reservation, upload, &result);
         result
     }
 
@@ -333,20 +337,14 @@ impl Host {
             return Err(HttpFailure::before(DeadlineExceeded));
         }
         let planned = plan(&state, &self.http.protected, request)?;
-        reserve_upload(&state, upload)?;
-        let admission =
-            admit(&self.http.slots, &state, deadline, cancellation).inspect_err(|_| {
-                state.uploaded.fetch_sub(upload, Ordering::AcqRel);
-            })?;
+        let reservation = reserve_upload(&state, upload)?;
+        let admission = admit(&self.http.slots, &state, deadline, cancellation)?;
         let executor = self
             .http
             .executor
             .get_or_init(Executor::start)
             .as_ref()
-            .map_err(|_| {
-                state.uploaded.fetch_sub(upload, Ordering::AcqRel);
-                HttpFailure::before(Unavailable)
-            })?;
+            .map_err(|_| HttpFailure::before(Unavailable))?;
         let resolver = self
             .http
             .resolver
@@ -359,6 +357,7 @@ impl Host {
             executor,
             resolver,
             protected: self.http.protected.clone(),
+            upload: reservation,
         })
     }
 }
@@ -371,19 +370,38 @@ struct Started<'a> {
     executor: &'a Executor,
     resolver: Arc<dyn Resolver>,
     protected: Arc<Protected>,
+    /// The request body's bytes, reserved on every upload total.
+    upload: Reservation,
 }
 
-/// Reserve `bytes` of the grant's upload total; bytes that never leave are given back.
-fn reserve_upload(state: &HttpGrantState, bytes: u64) -> Result<(), HttpFailure> {
-    let total = state.policy.limits.upload_total;
-    state
-        .uploaded
-        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |spent| {
-            let next = spent.checked_add(bytes)?;
-            total.is_none_or(|total| next <= total).then_some(next)
+/// A root grant's total as a one-ledger chain, or no chain when the policy sets none.
+fn total(limit: Option<u64>) -> Ledgers {
+    limit
+        .and_then(|limit| Ledgers::default().with_total(limit, None))
+        .unwrap_or_default()
+}
+
+/// Reserve `bytes` on every upload total of the grant, or refuse the whole request.
+fn reserve_upload(state: &HttpGrantState, bytes: u64) -> Result<Reservation, HttpFailure> {
+    let reservation = state.uploads.reserve(bytes);
+    if reservation.remaining() < bytes {
+        return Err(HttpFailure::before(HttpIssue::UploadTooLarge));
+    }
+    Ok(reservation)
+}
+
+/// Bytes that may have left are spent; a request that never reached the server gives its
+/// reservation back.
+fn settle_upload<T>(mut reservation: Reservation, bytes: u64, result: &Result<T, HttpFailure>) {
+    if !matches!(
+        result,
+        Err(HttpFailure {
+            commitment: Commitment::NotSubmitted,
+            ..
         })
-        .map(|_| ())
-        .map_err(|_| HttpFailure::before(HttpIssue::UploadTooLarge))
+    ) {
+        reservation.commit(bytes);
+    }
 }
 
 /// A request's slot, given back when the request ends however it ends.
@@ -729,17 +747,13 @@ fn received_headers(response: &reqwest::Response) -> Result<Vec<(String, Vec<u8>
     Ok(headers)
 }
 
-/// Charge `bytes` received to the grant's download total.
+/// Charge `bytes` received to every download total of the grant.
 fn charge_download(state: &HttpGrantState, bytes: usize) -> Result<(), HttpIssue> {
-    let total = state.policy.limits.download_total;
-    state
-        .downloaded
-        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |spent| {
-            let next = spent.checked_add(bytes as u64)?;
-            total.is_none_or(|total| next <= total).then_some(next)
-        })
-        .map(|_| ())
-        .map_err(|_| HttpIssue::ResponseTooLarge)
+    if state.downloads.charge(bytes as u64) {
+        Ok(())
+    } else {
+        Err(HttpIssue::ResponseTooLarge)
+    }
 }
 
 fn body_error(error: reqwest::Error) -> HttpIssue {
@@ -1103,27 +1117,24 @@ impl ByteDriver for UploadWriter {
         {
             return Err(stopped(http_stop(HttpIssue::UploadTooLarge)));
         }
-        reserve_upload(&self.state, size).map_err(|failure| stopped(http_stop(failure.issue)))?;
-        let give_back = |state: &HttpGrantState| state.uploaded.fetch_sub(size, Ordering::AcqRel);
+        // Dropping the reservation on any refusal below gives its bytes back.
+        let mut reservation = reserve_upload(&self.state, size)
+            .map_err(|failure| stopped(http_stop(failure.issue)))?;
         let mut queue = self.queue.lock();
         loop {
             if let Some(Err(issue)) = queue.end {
-                give_back(&self.state);
                 return Err(stopped(http_stop(issue)));
             }
             if queue.closed || queue.finished {
-                give_back(&self.state);
                 return Err(stopped(IoStop::Closed));
             }
             if queue.queued < QUEUED_BYTES {
                 break;
             }
             if waiting.wait == EffectiveWait::Immediate {
-                give_back(&self.state);
                 return Err(stopped(IoStop::WouldBlock));
             }
             if let Some(reason) = waiting.stopped() {
-                give_back(&self.state);
                 return Err(stopped(reason));
             }
             queue = self
@@ -1137,6 +1148,7 @@ impl ByteDriver for UploadWriter {
             queue.queued += piece.len();
             queue.chunks.push_back(piece.to_vec());
         }
+        reservation.commit(size);
         let waker = queue.waker.take();
         drop(queue);
         if let Some(waker) = waker {
@@ -1320,6 +1332,7 @@ impl Host {
             executor,
             resolver,
             protected,
+            upload: uploading,
         } = self.http_start(grant, &request, upload, deadline, &cancellation)?;
         let work_state = state.clone();
         let response = executor
@@ -1347,15 +1360,8 @@ impl Host {
                 issue: HttpIssue::Unavailable,
                 commitment: Commitment::Unknown,
             }));
-        let response = match response {
-            Ok(response) => response,
-            Err(failure) => {
-                if failure.commitment == Commitment::NotSubmitted {
-                    state.uploaded.fetch_sub(upload, Ordering::AcqRel);
-                }
-                return Err(failure);
-            }
-        };
+        settle_upload(uploading, upload, &response);
+        let response = response?;
         self.http_reader(
             response,
             state,
@@ -1403,6 +1409,7 @@ impl Host {
             executor,
             resolver,
             protected,
+            upload: _,
         } = self.http_start(grant, &request, 0, deadline, &cancellation)?;
         let queue = Arc::new(BodyQueue::default());
         let dispatched = Arc::new(AtomicBool::new(false));
@@ -1456,8 +1463,8 @@ impl Host {
     }
 
     /// `finish upload`: end the body and wait for the response head, returning it with a
-    /// reader for the response body. A body shorter than its stated length is refused and the
-    /// request abandoned.
+    /// reader for the response body. A body shorter than its stated length is
+    /// `IncompleteUpload`, and the request is abandoned.
     pub fn http_finish_upload(
         &self,
         upload: ResourceRef,
@@ -1514,7 +1521,7 @@ impl Host {
             return Err(HttpFailure::before(Denied));
         };
         if !complete {
-            return Err(unknown(Denied));
+            return Err(unknown(IncompleteUpload));
         }
         b.active = active;
         let (reservation, permit) = self.http_reserve(table_grant, "Rava.IO.Reader", task, b)?;
@@ -1540,6 +1547,177 @@ impl Host {
             task,
             b,
         )
+    }
+}
+
+/// What a narrowing keeps of an HTTP grant.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HttpNarrowing {
+    /// Exactly these origins, given as URLs, each allowed by the grant.
+    Origins(Vec<String>),
+    /// These path prefixes, each within the grant's.
+    Paths(Vec<String>),
+    /// Exactly these methods and actions, each already held.
+    Restrict {
+        methods: Vec<Method>,
+        actions: HttpActions,
+    },
+    /// A total of uploaded bytes no larger than any the grant has.
+    Uploads(u64),
+    /// A total of downloaded bytes no larger than any the grant has.
+    Downloads(u64),
+}
+
+/// The origin a URL names, refusing a URL with user information.
+fn url_origin(text: &str) -> Option<Origin> {
+    let url = url::Url::parse(text).ok()?;
+    if !url.username().is_empty() || url.password().is_some() {
+        return None;
+    }
+    let host = match url.host()? {
+        url::Host::Domain(name) => name.to_ascii_lowercase(),
+        url::Host::Ipv4(address) => address.to_string(),
+        url::Host::Ipv6(address) => format!("[{address}]"),
+    };
+    Some(Origin {
+        scheme: Scheme::parse(url.scheme())?,
+        host,
+        port: url.port_or_known_default()?,
+    })
+}
+
+/// Whether `policy` reaches `origin` by its origins, schemes and ports. Addresses are checked
+/// when a request resolves.
+fn reaches(policy: &HttpPolicy, origin: &Origin) -> bool {
+    policy.schemes.contains(&origin.scheme)
+        && match &policy.origins {
+            Origins::Any => true,
+            Origins::Listed(listed) => listed.contains(origin),
+        }
+        && policy
+            .ports
+            .as_ref()
+            .is_none_or(|ports| ports.contains(&origin.port))
+}
+
+/// The narrower policy, or `None` when it asks for more than `held` holds.
+fn narrowed_policy(held: &HttpPolicy, narrowing: &HttpNarrowing) -> Option<HttpPolicy> {
+    let mut policy = held.clone();
+    match narrowing {
+        HttpNarrowing::Origins(urls) => {
+            let mut origins = Vec::new();
+            for url in urls {
+                let origin = url_origin(url)?;
+                if !reaches(held, &origin) {
+                    return None;
+                }
+                if !origins.contains(&origin) {
+                    origins.push(origin);
+                }
+            }
+            policy
+                .credentials
+                .retain(|credential| origins.contains(&credential.origin));
+            policy.origins = Origins::Listed(origins);
+        }
+        HttpNarrowing::Paths(prefixes) => {
+            for prefix in prefixes {
+                if !prefix.starts_with('/') {
+                    return None;
+                }
+                if let Some(paths) = &held.paths
+                    && !paths.iter().any(|path| path_within(prefix, path))
+                {
+                    return None;
+                }
+            }
+            policy.paths = Some(prefixes.clone());
+        }
+        HttpNarrowing::Restrict { methods, actions } => {
+            let have = held.actions;
+            if methods.iter().any(|method| !held.methods.contains(method))
+                || (actions.request && !have.request)
+                || (actions.send_body && !have.send_body)
+                || (actions.receive_body && !have.receive_body)
+            {
+                return None;
+            }
+            let mut kept = Vec::new();
+            for method in methods {
+                if !kept.contains(method) {
+                    kept.push(*method);
+                }
+            }
+            policy.methods = kept;
+            policy.actions = *actions;
+        }
+        // Totals live in the grant's ledgers, so the policy itself is unchanged.
+        HttpNarrowing::Uploads(_) | HttpNarrowing::Downloads(_) => {}
+    }
+    Some(policy)
+}
+
+impl Host {
+    /// A new HTTP grant holding less than `grant`. It shares the grant's revocation, lifetime
+    /// and totals, and asking for more than the grant holds is `Denied`.
+    pub fn narrow_http(
+        &mut self,
+        grant: Grant,
+        narrowing: HttpNarrowing,
+    ) -> Result<Grant, NarrowingIssue> {
+        self.entry(grant, Kind::HttpClient)
+            .map_err(|_| NarrowingIssue::Denied)?;
+        let parent = self
+            .http
+            .grants
+            .get(&grant.index)
+            .cloned()
+            .ok_or(NarrowingIssue::Denied)?;
+        let policy = narrowed_policy(&parent.policy, &narrowing).ok_or(NarrowingIssue::Denied)?;
+        let (uploads, downloads) = match narrowing {
+            HttpNarrowing::Uploads(limit) => (
+                parent
+                    .uploads
+                    .with_total(limit, None)
+                    .ok_or(NarrowingIssue::Denied)?,
+                parent.downloads.clone(),
+            ),
+            HttpNarrowing::Downloads(limit) => (
+                parent.uploads.clone(),
+                parent
+                    .downloads
+                    .with_total(limit, None)
+                    .ok_or(NarrowingIssue::Denied)?,
+            ),
+            _ => (parent.uploads.clone(), parent.downloads.clone()),
+        };
+        // Each credential the narrower grant keeps keeps its value.
+        let credentials = policy
+            .credentials
+            .iter()
+            .filter_map(|kept| {
+                parent
+                    .policy
+                    .credentials
+                    .iter()
+                    .position(|held| held == kept)
+                    .and_then(|index| parent.credentials.get(index).cloned())
+            })
+            .collect();
+        let narrowed = self.narrowed(grant, Kind::HttpClient, |_| {})?;
+        self.http.grants.insert(
+            narrowed.index,
+            Arc::new(HttpGrantState {
+                policy,
+                credentials,
+                roots: parent.roots.clone(),
+                uploads,
+                downloads,
+                active: AtomicUsize::new(0),
+                pending: AtomicUsize::new(0),
+            }),
+        );
+        Ok(narrowed)
     }
 }
 
@@ -1984,9 +2162,86 @@ mod tests {
         assert_eq!(
             finish(&host, writer).unwrap_err(),
             HttpFailure {
-                issue: HttpIssue::Denied,
+                issue: HttpIssue::IncompleteUpload,
                 commitment: Commitment::Unknown,
             }
+        );
+    }
+
+    #[test]
+    fn a_narrowed_grant_holds_less_and_shares_revocation_and_totals() {
+        let (port, _heads) = server(HELLO, 2);
+        let mut host = Host::memory();
+        let mut policy = local(port);
+        policy.origins = Origins::Listed(vec![
+            Origin::parse(&format!("http://127.0.0.1:{port}")).unwrap(),
+            Origin::parse(&format!("http://localhost:{port}")).unwrap(),
+        ]);
+        policy.ports = None;
+        policy.limits.upload_total = Some(8);
+        let parent = host.http_grant("web", policy).unwrap();
+        let here = format!("http://127.0.0.1:{port}");
+        let only_here = host
+            .narrow_http(
+                parent,
+                HttpNarrowing::Origins(vec![format!("{here}/any/path")]),
+            )
+            .unwrap();
+        assert_eq!(
+            send(&host, only_here, get(format!("http://localhost:{port}/"))).unwrap_err(),
+            HttpFailure::before(HttpIssue::OriginNotGranted)
+        );
+        assert_eq!(
+            host.narrow_http(
+                parent,
+                HttpNarrowing::Origins(vec!["http://example.com".into()])
+            ),
+            Err(NarrowingIssue::Denied)
+        );
+        let get_only = host
+            .narrow_http(
+                only_here,
+                HttpNarrowing::Restrict {
+                    methods: vec![Method::Get],
+                    actions: HttpActions {
+                        request: true,
+                        send_body: false,
+                        receive_body: true,
+                    },
+                },
+            )
+            .unwrap();
+        let mut posted = get(format!("{here}/"));
+        posted.method = Method::Post;
+        assert_eq!(
+            send(&host, get_only, posted).unwrap_err(),
+            HttpFailure::before(HttpIssue::MethodNotGranted)
+        );
+        let small = host.narrow_http(parent, HttpNarrowing::Uploads(5)).unwrap();
+        assert_eq!(
+            host.narrow_http(small, HttpNarrowing::Uploads(6)),
+            Err(NarrowingIssue::Denied)
+        );
+        let mut six = get(format!("{here}/"));
+        six.method = Method::Post;
+        six.body = b"123456".to_vec();
+        assert_eq!(
+            send(&host, small, six.clone()).unwrap_err(),
+            HttpFailure::before(HttpIssue::UploadTooLarge)
+        );
+        send(&host, parent, six).unwrap();
+        let mut three = get(format!("{here}/"));
+        three.method = Method::Post;
+        three.body = b"123".to_vec();
+        assert_eq!(
+            send(&host, small, three).unwrap_err(),
+            HttpFailure::before(HttpIssue::UploadTooLarge),
+            "the parent's total of 8 has 2 left"
+        );
+        host.revoke(parent).unwrap();
+        assert_eq!(
+            send(&host, get_only, get(format!("{here}/"))).unwrap_err(),
+            HttpFailure::before(HttpIssue::Denied)
         );
     }
 
