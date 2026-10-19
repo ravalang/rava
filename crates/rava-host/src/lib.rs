@@ -745,6 +745,7 @@ impl Host {
         if self.entries[g.index].request.kind == Kind::Secret {
             self.revoke_security(g.index);
         }
+        self.database_revoked(g.index);
         Ok(())
     }
     pub fn new_cell(&mut self, g: Grant) -> Result<(), HostError> {

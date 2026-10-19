@@ -21,6 +21,41 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Faults the host's tests inject into the sessions of one database name.
+#[cfg(test)]
+pub(crate) mod faults {
+    use std::sync::Mutex;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub(crate) enum Fault {
+        /// ROLLBACK fails as an I/O error would make it fail.
+        Rollback,
+        /// The session cannot be reset for its pool.
+        Reset,
+        /// Closing never finishes.
+        Close,
+        /// A migration step commits, and its acknowledgement is lost.
+        LostCommit,
+    }
+
+    static FAULTS: Mutex<Vec<(String, Fault)>> = Mutex::new(Vec::new());
+
+    pub(crate) fn inject(database: &str, fault: Fault) {
+        FAULTS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push((database.to_owned(), fault));
+    }
+
+    pub(crate) fn active(database: &str, fault: Fault) -> bool {
+        FAULTS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .any(|(name, held)| name == database && *held == fault)
+    }
+}
+
 /// Which statements the authorizer admits.
 const ORDINARY: u8 = 0;
 const HOST: u8 = 1;
@@ -106,11 +141,13 @@ fn authorize(
     }
 }
 
-/// The work a session may still do and its stop requests, shared with its progress handler.
+/// A session's stop requests and the work it may still do, shared with its progress handler.
+/// The work total is the launch grant's, shared by every session of its pool; the rest
+/// belongs to this session.
 #[derive(Debug, Default)]
 pub(crate) struct Meter {
     /// Work units left; `u64::MAX` when the grant sets no total.
-    pub work: AtomicU64,
+    pub work: Arc<AtomicU64>,
     /// Set by the caller to stop a running step: cancellation or an expired deadline.
     pub stop: AtomicBool,
     /// Why the caller stopped it: `STOP_CANCELLED` or `STOP_DEADLINE`.
@@ -142,7 +179,8 @@ pub(crate) struct Opening {
     pub rights: DatabaseActions,
     pub create: bool,
     pub totals: Vec<StorageTotal>,
-    pub meter: Arc<Meter>,
+    /// The launch grant's work total.
+    pub work: Arc<AtomicU64>,
     /// The session's native byte bound.
     pub native_bytes: u64,
 }
@@ -166,8 +204,11 @@ enum Command {
     ),
     Next(mpsc::SyncSender<Result<Option<Row>, DatabaseFailure>>),
     Finish(mpsc::SyncSender<Result<CommandReceipt, DatabaseFailure>>),
-    Abandon(mpsc::SyncSender<CloseReceipt>),
-    Begin(bool, mpsc::SyncSender<Result<(), DatabaseFailure>>),
+    /// Close the connection; the thread then ends.
+    Close(mpsc::SyncSender<Result<(), DatabaseIssue>>),
+    /// Begin a transaction: deferred when the first flag is set; the second makes a writing
+    /// session read-only until the transaction ends.
+    Begin(bool, bool, mpsc::SyncSender<Result<(), DatabaseFailure>>),
     Commit(mpsc::SyncSender<Result<CommandReceipt, DatabaseFailure>>),
     Rollback(mpsc::SyncSender<Result<CommandReceipt, DatabaseFailure>>),
     /// Verify the baseline state for reuse: no transaction, every statement finalized.
@@ -181,9 +222,17 @@ pub(crate) struct Migrator<'a> {
     connection: &'a Connection,
     mode: &'a AtomicU8,
     meter: &'a Meter,
+    #[cfg(test)]
+    database: &'a str,
 }
 
 impl Migrator<'_> {
+    /// Whether a test loses the acknowledgement of this session's step commits.
+    #[cfg(test)]
+    pub(crate) fn lost_commit(&self) -> bool {
+        faults::active(self.database, faults::Fault::LostCommit)
+    }
+
     /// Run `sql` with the host's own rights: journal and transaction statements.
     pub(crate) fn host(&self, sql: &str) -> Result<(), DatabaseFailure> {
         self.mode.store(HOST, Ordering::Release);
@@ -237,6 +286,16 @@ impl Migrator<'_> {
             rows.collect::<Result<Vec<_>, _>>()
                 .map_err(|error| failure(DatabaseOperation::Migrate, &error, self.meter))
         })();
+        self.mode.store(ORDINARY, Ordering::Release);
+        result
+    }
+    /// A count the host reads with its own rights.
+    pub(crate) fn count(&self, sql: &str) -> Result<i64, DatabaseFailure> {
+        self.mode.store(HOST, Ordering::Release);
+        let result = self
+            .connection
+            .query_row(sql, [], |row| row.get::<_, i64>(0))
+            .map_err(|error| failure(DatabaseOperation::Migrate, &error, self.meter));
         self.mode.store(ORDINARY, Ordering::Release);
         result
     }
@@ -409,12 +468,32 @@ fn failure(
 }
 
 /// Check a statement's text and parameters before any native work.
+/// Whether SQL holds nothing but spaces and comments.
+fn only_comments(sql: &str) -> bool {
+    let mut rest = sql.trim_start();
+    loop {
+        if let Some(after) = rest.strip_prefix("--") {
+            rest = after
+                .split_once('\n')
+                .map_or("", |(_, tail)| tail)
+                .trim_start();
+        } else if let Some(after) = rest.strip_prefix("/*") {
+            rest = after
+                .split_once("*/")
+                .map_or("", |(_, tail)| tail)
+                .trim_start();
+        } else {
+            return rest.is_empty();
+        }
+    }
+}
+
 fn admit(statement: &Statement, operation: DatabaseOperation) -> Result<(), DatabaseFailure> {
     let refuse = |issue| Err(DatabaseFailure::new(operation, issue));
     if statement.sql.len() > MAXIMUM_SQL_BYTES {
         return refuse(DatabaseIssue::LimitExceeded(DatabaseLimit::SqlBytes));
     }
-    if statement.sql.contains('\0') || statement.sql.trim().is_empty() {
+    if statement.sql.contains('\0') || only_comments(&statement.sql) {
         return refuse(DatabaseIssue::InvalidStatement);
     }
     if statement.parameters.len() > MAXIMUM_PARAMETERS {
@@ -574,11 +653,16 @@ impl Session {
         let filename = context.filename(&opening.database);
         let (commands, receiver) = mpsc::channel::<Command>();
         let (ready, opened) = mpsc::sync_channel(1);
-        let meter = opening.meter.clone();
+        let meter = Arc::new(Meter {
+            work: opening.work.clone(),
+            ..Meter::default()
+        });
+        let session_meter = meter.clone();
         let native = NativeBudget::new(opening.native_bytes);
         let owned = native.clone();
         let rights = opening.rights;
         let create = opening.create && write;
+        let database = opening.database.clone();
         let thread = std::thread::Builder::new()
             .name("rava-sqlite".into())
             .spawn(move || {
@@ -667,7 +751,7 @@ impl Session {
                         return;
                     }
                 };
-                serve(connection, receiver, mode, meter);
+                serve(connection, receiver, mode, meter, database);
             })
             .map_err(|_| DatabaseFailure::new(acquire, DatabaseIssue::Unavailable))?;
         let remaining = deadline.saturating_duration_since(Instant::now());
@@ -695,7 +779,7 @@ impl Session {
         Ok(Self {
             commands,
             interrupt,
-            meter: opening.meter,
+            meter: session_meter,
             context,
             native,
             thread: Some(thread),
@@ -845,22 +929,6 @@ impl Session {
         result
     }
 
-    pub(crate) fn abandon(&mut self) -> CloseReceipt {
-        self.meter.stop.store(true, Ordering::Release);
-        self.interrupt.interrupt();
-        let (reply, answer) = mpsc::sync_channel(1);
-        if self.commands.send(Command::Abandon(reply)).is_err() {
-            return CloseReceipt {
-                reused: false,
-                transaction: Commitment::Unknown,
-            };
-        }
-        answer.recv().unwrap_or(CloseReceipt {
-            reused: false,
-            transaction: Commitment::Unknown,
-        })
-    }
-
     pub(crate) fn begin(
         &mut self,
         read_only: bool,
@@ -868,7 +936,7 @@ impl Session {
         cancelled: &dyn Fn() -> bool,
     ) -> Result<(), DatabaseFailure> {
         let result = self.call(
-            |reply| Command::Begin(read_only || !self.write, reply),
+            |reply| Command::Begin(read_only || !self.write, read_only && self.write, reply),
             deadline,
             cancelled,
         );
@@ -914,20 +982,86 @@ impl Session {
     }
 
     /// Run a migration's work on the session thread.
+    /// The invocation's one deadline bounds busy waits on the journal lock, and the deadline,
+    /// cancellation and revocation stop a running step as they do for any statement.
     pub(crate) fn migrate<T: Send + 'static>(
         &mut self,
+        deadline: Instant,
+        cancelled: &dyn Fn() -> bool,
         work: impl FnOnce(&mut Migrator<'_>) -> T + Send + 'static,
     ) -> Result<T, DatabaseFailure> {
+        self.call(
+            |reply| {
+                Command::Migrate(Box::new(move |migrator| {
+                    let _ = reply.send(work(migrator));
+                }))
+            },
+            deadline,
+            cancelled,
+        )
+        .map_err(|issue| DatabaseFailure::new(DatabaseOperation::Migrate, issue))
+    }
+}
+
+impl Session {
+    /// Settle and discard the session: stop a running step, roll back an open transaction,
+    /// close the connection and end its thread, all within the cleanup grace, under a process
+    /// guard ticket. Returns what is known of the transaction and each cleanup failure.
+    pub(crate) fn discard(
+        mut self,
+        guard: Option<(crate::process_guard::ProcessGuard, Duration)>,
+    ) -> (Commitment, Vec<CleanupFailure>) {
+        let grace = guard
+            .as_ref()
+            .map_or(Duration::from_secs(2), |(_, grace)| *grace);
+        let ticket = guard.and_then(|(guard, grace)| guard.reserve(grace).ok());
+        if let Some(ticket) = &ticket {
+            // The cleanup interval starts now.
+            ticket.cancel();
+        }
+        self.meter.stop.store(true, Ordering::Release);
+        self.interrupt.interrupt();
+        let mut cleanup = Vec::new();
+        let mut commitment = self.transaction;
+        if self.transaction == Commitment::InTransaction {
+            match self.call(Command::Rollback, Instant::now() + grace, &|| false) {
+                Ok(Ok(_)) => commitment = Commitment::RolledBack,
+                Ok(Err(failure)) => {
+                    cleanup.push(CleanupFailure {
+                        phase: CleanupIssue::Rollback,
+                        reason: failure.issue,
+                    });
+                    commitment = Commitment::Unknown;
+                }
+                Err(issue) => {
+                    cleanup.push(CleanupFailure {
+                        phase: CleanupIssue::Rollback,
+                        reason: issue,
+                    });
+                    commitment = Commitment::Unknown;
+                }
+            }
+        }
         let (reply, answer) = mpsc::sync_channel(1);
-        let job: Box<dyn FnOnce(&mut Migrator<'_>) + Send> = Box::new(move |migrator| {
-            let _ = reply.send(work(migrator));
-        });
-        self.commands.send(Command::Migrate(job)).map_err(|_| {
-            DatabaseFailure::new(DatabaseOperation::Migrate, DatabaseIssue::Unavailable)
-        })?;
-        answer.recv().map_err(|_| {
-            DatabaseFailure::new(DatabaseOperation::Migrate, DatabaseIssue::Unavailable)
-        })
+        // A thread that already ended has closed its connection.
+        if self.commands.send(Command::Close(reply)).is_ok() {
+            let closed = answer
+                .recv_timeout(grace)
+                .unwrap_or(Err(DatabaseIssue::Unavailable));
+            if let Err(reason) = closed {
+                cleanup.push(CleanupFailure {
+                    phase: CleanupIssue::Close,
+                    reason,
+                });
+            }
+        }
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+        if let Some(ticket) = ticket {
+            ticket.settle();
+        }
+        (commitment, cleanup)
     }
 }
 
@@ -951,6 +1085,8 @@ fn serve(
     commands: mpsc::Receiver<Command>,
     mode: Arc<AtomicU8>,
     meter: Arc<Meter>,
+    // The name the host's tests inject faults by.
+    #[cfg_attr(not(test), allow(unused_variables))] database: String,
 ) {
     let host = |sql: &str| -> rusqlite::Result<()> {
         mode.store(HOST, Ordering::Release);
@@ -965,7 +1101,18 @@ fn serve(
             Commitment::InTransaction
         }
     };
-    while let Ok(command) = commands.recv() {
+    let mut pending: Option<Command> = None;
+    let mut close_reply = None;
+    // A read-only transaction on a writing session holds `query_only` on until it ends.
+    let mut narrowed = false;
+    loop {
+        let command = match pending.take() {
+            Some(command) => command,
+            None => match commands.recv() {
+                Ok(command) => command,
+                Err(_) => break,
+            },
+        };
         match command {
             Command::Execute(statement, reply) => {
                 let operation = DatabaseOperation::Execute;
@@ -1132,37 +1279,34 @@ fn serve(
                             });
                             break;
                         }
-                        Command::Abandon(reply) => {
-                            drop(rows);
-                            let rolled_back =
-                                connection.is_autocommit() || host("ROLLBACK").is_ok();
-                            let _ = reply.send(CloseReceipt {
-                                reused: false,
-                                transaction: if rolled_back {
-                                    Commitment::RolledBack
-                                } else {
-                                    Commitment::Unknown
-                                },
-                            });
-                            return;
-                        }
+                        // Any other command ends the cursor without completing its statement:
+                        // the statement is finalized and the command runs as on an idle session.
                         other => {
-                            // Any other command on a cursor is a host invariant fault; the
-                            // session ends without completing the statement.
-                            drop(other);
-                            return;
+                            drop(rows);
+                            pending = Some(other);
+                            break;
                         }
                     }
                 }
             }
-            Command::Begin(read_only, reply) => {
+            Command::Begin(read_only, narrow, reply) => {
                 let sql = if read_only {
                     "BEGIN DEFERRED"
                 } else {
                     "BEGIN IMMEDIATE"
                 };
+                let result = if narrow {
+                    host("PRAGMA query_only = ON").and_then(|()| {
+                        host(sql).inspect_err(|_| {
+                            let _ = host("PRAGMA query_only = OFF");
+                        })
+                    })
+                } else {
+                    host(sql)
+                };
+                narrowed = narrow && result.is_ok();
                 let result =
-                    host(sql).map_err(|error| failure(DatabaseOperation::Begin, &error, &meter));
+                    result.map_err(|error| failure(DatabaseOperation::Begin, &error, &meter));
                 let _ = reply.send(result);
             }
             Command::Commit(reply) => {
@@ -1178,20 +1322,41 @@ fn serve(
                             DatabaseIssue::Unavailable,
                         )
                     }),
+                    // SQLite's autocommit state says what a failed COMMIT left: back in
+                    // autocommit, the transaction was rolled back; otherwise it is still open and
+                    // uncommitted, and settlement rolls it back.
                     Err(error) => {
                         let mut failed = failure(DatabaseOperation::Commit, &error, &meter);
                         failed.commitment = if connection.is_autocommit() {
                             Commitment::RolledBack
                         } else {
-                            Commitment::Unknown
+                            Commitment::InTransaction
                         };
                         Err(failed)
                     }
                 };
+                if narrowed && connection.is_autocommit() {
+                    narrowed = host("PRAGMA query_only = OFF").is_err();
+                }
                 let _ = reply.send(result);
             }
             Command::Rollback(reply) => {
-                let result = match host("ROLLBACK") {
+                // With no transaction open, SQLite already rolled it back.
+                let rolled = if connection.is_autocommit() {
+                    Ok(())
+                } else {
+                    host("ROLLBACK")
+                };
+                #[cfg(test)]
+                let rolled = if faults::active(&database, faults::Fault::Rollback) {
+                    Err(rusqlite::Error::SqliteFailure(
+                        rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_IOERR),
+                        None,
+                    ))
+                } else {
+                    rolled
+                };
+                let result = match rolled {
                     Ok(()) => Ok(CommandReceipt {
                         affected: None,
                         commitment: Commitment::RolledBack,
@@ -1201,16 +1366,27 @@ fn serve(
                         ..failure(DatabaseOperation::Rollback, &error, &meter)
                     }),
                 };
+                if narrowed && connection.is_autocommit() {
+                    narrowed = host("PRAGMA query_only = OFF").is_err();
+                }
                 let _ = reply.send(result);
             }
             Command::Reset(reply) => {
-                let _ = reply.send(connection.is_autocommit() && !connection.is_busy());
+                #[cfg(test)]
+                let refused = faults::active(&database, faults::Fault::Reset);
+                #[cfg(not(test))]
+                let refused = false;
+                let _ = reply.send(
+                    !refused && !narrowed && connection.is_autocommit() && !connection.is_busy(),
+                );
             }
             Command::Migrate(job) => {
                 let mut migrator = Migrator {
                     connection: &connection,
                     mode: &mode,
                     meter: &meter,
+                    #[cfg(test)]
+                    database: &database,
                 };
                 job(&mut migrator);
             }
@@ -1226,17 +1402,24 @@ fn serve(
                     DatabaseIssue::InvalidState,
                 )));
             }
-            Command::Abandon(reply) => {
-                let _ = reply.send(CloseReceipt {
-                    reused: false,
-                    transaction: Commitment::NotSubmitted,
-                });
-                return;
+            Command::Close(reply) => {
+                #[cfg(test)]
+                if faults::active(&database, faults::Fault::Close) {
+                    std::thread::sleep(Duration::from_secs(60));
+                }
+                close_reply = Some(reply);
+                break;
             }
         }
     }
-    // The channel closed: roll back what is open and close.
+    // Closing, or the channel closed: roll back what is open and close the connection.
     if !connection.is_autocommit() {
         let _ = host("ROLLBACK");
+    }
+    let closed = connection
+        .close()
+        .map_err(|(_, error)| failure(DatabaseOperation::Close, &error, &meter).issue);
+    if let Some(reply) = close_reply {
+        let _ = reply.send(closed);
     }
 }

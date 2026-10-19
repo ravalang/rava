@@ -203,7 +203,21 @@ fn journal(
                 ))
                 .map_err(database)?;
         }
-        (Some(history), Some(version)) if history == HISTORY_SQL && version == VERSION_SQL => {}
+        (Some(history), Some(version)) if history == HISTORY_SQL && version == VERSION_SQL => {
+            // Only the indexes backing the keys may sit on the journal, and the version table
+            // holds its one row.
+            let attached = migrator
+                .count(&format!(
+                    "SELECT count(*) FROM sqlite_schema WHERE lower(tbl_name) IN ('{HISTORY_TABLE}', '{VERSION_TABLE}') AND type <> 'table' AND sql IS NOT NULL"
+                ))
+                .map_err(database)?;
+            let versions = migrator
+                .count(&format!("SELECT count(*) FROM {VERSION_TABLE}"))
+                .map_err(database)?;
+            if attached != 0 || versions != 1 {
+                return Err(invalid());
+            }
+        }
         _ => return Err(invalid()),
     }
     let rows = migrator.history(&plan.namespace).map_err(database)?;
@@ -314,7 +328,19 @@ pub(crate) fn apply(
             let _ = migrator.host("ROLLBACK");
             return Err(fail(&report, database(failure)));
         }
-        if let Err(failure) = migrator.host("COMMIT") {
+        let committed = migrator.host("COMMIT");
+        #[cfg(test)]
+        let committed = committed.and_then(|()| {
+            if migrator.lost_commit() {
+                Err(DatabaseFailure::new(
+                    DatabaseOperation::Migrate,
+                    DatabaseIssue::Storage,
+                ))
+            } else {
+                Ok(())
+            }
+        });
+        if let Err(failure) = committed {
             let mut failure = fail(&report, database(failure));
             failure.uncertain = Some(record);
             return Err(failure);

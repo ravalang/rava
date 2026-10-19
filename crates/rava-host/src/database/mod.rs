@@ -24,11 +24,14 @@ use crate::{
     transport::Cancellation,
 };
 pub(crate) use sqlite::QueryLimits;
-use sqlite::{Meter, Opening, Session};
+use sqlite::{Opening, Session};
 use sqlite_vfs::{Root, StorageTotal};
 use std::{
     collections::BTreeMap,
-    sync::{Arc, Condvar, Mutex, atomic::AtomicU64},
+    sync::{
+        Arc, Condvar, Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -41,9 +44,32 @@ pub(crate) struct Pool {
     state: Mutex<PoolState>,
     freed: Condvar,
     /// The work total, shared by every session of the launch grant.
-    meter: Arc<Meter>,
+    work: Arc<AtomicU64>,
     /// The operations total: one for each statement admitted.
     operations: Ledgers,
+    /// The launch grant's active flag: once it is revoked, no session returns to the pool.
+    owner: Arc<AtomicBool>,
+}
+
+impl Pool {
+    fn revoked(&self) -> bool {
+        !self.owner.load(Ordering::Acquire)
+    }
+
+    /// Close every idle session and wake the waiters.
+    fn close_idle(&self) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let idle = std::mem::take(&mut state.idle);
+        state.live -= idle.len();
+        drop(state);
+        self.freed.notify_all();
+        drop(idle);
+    }
+}
+
+/// Whether revocation or a lifetime's end reached any grant of a lineage.
+fn revoked(active: &[Arc<AtomicBool>]) -> bool {
+    active.iter().any(|flag| !flag.load(Ordering::Acquire))
 }
 
 #[derive(Default)]
@@ -89,40 +115,76 @@ pub struct Held {
     table_grant: Option<GrantRef>,
     /// Bounds of the query a cursor runs.
     limits: QueryLimits,
+    /// The process guard and cleanup grace that bound discarding the session.
+    guard: Option<(crate::process_guard::ProcessGuard, Duration)>,
+    /// The active flags of the grant's lineage: revocation stops a running step.
+    active: Vec<Arc<AtomicBool>>,
 }
 
 impl Held {
-    /// Give the session back to its pool when it may be reused, otherwise close it.
-    fn settle(mut self, reuse: bool) -> bool {
-        let Some(mut session) = self.session.take() else {
-            return false;
+    /// Discard the session: roll back, close, and free its pool slot. Returns what is known of
+    /// the transaction and each cleanup failure.
+    fn discard(&mut self) -> (Commitment, Vec<CleanupFailure>) {
+        let Some(session) = self.session.take() else {
+            return (Commitment::Unknown, Vec::new());
         };
-        let reused = reuse && self.pool.reuse && session.reset();
+        let settled = session.discard(self.guard.clone());
         let mut state = self.pool.state.lock().unwrap_or_else(|e| e.into_inner());
-        if reused {
-            state.idle.push(session);
-        } else {
-            state.live -= 1;
-            drop(state);
-            drop(session);
-            self.pool.freed.notify_all();
-            return false;
-        }
+        state.live -= 1;
         drop(state);
         self.pool.freed.notify_all();
-        true
+        settled
+    }
+
+    /// Give the session back to its pool when it may be reused, otherwise discard it.
+    fn settle(mut self, reuse: bool) -> (bool, Commitment, Vec<CleanupFailure>) {
+        let Some(mut session) = self.session.take() else {
+            return (false, Commitment::Unknown, Vec::new());
+        };
+        if self.pool.revoked() {
+            self.pool.close_idle();
+        } else if reuse && self.pool.reuse && session.reset() {
+            let transaction = session.transaction;
+            self.pool
+                .state
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .idle
+                .push(session);
+            self.pool.freed.notify_all();
+            return (true, transaction, Vec::new());
+        }
+        self.session = Some(session);
+        let (transaction, cleanup) = self.discard();
+        (false, transaction, cleanup)
     }
 }
 
 impl Drop for Held {
     fn drop(&mut self) {
-        if let Some(session) = self.session.take() {
-            drop(session);
-            let mut state = self.pool.state.lock().unwrap_or_else(|e| e.into_inner());
-            state.live -= 1;
-            drop(state);
-            self.pool.freed.notify_all();
+        if self.session.is_some() {
+            let _ = self.discard();
         }
+    }
+}
+
+/// A close receipt, or the failure its cleanup gave, keeping what is known of the transaction.
+fn closed(
+    operation: DatabaseOperation,
+    reused: bool,
+    transaction: Commitment,
+    cleanup: Vec<CleanupFailure>,
+) -> Result<CloseReceipt, DatabaseFailure> {
+    match cleanup.first() {
+        None => Ok(CloseReceipt {
+            reused,
+            transaction,
+        }),
+        Some(first) => Err(DatabaseFailure {
+            commitment: transaction,
+            cleanup: cleanup.clone(),
+            ..DatabaseFailure::new(operation, first.reason)
+        }),
     }
 }
 
@@ -200,31 +262,6 @@ impl Host {
             )
         })?;
         let limits = policy.limits;
-        let pool = Arc::new(Pool {
-            root,
-            live_limit: limits.live_leases.unwrap_or(PROFILE_LIVE_LEASES) as usize,
-            waiter_limit: limits.waiters.unwrap_or(PROFILE_WAITERS) as usize,
-            reuse: limits.pool_reuse.unwrap_or(true),
-            state: Mutex::default(),
-            freed: Condvar::new(),
-            meter: Arc::new(Meter {
-                work: AtomicU64::new(limits.work_total.unwrap_or(u64::MAX)),
-                ..Meter::default()
-            }),
-            operations: limits
-                .operations_total
-                .and_then(|total| Ledgers::default().with_total(total, None))
-                .unwrap_or_default(),
-        });
-        let totals = limits
-            .storage_total
-            .map(|total| {
-                vec![StorageTotal {
-                    total,
-                    database: None,
-                }]
-            })
-            .unwrap_or_default();
         let grant = self.grant_entry(Request {
             file_policy: None,
             provider: None,
@@ -235,6 +272,29 @@ impl Host {
             maximum: 1,
             persistence: Persistence::Written,
         })?;
+        let pool = Arc::new(Pool {
+            root,
+            live_limit: limits.live_leases.unwrap_or(PROFILE_LIVE_LEASES) as usize,
+            waiter_limit: limits.waiters.unwrap_or(PROFILE_WAITERS) as usize,
+            reuse: limits.pool_reuse.unwrap_or(true),
+            state: Mutex::default(),
+            freed: Condvar::new(),
+            work: Arc::new(AtomicU64::new(limits.work_total.unwrap_or(u64::MAX))),
+            operations: limits
+                .operations_total
+                .and_then(|total| Ledgers::default().with_total(total, None))
+                .unwrap_or_default(),
+            owner: self.entries[grant.index].active.clone(),
+        });
+        let totals = limits
+            .storage_total
+            .map(|total| {
+                vec![StorageTotal {
+                    total,
+                    database: None,
+                }]
+            })
+            .unwrap_or_default();
         self.databases.grants.insert(
             grant.index,
             Arc::new(DatabaseGrantState {
@@ -245,6 +305,18 @@ impl Host {
             }),
         );
         Ok(grant)
+    }
+
+    /// Revocation reached grant `index`: its pool's waiters wake to see it, and once the launch
+    /// grant itself is revoked the pool's idle sessions close. Running steps see it through the
+    /// active flags they hold.
+    pub(crate) fn database_revoked(&self, index: usize) {
+        if let Some(state) = self.databases.grants.get(&index) {
+            if state.pool.revoked() {
+                state.pool.close_idle();
+            }
+            state.pool.freed.notify_all();
+        }
     }
 
     /// The policy of a live database grant.
@@ -424,6 +496,7 @@ impl Host {
 
     /// A session for `name` from the grant's pool: an idle one of this database and mode, or a
     /// new one within the pool's limits, waiting within `wait` while the pool is full.
+    #[allow(clippy::too_many_arguments)]
     fn database_session(
         &self,
         state: &DatabaseGrantState,
@@ -431,6 +504,7 @@ impl Host {
         create: bool,
         wait: EffectiveWait,
         cancellation: &Cancellation,
+        active: &[Arc<AtomicBool>],
         operation: DatabaseOperation,
     ) -> Result<Session, DatabaseFailure> {
         let actions = state.policy.actions;
@@ -477,6 +551,9 @@ impl Host {
                     pooled.queue.push_back(mine);
                     ticket = Some(mine);
                 }
+                if revoked(active) {
+                    break Err(DatabaseIssue::Denied);
+                }
                 if cancellation.is_cancelled() {
                     break Err(DatabaseIssue::Cancelled);
                 }
@@ -513,7 +590,7 @@ impl Host {
                     rights: actions,
                     create,
                     totals: state.totals.clone(),
-                    meter: pool.meter.clone(),
+                    work: pool.work.clone(),
                 };
                 match Session::open(opening, until.unwrap_or_else(Instant::now)) {
                     Ok(session) => session,
@@ -552,9 +629,18 @@ impl Host {
             .map_err(|_| DatabaseFailure::new(operation, DatabaseIssue::Denied))?;
         let reservation =
             self.database_reserve(table_grant, "Rava.Database.Lease", task, b, operation)?;
-        let session = self.database_session(&state, name, create, wait, cancellation, operation)?;
+        let session = self.database_session(
+            &state,
+            name,
+            create,
+            wait,
+            cancellation,
+            &b.active,
+            operation,
+        )?;
         let pool = state.pool.clone();
         let held = Held {
+            active: b.active.clone(),
             session: Some(session),
             pool,
             table_grant: Some(table_grant),
@@ -562,6 +648,7 @@ impl Host {
                 rows: state.policy.limits.rows,
                 result_bytes: state.policy.limits.result_bytes,
             },
+            guard: self.database_guard(),
         };
         self.database_publish(reservation, task, held, operation)
     }
@@ -579,7 +666,12 @@ impl Host {
         operation: DatabaseOperation,
         task: TaskId,
         b: &mut files::Budget<'_>,
-        work: impl FnOnce(&mut Session, QueryLimits, &Pool) -> Result<T, DatabaseFailure>,
+        work: impl FnOnce(
+            &mut Session,
+            QueryLimits,
+            &Pool,
+            &[Arc<AtomicBool>],
+        ) -> Result<T, DatabaseFailure>,
     ) -> Result<(Option<ResourceRef>, T), DatabaseFailure> {
         let mut held = self.database_take(token, task, kind, operation)?;
         let reservation = match next {
@@ -595,15 +687,19 @@ impl Host {
             .session
             .as_mut()
             .ok_or_else(|| DatabaseFailure::new(operation, DatabaseIssue::InvalidState))?;
-        let value = match work(session, held.limits, &held.pool) {
+        let value = match work(session, held.limits, &held.pool, &held.active) {
             Ok(value) => value,
             Err(mut failure) => {
-                // Close the session; an open transaction rolls back when its thread ends.
+                // The session is discarded: an open transaction is rolled back and each cleanup
+                // failure is kept beside the primary reason. Inside a transaction the failure
+                // reports what became of the whole transaction, even when this statement was
+                // never submitted.
                 let open = session.transaction == Commitment::InTransaction;
-                drop(held);
-                if open && failure.commitment == Commitment::InTransaction {
-                    failure.commitment = Commitment::RolledBack;
+                let (transaction, cleanup) = held.discard();
+                if open && failure.commitment != Commitment::RolledBack {
+                    failure.commitment = transaction;
                 }
+                failure.cleanup.extend(cleanup.into_iter().take(3));
                 return Err(failure);
             }
         };
@@ -612,6 +708,11 @@ impl Host {
             None => None,
         };
         Ok((published, value))
+    }
+
+    fn database_guard(&self) -> Option<(crate::process_guard::ProcessGuard, Duration)> {
+        self.io_work()
+            .map(|policy| (policy.process_guard.clone(), policy.cleanup_grace))
     }
 
     fn database_deadline(
@@ -654,10 +755,12 @@ impl Host {
             operation,
             task,
             b,
-            |session, _, pool| {
+            |session, _, pool, active| {
                 let at = Self::database_deadline(wait, operation)?;
                 Self::database_admit(pool, operation)?;
-                session.execute(statement, at, &|| cancellation.is_cancelled())
+                session.execute(statement, at, &|| {
+                    cancellation.is_cancelled() || revoked(active)
+                })
             },
         )?;
         Ok((lease.expect("a successor lease"), receipt))
@@ -682,10 +785,12 @@ impl Host {
             operation,
             task,
             b,
-            |session, limits, pool| {
+            |session, limits, pool, active| {
                 let at = Self::database_deadline(wait, operation)?;
                 Self::database_admit(pool, operation)?;
-                session.query(statement, limits, at, &|| cancellation.is_cancelled())
+                session.query(statement, limits, at, &|| {
+                    cancellation.is_cancelled() || revoked(active)
+                })
             },
         )?;
         Ok(cursor.expect("a cursor"))
@@ -708,9 +813,9 @@ impl Host {
             operation,
             task,
             b,
-            |session, _, _| {
+            |session, _, _, active| {
                 let at = Self::database_deadline(wait, operation)?;
-                session.next(at, &|| cancellation.is_cancelled())
+                session.next(at, &|| cancellation.is_cancelled() || revoked(active))
             },
         )?;
         Ok((cursor.expect("a successor cursor"), row))
@@ -733,9 +838,9 @@ impl Host {
             operation,
             task,
             b,
-            |session, _, _| {
+            |session, _, _, active| {
                 let at = Self::database_deadline(wait, operation)?;
-                session.finish(at, &|| cancellation.is_cancelled())
+                session.finish(at, &|| cancellation.is_cancelled() || revoked(active))
             },
         )?;
         Ok((lease.expect("a lease"), receipt))
@@ -749,16 +854,13 @@ impl Host {
     ) -> Result<CloseReceipt, DatabaseFailure> {
         let operation = DatabaseOperation::Abandon;
         let mut held = self.database_take(cursor, task, "Rava.Database.Cursor", operation)?;
-        let receipt = held
-            .session
-            .as_mut()
-            .map(Session::abandon)
-            .unwrap_or(CloseReceipt {
-                reused: false,
-                transaction: Commitment::Unknown,
-            });
-        drop(held);
-        Ok(receipt)
+        let (transaction, cleanup) = held.discard();
+        // Abandoning never completes the statement, so its own transaction is rolled back.
+        let transaction = match transaction {
+            Commitment::Unknown | Commitment::RolledBack => transaction,
+            _ => Commitment::RolledBack,
+        };
+        closed(operation, false, transaction, cleanup)
     }
 
     /// `begin transaction`: SQLite admits Serializable only, deferred when read-only and
@@ -781,7 +883,7 @@ impl Host {
             operation,
             task,
             b,
-            |session, _, _| {
+            |session, _, _, active| {
                 if options.isolation != Isolation::Serializable {
                     return Err(DatabaseFailure::new(
                         operation,
@@ -792,7 +894,9 @@ impl Host {
                     return Err(DatabaseFailure::new(operation, DatabaseIssue::InvalidState));
                 }
                 let at = Self::database_deadline(wait, operation)?;
-                session.begin(options.read_only, at, &|| cancellation.is_cancelled())
+                session.begin(options.read_only, at, &|| {
+                    cancellation.is_cancelled() || revoked(active)
+                })
             },
         )?;
         Ok(lease.expect("a lease"))
@@ -820,15 +924,15 @@ impl Host {
             operation,
             task,
             b,
-            |session, _, _| {
+            |session, _, _, active| {
                 if session.transaction != Commitment::InTransaction {
                     return Err(DatabaseFailure::new(operation, DatabaseIssue::InvalidState));
                 }
                 let at = Self::database_deadline(wait, operation)?;
                 if commit {
-                    session.commit(at, &|| cancellation.is_cancelled())
+                    session.commit(at, &|| cancellation.is_cancelled() || revoked(active))
                 } else {
-                    session.rollback(at, &|| cancellation.is_cancelled())
+                    session.rollback(at, &|| cancellation.is_cancelled() || revoked(active))
                 }
             },
         )?;
@@ -843,23 +947,21 @@ impl Host {
         task: TaskId,
     ) -> Result<CloseReceipt, DatabaseFailure> {
         let operation = DatabaseOperation::Release;
-        let held = self.database_take(lease, task, "Rava.Database.Lease", operation)?;
+        let mut held = self.database_take(lease, task, "Rava.Database.Lease", operation)?;
         let transaction = held
             .session
             .as_ref()
             .map_or(Commitment::Unknown, |session| session.transaction);
         if transaction == Commitment::InTransaction {
-            drop(held);
+            let (commitment, cleanup) = held.discard();
             return Err(DatabaseFailure {
-                commitment: Commitment::RolledBack,
+                commitment,
+                cleanup,
                 ..DatabaseFailure::new(operation, DatabaseIssue::InvalidState)
             });
         }
-        let reused = held.settle(true);
-        Ok(CloseReceipt {
-            reused,
-            transaction,
-        })
+        let (reused, transaction, cleanup) = held.settle(true);
+        closed(operation, reused, transaction, cleanup)
     }
 
     /// `close database`: available after revocation and cancellation; an open transaction
@@ -870,17 +972,9 @@ impl Host {
         task: TaskId,
     ) -> Result<CloseReceipt, DatabaseFailure> {
         let operation = DatabaseOperation::Close;
-        let held = self.database_take(lease, task, "Rava.Database.Lease", operation)?;
-        let transaction = match held.session.as_ref().map(|session| session.transaction) {
-            Some(Commitment::InTransaction) => Commitment::RolledBack,
-            Some(other) => other,
-            None => Commitment::Unknown,
-        };
-        held.settle(false);
-        Ok(CloseReceipt {
-            reused: false,
-            transaction,
-        })
+        let mut held = self.database_take(lease, task, "Rava.Database.Lease", operation)?;
+        let (transaction, cleanup) = held.discard();
+        closed(operation, false, transaction, cleanup)
     }
 
     /// `migration status` and `apply migrations`: the plan is checked first, then a session
@@ -919,10 +1013,14 @@ impl Host {
                 )));
             }
         };
+        let active = self
+            .file_active(grant, Kind::Database)
+            .map_err(|_| failed(DatabaseFailure::new(operation, DatabaseIssue::Denied)))?;
         let session = self
-            .database_session(&state, name, create, wait, cancellation, operation)
+            .database_session(&state, name, create, wait, cancellation, &active, operation)
             .map_err(failed)?;
         let mut held = Held {
+            active,
             session: Some(session),
             pool: state.pool.clone(),
             table_grant: None,
@@ -930,10 +1028,13 @@ impl Host {
                 rows: None,
                 result_bytes: None,
             },
+            guard: self.database_guard(),
         };
+        let stop = || cancellation.is_cancelled() || revoked(&held.active);
+        let at = deadline(wait).unwrap_or_else(Instant::now);
         let session = held.session.as_mut().expect("a session");
         let result = session
-            .migrate(move |migrator| {
+            .migrate(at, &stop, move |migrator| {
                 if apply {
                     migrations::apply(migrator, &plan).map(Err)
                 } else {
@@ -942,7 +1043,7 @@ impl Host {
             })
             .map_err(failed)?;
         // A migration session is never reused: it ran with the host's own rights.
-        held.settle(false);
+        let _ = held.settle(false);
         result
     }
 }
