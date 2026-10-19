@@ -290,3 +290,58 @@ fn a_definition_header_continues_until_its_equals_sign() {
         "{message}"
     );
 }
+
+const EVIDENCE: &str = "type Expense has
+  amount of Number
+  receipt of Bool
+
+type Report has
+  expenses of List of Expense
+
+rule complete for Report =
+  at least 90% of it.expenses as expense satisfy expense.receipt
+
+rule usable floor for Int =
+  it is greater than 0 and is not 13
+
+type Seen has
+  said of String
+  part of String
+  checked of Nat
+  held of Nat
+  needed of String
+  positions of List of Position
+
+def seen(violation of RuleViolation of (Report)) ret Seen =
+  return Seen { said: call plain text(from: violation.explanation), part: violation.evidence.part, checked: violation.evidence.checked, held: violation.evidence.held, needed: violation.evidence.needed, positions: violation.evidence.positions }
+
+def floor(value of Int) ret String =
+  return when value must satisfy usable floor
+    is perfect with _ then
+      yield \"usable\"
+    is imperfect with violation then
+      yield call plain text(from: violation.explanation)
+
+def main() ret Pair of (Option of Seen) and String =
+  let report be Report { expenses: [Expense { amount: 10, receipt: true }, Expense { amount: 20, receipt: true }, Expense { amount: 30, receipt: false }, Expense { amount: 40, receipt: false }, Expense { amount: 50, receipt: true }] }
+  let checked be when report must satisfy complete
+    is perfect with _ then
+      yield absent
+    is imperfect with violation then
+      yield present with call seen(violation: violation)
+  return (checked, call floor(value: 13))
+";
+
+#[test]
+fn a_failed_rule_says_what_failed_and_gives_its_evidence() {
+    let folder = Folder::new();
+    for command in ["reference", "run"] {
+        let output = folder.run(command, EVIDENCE);
+        assert!(output.status.success(), "{command}: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "(present(Seen { said: \"complete: at least 90% of `it.expenses` must satisfy `expense.receipt`; 3 of 5 do (60%). Positions 3 and 4 do not.\", part: \"at least 90% of it.expenses as expense satisfy expense.receipt\", checked: 5, held: 3, needed: \"at least 90%\", positions: [position(3), position(4)] }), \"usable floor: `it is not 13` is false.\")\n",
+            "{command}"
+        );
+    }
+}

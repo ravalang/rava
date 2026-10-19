@@ -1635,6 +1635,7 @@ pub(crate) const BUILTIN_TYPE_NAMES: &[&str] = &[
     "Set",
     "Assessment",
     "RuleViolation",
+    "RuleEvidence",
     "DuplicateKey",
     "Codec",
     "Outcome",

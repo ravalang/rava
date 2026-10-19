@@ -165,6 +165,10 @@ fn declaration(
     effects: Vec<String>,
 ) {
     let identity = identity.into();
+    // A requirement sentence's member binding is generated, not written.
+    if identity == "_member" {
+        return;
+    }
     facts.push(SemanticFact {
         kind: FactKind::Declaration,
         span,
@@ -832,6 +836,13 @@ pub(super) fn collect(checker: &Checker<'_>) -> Result<Vec<SemanticFact>, Diagno
     }
 
     for function in checker.functions.iter().flatten() {
+        // A rule reads in the writer's words: its subject is `it`, and the parameter, the return
+        // and a sentence's member binding that the compiler made are not facts the writer wrote.
+        // A rule's explanation is generated code and is not listed at all.
+        let rule = function.lambda && function.name.starts_with("rule ");
+        if rule && (function.name.ends_with(" explanation") || function.name.ends_with(" evidence")) {
+            continue;
+        }
         let function_ty = Ty::Function(
             function.signature.parameters.clone(),
             Box::new(function.signature.result.clone()),
@@ -852,8 +863,8 @@ pub(super) fn collect(checker: &Checker<'_>) -> Result<Vec<SemanticFact>, Diagno
         for parameter in &function.parameters {
             declaration(
                 &mut facts,
-                &parameter.binding.name,
-                "parameter",
+                if rule { "it" } else { &parameter.binding.name },
+                if rule { "subject" } else { "parameter" },
                 parameter.binding.span,
                 Some(resolved(
                     checker,
@@ -864,13 +875,41 @@ pub(super) fn collect(checker: &Checker<'_>) -> Result<Vec<SemanticFact>, Diagno
             );
         }
         let mut targets = TargetMap::new();
-        statements(
-            checker,
-            &function.body,
-            &function.name,
-            &mut facts,
-            &mut targets,
-        )?;
+        if rule {
+            let start = facts.len();
+            for statement in &function.body {
+                match statement {
+                    Statement::Return(expression) => {
+                        expr(checker, expression, &function.name, &mut facts, &mut targets)?
+                    }
+                    other => statements(
+                        checker,
+                        std::slice::from_ref(other),
+                        &function.name,
+                        &mut facts,
+                        &mut targets,
+                    )?,
+                }
+            }
+            let mut index = start;
+            while index < facts.len() {
+                if facts[index].identity == "_member"
+                    && matches!(facts[index].kind, FactKind::Declaration)
+                {
+                    facts.remove(index);
+                } else {
+                    index += 1;
+                }
+            }
+        } else {
+            statements(
+                checker,
+                &function.body,
+                &function.name,
+                &mut facts,
+                &mut targets,
+            )?;
+        }
     }
 
     for (operation, span, row, row_type, input, output, parallel_requested) in

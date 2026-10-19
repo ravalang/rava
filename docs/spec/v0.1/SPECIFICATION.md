@@ -353,6 +353,8 @@ def review positive(value of Int) ret Assessment of (Int) =
 
 Concern reporting retains rule identity and a structured explanation. Including input values in diagnostics requires explicit authorization and remains subject to redaction.
 
+The explanation of a violation or concern starts with the rule's name and names the part of the rule that was false, as written: the first false conjunct of a conjunction in evaluation order, the first false link of a chain (shown with its subject, as in `it is not 13`), or the whole part otherwise. A quantity over a List says how many members were checked and how many satisfied the predicate, adds the share when it is a whole percentage, and lists by position the members that decided the result (the counterexamples: for `all`, `at least`, `more than`, a lower percentage and `most`, the members that did not satisfy the predicate; for `none`, `at most`, `fewer than` and an upper percentage, the members that did; for `exactly`, whichever side is too large). At most ten positions are written, followed by how many more. A quantity over a Set gives how many members were checked. A requirement sentence says what it counted, adding "(distinct values)" when its selector returns a Set. The explanation contains no input values: it is computed by a pure function of the subject that runs only when the check fails, so a passing check evaluates the rule once and a failing one twice, with the same answer (R031). For example, a report whose expenses at positions 3 and 4 have no receipt fails `rule complete for Report = at least 90% of it.expenses as expense satisfy expense.receipt` with: `complete: at least 90% of `it.expenses` must satisfy `expense.receipt`; 3 of 5 do (60%). Positions 3 and 4 do not.`
+
 ## 13. Executable narrative vocabulary
 
 **R033 — Declared narrative vocabulary.** A noun declaration such as `noun team names Team` binds one lowercase noun to one nominal type. A members declaration binds a phrase to a pure unary function on that type. The function returns a List or Set of a statically known element type. Its output gives the phrase its computational meaning. Vocabulary resolution uses these declarations exactly, including their spelling.
@@ -385,7 +387,7 @@ def acceptable(for team of Team) ret Bool =
   return team satisfies valid team
 ```
 
-The set-returning selector above counts distinct member IDs. A List-returning selector counts occurrences, including duplicates. The selector’s return type determines the counting policy. The compiler explanation exposes the selector, identity policy, threshold, and dependencies for inspection.
+The set-returning selector above counts distinct member IDs. A List-returning selector counts occurrences, including duplicates. The selector’s return type determines the counting policy. The compiler explanation exposes the selector, identity policy, threshold, and dependencies for inspection. In the explanation view a rule lists its subject as `it`, and the parameters, returns and member bindings the compiler generates for rules and sentences are not listed.
 
 **R035 — Vocabulary boundaries.** Each noun or members phrase has one binding per scope. Ambiguous imports are static errors. Version 0.0.2 uses single-word nouns, while members and rule names may be phrases. Import aliases and qualified references resolve collisions. The grammar owns operator precedence and parsed expression structure; typed vocabulary supplies domain meaning inside those boundaries. Narrative expression grows through declared vocabulary and composition.
 

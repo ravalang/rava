@@ -240,15 +240,16 @@ fn summary(value: &SemanticFact) -> String {
             threshold,
             ..
         } => {
+            // `rule valid team : Team, counting distinct values from `administrator ids`, threshold 2`
             let mut detail = format!("rule {}{}", value.identity, type_suffix(value));
-            if let Some(selector) = selector {
-                detail.push_str(&format!(" selector {selector}"));
-            }
             if let Some(policy) = counting_policy {
-                detail.push_str(&format!(" policy {policy}"));
+                detail.push_str(&format!(", counting {policy}"));
+            }
+            if let Some(selector) = selector {
+                detail.push_str(&format!(" from `{selector}`"));
             }
             if let Some(threshold) = threshold {
-                detail.push_str(&format!(" threshold {threshold}"));
+                detail.push_str(&format!(", threshold {threshold}"));
             }
             detail
         }

@@ -27,6 +27,7 @@ pub(crate) mod presentation;
 mod primitives;
 mod resolution_diagnostics;
 mod resources;
+mod rule_explanation;
 mod rule_identity;
 mod semantic;
 pub(crate) mod source_origins;
@@ -569,6 +570,7 @@ pub(crate) fn builtin_arity(name: &str) -> Option<usize> {
         }
         "Outcome" | "Pair" | "Dictionary" | "Group" => Some(2),
         "Nat" | "Index" | "Position" | "ArithmeticIssue" | "RangeIssue" | "Concern" | "Text"
+        | "RuleEvidence"
         | "AssessmentIssue" => Some(0),
         name if name.starts_with("$Validated:") => Some(1),
         name if tree::role(name).is_some() => Some(0),

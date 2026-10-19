@@ -18,6 +18,9 @@ mod configured_fixture;
 use rava_source::{Diagnostic, SourceSnapshot};
 use rava_syntax::{Kind, Token};
 
+mod header;
+mod operators;
+
 const INDENT_WIDTH: usize = 2;
 const DEFAULT_LINE_WIDTH: usize = 100;
 
@@ -70,6 +73,10 @@ struct GroupLayout {
     flat_width: usize,
     tail_width: usize,
     source_has_break: bool,
+    /// The last element ends with a comma, which keeps the group one element per line.
+    trailing_comma: bool,
+    /// A comment inside the group ends its line, so the group cannot be joined.
+    has_comment: bool,
 }
 
 fn word_like(kind: &Kind) -> bool {
@@ -272,11 +279,19 @@ fn delimiter_groups(
                     .find(['\n', '\r'])
                     .map_or(source.text().len(), |position| end + position);
                 let tail = source.text().get(end..line_end).unwrap_or("");
+                let inner = &tokens[open_index + 1..index];
+                let last = inner
+                    .iter()
+                    .rev()
+                    .find(|token| !matches!(token.kind, Kind::Space | Kind::Newline));
                 groups[open_index] = Some(GroupLayout {
                     flat_width: flattened_width(text),
                     tail_width: flattened_width(tail),
-                    source_has_break: text.contains(['\n', '\r'])
-                        || multiline_prefix[index].saturating_sub(multiline_prefix[open_index]) > 0,
+                    source_has_break: multiline_prefix[index]
+                        .saturating_sub(multiline_prefix[open_index])
+                        > 0,
+                    trailing_comma: last.is_some_and(|token| token.kind == Kind::Symbol(',')),
+                    has_comment: inner.iter().any(|token| token.kind == Kind::Comment),
                 });
             }
             _ => {}
@@ -356,8 +371,58 @@ fn format_once(
     let mut line_start = true;
     let mut pending_space = false;
     let mut phrase_words = Vec::<String>::new();
+    let mut skip_until = 0usize;
 
     for (token_index, token) in tokens.iter().enumerate() {
+        if token_index < skip_until {
+            continue;
+        }
+        if delimiters.is_empty()
+            && matches!(&token.kind, Kind::Word(word) if word == "def")
+            && let Some(end) = header::header_end(&tokens, token_index)
+        {
+            let column = INDENT_WIDTH * structural_indent;
+            if line_start {
+                output.push_str(&" ".repeat(column));
+            } else if !output.ends_with(' ') {
+                output.push(' ');
+            }
+            let start = current_column(&output);
+            if let Some(text) = header::layout(source, &tokens[token_index..=end], start, column) {
+                output.push_str(&text);
+                skip_until = end + 1;
+                line_start = false;
+                pending_space = false;
+                previous = Some(Previous::Symbol('='));
+                previous_was_unary = false;
+                phrase_words.clear();
+                continue;
+            }
+            if line_start {
+                trim_spaces(&mut output);
+            }
+        }
+        if line_start
+            && delimiters.is_empty()
+            && matches!(&token.kind, Kind::Word(word)
+                if matches!(word.as_str(), "let" | "return" | "yield" | "perform"))
+        {
+            let end = operators::line_end(&tokens, token_index);
+            let column = INDENT_WIDTH * structural_indent;
+            if let Some(text) =
+                operators::layout(source, &tokens[token_index..end], column, options.line_width)
+            {
+                output.push_str(&" ".repeat(column));
+                output.push_str(&text);
+                skip_until = end;
+                line_start = false;
+                pending_space = false;
+                previous = Some(Previous::Close);
+                previous_was_unary = false;
+                phrase_words.clear();
+                continue;
+            }
+        }
         match &token.kind {
             Kind::Indent => {
                 structural_indent = structural_indent.saturating_add(1);
@@ -369,7 +434,14 @@ fn format_once(
             }
             Kind::Space => {
                 let whitespace = raw(source, token);
+                // A line break inside a group survives only where the group is broken and the
+                // break follows a comment; elsewhere the group's layout decides.
+                let after_comment = output
+                    .rsplit_once('\n')
+                    .map_or(output.as_str(), |(_, line)| line)
+                    .contains('#');
                 if options.preserve_soft_breaks
+                    && after_comment
                     && (whitespace.contains('\n') || whitespace.contains('\r'))
                 {
                     push_soft_newline(&mut output);
@@ -505,11 +577,23 @@ fn format_once(
                 '(' | '[' | '{' => {
                     let layout = groups[token_index];
                     let start_column = current_column(&output).saturating_sub(1);
+                    // One layout for each group: it is joined when it fits, unless its last
+                    // element ends with a comma or it holds a comment.
+                    // The parentheses of a type break last: only when the type alone does
+                    // not fit, so the groups after it break first.
+                    let type_group = value == '('
+                        && tokens[..token_index]
+                            .iter()
+                            .rev()
+                            .find(|token| !matches!(token.kind, Kind::Space | Kind::Comment))
+                            .is_some_and(|token| matches!(&token.kind, Kind::Word(word) if word == "of"));
                     let broken = layout.is_some_and(|layout| {
-                        options.preserve_soft_breaks && layout.source_has_break
+                        layout.source_has_break
+                            || layout.trailing_comma
+                            || layout.has_comment
                             || start_column
                                 .saturating_add(layout.flat_width)
-                                .saturating_add(layout.tail_width)
+                                .saturating_add(if type_group { 0 } else { layout.tail_width })
                                 > options.line_width
                     });
                     delimiters.push(Delimiter {
@@ -1212,3 +1296,68 @@ def amount of (sale of Sale) ret Int =
 
 #[cfg(test)]
 mod format_final_tests;
+
+#[cfg(test)]
+mod header_tests {
+    use super::*;
+    use rava_source::{SourceLimit, SourceStore};
+
+    fn formatted(text: &str) -> String {
+        let source = SourceStore::default()
+            .add("header.rava", text.as_bytes(), SourceLimit::default())
+            .unwrap();
+        format(&source, FormatOptions::canonical()).unwrap().text
+    }
+
+    #[test]
+    fn a_header_that_fits_stays_on_one_line() {
+        let text = "def main() ret Int =\n  return 1\n";
+        assert_eq!(formatted(text), text);
+    }
+
+    #[test]
+    fn a_long_header_breaks_into_clause_lines() {
+        let text = "def main(supplied of List of String) ret Outcome of (List of String) because String requires [Console] =\n  return perfect with supplied\n";
+        assert_eq!(
+            formatted(text),
+            "def main(supplied of List of String)\n    ret Outcome of (List of String) because String\n    requires [Console] =\n  return perfect with supplied\n"
+        );
+    }
+
+    #[test]
+    fn too_many_parameters_go_one_per_line_and_because_lines_up_under_its_type() {
+        let text = "def prepare meeting report(from audio of List of String, using speech of String, through language of String, to destination of String) ret Outcome of (Dictionary of String to (List of String)) because List of String requires [] =\n  return imperfect with [\"x\"]\n";
+        assert_eq!(
+            formatted(text),
+            "def prepare meeting report(\n    from audio of List of String,\n    using speech of String,\n    through language of String,\n    to destination of String\n)\n    ret Outcome of (Dictionary of String to (List of String))\n        because List of String\n    requires [] =\n  return imperfect with [\"x\"]\n"
+        );
+    }
+
+    #[test]
+    fn a_long_condition_breaks_at_its_operators_inside_added_parentheses() {
+        let text = "def main() ret Bool =\n  let eligible be 1 < 2 and \"applicant income\" == \"minimum income for this year\" and not false and 3 >= 2\n  return eligible\n";
+        assert_eq!(
+            formatted(text),
+            "def main() ret Bool =\n  let eligible be (\n    1 < 2\n    and \"applicant income\" == \"minimum income for this year\"\n    and not false\n    and 3 >= 2\n  )\n  return eligible\n"
+        );
+    }
+
+    #[test]
+    fn a_group_that_fits_is_joined_unless_it_ends_with_a_comma() {
+        assert_eq!(
+            formatted("def main() ret List of Int =\n  return [\n    1,\n    2\n  ]\n"),
+            "def main() ret List of Int =\n  return [1, 2]\n"
+        );
+        let kept = "def main() ret List of Int =\n  return [\n    1,\n    2,\n  ]\n";
+        assert_eq!(formatted(kept), kept);
+    }
+
+    #[test]
+    fn a_trailing_comma_keeps_one_parameter_per_line() {
+        let text = "def total(left of Int, right of Int,) ret Int =\n  return left + right\n";
+        assert_eq!(
+            formatted(text),
+            "def total(\n    left of Int,\n    right of Int,\n)\n    ret Int =\n  return left + right\n"
+        );
+    }
+}

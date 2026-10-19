@@ -587,6 +587,7 @@ impl<'a, 'm> Normalizer<'a, 'm> {
                         "Assessment" => 13,
                         "RuleViolation" => 14,
                         "Concern" => 15,
+                        "RuleEvidence" => 57,
                         "Text" => 16,
                         "DuplicateKey" => 17,
                         _ => super::tree::role(source).unwrap_or(12),

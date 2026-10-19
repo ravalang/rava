@@ -81,6 +81,38 @@ pub(super) const SEMANTIC_SHAPES: &[FixedShape] = &[
                 name: "explanation",
                 payload: Some(Named("Text", &[])),
             },
+            FixedMember {
+                name: "evidence",
+                payload: Some(Named("RuleEvidence", &[])),
+            },
+        ],
+    },
+    FixedShape {
+        name: "RuleEvidence",
+        arity: 0,
+        kind: ShapeKind::Record,
+        private: false,
+        members: &[
+            FixedMember {
+                name: "part",
+                payload: Some(Scalar(ShapeScalar::String)),
+            },
+            FixedMember {
+                name: "checked",
+                payload: Some(Named("Nat", &[])),
+            },
+            FixedMember {
+                name: "held",
+                payload: Some(Named("Nat", &[])),
+            },
+            FixedMember {
+                name: "needed",
+                payload: Some(Scalar(ShapeScalar::String)),
+            },
+            FixedMember {
+                name: "positions",
+                payload: Some(Named("List", &[Named("Position", &[])])),
+            },
         ],
     },
     FixedShape {
@@ -100,6 +132,10 @@ pub(super) const SEMANTIC_SHAPES: &[FixedShape] = &[
             FixedMember {
                 name: "explanation",
                 payload: Some(Named("Text", &[])),
+            },
+            FixedMember {
+                name: "evidence",
+                payload: Some(Named("RuleEvidence", &[])),
             },
         ],
     },
@@ -128,6 +164,10 @@ pub(super) const VALIDATED_SHAPE: FixedShape = FixedShape {
 #[derive(Clone, Debug)]
 pub(super) struct RuleInfo {
     pub function: usize,
+    /// The pure function that says what failed, called only when `must` or `should` fails.
+    pub explanation: Option<usize>,
+    /// The pure function that gives the same answer as a `RuleEvidence` value.
+    pub evidence: Option<usize>,
     pub subject: Ty,
     pub declaration: ast::RuleDeclaration,
     pub predicate: ast::Expr,
@@ -703,10 +743,34 @@ impl Checker<'_> {
                     generic_names: vec![],
                     constraints: vec![],
                 }));
+                let explanation = c.functions.len();
+                c.functions.push(None);
+                c.signatures.push(Ok(Signature {
+                    origins: Default::default(),
+                    parameters: vec![("value".into(), subject.clone())],
+                    result: Ty::String,
+                    effects: 0,
+                    rigids: vec![],
+                    generic_names: vec![],
+                    constraints: vec![],
+                }));
+                let evidence = c.functions.len();
+                c.functions.push(None);
+                c.signatures.push(Ok(Signature {
+                    origins: Default::default(),
+                    parameters: vec![("value".into(), subject.clone())],
+                    result: Ty::named("RuleEvidence", vec![]),
+                    effects: 0,
+                    rigids: vec![],
+                    generic_names: vec![],
+                    constraints: vec![],
+                }));
                 c.rules.insert(
                     declaration.name.clone(),
                     RuleInfo {
                         function: index,
+                        explanation: Some(explanation),
+                        evidence: Some(evidence),
                         subject,
                         declaration: declaration.clone(),
                         predicate,
@@ -818,6 +882,7 @@ impl Checker<'_> {
                         .context
                         .get_or_insert((purpose_fact.clone(), rule.declaration.name_span));
                 }
+                let source_origin = ctx.source_origin.clone();
                 c.functions[rule.function] = Some(Function {
                     source_origin: ctx.source_origin,
                     name: format!("rule {name}"),
@@ -831,6 +896,52 @@ impl Checker<'_> {
                     body: vec![Statement::Return(body)],
                     lambda: true,
                 });
+                if let Some(index) = rule.explanation {
+                    // The explanation reads the same subject through its own parameter.
+                    let subject = c.binding("_rule_subject", rule.subject.clone(), rule.declaration.span);
+                    ctx.bindings.insert("it".into(), subject.clone());
+                    // A derivation of the rule's own declaration, distinct from its body.
+                    ctx.source_origin =
+                        c.derived_origin(&source_origin.clone(), false, rule.declaration.span)?;
+                    ctx.result = Ty::String;
+                    let explained = c.rule_explanation(&name, &rule, &mut ctx)?;
+                    let sig = c.checked_signature(index)?.clone();
+                    c.functions[index] = Some(Function {
+                        source_origin: ctx.source_origin,
+                        name: format!("rule {name} explanation"),
+                        span: rule.declaration.span,
+                        signature: sig,
+                        parameters: vec![Parameter {
+                            label: "value".into(),
+                            binding: subject,
+                        }],
+                        captures: vec![],
+                        body: vec![Statement::Return(explained)],
+                        lambda: true,
+                    });
+                }
+                if let Some(index) = rule.evidence {
+                    let subject = c.binding("_rule_subject", rule.subject.clone(), rule.declaration.span);
+                    ctx.bindings.insert("it".into(), subject.clone());
+                    ctx.source_origin =
+                        c.derived_origin(&source_origin, false, rule.declaration.span)?;
+                    ctx.result = Ty::named("RuleEvidence", vec![]);
+                    let evidence = c.rule_evidence(&rule, &mut ctx)?;
+                    let sig = c.checked_signature(index)?.clone();
+                    c.functions[index] = Some(Function {
+                        source_origin: ctx.source_origin,
+                        name: format!("rule {name} evidence"),
+                        span: rule.declaration.span,
+                        signature: sig,
+                        parameters: vec![Parameter {
+                            label: "value".into(),
+                            binding: subject,
+                        }],
+                        captures: vec![],
+                        body: vec![Statement::Return(evidence)],
+                        lambda: true,
+                    });
+                }
                 Ok(())
             });
             if let Err(error) = result {

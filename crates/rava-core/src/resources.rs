@@ -1366,6 +1366,27 @@ pub const OPERATIONS: &[Operation] = &[
         effects: 0,
     },
     Operation {
+        name: "_count_text",
+        code: 400,
+        parameters: &[("value", "Nat")],
+        result: "String",
+        effects: 0,
+    },
+    Operation {
+        name: "_held_positions",
+        code: 402,
+        parameters: &[("held", "List<Bool>"), ("deciding", "Bool")],
+        result: "List<Position>",
+        effects: 0,
+    },
+    Operation {
+        name: "_quantity_text",
+        code: 401,
+        parameters: &[("held", "List<Bool>"), ("deciding", "Bool")],
+        result: "String",
+        effects: 0,
+    },
+    Operation {
         name: "make plain text",
         code: 69,
         parameters: &[("from", "String")],
