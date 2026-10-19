@@ -99,10 +99,10 @@ pub(crate) fn install() -> Result<(), c_int> {
 
 fn current() -> *const NativeBudget {
     OWNER.with(|owner| {
-        owner.borrow().as_ref().map_or(std::ptr::null(), |budget| {
-            let raw = Arc::into_raw(budget.clone());
-            raw
-        })
+        owner
+            .borrow()
+            .as_ref()
+            .map_or(std::ptr::null(), |budget| Arc::into_raw(budget.clone()))
     })
 }
 
