@@ -140,14 +140,7 @@ impl<'a> Checker<'a> {
                 (Statement::Yield(value, target), exits)
             }
             ast::Statement::Perform(syntax) => {
-                let value = match self.expr(syntax, ctx, Some(Ty::Unit)) {
-                    Ok(value) => value,
-                    Err(mut diagnostic) if diagnostic.code == "E_TYPE" => {
-                        self.unused_result(syntax, ctx, &mut diagnostic);
-                        return Err(diagnostic);
-                    }
-                    Err(diagnostic) => return Err(diagnostic),
-                };
+                let value = self.performed(syntax, ctx)?;
                 let exits = value.exits.clone();
                 (Statement::Perform(value), exits)
             }
@@ -344,6 +337,19 @@ impl<'a> Checker<'a> {
 }
 
 impl Checker<'_> {
+    /// The value a `perform` runs. Kept out of the statement checker, which every nested block
+    /// passes through, so that the diagnostic it may build costs stack only here.
+    #[inline(never)]
+    fn performed(&mut self, syntax: &ast::Expr, ctx: &mut Context) -> Result<Expr, Diagnostic> {
+        match self.expr(syntax, ctx, Some(Ty::Unit)) {
+            Err(mut diagnostic) if diagnostic.code == "E_TYPE" => {
+                self.unused_result(syntax, ctx, &mut diagnostic);
+                Err(diagnostic)
+            }
+            result => result,
+        }
+    }
+
     /// A `perform` that receives an Outcome, an Option or an Assessment says what the call can
     /// do and what the writer can write: pass a failure on with `?` when the function's result
     /// can carry it, or decide what happens with `when`.
