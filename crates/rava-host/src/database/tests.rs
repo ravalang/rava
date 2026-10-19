@@ -686,3 +686,120 @@ fn a_session_past_its_native_bytes_gets_the_typed_limit() {
         DatabaseIssue::LimitExceeded(DatabaseLimit::NativeBytes)
     );
 }
+
+/// Scenario D: a router selects one tenant database per request and hands the tenant's code a
+/// read-only grant. A thousand tenants share the launch grant's leases, and revoking the
+/// launch grant stops every child while closing still settles.
+#[test]
+fn tenants_share_one_pool_and_revocation_reaches_every_child() {
+    let folder = Folder::new();
+    let mut host = host();
+    let parent = grant(
+        &mut host,
+        &folder,
+        actions(true, true, true, true),
+        DatabaseLimits::default(),
+    );
+    let cancellation = Cancellation::default();
+    for tenant in 0..1000 {
+        let name = format!("tenant-{tenant}.db");
+        let selected = host
+            .narrow_database(
+                parent,
+                DatabaseNarrowing::Select {
+                    name: name.clone(),
+                    create: true,
+                },
+            )
+            .unwrap();
+        host.database_migrate(selected, plan(&[ITEMS]), true, SOON, &cancellation)
+            .unwrap()
+            .unwrap_err();
+        let reading = host
+            .narrow_database(
+                selected,
+                DatabaseNarrowing::Restrict(actions(true, false, false, false)),
+            )
+            .unwrap();
+        // The tenant's code cannot reach a sibling from its own grant.
+        assert!(
+            host.narrow_database(
+                reading,
+                DatabaseNarrowing::Select {
+                    name: "tenant-0.db".into(),
+                    create: false
+                }
+            )
+            .is_err()
+                || tenant == 0
+        );
+        let lease = self::lease(&host, reading).unwrap();
+        let (lease, found) = rows(&host, lease, "SELECT name FROM items").unwrap();
+        assert!(found.is_empty());
+        host.database_release(lease, 1).unwrap();
+        let state = host.databases.grants[&parent.index]
+            .pool
+            .state
+            .lock()
+            .unwrap()
+            .live;
+        assert!(state <= 8, "{state} sessions");
+        host.release(reading);
+        host.release(selected);
+    }
+    let selected = host
+        .narrow_database(
+            parent,
+            DatabaseNarrowing::Select {
+                name: "tenant-1.db".into(),
+                create: false,
+            },
+        )
+        .unwrap();
+    let lease = self::lease(&host, selected).unwrap();
+    let lease = host
+        .database_begin(
+            lease,
+            TransactionOptions {
+                isolation: Isolation::Serializable,
+                read_only: false,
+            },
+            SOON,
+            &cancellation,
+            1,
+            &mut budget(&cancellation),
+        )
+        .unwrap();
+    host.revoke(parent).unwrap();
+    assert_eq!(
+        self::lease(&host, selected).unwrap_err().issue,
+        DatabaseIssue::Denied
+    );
+    let closed = host.database_close(lease, 1).unwrap();
+    assert_eq!(closed.transaction, Commitment::RolledBack);
+}
+
+/// A million select, lease and release cycles keep the grant registry and the pool finite.
+#[test]
+fn a_million_cycles_keep_the_registry_and_pool_finite() {
+    let folder = Folder::new();
+    let mut host = host();
+    let store = prepared(&mut host, &folder);
+    for _ in 0..1_000_000 {
+        let selected = host
+            .narrow_database(
+                store,
+                DatabaseNarrowing::Select {
+                    name: "orders.db".into(),
+                    create: false,
+                },
+            )
+            .unwrap();
+        let lease = self::lease(&host, selected).unwrap();
+        assert!(host.database_release(lease, 1).unwrap().reused);
+        host.release(selected);
+    }
+    let pool = &host.databases.grants[&store.index].pool;
+    let state = pool.state.lock().unwrap();
+    assert!(state.live <= 1 && state.idle.len() <= 1);
+}
