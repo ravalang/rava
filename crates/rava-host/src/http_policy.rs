@@ -124,11 +124,15 @@ impl Cidr {
     pub fn contains(&self, candidate: IpAddr) -> bool {
         match (self.address, normalized(candidate)) {
             (IpAddr::V4(range), IpAddr::V4(address)) => {
-                let mask = u32::MAX.checked_shl(32 - u32::from(self.prefix)).unwrap_or(0);
+                let mask = u32::MAX
+                    .checked_shl(32 - u32::from(self.prefix))
+                    .unwrap_or(0);
                 u32::from(range) & mask == u32::from(address) & mask
             }
             (IpAddr::V6(range), IpAddr::V6(address)) => {
-                let mask = u128::MAX.checked_shl(128 - u32::from(self.prefix)).unwrap_or(0);
+                let mask = u128::MAX
+                    .checked_shl(128 - u32::from(self.prefix))
+                    .unwrap_or(0);
                 u128::from(range) & mask == u128::from(address) & mask
             }
             _ => false,
@@ -155,7 +159,9 @@ impl Origin {
     /// `https://api.example.com` or `http://192.168.1.20:8080`; a path, a query, a fragment or
     /// user information is refused.
     pub fn parse(text: &str) -> Result<Self, &'static str> {
-        let (scheme, rest) = text.split_once("://").ok_or("an origin such as https://example.com")?;
+        let (scheme, rest) = text
+            .split_once("://")
+            .ok_or("an origin such as https://example.com")?;
         let scheme = Scheme::parse(scheme).ok_or("an https or http origin")?;
         if rest.contains(['/', '?', '#']) {
             return Err("an origin without a path, query or fragment");
@@ -308,7 +314,10 @@ impl HttpPolicy {
         let by_class = self.address_classes.is_empty()
             || classify(address).is_some_and(|class| self.address_classes.contains(&class));
         let by_range = self.address_cidrs.is_empty()
-            || self.address_cidrs.iter().any(|range| range.contains(address));
+            || self
+                .address_cidrs
+                .iter()
+                .any(|range| range.contains(address));
         by_class && by_range
     }
 
@@ -316,7 +325,10 @@ impl HttpPolicy {
     pub fn credential(&self, origin: &Origin, method: Method, path: &str) -> Option<&Credential> {
         self.credentials.iter().find(|credential| {
             credential.origin == *origin
-                && credential.methods.as_ref().is_none_or(|methods| methods.contains(&method))
+                && credential
+                    .methods
+                    .as_ref()
+                    .is_none_or(|methods| methods.contains(&method))
                 && credential
                     .paths
                     .as_ref()
@@ -377,7 +389,11 @@ pub fn classify(address: IpAddr) -> Option<AddressClass> {
     match normalized(address) {
         IpAddr::V4(v4) => {
             let octets = v4.octets();
-            if v4.is_unspecified() || v4.is_broadcast() || v4.is_multicast() || v4.is_documentation() {
+            if v4.is_unspecified()
+                || v4.is_broadcast()
+                || v4.is_multicast()
+                || v4.is_documentation()
+            {
                 None
             } else if v4.is_loopback() {
                 Some(AddressClass::Loopback)
@@ -393,7 +409,10 @@ pub fn classify(address: IpAddr) -> Option<AddressClass> {
         }
         IpAddr::V6(v6) => {
             let segments = v6.segments();
-            if v6.is_unspecified() || v6.is_multicast() || segments[0] == 0x2001 && segments[1] == 0x0db8 {
+            if v6.is_unspecified()
+                || v6.is_multicast()
+                || segments[0] == 0x2001 && segments[1] == 0x0db8
+            {
                 None
             } else if v6.is_loopback() {
                 Some(AddressClass::Loopback)
@@ -477,7 +496,10 @@ mod tests {
         let ok = Origin::parse("https://api.example.com").unwrap();
         let other = Origin::parse("https://example.com").unwrap();
         assert!(site.allows(&ok, Method::Post, "/anything").is_ok());
-        assert_eq!(site.allows(&other, Method::Get, "/"), Err(HttpRefusal::OriginNotGranted));
+        assert_eq!(
+            site.allows(&other, Method::Get, "/"),
+            Err(HttpRefusal::OriginNotGranted)
+        );
         assert!(site.allows_address("93.184.216.34".parse().unwrap()));
         assert!(!site.allows_address("10.0.0.1".parse().unwrap()));
     }

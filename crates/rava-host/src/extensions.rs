@@ -118,6 +118,10 @@ pub trait ResourceDriver: Send {
     fn secret(&mut self) -> Option<&mut crate::security::Material> {
         None
     }
+    /// An HTTP upload, whose response `finish upload` takes.
+    fn http_upload(&mut self) -> Option<&mut crate::http_client::UploadWriter> {
+        None
+    }
 }
 
 /// A resource taken out of the table for one call; the table marks it in

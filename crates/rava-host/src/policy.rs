@@ -369,7 +369,12 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                     .protected
                     .ranges
                     .iter()
-                    .map(|range| (format!("{}/{}", range.address, range.prefix), "launch policy"))
+                    .map(|range| {
+                        (
+                            format!("{}/{}", range.address, range.prefix),
+                            "launch policy",
+                        )
+                    })
                     .chain(
                         selections
                             .protected
@@ -718,8 +723,16 @@ fn resolve(
                     policy.limits.buffered_response,
                     PROFILE_BUFFERED_RESPONSE_BYTES,
                 ),
-                ("maximum_active_requests", policy.limits.active, PROFILE_ACTIVE_REQUESTS),
-                ("maximum_pending_requests", policy.limits.pending, PROFILE_PENDING_REQUESTS),
+                (
+                    "maximum_active_requests",
+                    policy.limits.active,
+                    PROFILE_ACTIVE_REQUESTS,
+                ),
+                (
+                    "maximum_pending_requests",
+                    policy.limits.pending,
+                    PROFILE_PENDING_REQUESTS,
+                ),
             ] {
                 entry.limits.push(PlanLimit {
                     name: field,
@@ -728,7 +741,7 @@ fn resolve(
                 });
             }
             http = Some((*policy).clone());
-            request(Kind::HttpClient, None, 0, Persistence::Accepted, None)
+            request(Kind::HttpClient, None, 1, Persistence::Accepted, None)
         }
         Body::ApplicationUrls { root, url_bytes } => {
             let value = url_bytes.unwrap_or(profile.maximum_url_bytes);

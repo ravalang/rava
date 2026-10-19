@@ -228,7 +228,13 @@ impl<'a> Reader<'a> {
         self.known(
             &table,
             &[],
-            &["schema", "profile", "bindings", "grants", "protected_destinations"],
+            &[
+                "schema",
+                "profile",
+                "bindings",
+                "grants",
+                "protected_destinations",
+            ],
         )?;
         match table.get("schema") {
             Some(Value::Integer(2)) => {}
@@ -934,18 +940,31 @@ impl<'a> Reader<'a> {
         };
         let schemes = self
             .texts(grant, &path, "schemes")?
-            .ok_or_else(|| missing(self, "schemes", "List `https`, and `http` only if plain HTTP is allowed."))?
+            .ok_or_else(|| {
+                missing(
+                    self,
+                    "schemes",
+                    "List `https`, and `http` only if plain HTTP is allowed.",
+                )
+            })?
             .iter()
             .enumerate()
             .map(|(index, text)| {
                 Scheme::parse(text).ok_or_else(|| {
-                    self.wrong(&["grants", name, "schemes", &index.to_string()], "https or http")
+                    self.wrong(
+                        &["grants", name, "schemes", &index.to_string()],
+                        "https or http",
+                    )
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
         let ports = match grant.get("ports") {
             None if origins == Origins::Any => {
-                return Err(missing(self, "ports", "With `origins = \"any\"`, list the ports the program may reach."));
+                return Err(missing(
+                    self,
+                    "ports",
+                    "With `origins = \"any\"`, list the ports the program may reach.",
+                ));
             }
             None => None,
             Some(Value::Array(items)) => Some(
@@ -969,11 +988,17 @@ impl<'a> Reader<'a> {
                     return Err(self.refuse(
                         &["grants", name, "origins"],
                         false,
-                        format!("`{}` uses a scheme this grant does not list.", origin.text()),
+                        format!(
+                            "`{}` uses a scheme this grant does not list.",
+                            origin.text()
+                        ),
                         "Add its scheme to `schemes`, or remove the origin.",
                     ));
                 }
-                if ports.as_ref().is_some_and(|ports| !ports.contains(&origin.port)) {
+                if ports
+                    .as_ref()
+                    .is_some_and(|ports| !ports.contains(&origin.port))
+                {
                     return Err(self.refuse(
                         &["grants", name, "origins"],
                         false,
@@ -985,7 +1010,13 @@ impl<'a> Reader<'a> {
         }
         let methods = self
             .texts(grant, &path, "methods")?
-            .ok_or_else(|| missing(self, "methods", "List the methods the program may send, such as GET and HEAD."))?
+            .ok_or_else(|| {
+                missing(
+                    self,
+                    "methods",
+                    "List the methods the program may send, such as GET and HEAD.",
+                )
+            })?
             .iter()
             .enumerate()
             .map(|(index, text)| {
@@ -1043,8 +1074,8 @@ impl<'a> Reader<'a> {
             None => TlsTrust::Public,
             Some(Value::String(public)) if public == "public" => TlsTrust::Public,
             Some(Value::Table(table)) => {
-                let certificates = self
-                    .required_text(table, &["grants", name, "tls_trust"], "certificates")?;
+                let certificates =
+                    self.required_text(table, &["grants", name, "tls_trust"], "certificates")?;
                 let path = std::path::PathBuf::from(&certificates);
                 let path = match (&self.input.base, path.is_absolute()) {
                     (_, true) => path,
@@ -1080,23 +1111,35 @@ impl<'a> Reader<'a> {
                     self.known(
                         table,
                         &at,
-                        &["origin", "methods", "paths", "header", "prefix", "credential_env"],
+                        &[
+                            "origin",
+                            "methods",
+                            "paths",
+                            "header",
+                            "prefix",
+                            "credential_env",
+                        ],
                     )?;
                     let origin = self.required_text(table, &at, "origin")?;
-                    let origin = Origin::parse(&origin)
-                        .map_err(|expected| self.wrong(&at, expected))?;
+                    let origin =
+                        Origin::parse(&origin).map_err(|expected| self.wrong(&at, expected))?;
                     if origin.scheme == Scheme::Http {
                         return Err(self.refuse(
                             &at,
                             false,
-                            format!("The credential for `{}` would travel in plain text.", origin.text()),
+                            format!(
+                                "The credential for `{}` would travel in plain text.",
+                                origin.text()
+                            ),
                             "Bind credentials to https origins only.",
                         ));
                     }
                     let allowed = match &origins {
                         Origins::Any => {
                             schemes.contains(&origin.scheme)
-                                && ports.as_ref().is_none_or(|ports| ports.contains(&origin.port))
+                                && ports
+                                    .as_ref()
+                                    .is_none_or(|ports| ports.contains(&origin.port))
                         }
                         Origins::Listed(listed) => listed.contains(&origin),
                     };
@@ -1104,7 +1147,10 @@ impl<'a> Reader<'a> {
                         return Err(self.refuse(
                             &at,
                             false,
-                            format!("The credential's origin `{}` is not allowed by this grant.", origin.text()),
+                            format!(
+                                "The credential's origin `{}` is not allowed by this grant.",
+                                origin.text()
+                            ),
                             "Bind the credential to an origin the grant allows.",
                         ));
                     }
@@ -1122,7 +1168,9 @@ impl<'a> Reader<'a> {
                         ),
                     };
                     let paths = self.texts(table, &at, "paths")?;
-                    let header = self.required_text(table, &at, "header")?.to_ascii_lowercase();
+                    let header = self
+                        .required_text(table, &at, "header")?
+                        .to_ascii_lowercase();
                     let prefix = self.text(table, &at, "prefix")?.unwrap_or_default();
                     let credential_env = self.required_text(table, &at, "credential_env")?;
                     credentials.push(Credential {

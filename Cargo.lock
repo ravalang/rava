@@ -1245,8 +1245,10 @@ version = "0.0.3-rc-1"
 dependencies = [
  "argon2",
  "base64",
+ "bytes",
  "chacha20poly1305",
  "ed25519-dalek",
+ "http-body",
  "httpdate",
  "libc",
  "rava-format",

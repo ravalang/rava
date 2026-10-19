@@ -132,7 +132,7 @@ pub fn grant_kind(nominal_type: &str) -> Option<&'static GrantKind> {
         .find_map(|extension| extension.grant_kind(nominal_type))
 }
 
-static REGISTERED: &[HostExtension] = &[IO, WORK, SECURITY, FILES, CONSOLE];
+static REGISTERED: &[HostExtension] = &[IO, WORK, SECURITY, FILES, CONSOLE, HTTP_CLIENT];
 
 /// The registered resource kind of `nominal_type`, if an extension defines one.
 pub fn resource_kind(nominal_type: &str) -> Option<&'static ResourceKind> {
@@ -1431,6 +1431,22 @@ pub const CONSOLE: HostExtension = HostExtension {
     evidence_schema: "rava.console.evidence/1",
 };
 
+/// `Rava.HttpClient`: the HTTP client grant. Response and upload bodies use the
+/// shared IO Reader and Writer kinds.
+pub const HTTP_CLIENT: HostExtension = HostExtension {
+    id: "rava.httpclient",
+    version: 1,
+    language_profile: "0.0.2",
+    grant_kinds: &[GrantKind {
+        nominal_type: "Rava.HttpClient.HttpGrant",
+        host_kind: "http-client",
+    }],
+    resource_kinds: &[],
+    host_operations: &[],
+    contracts: &[],
+    evidence_schema: "rava.httpclient.evidence/1",
+};
+
 #[cfg(test)]
 mod tests {
     use super::{test_extension::EXTENSION, *};
@@ -1461,7 +1477,8 @@ mod tests {
                 ("rava.work", "0.0.2"),
                 ("rava.security", "0.0.2"),
                 ("rava.files", "0.0.2"),
-                ("rava.console", "0.0.2")
+                ("rava.console", "0.0.2"),
+                ("rava.httpclient", "0.0.2")
             ]
         );
         // Ports is affine and closes through the consuming `close ports`.

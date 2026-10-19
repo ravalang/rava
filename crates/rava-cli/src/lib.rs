@@ -334,17 +334,17 @@ fn parse_permissions(name: &str, args: &[OsString]) -> Result<Command, UsageErro
             i += 1;
             launch.grants = Some(PathBuf::from(value(i, "--grants", "a launch policy file")?));
         } else if (arg == "--read" || arg == "--write" || arg == "--site") && name != "inspect" {
-            let (option, kind) = match arg.as_str() {
-                "--read" => ("--read", rava_host::policy::FlagKind::Read),
-                "--write" => ("--write", rava_host::policy::FlagKind::Write),
-                _ => ("--site", rava_host::policy::FlagKind::Site),
+            let (option, kind, form) = match arg.to_str().unwrap_or_default() {
+                "--read" => ("--read", rava_host::policy::FlagKind::Read, "LABEL=PATH"),
+                "--write" => ("--write", rava_host::policy::FlagKind::Write, "LABEL=PATH"),
+                _ => ("--site", rava_host::policy::FlagKind::Site, "LABEL=ORIGIN"),
             };
             i += 1;
-            let flag = value(i, option, "LABEL=PATH")?;
+            let flag = value(i, option, form)?;
             launch.flags.push((
                 kind,
                 flag.to_str()
-                    .ok_or_else(|| UsageError::missing(option, "a UTF-8 LABEL=PATH"))?
+                    .ok_or_else(|| UsageError::missing(option, &format!("a UTF-8 {form}")))?
                     .to_owned(),
             ));
         } else if arg.to_str().is_some_and(|a| a.starts_with("--")) {
@@ -648,7 +648,7 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
                     UsageError::missing("--grants", "a launch policy file")
                 })?));
         } else if !literal && (arg == "--read" || arg == "--write" || arg == "--site") {
-            let option = match arg.as_str() {
+            let option = match arg.to_str().unwrap_or_default() {
                 "--read" => "--read",
                 "--write" => "--write",
                 _ => "--site",
@@ -666,7 +666,16 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
                 kind,
                 args.get(i)
                     .and_then(|s| s.to_str())
-                    .ok_or_else(|| UsageError::missing(option, "LABEL=PATH"))?
+                    .ok_or_else(|| {
+                        UsageError::missing(
+                            option,
+                            if option == "--site" {
+                                "LABEL=ORIGIN"
+                            } else {
+                                "LABEL=PATH"
+                            },
+                        )
+                    })?
                     .to_owned(),
             ));
         } else if !literal && arg == "--grant" {

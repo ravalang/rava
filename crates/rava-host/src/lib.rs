@@ -41,8 +41,9 @@ mod ledger;
 mod mail;
 mod narrowing;
 pub use narrowing::NarrowingIssue;
-pub mod native_build;
+pub mod http_client;
 pub mod http_policy;
+pub mod native_build;
 pub mod policy;
 pub mod providers;
 mod registry;
@@ -106,6 +107,7 @@ impl Kind {
             "entropy" => Some(Self::Entropy),
             "secret" => Some(Self::Secret),
             "secret-export" => Some(Self::SecretExport),
+            "http-client" => Some(Self::HttpClient),
             _ => None,
         }
     }
@@ -248,6 +250,8 @@ pub struct Host {
     test_io: Option<Arc<io::TestIo>>,
     /// `Rava.Security`'s grants, slots and quotas, shared with task hosts.
     security: Option<Arc<Mutex<security::Authority>>>,
+    /// HTTP client grants, the launch's protected destinations and the shared executor.
+    http: http_client::HttpClients,
 }
 static HOST_ID: AtomicU64 = AtomicU64::new(1);
 pub fn hash(bytes: &[u8]) -> String {
@@ -352,6 +356,7 @@ impl Host {
             )))),
             test_io: None,
             security: None,
+            http: http_client::HttpClients::default(),
             console: console::ConsoleState::real(),
         }
     }
@@ -1385,9 +1390,12 @@ impl Host {
             lifetimes,
             provider_calls,
             console,
+            http,
+            protected,
             absent,
         } = selected;
         self.absent_entry = absent;
+        self.protect_destinations(protected);
         let mut installed: Vec<Option<Grant>> = Vec::with_capacity(requests.len());
         let mut secrets: BTreeMap<String, Grant> = BTreeMap::new();
         for request in &requests {
@@ -1429,6 +1437,16 @@ impl Host {
                     }
                 }
                 Kind::SecretExport => None,
+                Kind::HttpClient => {
+                    let policy = http.get(&request.name).cloned().ok_or_else(|| {
+                        HostError::request(
+                            &request.name,
+                            "origins",
+                            "An HTTP client grant needs its policy.",
+                        )
+                    })?;
+                    Some(self.http_grant(&request.name, policy)?)
+                }
                 _ => Some(self.grant(request.clone())?),
             };
             installed.push(grant);
@@ -1498,6 +1516,8 @@ impl From<Vec<Request>> for LaunchSelections {
             lifetimes: BTreeMap::new(),
             provider_calls: BTreeMap::new(),
             console: BTreeMap::new(),
+            http: BTreeMap::new(),
+            protected: http_policy::Protected::default(),
             absent: BTreeSet::new(),
         }
     }
@@ -1728,6 +1748,7 @@ pub fn launch_selections(
             Kind::Environment | Kind::Entropy | Kind::Secret | Kind::SecretExport => {
                 unreachable!("registered kinds handled above")
             }
+            Kind::HttpClient => unreachable!("legacy tables name no HTTP client kind"),
         };
         if let Some(key) = t.keys().find(|k| !allowed.contains(&k.as_str())) {
             let mut error =
@@ -1871,6 +1892,8 @@ pub fn launch_selections(
         lifetimes: BTreeMap::new(),
         provider_calls: BTreeMap::new(),
         console: BTreeMap::new(),
+        http: BTreeMap::new(),
+        protected: http_policy::Protected::default(),
         absent,
     })
 }
@@ -1945,6 +1968,7 @@ impl Host {
             resources: self.resources.clone(),
             test_io: self.test_io.clone(),
             security: self.security.clone(),
+            http: self.http.clone(),
         })
     }
     pub fn task_authority(&self, grant: Grant) -> Result<Arc<tasks::TaskAuthority>, HostError> {
