@@ -199,8 +199,8 @@ def functional_cases() -> List[SourceCase]:
 
     good('division_exact_outcome',function('return 1/3','Outcome of Number because ArithmeticIssue'),'perfect(1/3)\n')
     good('division_zero_outcome',function('return 1/0','Outcome of Number because ArithmeticIssue'),'imperfect(ArithmeticIssue.DivisionByZero)\n')
-    good('division_composes_propagated_exact_values',function('let first_value be (1/3)?\nlet second_value be (1/6)?\nreturn perfect with first_value+second_value','Outcome of Number because ArithmeticIssue'),'perfect(1/2)\n')
-    good('division_words_same_contract',function('return 7 divided by 2','Outcome of Number because ArithmeticIssue'),'perfect(7/2)\n')
+    good('division_composes_propagated_exact_values',function('let first_value be (1/3)?\nlet second_value be (1/6)?\nreturn perfect with first_value+second_value','Outcome of Number because ArithmeticIssue'),'perfect(0.5)\n')
+    good('division_words_same_contract',function('return 7 divided by 2','Outcome of Number because ArithmeticIssue'),'perfect(3.5)\n')
     good('division_number_operands',function('return 0.1/0.3','Outcome of Number because ArithmeticIssue'),'perfect(1/3)\n')
     good('division_zero_is_recoverable',function('return '+match('1/0',[('is perfect with value','yield 0'),('is imperfect with reason','yield 42')])) )
     bad('division_mixed_numeric_types',function('return 1/0.5','Outcome of Number because ArithmeticIssue'))
@@ -239,10 +239,10 @@ def functional_cases() -> List[SourceCase]:
     good('list_concatenation_order',function('return call concatenate lists(left: [1, 2], right: [42])','List of Int'),'[1, 2, 42]\n')
     good('list_total_exact_number',function('return call total(in: [0.1, 0.2])','Number'),'0.3\n')
     good('list_total_empty_integer',function('let values as List of Int be []\nreturn call total(in: values)'),'0\n')
-    good('list_average_exact',function('return call average(in: [1, 2])','Option of Number'),'present(3/2)\n')
+    good('list_average_exact',function('return call average(in: [1, 2])','Option of Number'),'present(1.5)\n')
     good('list_average_empty',function('let values as List of Int be []\nreturn call average(in: values)','Option of Number'),'absent\n')
     good('list_minimum_keeps_type',function('return call minimum(in: [42, 100, 99])','Option of Int'),'present(42)\n')
-    good('list_maximum_keeps_type',function('return call maximum(in: [0.1, 0.2])','Option of Number'),'present(1/5)\n')
+    good('list_maximum_keeps_type',function('return call maximum(in: [0.1, 0.2])','Option of Number'),'present(0.2)\n')
     for label in ['capture0','capture1','_closure','_callee','_arg0']:
         good('closure_internal_label_hygiene_'+label,function('let first_value be 20\nlet second_value be 20\nlet callback be function('+label+' value of Int) ret Int =\n  return first_value+second_value+value\nreturn call callback('+label+': 2)'))
     names=record('RavaData0',[('value','Int')])+record('RavaClosure1',[('value','Int')])+record('RavaEnvironment2',[('value','Int')])+function('return value+1','Int','_rava_dispatch3','value of Int')
@@ -268,6 +268,17 @@ class GeneratedFunctional:
     expected: str
 
 
+def exact_text(value)->str:
+    """A Number as Rava shows it, found by searching for a power of ten its denominator divides:
+    the exact decimal when there is one, otherwise the reduced fraction."""
+    for places in range(64):
+        scale=10**places
+        if scale%value.denominator==0:
+            digits=str(abs(value.numerator)*(scale//value.denominator)).rjust(places+1,'0')
+            sign='-' if value<0 else ''
+            return sign+digits if places==0 else f'{sign}{digits[:-places]}.{digits[-places:]}'
+    return f'{value.numerator}/{value.denominator}'
+
 def generated_case(rng: random.Random,index:int)->GeneratedFunctional:
     family=index%4
     if family==0:
@@ -284,7 +295,7 @@ def generated_case(rng: random.Random,index:int)->GeneratedFunctional:
         left=rng.randrange(-1000,1001);right=rng.randrange(-1000,1001);divide=rng.randrange(0,13)
         source=function(f'let quotient be ({left}/{divide})?\nreturn perfect with quotient+call as number(value: {right})','Outcome of Number because ArithmeticIssue')
         from fractions import Fraction
-        expected='imperfect(ArithmeticIssue.DivisionByZero)\n' if divide==0 else f'perfect({Fraction(left,divide)+right})\n';name='exact_outcome'
+        expected='imperfect(ArithmeticIssue.DivisionByZero)\n' if divide==0 else f'perfect({exact_text(Fraction(left,divide)+right)})\n';name='exact_outcome'
     else:
         values=[rng.randrange(-10**20,10**20) for _ in range(rng.randrange(1,20))]
         tree_source=(ROOT/'docs/spec/v0.1/examples/06-recursive-tree.rava').read_text().split('\ndef main')[0]+'\n'

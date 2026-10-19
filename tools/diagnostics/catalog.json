@@ -165,7 +165,8 @@
         "Syntax"
       ],
       "producers": [
-        "crates/rava-syntax/src/diagnostics.rs::indentation"
+        "crates/rava-syntax/src/diagnostics.rs::indentation",
+        "crates/rava-syntax/src/diagnostics.rs::lexical"
       ],
       "codes": [
         "E_PARSE"
@@ -4589,6 +4590,7 @@
       ],
       "producers": [
         "crates/rava-host/src/error.rs::selection",
+        "crates/rava-host/src/policy.rs::evaluate",
         "crates/rava-host/src/policy.rs::parse"
       ],
       "codes": [
@@ -7608,6 +7610,11 @@
       "sha256": "ae053fbd14cdf7614e44630b58e7746841e9396f1439872f6d963276029f79c3"
     },
     {
+      "producer": "crates/rava-compiler/src/elaboration/narrative.rs::register_rules",
+      "constructors": 2,
+      "sha256": "61b38d5820c8f341e6b45fa2052c3ccb59f168b35820f1aabe81bfecfcb97f1e"
+    },
+    {
       "producer": "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::nominal",
       "constructors": 1,
       "sha256": "385af14dad266541a1125df494fcfec96cfada995c42ecf97b5be1eff2da2c76"
@@ -7935,7 +7942,7 @@
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::lexical",
       "constructors": 1,
-      "sha256": "470c6b7431d6e2cf2caddf50801c6f5d66d406492629544431a5d8024e58d531"
+      "sha256": "b03c8e98d412456a64ddf0c4c0cdd3a33282cdcf19847c1b3c0a88b9694346ae"
     },
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::limit",
@@ -7950,7 +7957,7 @@
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::grammar_at",
       "constructors": 1,
-      "sha256": "e20cdb3ce464b94c08ab1bb5939e4d389d3bd169150e4bf86c533fe82c0b82b6"
+      "sha256": "762284be80569a1ae0d0ce5689fe9195ac03f944d784c4bc688e20d276964c40"
     },
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::delimiter",
@@ -16958,6 +16965,56 @@
           "sha256": "ab510584a41582faaf98ddae5a466ee362f4c368a835474901cfd4b6989680e4"
         },
         {
+          "name": "MigrationIssue",
+          "source": "crates/rava-host/src/database/migrations.rs",
+          "variants": [
+            "InvalidPlan",
+            "HistoryMismatch",
+            "JournalInvalid",
+            "Database"
+          ],
+          "sha256": "c9393acf61a6b86618b8eddd7a682e1d0082565c1a2a182a0798d2d7f630d2cc"
+        },
+        {
+          "name": "DatabaseIssue",
+          "source": "crates/rava-host/src/database/types.rs",
+          "variants": [
+            "Denied",
+            "Unavailable",
+            "InvalidWait",
+            "WouldBlock",
+            "DeadlineExceeded",
+            "Cancelled",
+            "InvalidState",
+            "InvalidStatement",
+            "UnsupportedStatement",
+            "ParameterCount",
+            "ParameterType",
+            "OutOfRange",
+            "UnsupportedType",
+            "InvalidEncoding",
+            "LimitExceeded",
+            "Busy",
+            "Conflict",
+            "Constraint",
+            "Authentication",
+            "Transport",
+            "Protocol",
+            "Storage"
+          ],
+          "sha256": "47ef616156a40e0dc6e028d3f01e4f7ab22ff42e4078ad349897ca9ef37dc684"
+        },
+        {
+          "name": "CleanupIssue",
+          "source": "crates/rava-host/src/database/types.rs",
+          "variants": [
+            "Rollback",
+            "Reset",
+            "Close"
+          ],
+          "sha256": "e077fb016f7666877e01a184b22bdd20573d42d2a4be5c51e2001eb70e84d2d7"
+        },
+        {
           "name": "Issue",
           "source": "crates/rava-host/src/files.rs",
           "variants": [
@@ -16990,6 +17047,36 @@
             "ExecutionProgress"
           ],
           "sha256": "53132da2c018aea7069cce11aa62c6159b0288ae5a4e7c0f18b307fd7050304d"
+        },
+        {
+          "name": "HttpIssue",
+          "source": "crates/rava-host/src/http_client.rs",
+          "variants": [
+            "Denied",
+            "OriginNotGranted",
+            "SchemeNotGranted",
+            "PortNotGranted",
+            "MethodNotGranted",
+            "PathNotGranted",
+            "ActionNotGranted",
+            "ProtectedDestination",
+            "CredentialInUrl",
+            "ReservedHeader",
+            "UploadTooLarge",
+            "IncompleteUpload",
+            "AddressRefused",
+            "Unavailable",
+            "TlsFailure",
+            "InvalidResponse",
+            "ResponseTooLarge",
+            "HeadersTooLarge",
+            "UnsupportedScope",
+            "UnsupportedWait",
+            "DeadlineExceeded",
+            "Cancelled",
+            "Busy"
+          ],
+          "sha256": "80489bf9edb00af0d20e07dc329a521ee1f1e4acd090980f4dde2b49a0e8e9b1"
         },
         {
           "name": "DeadlineIssue",
@@ -17564,11 +17651,11 @@
         }
       ],
       "source_contracts": {
-        "crates/rava-compiler/src/elaboration/narrative.rs": "110be393678b2eaf1297862f1c46b08b23180e3c4a80ef325854e59e7836429c",
+        "crates/rava-compiler/src/elaboration/narrative.rs": "9c429e26cbf1c7a029e73f6e5fcd7742b9450f27c3bb323f4155c0ed06bc081d",
         "crates/rava-compiler/src/elaboration/normalize/prelude.rs": "93ff458655fec6b011b46d65fdc92050f40e792ab722e1af737b66356323f2d2",
         "crates/rava-compiler/src/elaboration/resources.rs": "d263124ec9ca2b7c839462de37c8adfef23f41b1383fa8b8612b4bb67cc9c43d",
         "crates/rava-compiler/src/elaboration/tree.rs": "4003b85a30b3f071d6ae72c95232ef05d1ec3d4f61879a571f91a1c0f52e8ffc",
-        "crates/rava-compiler/src/elaboration/types.rs": "198e4ffc3bf261a4e56980fad4094ec8f48c5f755c6c7e359cba3d226de16cfa",
+        "crates/rava-compiler/src/elaboration/types.rs": "fea70ad41a848bd0c9fc77edb4f7f4801cbbf6354d90bc6e4e72e3bd089ba009",
         "crates/rava-core/src/concepts/lowering/prelude.rs": "f793d11431f48f98a37e87c4426524554019ca92be13fb5d7a5a550e6f830201",
         "crates/rava-services/src/contracts.rs": "2518acf9586bb403b0429ee61b34a4ecd83868b77c720852c564f78f9a65970a"
       }

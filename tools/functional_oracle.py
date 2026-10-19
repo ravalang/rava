@@ -206,6 +206,24 @@ def structural_equal(left: Any, right: Any) -> bool:
     return True
 
 
+def number_text(value: Fraction) -> str:
+    """A Number as Rava shows it: its exact decimal when the expansion ends, else its fraction."""
+    rest, twos, fives = value.denominator, 0, 0
+    while rest % 2 == 0:
+        rest, twos = rest // 2, twos + 1
+    while rest % 5 == 0:
+        rest, fives = rest // 5, fives + 1
+    if rest != 1:
+        return f'{value.numerator}/{value.denominator}'
+    scale = max(twos, fives)
+    digits = str(abs(value.numerator) * 2 ** (scale - twos) * 5 ** (scale - fives))
+    sign = '-' if value < 0 else ''
+    if scale == 0:
+        return sign + digits
+    digits = digits.rjust(scale + 1, '0')
+    return f'{sign}{digits[:-scale]}.{digits[-scale:]}'
+
+
 def render(value: Any, limit: int = 4 * 1024 * 1024) -> str:
     if value is None:
         return ''
@@ -228,7 +246,9 @@ def render(value: Any, limit: int = 4 * 1024 * 1024) -> str:
             text = 'true' if item else 'false'
         elif isinstance(item, str):
             text = quote_string(item)
-        elif isinstance(item, (int, Fraction)):
+        elif isinstance(item, Fraction):
+            text = number_text(item)
+        elif isinstance(item, int):
             text = str(item)
         elif isinstance(item, Ordinal):
             text = str(item.value)
