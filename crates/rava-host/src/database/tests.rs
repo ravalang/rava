@@ -1760,3 +1760,427 @@ fn a_lost_commit_is_uncertain_and_status_resolves_it() {
         Some("index_names".into())
     );
 }
+
+/// A launch grant with these limits and a selection of `name` without creation.
+fn existing(
+    host: &mut Host,
+    folder: &Folder,
+    name: &str,
+    rights: DatabaseActions,
+    limits: DatabaseLimits,
+) -> (Grant, Grant) {
+    let parent = grant(host, folder, rights, limits);
+    let selected = host
+        .narrow_database(
+            parent,
+            DatabaseNarrowing::Select {
+                name: name.into(),
+                create: false,
+            },
+        )
+        .unwrap();
+    (parent, selected)
+}
+
+/// DB15: thirty-two tasks contend for eight leases, writing to one database, and each of
+/// their cycles completes while the pool never holds more than eight sessions.
+#[test]
+fn contention_for_one_pool_completes_every_cycle() {
+    let folder = Folder::new();
+    let mut host = host();
+    let store = prepared(&mut host, &folder);
+    let pool = host.databases.grants.values().next().unwrap().pool.clone();
+    std::thread::scope(|scope| {
+        for task in 0..32 {
+            let host = &host;
+            scope.spawn(move || {
+                for cycle in 0..10 {
+                    let lease = self::lease(host, store).unwrap();
+                    let (lease, _) = execute(
+                        host,
+                        lease,
+                        "INSERT INTO items (name) VALUES (?1)",
+                        vec![Parameter::Characters(format!("{task}-{cycle}"))],
+                    )
+                    .unwrap();
+                    host.database_release(lease, 1).unwrap();
+                }
+            });
+        }
+        scope.spawn(|| {
+            for _ in 0..200 {
+                assert!(pool.state.lock().unwrap().live <= 8);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        });
+    });
+    let lease = self::lease(&host, store).unwrap();
+    let (lease, found) = rows(&host, lease, "SELECT count(*) FROM items").unwrap();
+    assert_eq!(found[0].values[0], SqlValue::Integer(320));
+    host.database_release(lease, 1).unwrap();
+    assert!(pool.state.lock().unwrap().live <= 8);
+}
+
+/// DB22 and DB23: a statement's work charge is exact, so a total equal to it admits the
+/// statement and one unit less refuses it, and racing tasks share an operations total exactly.
+#[test]
+fn work_charges_are_exact_and_racing_tasks_share_the_operations_total() {
+    let folder = Folder::new();
+    let mut host = host();
+    prepared(&mut host, &folder);
+    let counted = "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n LIMIT 5000) SELECT count(*) FROM n";
+    let all = actions(true, true, false, false);
+    let measure = DatabaseLimits {
+        work_total: Some(1 << 40),
+        ..DatabaseLimits::default()
+    };
+    let (parent, store) = existing(&mut host, &folder, "orders.db", all, measure);
+    let work = host.databases.grants[&parent.index].pool.work.clone();
+    let before = work.load(Ordering::Acquire);
+    one_row(&host, store, counted, vec![]).unwrap();
+    let charge = before - work.load(Ordering::Acquire);
+    assert!(charge > 5000, "{charge}");
+    let exact = DatabaseLimits {
+        work_total: Some(charge),
+        ..DatabaseLimits::default()
+    };
+    let (_, store) = existing(&mut host, &folder, "orders.db", all, exact);
+    assert_eq!(
+        one_row(&host, store, counted, vec![]).unwrap().values[0],
+        SqlValue::Integer(5000)
+    );
+    let short = DatabaseLimits {
+        work_total: Some(charge - 1),
+        ..DatabaseLimits::default()
+    };
+    let (_, store) = existing(&mut host, &folder, "orders.db", all, short);
+    assert_eq!(
+        one_row(&host, store, counted, vec![]).unwrap_err().issue,
+        DatabaseIssue::LimitExceeded(DatabaseLimit::Work)
+    );
+
+    let hundred = DatabaseLimits {
+        operations_total: Some(100),
+        ..DatabaseLimits::default()
+    };
+    let (_, store) = existing(&mut host, &folder, "orders.db", all, hundred);
+    let admitted = std::sync::atomic::AtomicU64::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..8 {
+            let (host, admitted) = (&host, &admitted);
+            scope.spawn(move || {
+                let mut lease = self::lease(host, store).unwrap();
+                loop {
+                    match execute(host, lease, "DELETE FROM items WHERE 0", vec![]) {
+                        Ok((next, _)) => {
+                            admitted.fetch_add(1, Ordering::AcqRel);
+                            lease = next;
+                        }
+                        Err(failure) => {
+                            assert_eq!(
+                                failure.issue,
+                                DatabaseIssue::LimitExceeded(DatabaseLimit::Work)
+                            );
+                            break;
+                        }
+                    }
+                }
+            });
+        }
+    });
+    assert_eq!(admitted.load(Ordering::Acquire), 100);
+}
+
+/// DB17: a journal that is a link is never written through: the file it names is unchanged.
+#[test]
+fn a_journal_that_is_a_link_is_never_written_through() {
+    for hard in [false, true] {
+        let folder = Folder::new();
+        let mut host = host();
+        let store = prepared(&mut host, &folder);
+        let victim = folder.0.join("victim");
+        std::fs::write(&victim, b"victim").unwrap();
+        let journal = folder.0.join("orders.db-journal");
+        if hard {
+            std::fs::hard_link(&victim, &journal).unwrap();
+        } else {
+            std::os::unix::fs::symlink(&victim, &journal).unwrap();
+        }
+        // The link is refused when the session opens or when the write needs its journal.
+        if let Ok(lease) = self::lease(&host, store)
+            && let Ok((lease, _)) = execute(
+                &host,
+                lease,
+                "INSERT INTO items (name) VALUES ('a')",
+                vec![],
+            )
+        {
+            host.database_release(lease, 1).unwrap();
+        }
+        assert_eq!(
+            std::fs::read(&victim).unwrap(),
+            b"victim",
+            "hard link: {hard}"
+        );
+    }
+}
+
+/// A 100,000-row cursor runs to its end within a small native byte bound, and a storage total
+/// shared by two databases stops growth in both, leaving each readable.
+#[test]
+fn a_long_cursor_stays_bounded_and_two_databases_share_a_storage_total() {
+    let folder = Folder::new();
+    let mut host = host();
+    let small = DatabaseLimits {
+        native_bytes: Some(8 << 20),
+        ..DatabaseLimits::default()
+    };
+    let parent = grant(&mut host, &folder, actions(true, true, true, true), small);
+    let store = host
+        .narrow_database(
+            parent,
+            DatabaseNarrowing::Select {
+                name: "orders.db".into(),
+                create: true,
+            },
+        )
+        .unwrap();
+    host.database_migrate(store, plan(&[ITEMS]), true, SOON, &Cancellation::default())
+        .unwrap()
+        .unwrap_err();
+    let lease = self::lease(&host, store).unwrap();
+    let (lease, _) = execute(
+        &host,
+        lease,
+        "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n LIMIT 100000) \
+         INSERT INTO items (name) SELECT 'item ' || x FROM n",
+        vec![],
+    )
+    .unwrap();
+    let cancellation = Cancellation::default();
+    let mut cursor = host
+        .database_query(
+            lease,
+            statement("SELECT id, name FROM items", vec![]),
+            SOON,
+            &cancellation,
+            1,
+            &mut budget(&cancellation),
+        )
+        .unwrap();
+    let mut count = 0;
+    loop {
+        let (next, row) = host
+            .database_next(cursor, SOON, &cancellation, 1, &mut budget(&cancellation))
+            .unwrap();
+        cursor = next;
+        if row.is_none() {
+            break;
+        }
+        count += 1;
+    }
+    assert_eq!(count, 100_000);
+    let (lease, _) = host
+        .database_finish(cursor, SOON, &cancellation, 1, &mut budget(&cancellation))
+        .unwrap();
+    host.database_release(lease, 1).unwrap();
+
+    let folder = Folder::new();
+    let mut host = self::host();
+    let shared = DatabaseLimits {
+        storage_total: Some(200_000),
+        ..DatabaseLimits::default()
+    };
+    let parent = grant(&mut host, &folder, actions(true, true, true, true), shared);
+    let mut stores = Vec::new();
+    for name in ["a.db", "b.db"] {
+        let store = host
+            .narrow_database(
+                parent,
+                DatabaseNarrowing::Select {
+                    name: name.into(),
+                    create: true,
+                },
+            )
+            .unwrap();
+        host.database_migrate(store, plan(&[ITEMS]), true, SOON, &Cancellation::default())
+            .unwrap()
+            .unwrap_err();
+        stores.push(store);
+    }
+    let fill = |store| {
+        for _ in 0..1000 {
+            let lease = self::lease(&host, store).unwrap();
+            match execute(
+                &host,
+                lease,
+                "INSERT INTO items (name) VALUES (?1)",
+                vec![Parameter::Characters("x".repeat(2000))],
+            ) {
+                Ok((lease, _)) => {
+                    host.database_release(lease, 1).unwrap();
+                }
+                Err(failure) => return failure.issue,
+            }
+        }
+        DatabaseIssue::Unavailable
+    };
+    assert_eq!(
+        fill(stores[0]),
+        DatabaseIssue::LimitExceeded(DatabaseLimit::Storage)
+    );
+    assert_eq!(
+        fill(stores[1]),
+        DatabaseIssue::LimitExceeded(DatabaseLimit::Storage)
+    );
+    for store in stores {
+        let lease = self::lease(&host, store).unwrap();
+        let (lease, _) = rows(&host, lease, "SELECT count(*) FROM items").unwrap();
+        host.database_release(lease, 1).unwrap();
+    }
+}
+
+const PEER: &str = "RAVA_DATABASE_PEER";
+
+/// Another process using the same database file through SQLite's own VFS.
+#[test]
+fn child_a_peer_process() {
+    let Ok(task) = std::env::var(PEER) else {
+        return;
+    };
+    let (mode, path) = task.split_once(':').unwrap();
+    let connection = rusqlite::Connection::open(path).unwrap();
+    match mode {
+        "hold" => {
+            connection
+                .execute_batch("BEGIN IMMEDIATE; INSERT INTO items (name) VALUES ('peer')")
+                .unwrap();
+            println!("ready");
+            std::thread::sleep(Duration::from_secs(60));
+        }
+        "crash" => {
+            connection
+                .execute_batch(
+                    "PRAGMA cache_size = 1; BEGIN IMMEDIATE; UPDATE items SET name = 'changed'",
+                )
+                .unwrap();
+            // Ends without committing or closing, as a crash would: the journal stays hot.
+            std::process::exit(0);
+        }
+        _ => unreachable!(),
+    }
+}
+
+fn peer(mode: &str, database: &std::path::Path) -> std::process::Child {
+    std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "database::tests::child_a_peer_process",
+            "--exact",
+            "--nocapture",
+            "--test-threads",
+            "1",
+        ])
+        .env(PEER, format!("{mode}:{}", database.display()))
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap()
+}
+
+/// DB18: another process's write lock holds a writing transaction off until it ends, and a
+/// hot journal a crashed process left is rolled back by a writing grant and refused as Storage
+/// by a read-only one.
+#[test]
+fn locks_and_recovery_work_across_processes() {
+    use std::io::BufRead;
+    let folder = Folder::new();
+    let mut host = host();
+    let store = prepared(&mut host, &folder);
+    let database = folder.0.join("orders.db");
+    let mut holder = peer("hold", &database);
+    let mut lines = std::io::BufReader::new(holder.stdout.take().unwrap()).lines();
+    // The harness prints the test's name on the line the child's word ends.
+    assert!(lines.any(|line| line.unwrap().ends_with("ready")));
+    let cancellation = Cancellation::default();
+    let writing = TransactionOptions {
+        isolation: Isolation::Serializable,
+        read_only: false,
+    };
+    let lease = self::lease(&host, store).unwrap();
+    let soon = EffectiveWait::Until(Instant::now() + Duration::from_millis(300));
+    let failure = host
+        .database_begin(
+            lease,
+            writing,
+            soon,
+            &cancellation,
+            1,
+            &mut budget(&cancellation),
+        )
+        .unwrap_err();
+    assert!(
+        matches!(
+            failure.issue,
+            DatabaseIssue::Busy | DatabaseIssue::DeadlineExceeded
+        ),
+        "{failure:?}"
+    );
+    holder.kill().unwrap();
+    holder.wait().unwrap();
+    let lease = self::lease(&host, store).unwrap();
+    let lease = host
+        .database_begin(
+            lease,
+            writing,
+            SOON,
+            &cancellation,
+            1,
+            &mut budget(&cancellation),
+        )
+        .unwrap();
+    let (lease, _) = execute(
+        &host,
+        lease,
+        "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n LIMIT 2000) \
+         INSERT INTO items (name) SELECT printf('%.200d', x) FROM n",
+        vec![],
+    )
+    .unwrap();
+    let (lease, _) = host
+        .database_end_transaction(
+            lease,
+            true,
+            SOON,
+            &cancellation,
+            1,
+            &mut budget(&cancellation),
+        )
+        .unwrap();
+    host.database_close(lease, 1).unwrap();
+
+    let crashed = peer("crash", &database).wait_with_output().unwrap();
+    assert!(crashed.status.success());
+    let journal = folder.0.join("orders.db-journal");
+    assert!(
+        std::fs::metadata(&journal).unwrap().len() > 0,
+        "a hot journal"
+    );
+    let (_, reading) = existing(
+        &mut host,
+        &folder,
+        "orders.db",
+        actions(true, false, false, false),
+        DatabaseLimits::default(),
+    );
+    let failure = one_row(&host, reading, "SELECT count(*) FROM items", vec![]).unwrap_err();
+    assert_eq!(failure.issue, DatabaseIssue::Storage, "{failure:?}");
+    let lease = self::lease(&host, store).unwrap();
+    let (lease, found) = rows(
+        &host,
+        lease,
+        "SELECT count(*) FROM items WHERE name = 'changed'",
+    )
+    .unwrap();
+    assert_eq!(found[0].values[0], SqlValue::Integer(0));
+    host.database_release(lease, 1).unwrap();
+}

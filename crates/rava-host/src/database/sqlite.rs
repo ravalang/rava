@@ -385,36 +385,64 @@ fn busy(_attempts: i32) -> bool {
     waiting
 }
 
-/// A safe symbolic name for an extended result code.
+/// A safe symbolic name for an extended result code: its own name when it has one here,
+/// otherwise its primary code's name.
 fn code_name(code: i32) -> String {
     use rusqlite::ffi;
-    let name = match code {
+    let extended = match code {
+        ffi::SQLITE_BUSY_RECOVERY => Some("SQLITE_BUSY_RECOVERY"),
+        ffi::SQLITE_BUSY_SNAPSHOT => Some("SQLITE_BUSY_SNAPSHOT"),
+        ffi::SQLITE_BUSY_TIMEOUT => Some("SQLITE_BUSY_TIMEOUT"),
+        ffi::SQLITE_LOCKED_SHAREDCACHE => Some("SQLITE_LOCKED_SHAREDCACHE"),
+        ffi::SQLITE_READONLY_RECOVERY => Some("SQLITE_READONLY_RECOVERY"),
+        ffi::SQLITE_READONLY_CANTLOCK => Some("SQLITE_READONLY_CANTLOCK"),
+        ffi::SQLITE_READONLY_ROLLBACK => Some("SQLITE_READONLY_ROLLBACK"),
+        ffi::SQLITE_READONLY_DBMOVED => Some("SQLITE_READONLY_DBMOVED"),
+        ffi::SQLITE_READONLY_CANTINIT => Some("SQLITE_READONLY_CANTINIT"),
+        ffi::SQLITE_READONLY_DIRECTORY => Some("SQLITE_READONLY_DIRECTORY"),
+        ffi::SQLITE_CANTOPEN_ISDIR => Some("SQLITE_CANTOPEN_ISDIR"),
+        ffi::SQLITE_CANTOPEN_FULLPATH => Some("SQLITE_CANTOPEN_FULLPATH"),
+        ffi::SQLITE_CANTOPEN_SYMLINK => Some("SQLITE_CANTOPEN_SYMLINK"),
+        ffi::SQLITE_CORRUPT_INDEX => Some("SQLITE_CORRUPT_INDEX"),
+        ffi::SQLITE_ABORT_ROLLBACK => Some("SQLITE_ABORT_ROLLBACK"),
+        ffi::SQLITE_CONSTRAINT_CHECK => Some("SQLITE_CONSTRAINT_CHECK"),
+        ffi::SQLITE_CONSTRAINT_FOREIGNKEY => Some("SQLITE_CONSTRAINT_FOREIGNKEY"),
+        ffi::SQLITE_CONSTRAINT_NOTNULL => Some("SQLITE_CONSTRAINT_NOTNULL"),
+        ffi::SQLITE_CONSTRAINT_PRIMARYKEY => Some("SQLITE_CONSTRAINT_PRIMARYKEY"),
+        ffi::SQLITE_CONSTRAINT_TRIGGER => Some("SQLITE_CONSTRAINT_TRIGGER"),
+        ffi::SQLITE_CONSTRAINT_UNIQUE => Some("SQLITE_CONSTRAINT_UNIQUE"),
+        ffi::SQLITE_CONSTRAINT_ROWID => Some("SQLITE_CONSTRAINT_ROWID"),
+        ffi::SQLITE_CONSTRAINT_DATATYPE => Some("SQLITE_CONSTRAINT_DATATYPE"),
+        _ => None,
+    };
+    let primary = match code & 0xff {
+        ffi::SQLITE_ERROR => "SQLITE_ERROR",
+        ffi::SQLITE_INTERNAL => "SQLITE_INTERNAL",
+        ffi::SQLITE_PERM => "SQLITE_PERM",
+        ffi::SQLITE_ABORT => "SQLITE_ABORT",
         ffi::SQLITE_BUSY => "SQLITE_BUSY",
         ffi::SQLITE_LOCKED => "SQLITE_LOCKED",
-        ffi::SQLITE_BUSY_SNAPSHOT => "SQLITE_BUSY_SNAPSHOT",
-        ffi::SQLITE_CONSTRAINT => "SQLITE_CONSTRAINT",
-        ffi::SQLITE_CONSTRAINT_UNIQUE => "SQLITE_CONSTRAINT_UNIQUE",
-        ffi::SQLITE_CONSTRAINT_PRIMARYKEY => "SQLITE_CONSTRAINT_PRIMARYKEY",
-        ffi::SQLITE_CONSTRAINT_FOREIGNKEY => "SQLITE_CONSTRAINT_FOREIGNKEY",
-        ffi::SQLITE_CONSTRAINT_NOTNULL => "SQLITE_CONSTRAINT_NOTNULL",
-        ffi::SQLITE_CONSTRAINT_CHECK => "SQLITE_CONSTRAINT_CHECK",
-        ffi::SQLITE_AUTH => "SQLITE_AUTH",
-        ffi::SQLITE_PERM => "SQLITE_PERM",
-        ffi::SQLITE_READONLY => "SQLITE_READONLY",
-        ffi::SQLITE_CANTOPEN => "SQLITE_CANTOPEN",
-        ffi::SQLITE_FULL => "SQLITE_FULL",
-        ffi::SQLITE_INTERRUPT => "SQLITE_INTERRUPT",
-        ffi::SQLITE_RANGE => "SQLITE_RANGE",
-        ffi::SQLITE_ERROR => "SQLITE_ERROR",
-        ffi::SQLITE_TOOBIG => "SQLITE_TOOBIG",
         ffi::SQLITE_NOMEM => "SQLITE_NOMEM",
+        ffi::SQLITE_READONLY => "SQLITE_READONLY",
+        ffi::SQLITE_INTERRUPT => "SQLITE_INTERRUPT",
+        ffi::SQLITE_IOERR => "SQLITE_IOERR",
         ffi::SQLITE_CORRUPT => "SQLITE_CORRUPT",
+        ffi::SQLITE_NOTFOUND => "SQLITE_NOTFOUND",
+        ffi::SQLITE_FULL => "SQLITE_FULL",
+        ffi::SQLITE_CANTOPEN => "SQLITE_CANTOPEN",
+        ffi::SQLITE_PROTOCOL => "SQLITE_PROTOCOL",
+        ffi::SQLITE_SCHEMA => "SQLITE_SCHEMA",
+        ffi::SQLITE_TOOBIG => "SQLITE_TOOBIG",
+        ffi::SQLITE_CONSTRAINT => "SQLITE_CONSTRAINT",
+        ffi::SQLITE_MISMATCH => "SQLITE_MISMATCH",
+        ffi::SQLITE_MISUSE => "SQLITE_MISUSE",
+        ffi::SQLITE_NOLFS => "SQLITE_NOLFS",
+        ffi::SQLITE_AUTH => "SQLITE_AUTH",
+        ffi::SQLITE_RANGE => "SQLITE_RANGE",
         ffi::SQLITE_NOTADB => "SQLITE_NOTADB",
-        code if code & 0xff == ffi::SQLITE_IOERR => "SQLITE_IOERR",
-        code if code & 0xff == ffi::SQLITE_CONSTRAINT => "SQLITE_CONSTRAINT",
         _ => return format!("SQLITE_UNKNOWN_{code}"),
     };
-    name.to_owned()
+    extended.unwrap_or(primary).to_owned()
 }
 
 /// The contract's mapping of a SQLite failure to an issue.
@@ -434,6 +462,15 @@ fn failure(
                 }
                 ffi::SQLITE_BUSY | ffi::SQLITE_LOCKED => DatabaseIssue::Busy,
                 ffi::SQLITE_CONSTRAINT => DatabaseIssue::Constraint,
+                // A read-only root whose hot journal needs rolling back cannot recover it.
+                ffi::SQLITE_READONLY
+                    if matches!(
+                        extended,
+                        ffi::SQLITE_READONLY_ROLLBACK | ffi::SQLITE_READONLY_RECOVERY
+                    ) =>
+                {
+                    DatabaseIssue::Storage
+                }
                 ffi::SQLITE_AUTH | ffi::SQLITE_PERM | ffi::SQLITE_READONLY => DatabaseIssue::Denied,
                 ffi::SQLITE_CANTOPEN => DatabaseIssue::Unavailable,
                 ffi::SQLITE_IOERR | ffi::SQLITE_CORRUPT | ffi::SQLITE_NOTADB => {
