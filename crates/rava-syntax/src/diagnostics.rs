@@ -16,6 +16,7 @@ pub(super) enum Lexical {
     UnterminatedPhrase,
     InvalidPhrase,
     Character,
+    HeaderContinuation,
 }
 
 pub(super) fn lexical(
@@ -105,6 +106,12 @@ pub(super) fn lexical(
             "This escaped function phrase needs lowercase words separated by spaces.",
             &["lowercase identifiers separated by spaces"],
             "Remove leading or trailing spaces and use the same words as the function declaration.",
+        ),
+        HeaderContinuation => (
+            Reason::SourceIndentation,
+            "The header above needs its `=` before this line, or this line needs to be indented deeper to continue it.",
+            &["=", "deeper indentation"],
+            "A definition's header continues until the `=` that begins its body, and each continuation line is indented deeper than `def`.",
         ),
         Character => (
             Reason::SourceCharacter,
@@ -262,14 +269,23 @@ pub(super) enum Grammar {
     FunctionPhrase,
     Statement,
     MatchArm,
+    ConditionOtherwise,
+    TopLevelWildcard,
     ComparisonGrouping,
     ComparisonSubject,
+    NegatedGreater,
+    NegatedLess,
+    NegatedAtLeast,
+    NegatedAtMost,
+    MoreThanValue,
+    FewerThanValue,
     Label,
     FunctionTypeLabel,
     PathAdjacency,
     FunctionName,
     LiteralPath,
     RepeatedPropagation,
+    BecauseCase,
     OrdinaryName,
     CapitalName,
     ConstructorOperand,
@@ -437,10 +453,45 @@ impl Parser {
                 &["is ⟨pattern⟩ then"],
                 "Add an `is` arm for a case of the subject, followed by its indented body.",
             ),
+            Grammar::ConditionOtherwise => (
+                "This list of conditions needs an `otherwise` arm at the end.",
+                &["otherwise"],
+                "Rava cannot prove that the conditions cover every case, so the last arm says what happens when none of them is true.",
+            ),
             Grammar::ComparisonSubject => (
                 "Write the subject of this comparison.",
                 &["it is ⟨value⟩", "⟨subject⟩ is ⟨value⟩"],
                 "A rule can reuse `it` after `and` while its direct-subject comparison chain continues. Write the subject here to start a new comparison.",
+            ),
+            Grammar::NegatedGreater => (
+                "Write `is at most` here instead of `is not greater than`.",
+                &["is at most ⟨value⟩"],
+                "Each comparison has one phrase, and the opposite of `is greater than` is `is at most`.",
+            ),
+            Grammar::NegatedLess => (
+                "Write `is at least` here instead of `is not less than`.",
+                &["is at least ⟨value⟩"],
+                "Each comparison has one phrase, and the opposite of `is less than` is `is at least`.",
+            ),
+            Grammar::NegatedAtLeast => (
+                "Write `is less than` here instead of `is not at least`.",
+                &["is less than ⟨value⟩"],
+                "Each comparison has one phrase, and the opposite of `is at least` is `is less than`.",
+            ),
+            Grammar::NegatedAtMost => (
+                "Write `is greater than` here instead of `is not at most`.",
+                &["is greater than ⟨value⟩"],
+                "Each comparison has one phrase, and the opposite of `is at most` is `is greater than`.",
+            ),
+            Grammar::MoreThanValue => (
+                "Write `is greater than` to compare two values.",
+                &["is greater than ⟨value⟩"],
+                "`more than` counts members in a quantity such as `more than 3 of servers as server satisfy …`, while two values are compared with `is greater than`.",
+            ),
+            Grammar::FewerThanValue => (
+                "Write `is less than` to compare two values.",
+                &["is less than ⟨value⟩"],
+                "`fewer than` counts members in a quantity such as `fewer than 3 of servers as server satisfy …`, while two values are compared with `is less than`.",
             ),
             Grammar::ComparisonGrouping => (
                 "These comparisons need an explicit grouping.",
@@ -501,6 +552,19 @@ impl Parser {
                 "This negative pattern needs an Int literal after `-`.",
                 &["an Int literal"],
                 "Use `is -⟨digits⟩ then` for a negative integer case.",
+            ),
+            Grammar::TopLevelWildcard => (
+                "Write `is anything` here, or drop the subject and list the conditions.",
+                &[
+                    "is anything where ⟨condition⟩ then",
+                    "when (no subject) ⟨condition⟩ then",
+                ],
+                "`_` stands for a value inside a pattern, such as `is Paid with _`, while a whole arm that matches any subject is `is anything`, and a list of conditions is written as `when` on its own line followed by each condition and `then`.",
+            ),
+            Grammar::BecauseCase => (
+                "Name the case of this function's reason after `because`.",
+                &["? because ⟨Case⟩"],
+                "`? because Input` passes the failure on as the `Input` case of the reason in this function's result, so the word after `because` is one of that type's cases.",
             ),
             Grammar::Pattern => (
                 "This arm needs a pattern.",

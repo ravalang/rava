@@ -36,7 +36,21 @@ def rounded(value: Fraction, places: int, mode: str) -> Fraction:
 
 
 def number_output(value: Fraction) -> str:
-    return str(value.numerator) if value.denominator == 1 else f'{value.numerator}/{value.denominator}'
+    """A Number as Rava shows it: its exact decimal when the expansion ends, else its fraction."""
+    rest, twos, fives = value.denominator, 0, 0
+    while rest % 2 == 0:
+        rest, twos = rest // 2, twos + 1
+    while rest % 5 == 0:
+        rest, fives = rest // 5, fives + 1
+    if rest != 1:
+        return f'{value.numerator}/{value.denominator}'
+    scale = max(twos, fives)
+    digits = str(abs(value.numerator) * 2 ** (scale - twos) * 5 ** (scale - fives))
+    sign = '-' if value < 0 else ''
+    if scale == 0:
+        return sign + digits
+    digits = digits.rjust(scale + 1, '0')
+    return f'{sign}{digits[:-scale]}.{digits[-scale:]}'
 
 
 def decimal_literal(numerator: int, places: int) -> str:

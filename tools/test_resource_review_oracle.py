@@ -38,7 +38,9 @@ class ExactRoundingTests(unittest.TestCase):
             for numerator in [0,1,-1,10**100+1,-(10**100+1)]:
                 literal=decimal_literal(numerator,places)
                 self.assertEqual(Fraction(literal),Fraction(numerator,10**places))
-        self.assertEqual(number_output(Fraction(1,10)),'1/10')
+        self.assertEqual(number_output(Fraction(1,10)),'0.1')
+        self.assertEqual(number_output(Fraction(-1,3)),'-1/3')
+        self.assertEqual(number_output(Fraction(-9,4)),'-2.25')
         self.assertEqual(number_output(Fraction(42,1)),'42')
 
 class PathContractTests(unittest.TestCase):

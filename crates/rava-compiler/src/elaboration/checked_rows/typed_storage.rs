@@ -451,6 +451,8 @@ pub(super) fn add_concept(
 fn add_rule(value: &narrative::RuleInfo, size: &mut RetainedSize<'_>) -> Result<(), Diagnostic> {
     let narrative::RuleInfo {
         function: _,
+        explanation: _,
+        evidence: _,
         subject,
         declaration,
         predicate,

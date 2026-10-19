@@ -1,6 +1,7 @@
 {
   "source_commit": "db3264b6db52526c93687da05cfbf2516eb85771",
   "status": "read_only_design_inventory_no_new_qualification",
+  "amended": "Language 0.0.3 adds evidence, of type RuleEvidence, to Concern and RuleViolation<T>: what decided a failed rule.",
   "scope": "Fixed current declared Rava reason variants/records and concern projection; arbitrary user E remains explicitly selected by its owning adapter. Rust conditions and diagnostic reasons are preserved separately, not promoted to Rava types.",
   "counts": {
     "fixed_variant_families": 31,
@@ -154,6 +155,10 @@
         {
           "name": "explanation",
           "type": "Text"
+        },
+        {
+          "name": "evidence",
+          "type": "RuleEvidence"
         }
       ],
       "source": "crates/rava-compiler/src/elaboration/narrative.rs"
@@ -532,6 +537,10 @@
         {
           "name": "explanation",
           "type": "Text"
+        },
+        {
+          "name": "evidence",
+          "type": "RuleEvidence"
         }
       ],
       "source": "crates/rava-compiler/src/elaboration/narrative.rs"

@@ -774,18 +774,35 @@ impl Normalizer<'_, '_> {
             .as_ref()
             .map_or_else(|| rule.to_owned(), |domain| format!("{domain}.{rule}"));
         let result = self.syntax_type(&Ty::named("Text", vec![]), span)?;
+        // What failed, from the rule's explanation function; the constant names the rule when a
+        // rule has none.
+        let said = match info.explanation {
+            Some(index) => {
+                let explain = self.request_function(index, vec![], span)?;
+                call(&explain, vec![("value".into(), name("_arg0", span))], span)
+            }
+            None => text(&format!("Required rule: {qualified}"), span),
+        };
         let explanation = ast::Expr::new(
             ast::ExprKind::Intrinsic(Box::new(ast::IntrinsicExpr {
                 operation: ast::Intrinsic::Collection(69),
-                arguments: vec![text(&format!("Required rule: {qualified}"), span)],
+                arguments: vec![said],
                 result,
             })),
             span,
         );
+        let evidence = info.evidence.ok_or_else(|| {
+            crate::failures::internal(crate::failures::Check::MissingRuleIdentity, "R031", span)
+        })?;
+        let evidence = self.request_function(evidence, vec![], span)?;
         let identity = vec![
             ("rule_name".into(), text(&qualified, span)),
             ("rule_fingerprint".into(), text(&info.fingerprint, span)),
             ("explanation".into(), explanation),
+            (
+                "evidence".into(),
+                call(&evidence, vec![("value".into(), name("_arg0", span))], span),
+            ),
         ];
         if mode == "_rule_must" {
             let Ty::Named(_, outcome) = output.as_ref() else {

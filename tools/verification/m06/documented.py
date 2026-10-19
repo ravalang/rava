@@ -69,7 +69,7 @@ print('ALL_DOCUMENTED_PROGRAMS_PASSED',report['total_programs'],flush=True)
 
 # Runtime examples use independent launch roots for each engine.
 runtime_results=[]
-for filename,expected in [('numbers.rava','617/50\n'),('stream.rava','perfect(40)\n'),('stream-owners.rava','true\n')]:
+for filename,expected in [('numbers.rava','12.34\n'),('stream.rava','perfect(40)\n'),('stream-owners.rava','true\n')]:
     source=root/'examples/runtime'/filename
     checks=[]
     for command in [['check',source],['run',source],['reference',source,'--json']]:

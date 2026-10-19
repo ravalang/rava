@@ -13,7 +13,7 @@ impl<'a> Checker<'a> {
         self.reserve_editor_expression(e, ctx, expected.as_ref())?;
         match &e.kind {
             ast::ExprKind::Binary(op, left, right) => {
-                self.binary_expression(op, left, right, ctx, expected, e.span)
+                self.binary_expression(op, left, right, ctx, expected, e.span, e.written_operator())
             }
             ast::ExprKind::Record(r) => self.record_expression(r, ctx, expected, e.span),
             _ => self.general_expression(e, ctx, expected),
@@ -981,6 +981,7 @@ impl<'a> Checker<'a> {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn binary_expression(
         &mut self,
         op: &ast::Binary,
@@ -989,25 +990,38 @@ impl<'a> Checker<'a> {
         ctx: &mut Context,
         expected: Option<Ty>,
         span: Span,
+        written: Option<&str>,
     ) -> Result<Expr, Diagnostic> {
-        let left = self.expr(
-            left,
-            ctx,
-            if matches!(op, ast::Binary::And | ast::Binary::Or) {
-                Some(Ty::Bool)
-            } else {
-                None
-            },
-        )?;
-        let right = self.expr_expected(
-            right,
-            ctx,
-            diagnostics::Expectation {
-                ty: left.ty.clone(),
-                reason: diagnostics::ExpectationReason::Operand(diagnostics::operator(*op).into()),
-                origin: Some(left.span),
-            },
-        )?;
+        let operation = diagnostics::written_operator(*op, written);
+        let logical = matches!(op, ast::Binary::And | ast::Binary::Or);
+        // A whole-number literal takes the type of the other operand, so when
+        // only the left side is such a literal, the right side is typed first. Evaluation
+        // still follows the written order.
+        let (left, right) = if !logical && whole_literal(left) && !whole_literal(right) {
+            let right = self.expr(right, ctx, None)?;
+            let left = self.expr_expected(
+                left,
+                ctx,
+                diagnostics::Expectation {
+                    ty: right.ty.clone(),
+                    reason: diagnostics::ExpectationReason::Operand(operation.clone()),
+                    origin: Some(right.span),
+                },
+            )?;
+            (left, right)
+        } else {
+            let left = self.expr(left, ctx, logical.then_some(Ty::Bool))?;
+            let right = self.expr_expected(
+                right,
+                ctx,
+                diagnostics::Expectation {
+                    ty: left.ty.clone(),
+                    reason: diagnostics::ExpectationReason::Operand(operation.clone()),
+                    origin: Some(left.span),
+                },
+            )?;
+            (left, right)
+        };
         if let (Kind::Binding(binding), Kind::Missing(hole)) = (&left.kind, &right.kind)
             && let Some(gap) = self
                 .holes
@@ -1027,7 +1041,7 @@ impl<'a> Checker<'a> {
                         Requirement::Additive
                     },
                     span,
-                    diagnostics::operator(*op),
+                    &operation,
                     Some(left.span),
                 );
                 left.ty.clone()
@@ -1037,7 +1051,7 @@ impl<'a> Checker<'a> {
                     left.ty.clone(),
                     Requirement::Numeric,
                     span,
-                    diagnostics::operator(*op),
+                    &operation,
                     Some(left.span),
                 );
                 Ty::outcome(Ty::Number, Ty::named("ArithmeticIssue", vec![]))
@@ -1047,7 +1061,7 @@ impl<'a> Checker<'a> {
                     left.ty.clone(),
                     Requirement::Equality,
                     span,
-                    diagnostics::operator(*op),
+                    &operation,
                     Some(left.span),
                 );
                 Ty::Bool
@@ -1058,7 +1072,7 @@ impl<'a> Checker<'a> {
                     left.ty.clone(),
                     Requirement::Order,
                     span,
-                    diagnostics::operator(*op),
+                    &operation,
                     Some(left.span),
                 );
                 Ty::Bool
@@ -1099,5 +1113,14 @@ impl<'a> Checker<'a> {
         } else {
             Ok(result)
         }
+    }
+}
+
+/// A whole-number literal, possibly negated, as written in the source.
+fn whole_literal(value: &ast::Expr) -> bool {
+    match &value.kind {
+        ast::ExprKind::Integer(_) => true,
+        ast::ExprKind::Unary(ast::Unary::Negate, inner) => whole_literal(inner),
+        _ => false,
     }
 }

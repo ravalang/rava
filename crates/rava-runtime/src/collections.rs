@@ -329,7 +329,8 @@ impl Runtime {
             4..=7 | 12 | 17 | 20 | 21 => 2,
             22 => 3,
             63..=68 => 1,
-            33..=62 | 69..=116 => rava_core::resources::OPERATIONS
+            // A failed rule's evidence: its count, quantity text and positions.
+            33..=62 | 69..=116 | 400..=402 => rava_core::resources::OPERATIONS
                 .iter()
                 .find(|o| o.code == operation)
                 .ok_or(RuntimeError::InvalidKind)?
@@ -431,6 +432,42 @@ impl Runtime {
             18..=22 => self.tree_operation(operation, args, out),
             64..=68 => self.json_operation(operation, args, out),
             69..=72 => self.text_operation(operation, args, out),
+            // A count in decimal digits, for a failed rule's explanation.
+            400 => {
+                let digits = self.ri(a, ak)?.to_string();
+                self.temporary(digits.len(), 1)?;
+                self.allocate_string(digits)
+            }
+            // The positions, from 1, of the members whose answer equals `deciding`.
+            402 => {
+                let held = self.list_values(a, ak)?;
+                let deciding = b != 0;
+                let (_, position) = self.list_shape(out)?;
+                self.expect_role(position, 8)?;
+                let natural = self.field_kind(position, 0)?;
+                let mut positions = Vec::new();
+                for (index, flag) in held.iter().enumerate() {
+                    if (*flag != 0) == deciding {
+                        let value = self.allocate(BigInt::from(index + 1))?;
+                        let value = self.build_record(natural, &[value])?;
+                        positions.push(self.build_record(position, &[value])?);
+                    }
+                }
+                self.build_list(out, &positions)
+            }
+            // `3 of 5 do (60%). Positions 3 and 4 do not.`: the members whose answer equals
+            // `deciding` are the ones that decided the quantity.
+            401 => {
+                let held = self
+                    .list_values(a, ak)?
+                    .into_iter()
+                    .map(|flag| flag != 0)
+                    .collect::<Vec<_>>();
+                let deciding = b != 0;
+                let text = quantity_text(&held, deciding);
+                self.temporary(text.len(), 1)?;
+                self.allocate_string(text)
+            }
             73..=95 => self.markup_operation(operation, args, out),
             1 => {
                 self.pairwise_scan();
@@ -689,5 +726,78 @@ impl Runtime {
             }
             _ => Err(RuntimeError::InvalidKind),
         }
+    }
+}
+
+/// The counts and deciding positions of a failed quantity. Positions start at 1; at most ten
+/// are written, then how many more. The share appears only when it is a whole percentage.
+pub(crate) fn quantity_text(held: &[bool], deciding: bool) -> String {
+    let total = held.len();
+    let holders = held.iter().filter(|flag| **flag).count();
+    let mut text = format!(
+        "{holders} of {total} {}",
+        if holders == 1 { "does" } else { "do" }
+    );
+    if total > 0 && (holders * 100) % total == 0 {
+        text.push_str(&format!(" ({}%)", holders * 100 / total));
+    }
+    text.push('.');
+    let positions = held
+        .iter()
+        .enumerate()
+        .filter(|(_, flag)| **flag == deciding)
+        .map(|(index, _)| index + 1)
+        .collect::<Vec<_>>();
+    if positions.is_empty() {
+        return text;
+    }
+    let shown = positions
+        .iter()
+        .take(10)
+        .map(usize::to_string)
+        .collect::<Vec<_>>();
+    let listed = if positions.len() > 10 {
+        format!("{} and {} more", shown.join(", "), positions.len() - 10)
+    } else if let Some((last, rest)) = shown.split_last()
+        && !rest.is_empty()
+    {
+        format!("{} and {last}", rest.join(", "))
+    } else {
+        shown.join("")
+    };
+    let (noun, verb) = match (positions.len() == 1, deciding) {
+        (true, false) => ("Position", "does not"),
+        (true, true) => ("Position", "does"),
+        (false, false) => ("Positions", "do not"),
+        (false, true) => ("Positions", "do"),
+    };
+    text.push_str(&format!(" {noun} {listed} {verb}."));
+    text
+}
+
+#[cfg(test)]
+mod quantity_text_tests {
+    use super::quantity_text;
+
+    #[test]
+    fn counts_share_and_deciding_positions_read_as_sentences() {
+        assert_eq!(
+            quantity_text(&[true, true, false, false, true], false),
+            "3 of 5 do (60%). Positions 3 and 4 do not."
+        );
+        assert_eq!(
+            quantity_text(&[true, false], false),
+            "1 of 2 does (50%). Position 2 does not."
+        );
+        assert_eq!(
+            quantity_text(&[true, false, false], true),
+            "1 of 3 does. Position 1 does."
+        );
+        assert_eq!(quantity_text(&[false, false], true), "0 of 2 do (0%).");
+        assert_eq!(quantity_text(&[], false), "0 of 0 do.");
+        assert_eq!(
+            quantity_text(&[false; 12], false),
+            "0 of 12 do (0%). Positions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 2 more do not."
+        );
     }
 }

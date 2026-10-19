@@ -626,18 +626,7 @@ pub fn analyze(source: &SourceSnapshot) -> AnalysisReport {
                 && d.labels.first().map(|l| l.span) == s.labels.first().map(|l| l.span)
         })
     });
-    semantic.retain(|d| {
-        d.code != "E_MISSING_RETURN"
-            || !diagnostics
-                .iter()
-                .any(|parse| match (d.labels.first(), parse.labels.first()) {
-                    (Some(d), Some(p)) => {
-                        d.span.file() == p.span.file()
-                            && d.span.range().contains(&p.span.range().start)
-                    }
-                    _ => false,
-                })
-    });
+    drop_missing_returns_beside_syntax(&mut semantic, &diagnostics);
     diagnostics.extend(semantic);
     if diagnostics.is_empty()
         && let Err(errors) = compile_module(source, module, &[])
@@ -649,6 +638,26 @@ pub fn analyze(source: &SourceSnapshot) -> AnalysisReport {
         diagnostics: finish_diagnostics(&[source], diagnostics),
         bindings,
     }
+}
+
+/// A function whose body has a syntax error may only look as if it can reach its end without
+/// returning: recovery dropped the rest of the body. That report is removed.
+pub(crate) fn drop_missing_returns_beside_syntax(
+    semantic: &mut Vec<Diagnostic>,
+    syntax: &[Diagnostic],
+) {
+    semantic.retain(|d| {
+        d.code != "E_MISSING_RETURN"
+            || !syntax
+                .iter()
+                .any(|parse| match (d.labels.first(), parse.labels.first()) {
+                    (Some(d), Some(p)) => {
+                        d.span.file() == p.span.file()
+                            && d.span.range().contains(&p.span.range().start)
+                    }
+                    _ => false,
+                })
+    });
 }
 
 fn finish_diagnostics(

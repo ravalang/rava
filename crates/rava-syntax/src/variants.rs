@@ -197,6 +197,7 @@ impl Parser {
             })),
             span,
             depth,
+            operator: None,
         })
     }
     pub(super) fn constructor_pattern(

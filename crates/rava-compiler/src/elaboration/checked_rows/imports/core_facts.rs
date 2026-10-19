@@ -30,6 +30,7 @@ const FALLBACK: &[(&str, usize, bool)] = &[
     ("ArithmeticIssue", 0, false),
     ("RangeIssue", 0, false),
     ("Concern", 0, false),
+    ("RuleEvidence", 0, false),
     ("Text", 0, false),
     ("AssessmentIssue", 0, false),
     ("DataNode", 0, false),

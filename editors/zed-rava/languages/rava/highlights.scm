@@ -147,6 +147,7 @@
   "satisfy"
   "satisfies"
   "should"
+  "because"
   "skip"
   "stop"
   "next"
@@ -191,5 +192,5 @@
 ] @punctuation.delimiter
 
 ; Equality phrase words are operators only in the contextual comparison.
-(compare_operator ["equal" "to"] @operator)
+(compare_operator ["equal" "to" "greater" "less" "than" "at" "least" "most"] @operator)
 (shared_compare_operator) @operator

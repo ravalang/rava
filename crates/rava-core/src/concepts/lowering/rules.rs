@@ -21,9 +21,19 @@ pub(super) fn check(
         case,
         must,
     } = identity;
+    // The targets are the rule, its explanation and evidence when it has them, and the closure
+    // dispatcher.
+    let (explanation, evidence, dispatcher) = match recipe.targets.len() {
+        2 => (None, None, recipe.targets[1]),
+        4 => (
+            Some(recipe.targets[1]),
+            Some(recipe.targets[2]),
+            recipe.targets[3],
+        ),
+        _ => return Err(bad()),
+    };
     if prototype.parameters.len() != 2
         || prototype.effects != 0
-        || recipe.targets.len() != 2
         || case == 0
         || label.is_empty()
         || label.len() > 16_384
@@ -50,11 +60,47 @@ pub(super) fn check(
     {
         return Err(bad());
     }
-    let dispatch = context.lowering(recipe.targets[1])?;
+    if let Some(explanation) = explanation {
+        let explaining = context.function(explanation)?;
+        let FunctionOrigin::Source(explained) = context.origin(explanation)? else {
+            return Err(bad());
+        };
+        if explained.declaration != *rule
+            || !matches!(
+                explained.derivation,
+                crate::source_ownership::SourceDerivation::SourceLowering { .. }
+            )
+            || explaining.effects != 0
+            || explaining.result_type != Type::String
+            || explaining.parameters.len() != 1
+            || explaining.parameters[0].ty != subject
+        {
+            return Err(bad());
+        }
+    }
+    if let Some(evidence) = evidence {
+        let giving = context.function(evidence)?;
+        let FunctionOrigin::Source(given) = context.origin(evidence)? else {
+            return Err(bad());
+        };
+        if given.declaration != *rule
+            || !matches!(
+                given.derivation,
+                crate::source_ownership::SourceDerivation::SourceLowering { .. }
+            )
+            || giving.effects != 0
+            || !context.role(giving.result_type, TypeRole::RuleEvidence)
+            || giving.parameters.len() != 1
+            || giving.parameters[0].ty != subject
+        {
+            return Err(bad());
+        }
+    }
+    let dispatch = context.lowering(dispatcher)?;
     if dispatch.kind != LoweringKind::ClosureDispatch
         || dispatch.targets.get(case - 1) != Some(&recipe.targets[0])
         || context
-            .function(recipe.targets[1])?
+            .function(dispatcher)?
             .parameters
             .first()
             .is_none_or(|p| p.ty != closure)
@@ -131,7 +177,16 @@ pub(super) fn check(
     b.current = no.0;
     let name = b.text(label);
     let fingerprint = b.text(fingerprint);
-    let explanation = b.text(format!("Required rule: {label}"));
+    let explanation = match explanation {
+        Some(function) => b.emit(
+            Type::String,
+            Operation::Call {
+                function,
+                arguments: vec![value],
+            },
+        ),
+        None => b.text(format!("Required rule: {label}")),
+    };
     let text = context.builtin("Text")?;
     let explanation = b.emit(
         text,
@@ -140,11 +195,23 @@ pub(super) fn check(
             arguments: vec![explanation],
         },
     );
+    let evidence = match evidence {
+        Some(function) => {
+            let found = context.function(function)?.result_type;
+            Some(b.emit(
+                found,
+                Operation::Call {
+                    function,
+                    arguments: vec![value],
+                },
+            ))
+        }
+        None => None,
+    };
     if must {
-        let issue = b.record(
-            context.payload(output, 1)?,
-            vec![value, name, fingerprint, explanation],
-        )?;
+        let mut fields = vec![value, name, fingerprint, explanation];
+        fields.extend(evidence);
+        let issue = b.record(context.payload(output, 1)?, fields)?;
         let result = b.construct(output, 1, Some(issue))?;
         b.ret(result);
     } else {
@@ -154,7 +221,9 @@ pub(super) fn check(
         if !context.role(concern, TypeRole::Concern) {
             return Err(bad());
         }
-        let concern = b.record(concern, vec![name, fingerprint, explanation])?;
+        let mut fields = vec![name, fingerprint, explanation];
+        fields.extend(evidence);
+        let concern = b.record(concern, fields)?;
         let empty = b.construct(list, 0, None)?;
         let link = b.record(link, vec![concern, empty])?;
         let list = b.construct(list, 1, Some(link))?;

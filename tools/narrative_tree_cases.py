@@ -110,7 +110,7 @@ def dynamic_tree_cases()->List[SourceCase]:
     finite=match('call finite decimal(value: 0.3)',[
         ('is perfect with value','yield value.value'),('is imperfect with issue','yield 0.0'),
     ])
-    c.good('tree_finite_decimal_exact',function('return '+finite,'Number'),'3/10\n',('R046',))
+    c.good('tree_finite_decimal_exact',function('return '+finite,'Number'),'0.3\n',('R046',))
     nonfinite='let rational be '+match('1/3',[('is perfect with value','yield value'),('is imperfect with issue','yield 0.0')])+'\nreturn '+match('call finite decimal(value: rational)',[
         ('is perfect with value','yield false'),('is imperfect with issue','yield issue is JsonIssue.NonTerminatingNumber')])
     c.good('tree_nonterminating_decimal_rejected',function(nonfinite,'Bool'),'true\n',('R046',))

@@ -104,6 +104,19 @@ impl Fixture {
                 "Nat" => ("Nat", vec![], vec![("value", Some("Int"))], false, 6),
                 "Index" => ("Index", vec![], vec![("value", Some("Nat"))], false, 7),
                 "Position" => ("Position", vec![], vec![("value", Some("Nat"))], false, 8),
+                "RuleEvidence" => (
+                    "RuleEvidence",
+                    vec![],
+                    vec![
+                        ("part", Some("String")),
+                        ("checked", Some("Nat")),
+                        ("held", Some("Nat")),
+                        ("needed", Some("String")),
+                        ("positions", Some("List<Position>")),
+                    ],
+                    false,
+                    57,
+                ),
                 "List" => (
                     "List",
                     vec!["T"],
@@ -820,7 +833,9 @@ fn rule_and_concern_preserve_checked_explanations_with_clipping_and_private_prot
                         .unwrap(),
                 );
             }
-            fields.extend([name, fingerprint, explanation]);
+            let evidence_kind = fixture.runtime.field_kind(kind, offset + 3).unwrap();
+            let evidence = fixture.value(evidence_kind, 0);
+            fields.extend([name, fingerprint, explanation, evidence]);
             let value = fixture.runtime.build_record(kind, &fields).unwrap();
             let before = (
                 fixture.runtime.live_values(),

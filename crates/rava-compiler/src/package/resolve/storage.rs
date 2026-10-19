@@ -219,7 +219,11 @@ pub(super) fn scope_bound(module: &ast::Module) -> usize {
                             ast::RuleBody::Predicate { expression, .. } => {
                                 expression_scopes(expression)
                             }
-                            ast::RuleBody::Sentence { count, .. } => expression_scopes(count),
+                            ast::RuleBody::Sentence {
+                                mode: ast::QuantifierMode::Count(_, count),
+                                ..
+                            } => expression_scopes(count),
+                            ast::RuleBody::Sentence { .. } => 0,
                         },
                     )
                 })

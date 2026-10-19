@@ -43,7 +43,8 @@ alias_decl: "alias" TYPE_NAME "to" type _NL
 noun_decl: "noun" NAME "names" type _NL
 members_decl: "members" phrase "of" type "use" qualified_name _NL
 rule_decl: "rule" phrase "for" type "=" _NL _INDENT inline_expr _NL _DEDENT
-sentence_rule: "A" phrase "must" "have" count_bound count_atom phrase _NL
+sentence_rule: ("A" | "An") phrase "must" "have" sentence_bound phrase _NL
+sentence_bound: count_bound count_atom | count_bound PERCENT | "only" | "no"
 constant_decl: "let" NAME ["as" type] "be" rhs
 ?type: "List" "of" type -> list_type
      | "Set" "of" type -> set_type
@@ -66,10 +67,12 @@ suite: _NL _INDENT statement+ _DEDENT
           | "stop" _NL -> stop_stmt
           | "next" "with" inline_expr _NL -> next_stmt
           | "finish" "with" inline_expr _NL -> finish_stmt
-          | for_stmt | match_block
+          | for_stmt | match_block | condition_block
 ?rhs: inline_expr _NL | block_expr
-?block_expr: match_block | take_block | query_block | repeat_block | lambda_block
+?block_expr: match_block | condition_block | take_block | query_block | repeat_block | lambda_block
 match_block: "when" inline_expr _NL _INDENT match_arm+ otherwise_arm? _DEDENT
+condition_block: "when" _NL _INDENT condition_arm+ otherwise_arm _DEDENT
+condition_arm: or_expr "then" suite
 match_arm: pattern ["where" inline_expr] "then" suite
 otherwise_arm: "otherwise" suite
 ?pattern: "is" inner_pattern
@@ -125,22 +128,26 @@ count_bound: "at" "least" | "at" "most" | "exactly" | "more" "than" | "fewer" "t
            | sum_expr "satisfies" qualified_name -> satisfies
            | sum_expr "must" "satisfy" qualified_name -> must_satisfy
            | sum_expr "should" "satisfy" qualified_name -> should_satisfy
-compare_op: "==" | "!=" | "<=" | ">=" | "<" | ">" | "is" ["not"] [EQUALITY_WORD "to"]
+compare_op: "==" | "!=" | "<=" | ">=" | "<" | ">" | "is" ["not"] [EQUALITY_WORD "to"] | order_phrase
+order_phrase: "is" GREATER_WORD "than" | "is" LESS_WORD "than" | "is" "at" "least" | "is" "at" "most"
 shared_comparison: shared_short_op unsigned_sum_expr | shared_long_op sum_expr
 shared_short_op: SHARED_IS
-shared_long_op: SHARED_IS "not" [EQUALITY_WORD "to"] | SHARED_IS EQUALITY_WORD "to"
+shared_long_op: SHARED_IS "not" [EQUALITY_WORD "to"] | SHARED_IS EQUALITY_WORD "to" | shared_order_phrase
+shared_order_phrase: SHARED_IS GREATER_WORD "than" | SHARED_IS LESS_WORD "than" | SHARED_IS "at" "least" | SHARED_IS "at" "most"
 ?unsigned_sum_expr: unsigned_product (add_op product)*
 ?unsigned_product: postfix (mul_op unary)*
 // Contextual words inspect the next token without consuming its trivia. Layout
 // still decides whether a newline is admitted at that source position.
 EQUALITY_WORD.6: /equal(?=(?:[ \r\n]|#[^\r\n]*[\r\n])+to(?![A-Za-z0-9_]))/
+GREATER_WORD.6: /greater(?=(?:[ \r\n]|#[^\r\n]*[\r\n])+than(?![A-Za-z0-9_]))/
+LESS_WORD.6: /less(?=(?:[ \r\n]|#[^\r\n]*[\r\n])+than(?![A-Za-z0-9_]))/
 SHARED_IS.6: /is(?=(?:[ \r\n]|#[^\r\n]*[\r\n])*(?:[A-Za-z_0-9"(\[]))(?![A-Za-z0-9_])(?![ \r\n]*(?:is|plus|minus|times|divided|satisfies|must|should|and|or|then|otherwise)(?![A-Za-z0-9_]))/
 ?sum_expr: product (add_op product)*
 add_op: "+" | "-" | "plus" | "minus"
 ?product: unary (mul_op unary)*
 mul_op: "*" | "/" | "times" | "divided" "by"
 ?unary: "-" unary -> negate | "+" unary -> positive | postfix
-?postfix: atom projection* ["?"]
+?postfix: atom projection* ["?" ["because" capital_path]]
 projection: "'s" NAME | "." NAME
 ?atom: literal | NAME | SHARED_IS -> is_binding
      | "it" -> subject

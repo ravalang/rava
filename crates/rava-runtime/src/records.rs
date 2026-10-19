@@ -789,10 +789,7 @@ impl Runtime {
                         0 => append(&mut out, &self.get(value)?.to_string())?,
                         1 => append(&mut out, if value == 0 { "false" } else { "true" })?,
                         2 => append(&mut out, "()")?,
-                        3 => {
-                            let number = self.get_number(value)?;
-                            append(&mut out, &number.to_string())?;
-                        }
+                        3 => append(&mut out, &crate::number_text(self.get_number(value)?))?,
                         4 => {
                             append(&mut out, "\"")?;
                             for ch in self.get_string(value)?.chars() {

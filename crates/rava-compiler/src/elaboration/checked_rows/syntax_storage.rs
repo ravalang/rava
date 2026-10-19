@@ -268,13 +268,18 @@ fn visit_add_rule<'a>(
             pending.push(Work::Expr(expression), size, false)
         }
         ast::RuleBody::Sentence {
-            bound: _,
-            count,
+            mode,
             members,
             members_span: _,
         } => {
             size.text(members)?;
-            pending.push(Work::Expr(count), size, false)
+            match mode {
+                ast::QuantifierMode::Count(_, count) => {
+                    pending.push(Work::Expr(count), size, false)
+                }
+                ast::QuantifierMode::Percent(_, raw, _) => size.text(raw),
+                _ => Ok(()),
+            }
         }
     }
 }

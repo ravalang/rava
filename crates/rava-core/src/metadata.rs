@@ -63,6 +63,8 @@ pub enum TypeRole {
     HeaderValue = 55,
     HeaderName = 54,
     Url = 53,
+    /// What decided a failed rule: the false part, the counts, the bound and the positions.
+    RuleEvidence = 57,
 }
 impl TypeRole {
     /// A bundled opaque carrier's role (`standard::CARRIERS`).
@@ -128,6 +130,7 @@ impl TypeRole {
             55 => Ok(Self::HeaderValue),
             54 => Ok(Self::HeaderName),
             53 => Ok(Self::Url),
+            57 => Ok(Self::RuleEvidence),
 
             _ => Err(err(V::UnknownNormalizedTypeRole)),
         }
@@ -419,6 +422,7 @@ pub(crate) fn verify_metadata(
             | TypeRole::Assessment
             | TypeRole::RuleViolation
             | TypeRole::Concern
+            | TypeRole::RuleEvidence
             | TypeRole::DuplicateKey => {
                 let Type::Record(id) = meta.ty else {
                     return Err(err(V::NarrativeRoleRequiresARecord));
@@ -431,10 +435,17 @@ pub(crate) fn verify_metadata(
                     TypeRole::Group => &["key", "items"],
                     TypeRole::Validated => &["value"],
                     TypeRole::Assessment => &["value", "concerns"],
-                    TypeRole::RuleViolation => {
-                        &["subject", "rule_name", "rule_fingerprint", "explanation"]
+                    TypeRole::RuleViolation => &[
+                        "subject",
+                        "rule_name",
+                        "rule_fingerprint",
+                        "explanation",
+                        "evidence",
+                    ],
+                    TypeRole::Concern => {
+                        &["rule_name", "rule_fingerprint", "explanation", "evidence"]
                     }
-                    TypeRole::Concern => &["rule_name", "rule_fingerprint", "explanation"],
+                    TypeRole::RuleEvidence => &["part", "checked", "held", "needed", "positions"],
                     TypeRole::DuplicateKey => &["key"],
                     _ => unreachable!(),
                 };
@@ -462,6 +473,7 @@ pub(crate) fn verify_metadata(
                         if fields[i].ty != Type::String
                             || fields[i + 1].ty != Type::String
                             || role(fields[i + 2].ty) != TypeRole::Text
+                            || role(fields[i + 3].ty) != TypeRole::RuleEvidence
                         {
                             return Err(err(
                                 V::RuleReportingFieldsRequireStringIdentityAndTextExplanation,

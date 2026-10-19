@@ -237,7 +237,7 @@ def functional_cases() -> List[SourceCase]:
     good('list_extract_first_absent',function('let values as List of Int be []\nreturn '+option_match('extract first from values')))
     good('list_append_preserves_original',function('let original be [1, 2]\nlet added be call append(value: 42, to: original)\nreturn (original is [1, 2]) and (added is [1, 2, 42])','Bool'),'true\n')
     good('list_concatenation_order',function('return call concatenate lists(left: [1, 2], right: [42])','List of Int'),'[1, 2, 42]\n')
-    good('list_total_exact_number',function('return call total(in: [0.1, 0.2])','Number'),'3/10\n')
+    good('list_total_exact_number',function('return call total(in: [0.1, 0.2])','Number'),'0.3\n')
     good('list_total_empty_integer',function('let values as List of Int be []\nreturn call total(in: values)'),'0\n')
     good('list_average_exact',function('return call average(in: [1, 2])','Option of Number'),'present(3/2)\n')
     good('list_average_empty',function('let values as List of Int be []\nreturn call average(in: values)','Option of Number'),'absent\n')

@@ -31,7 +31,7 @@ def variant_cases() -> List[SourceCase]:
     good('variant_nullary_render',ENUM+function('return Ready','Status'),'Status.Ready\n')
     good('variant_payload_render',CHOICE+function('return Value with 42','Choice'),'Choice.Value(42)\n')
     good('variant_string_render',CHOICE+function('return Failed with "ação🙂\\n"','Choice'),'Choice.Failed("ação🙂\\n")\n')
-    for ty,value,output in [('Int','42','42\n'),('Number','0.1+0.2','3/10\n'),('String','"Lina🙂"','Lina🙂\n'),('Bool','true','true\n'),('Unit','()','')]:
+    for ty,value,output in [('Int','42','42\n'),('Number','0.1+0.2','0.3\n'),('String','"Lina🙂"','Lina🙂\n'),('Bool','true','true\n'),('Unit','()','')]:
         decl=variant('Wrapped',[('Wrap',ty)])
         unwrap=function('return '+match('value',[('is Wrap with payload','yield payload')]),ty,'unwrap','value of Wrapped')
         good('variant_payload_'+ty.lower(),decl+unwrap+function('return call unwrap(value: Wrap with '+value+')',ty),output)

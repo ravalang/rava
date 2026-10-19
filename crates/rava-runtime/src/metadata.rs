@@ -304,8 +304,14 @@ impl Runtime {
                         11 => &["key", "items"],
                         12 => &["value"],
                         13 => &["value", "concerns"],
-                        14 => &["subject", "rule_name", "rule_fingerprint", "explanation"],
-                        15 => &["rule_name", "rule_fingerprint", "explanation"],
+                        14 => &[
+                            "subject",
+                            "rule_name",
+                            "rule_fingerprint",
+                            "explanation",
+                            "evidence",
+                        ],
+                        15 => &["rule_name", "rule_fingerprint", "explanation", "evidence"],
                         17 => &["key"],
                         _ => unreachable!(),
                     };
@@ -320,6 +326,7 @@ impl Runtime {
                                 fields[i].kind == Some(4)
                                     && fields[i + 1].kind == Some(4)
                                     && fields[i + 2].kind.is_some_and(|k| self.role(k) == 16)
+                                    && fields[i + 3].kind.is_some_and(|k| self.role(k) == 57)
                             }
                             _ => true,
                         }
@@ -378,6 +385,18 @@ impl Runtime {
                         }
                         _ => false,
                     }
+                }
+                // What decided a failed rule: the false part, the counts, the bound and the
+                // positions.
+                57 => {
+                    let fields = &self.schemas[self.schema_index(*kind)?].fields;
+                    let names: Vec<_> = fields.iter().map(|f| f.name.as_str()).collect();
+                    names == ["part", "checked", "held", "needed", "positions"]
+                        && fields[0].kind == Some(4)
+                        && fields[1].kind.is_some_and(|k| self.role(k) == 6)
+                        && fields[2].kind.is_some_and(|k| self.role(k) == 6)
+                        && fields[3].kind == Some(4)
+                        && fields[4].kind.is_some_and(|k| self.role(k) == 4)
                 }
                 3 | 6 | 7 | 8 => {
                     let fields = &self.schemas[self.schema_index(*kind)?].fields;

@@ -258,6 +258,13 @@ pub enum CollectionOp {
     FilesCloseFileReader = 397,
     FilesCloseFileWriter = 398,
     RenderStrings = 399,
+    /// A count written in decimal digits, for the explanation of a failed rule.
+    CountText = 400,
+    /// How many members of a quantity held and which positions decided it, for the
+    /// explanation of a failed rule.
+    QuantityText = 401,
+    /// The positions of the members that decided a failed quantity.
+    HeldPositions = 402,
 
     StatisticsApproximateTotal = 271,
     StatisticsApproximateAverage = 272,
@@ -654,6 +661,9 @@ impl CollectionOp {
             397 => Self::FilesCloseFileReader,
             398 => Self::FilesCloseFileWriter,
             399 => Self::RenderStrings,
+            400 => Self::CountText,
+            401 => Self::QuantityText,
+            402 => Self::HeldPositions,
 
             271 => Self::StatisticsApproximateTotal,
             272 => Self::StatisticsApproximateAverage,

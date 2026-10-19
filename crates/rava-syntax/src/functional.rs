@@ -435,6 +435,7 @@ impl Parser {
             kind: ExprKind::List(elements),
             span: joined(start, end),
             depth,
+            operator: None,
         })
     }
     pub(super) fn function_reference(&mut self, start: Span) -> Result<Expr, Diagnostic> {
@@ -541,6 +542,7 @@ impl Parser {
             kind: ExprKind::Extract(Box::new(ExtractExpr { input, index })),
             span: joined(start, end),
             depth,
+            operator: None,
         })
     }
     pub(super) fn for_each(&mut self, nesting: usize) -> Result<ForEach, Diagnostic> {
@@ -603,6 +605,7 @@ impl Parser {
         Ok(Expr {
             span: joined(start, inner.span),
             depth: inner.depth + 1,
+            operator: None,
             kind: ExprKind::Unary(op, Box::new(inner)),
         })
     }
@@ -623,12 +626,84 @@ impl Parser {
             Ok(Expr {
                 span: joined(start, end),
                 depth: left.depth.max(right.depth) + 1,
+                operator: None,
                 kind: ExprKind::Pair(Box::new(left), Box::new(right)),
             })
         } else {
             left.span = joined(start, self.expect(Kind::Symbol(')'))?.span);
             Ok(left)
         }
+    }
+    /// `(step)? because Case` passes a failure on as the named case of the caller's
+    /// reason. It reads as the match that rewraps the step's failure, followed by the
+    /// ordinary `?`: `when step is perfect with value then yield perfect with value; is
+    /// imperfect with issue then yield imperfect with Case with issue`. The checker then
+    /// holds `Case` to the enclosing function's reason type and its payload to the step's.
+    fn passed_on_because(&mut self, step: Expr, mark: Span) -> Result<Expr, Diagnostic> {
+        let because = self.bump().span;
+        let token = self.bump();
+        let first = match &token.kind {
+            Kind::Word(word) if records::capital(word) => word.clone(),
+            _ => {
+                return Err(self.grammar_at(
+                    diagnostics::Grammar::BecauseCase,
+                    token.span,
+                    "E_PARSE",
+                    "R027",
+                ));
+            }
+        };
+        let (case, case_span) = self.constructor_path(first, token.span)?;
+        let span = joined(step.span, case_span);
+        let value = ("_passed_value".to_owned(), mark);
+        let issue = ("_passed_issue".to_owned(), because);
+        let name = |(text, at): &(String, Span)| Expr::new(ExprKind::Name(text.clone()), *at);
+        let construct = |constructor: &str, at: Span, payload: Expr| {
+            Expr::new(
+                ExprKind::Constructor(Box::new(variants::ConstructorExpr {
+                    name: constructor.into(),
+                    name_span: at,
+                    payload: Some(payload),
+                })),
+                at,
+            )
+        };
+        let arm = |constructor: &str, binding: &(String, Span), result: Expr| MatchArm {
+            pattern: Pattern {
+                kind: PatternKind::Constructor(variants::ConstructorPattern::binding(
+                    constructor.into(),
+                    span,
+                    Some(binding.clone()),
+                )),
+                span,
+            },
+            guard: None,
+            statements: vec![Statement::Yield(result)],
+            span,
+        };
+        let perfect = arm("perfect", &value, construct("perfect", mark, name(&value)));
+        let imperfect = arm(
+            "imperfect",
+            &issue,
+            construct(
+                "imperfect",
+                case_span,
+                construct(&case, case_span, name(&issue)),
+            ),
+        );
+        let depth = step.depth + 3;
+        if depth >= MAX_DEPTH {
+            return Err(self.limit("postfix expression levels", MAX_DEPTH - 1, depth));
+        }
+        let mut result = Expr::new(
+            ExprKind::Match {
+                subject: Box::new(step),
+                arms: vec![perfect, imperfect],
+            },
+            span,
+        );
+        result.depth = depth;
+        Ok(result)
     }
     pub(super) fn postfix_expression(&mut self, value: Expr) -> Result<Expr, Diagnostic> {
         let mut value = self.projection(value)?;
@@ -638,9 +713,14 @@ impl Parser {
             if depth >= MAX_DEPTH {
                 return Err(self.limit("postfix expression levels", MAX_DEPTH - 1, depth));
             }
+            if self.word("because") {
+                value = self.passed_on_because(value, end)?;
+            }
+            let depth = value.depth + 1;
             value = Expr {
                 span: joined(value.span, end),
                 depth,
+                operator: None,
                 kind: ExprKind::Propagate(Box::new(value)),
             };
             if self.symbol('?') {

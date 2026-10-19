@@ -145,7 +145,11 @@ pub(super) fn append(
                 r.ty(subject, &empty)?;
                 r.expr(expression, &empty, &empty)?;
             }
-            ast::RuleBody::Sentence { count, .. } => r.expr(count, &empty, &empty)?,
+            ast::RuleBody::Sentence {
+                mode: ast::QuantifierMode::Count(_, count),
+                ..
+            } => r.expr(count, &empty, &empty)?,
+            ast::RuleBody::Sentence { .. } => {}
         }
     }
     for c in &mut m.constants {
