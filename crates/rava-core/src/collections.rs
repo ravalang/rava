@@ -258,6 +258,21 @@ pub enum CollectionOp {
     FilesCloseFileReader = 397,
     FilesCloseFileWriter = 398,
     RenderStrings = 399,
+    HttpClientSendRequest = 403,
+    HttpClientOpenResponse = 404,
+    HttpClientOpenUpload = 405,
+    HttpClientFinishUpload = 406,
+    HttpClientRedirectTarget = 407,
+    HttpClientReadFromResponse = 408,
+    HttpClientCloseResponseReader = 409,
+    HttpClientWriteToUpload = 410,
+    HttpClientFlushUpload = 411,
+    HttpClientAbandonUpload = 412,
+    HttpClientNarrowHttpToOrigins = 413,
+    HttpClientNarrowHttpToPaths = 414,
+    HttpClientRestrictHttp = 415,
+    HttpClientLimitHttpUploads = 416,
+    HttpClientLimitHttpDownloads = 417,
 
     StatisticsApproximateTotal = 271,
     StatisticsApproximateAverage = 272,
@@ -654,6 +669,21 @@ impl CollectionOp {
             397 => Self::FilesCloseFileReader,
             398 => Self::FilesCloseFileWriter,
             399 => Self::RenderStrings,
+            403 => Self::HttpClientSendRequest,
+            404 => Self::HttpClientOpenResponse,
+            405 => Self::HttpClientOpenUpload,
+            406 => Self::HttpClientFinishUpload,
+            407 => Self::HttpClientRedirectTarget,
+            408 => Self::HttpClientReadFromResponse,
+            409 => Self::HttpClientCloseResponseReader,
+            410 => Self::HttpClientWriteToUpload,
+            411 => Self::HttpClientFlushUpload,
+            412 => Self::HttpClientAbandonUpload,
+            413 => Self::HttpClientNarrowHttpToOrigins,
+            414 => Self::HttpClientNarrowHttpToPaths,
+            415 => Self::HttpClientRestrictHttp,
+            416 => Self::HttpClientLimitHttpUploads,
+            417 => Self::HttpClientLimitHttpDownloads,
 
             271 => Self::StatisticsApproximateTotal,
             272 => Self::StatisticsApproximateAverage,
@@ -828,6 +858,7 @@ impl CollectionOp {
             .chain(crate::toml::OPERATIONS)
             .chain(crate::files::OPERATIONS)
             .chain(crate::console::OPERATIONS)
+            .chain(crate::httpclient::OPERATIONS)
             .chain(crate::time::OPERATIONS)
             .chain(crate::texts::OPERATIONS)
             .chain(crate::lists::OPERATIONS)
@@ -1062,6 +1093,14 @@ impl Shapes<'_> {
                 &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
                 out.native_kind(),
             )?,
+            op if crate::httpclient::is_operation(op as u32) => {
+                crate::httpclient::validate_operation(
+                    self.program,
+                    op as u32,
+                    &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
+                    out.native_kind(),
+                )?
+            }
             op if crate::toml::is_operation(op as u32) => crate::toml::validate_operation(
                 self.program,
                 op as u32,
@@ -1275,6 +1314,7 @@ pub(super) fn verify_operations(program: &VerifiedProgram) -> Result<(), Verific
                         .iter()
                         .chain(crate::files::OPERATIONS.iter())
                         .chain(crate::console::OPERATIONS.iter())
+                        .chain(crate::httpclient::OPERATIONS.iter())
                         .chain(crate::time::OPERATIONS.iter())
                         .find(|o| o.code == *operation as u32)
                         && op.effects & !function.effects != 0

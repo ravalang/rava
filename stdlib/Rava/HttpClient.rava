@@ -1,0 +1,737 @@
+domain Rava.HttpClient
+import Rava.Failure as Failures
+import Rava.Http as Http
+import Rava.IO as IO
+import Rava.Url as Url
+
+public alias HttpGrant to KernelHttpGrant
+
+public type Method is either
+  Get
+  or Head
+  or Post
+  or Put
+  or Patch
+  or Delete
+  or Options
+
+public type HttpAction is either
+  Request
+  or SendBody
+  or ReceiveBody
+
+public type Request has
+  method of Method
+  url of Url.Url
+  headers of List of Http.Header
+  body of Bytes
+
+public type ReceivedHeader has
+  name of Http.HeaderName
+  value of Bytes
+
+public type Response has
+  status of Nat
+  headers of List of ReceivedHeader
+  body of Bytes
+
+public type UploadReceipt has
+  sent of Nat
+
+public type HttpIssue is either
+  Denied
+  or OriginNotGranted
+  or SchemeNotGranted
+  or PortNotGranted
+  or MethodNotGranted
+  or PathNotGranted
+  or ActionNotGranted
+  or ProtectedDestination
+  or CredentialInUrl
+  or ReservedHeader
+  or UploadTooLarge
+  or IncompleteUpload
+  or AddressRefused
+  or Unavailable
+  or TlsFailure
+  or InvalidResponse
+  or ResponseTooLarge
+  or HeadersTooLarge
+  or UnsupportedScope
+  or UnsupportedWait
+  or DeadlineExceeded
+  or Cancelled
+  or Busy
+
+public type StreamedResponse has
+  status of Nat
+  headers of List of ReceivedHeader
+  body of IO.Reader of (HttpIssue, HttpIssue)
+
+public type Upload has
+  body of IO.Writer of (HttpIssue, UploadReceipt, HttpIssue)
+
+public type Commitment is either
+  NotSubmitted
+  or Unknown
+
+public type HttpContext has
+  commitment of Commitment
+
+public alias HttpFailure to Failures.Failure of (HttpIssue, HttpContext)
+
+## @rava 1
+## Send one request and read its whole response into memory.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## Make one attempt to send the request, then return the status, the headers as received and the body read within the grant's buffered bound.
+## @origin
+## The request is a value the program built; the host adds Host, framing and any credential the grant binds to the request's origin, method and path.
+## @absence
+## An empty body sends no body. Without the receive-body action the response body is empty and the host does not read it.
+## @failure
+## Every check that needs no network runs first and fails with NotSubmitted: the URL, its scheme, origin, port, method and path, the actions, a protected name, reserved headers and the upload total. Resolution, addresses, TLS and the exchange fail with the stage that stopped; the commitment is Unknown once any byte of the request may have reached the server. An error status such as 404 is a perfect Response. A body past the buffered bound or the download total is ResponseTooLarge.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale or foreign grant value is an execution fault.
+## @authority
+## Requires Network and an HttpGrant whose origins, schemes, ports, methods, paths, actions and addresses allow the request. Protected destinations are refused under every grant. A credential the grant binds to the origin, method and path is added by the host and never seen by the program.
+## @lifecycle
+## The request holds one of the launch's request slots until it returns. A request that finds none waits while fewer than the pending bound wait, then is Busy.
+## @cancellation
+## One deadline from the wait covers the call within the profile's phase timeouts of 10 s for resolution, 10 s for connecting and 60 s idle. Immediate is UnsupportedWait. Cancellation and revocation are checked before submission and while the request runs.
+## @cost
+## Linear in the request and response sizes; the response body is bounded by the grant's buffered bound, 8 MiB by default.
+## @interoperability
+## HTTP/1.1 only, one connection per request, no proxy, no cookies, no decompression and no redirects; the host sends no Accept-Encoding. TLS uses the grant's trust, public WebPKI roots or its own certificates, and always verifies the server name.
+## @compatibility
+## The labels, the issue cases and their order, and the commitment are public.
+## @verification
+## Host tests against local servers for each check, address class, credential binding and bound; reference and native compositions.
+## @example send-request check
+## ```rava
+## domain HttpClientExampleSendRequest
+## import Rava.HttpClient as HttpClient
+## import Rava.IO as IO
+##
+## def example(request of HttpClient.Request, using grant of HttpClient.HttpGrant) ret Outcome of HttpClient.Response because HttpClient.HttpFailure requires [Network] =
+##   return call HttpClient.send request(request: request, using: grant, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def send request(request of Request, using grant of HttpGrant, wait of IO.Wait) ret Outcome of Response because HttpFailure requires [Network] =
+  return call _rava_httpclient_send_request(request: request, using: grant, wait: wait)
+
+## @rava 1
+## Send one request and return its status and headers with a reader for the body.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## Make one attempt to send the request and return when the response head arrives. The body is read through the returned reader, past the buffered bound, within the download total.
+## @origin
+## The request is a value the program built; the host adds Host, framing and any credential the grant binds to the request's origin, method and path.
+## @absence
+## Without the receive-body action the reader ends at once and the host does not read the body.
+## @failure
+## Every check that needs no network runs first and fails with NotSubmitted: the URL, its scheme, origin, port, method and path, the actions, a protected name, reserved headers and the upload total. Resolution, addresses, TLS and the exchange fail with the stage that stopped; the commitment is Unknown once any byte of the request may have reached the server. An error status such as 404 is a perfect Response.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale or foreign grant value is an execution fault.
+## @authority
+## Requires Network and an HttpGrant whose origins, schemes, ports, methods, paths, actions and addresses allow the request. Protected destinations are refused under every grant. A credential the grant binds to the origin, method and path is added by the host and never seen by the program.
+## @lifecycle
+## The reader is a task-local affine resource that keeps the request's slot until it is closed; scope exit and faults close it.
+## @cancellation
+## One deadline from the wait covers the call within the profile's phase timeouts of 10 s for resolution, 10 s for connecting and 60 s idle. Immediate is UnsupportedWait. Cancellation and revocation are checked before submission and while the request runs. Each read has its own wait.
+## @cost
+## Linear in the request size; the body moves in bounded pieces and at most 256 KiB wait between the network and the program.
+## @interoperability
+## HTTP/1.1 only, one connection per request, no proxy, no cookies, no decompression and no redirects; the host sends no Accept-Encoding. TLS uses the grant's trust, public WebPKI roots or its own certificates, and always verifies the server name.
+## @compatibility
+## The labels, the issue cases and their order, and the commitment are public.
+## @verification
+## Host tests that stream past the buffered bound and count the download total; reference and native compositions.
+## @example open-response check
+## ```rava
+## domain HttpClientExampleOpenResponse
+## import Rava.HttpClient as HttpClient
+## import Rava.IO as IO
+##
+## def example(request of HttpClient.Request, using grant of HttpClient.HttpGrant) ret Outcome of HttpClient.StreamedResponse because HttpClient.HttpFailure requires [Network] =
+##   return call HttpClient.open response(request: request, using: grant, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def open response(request of Request, using grant of HttpGrant, wait of IO.Wait) ret Outcome of StreamedResponse because HttpFailure requires [Network] =
+  return call _rava_httpclient_open_response(request: request, using: grant, wait: wait)
+
+## @rava 1
+## Send the head of a request whose body the program then writes.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## Make one attempt to send the request's head and return an upload whose writer carries the body. With a length the body is sent with Content-Length, otherwise in chunked encoding. Finish upload ends it and returns the response.
+## @origin
+## The request is a value the program built, with an empty body; the host adds Host, framing and any credential the grant binds to the request.
+## @absence
+## A length of zero sends an empty body. A request with a body of its own is Denied.
+## @failure
+## Every check that needs no network runs first and fails with NotSubmitted: the URL, its scheme, origin, port, method and path, the actions, a protected name, reserved headers and the upload total. Resolution, addresses, TLS and the exchange fail with the stage that stopped; the commitment is Unknown once any byte of the request may have reached the server. An error status such as 404 is a perfect Response. Without the send-body action the upload is ActionNotGranted.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale or foreign grant value is an execution fault.
+## @authority
+## Requires Network and an HttpGrant whose origins, schemes, ports, methods, paths, actions and addresses allow the request. Protected destinations are refused under every grant. A credential the grant binds to the origin, method and path is added by the host and never seen by the program.
+## @lifecycle
+## The upload is a task-local affine resource that keeps the request's slot through finish upload and the response that follows. Abandon upload, scope exit and faults abandon the request.
+## @cancellation
+## One deadline from the wait covers the call within the profile's phase timeouts of 10 s for resolution, 10 s for connecting and 60 s idle. Immediate is UnsupportedWait. Cancellation and revocation are checked before submission and while the request runs. Each write has its own wait.
+## @cost
+## Constant before the body; each write is charged by the bytes it hands to the connection, and at most 256 KiB wait to be sent.
+## @interoperability
+## HTTP/1.1 only, one connection per request, no proxy, no cookies, no decompression and no redirects; the host sends no Accept-Encoding. TLS uses the grant's trust, public WebPKI roots or its own certificates, and always verifies the server name.
+## @compatibility
+## The labels, the issue cases and their order, and the commitment are public.
+## @verification
+## Host tests for 1 MB bodies with and without a length, the upload total and a short body; reference and native compositions.
+## @example open-upload check
+## ```rava
+## domain HttpClientExampleOpenUpload
+## import Rava.HttpClient as HttpClient
+## import Rava.IO as IO
+##
+## def example(request of HttpClient.Request, using grant of HttpClient.HttpGrant) ret Outcome of HttpClient.Upload because HttpClient.HttpFailure requires [Network] =
+##   return call HttpClient.open upload(request: request, length: absent, using: grant, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def open upload(request of Request, length of Option of Nat, using grant of HttpGrant, wait of IO.Wait) ret Outcome of Upload because HttpFailure requires [Network] =
+  return call _rava_httpclient_open_upload(request: request, length: length, using: grant, wait: wait)
+
+## @rava 1
+## End an upload's body and return the response with a reader for its body.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## Close the upload's body and wait for the response head, then return the status, the headers and a reader for the response body.
+## @origin
+## The upload comes from open upload; its writer is consumed.
+## @absence
+## An upload with no bytes written sends an empty body.
+## @failure
+## A body shorter than the length given to open upload is IncompleteUpload and the request is abandoned. Failures after the body started have the commitment Unknown.
+## @faults
+## Managed allocation limits produce R011 runtime faults. A stale or foreign upload is an execution fault.
+## @authority
+## Requires Network. The upload carries the grant it was opened under, and revocation of that grant stops it.
+## @lifecycle
+## Consumes the upload on every result; the response reader keeps the request's slot until it is closed.
+## @cancellation
+## Finishing an upload consumes it on every result; cancellation or expiry while the response is awaited abandons the request, whose commitment is then unknown.
+## @cost
+## Waits for the bytes still queued to be sent, then for the response head.
+## @interoperability
+## HTTP/1.1 only, one connection per request, no proxy, no cookies, no decompression and no redirects; the host sends no Accept-Encoding. TLS uses the grant's trust, public WebPKI roots or its own certificates, and always verifies the server name.
+## @compatibility
+## The labels, the issue cases and their order, and the commitment are public.
+## @verification
+## Host tests for finished, short and abandoned uploads; reference and native compositions.
+## @example finish-upload check
+## ```rava
+## domain HttpClientExampleFinishUpload
+## import Rava.HttpClient as HttpClient
+## import Rava.IO as IO
+##
+## def example(upload of HttpClient.Upload) ret Outcome of HttpClient.StreamedResponse because HttpClient.HttpFailure requires [Network] =
+##   return call HttpClient.finish upload(upload: upload, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def finish upload(upload of Upload, wait of IO.Wait) ret Outcome of StreamedResponse because HttpFailure requires [Network] =
+  return call _rava_httpclient_finish_upload(upload: upload, wait: wait)
+
+## @rava 1
+## Where a redirect response points, resolved against the request's URL.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## For a status of 301, 302, 303, 307 or 308 with a Location header, return that location resolved against the request's URL. Following it is a new request that the grant must allow.
+## @origin
+## The status and headers come from a response; the URL is the one the request was sent to.
+## @absence
+## Any other status, a missing Location, or a location that is not UTF-8 or does not resolve gives absent.
+## @failure
+## None; every input gives a value.
+## @faults
+## Managed allocation limits produce R011 runtime faults.
+## @authority inapplicable
+## The function only reads its arguments and reaches nothing.
+## @lifecycle
+## Pure; the result is an ordinary URL value.
+## @cancellation inapplicable
+## The function does no external work.
+## @cost
+## Linear in the headers and the location's length.
+## @interoperability
+## Locations resolve as RFC 3986 references, as Url.resolve url does.
+## @compatibility
+## The labels and the statuses that count as redirects are public.
+## @verification
+## Kernel tests for each redirect status, relative and absolute locations and other statuses.
+## @example redirect-target check
+## ```rava
+## domain HttpClientExampleRedirectTarget
+## import Rava.HttpClient as HttpClient
+## import Rava.Url as Url
+##
+## def example(response of HttpClient.Response, from url of Url.Url) ret Option of Url.Url =
+##   return call HttpClient.redirect target(status: response.status, headers: response.headers, from: url)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def redirect target(status of Nat, headers of List of ReceivedHeader, from url of Url.Url) ret Option of Url.Url =
+  return call _rava_httpclient_redirect_target(status: status, headers: headers, from: url)
+
+## @rava 1
+## Read bytes from a response body, as IO's read bytes does, needing only Network.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## The same as IO's read bytes, for HTTP streams, needing only Network.
+## @origin
+## The stream comes from open response, open upload or finish upload.
+## @absence
+## As IO's read bytes.
+## @failure
+## As IO's read bytes; the HTTP reason is carried as HttpIssue.
+## @faults
+## A stale, foreign or other-domain stream is an execution fault.
+## @authority
+## Requires Network. The stream carries the grant it was opened under, and revocation of that grant stops it.
+## @lifecycle
+## Borrows the stream for the call.
+## @cancellation
+## As IO's read bytes.
+## @cost
+## As IO's read bytes: bounded pieces, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for HTTP streams, the effect each requires and the refusal of another domain's stream.
+## @example read-from-response check
+## ```rava
+## domain HttpClientExampleReadFromResponse
+## import Rava.HttpClient as HttpClient
+## import Rava.IO as IO
+##
+## def example(from reader of IO.Reader of (HttpClient.HttpIssue, HttpClient.HttpIssue)) ret Outcome of (Option of Bytes) because IO.ReadFailure of (HttpClient.HttpIssue) requires [Network] =
+##   return call HttpClient.read from response(from: reader, maximum: 64, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def read from response(from reader of IO.Reader of (HttpIssue, HttpIssue), maximum of Nat, wait of IO.Wait) ret Outcome of (Option of Bytes) because IO.ReadFailure of (HttpIssue) requires [Network] =
+  return call _rava_httpclient_read_from_response(from: reader, maximum: maximum, wait: wait)
+
+## @rava 1
+## Close a response body's reader, as IO's close reader does, needing only Network.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## The same as IO's close reader, for HTTP streams, needing only Network.
+## @origin
+## The stream comes from open response, open upload or finish upload.
+## @absence
+## As IO's close reader.
+## @failure
+## As IO's close reader; the HTTP reason is carried as HttpIssue.
+## @faults
+## A stale, foreign or other-domain stream is an execution fault.
+## @authority
+## Requires Network. The stream carries the grant it was opened under, and revocation of that grant stops it.
+## @lifecycle
+## Consumes the stream on every result.
+## @cancellation
+## As IO's close reader.
+## @cost
+## As IO's close reader: bounded pieces, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for HTTP streams, the effect each requires and the refusal of another domain's stream.
+## @example close-response-reader check
+## ```rava
+## domain HttpClientExampleCloseResponseReader
+## import Rava.HttpClient as HttpClient
+## import Rava.IO as IO
+##
+## def example(reader of IO.Reader of (HttpClient.HttpIssue, HttpClient.HttpIssue)) ret Outcome of Unit because IO.CloseFailure of (HttpClient.HttpIssue) requires [Network] =
+##   return call HttpClient.close response reader(reader: reader)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def close response reader(reader of IO.Reader of (HttpIssue, HttpIssue)) ret Outcome of Unit because IO.CloseFailure of (HttpIssue) requires [Network] =
+  return call _rava_httpclient_close_response_reader(reader: reader)
+
+## @rava 1
+## Write bytes to an upload's body, as IO's write bytes does, needing only Network.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## The same as IO's write bytes, for HTTP streams, needing only Network.
+## @origin
+## The stream comes from open response, open upload or finish upload.
+## @absence
+## As IO's write bytes.
+## @failure
+## As IO's write bytes; the HTTP reason is carried as HttpIssue.
+## @faults
+## A stale, foreign or other-domain stream is an execution fault.
+## @authority
+## Requires Network. The stream carries the grant it was opened under, and revocation of that grant stops it.
+## @lifecycle
+## Borrows the stream for the call.
+## @cancellation
+## As IO's write bytes.
+## @cost
+## As IO's write bytes: bounded pieces, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for HTTP streams, the effect each requires and the refusal of another domain's stream.
+## @example write-to-upload check
+## ```rava
+## domain HttpClientExampleWriteToUpload
+## import Rava.HttpClient as HttpClient
+## import Rava.IO as IO
+##
+## def example(content of Bytes, to writer of IO.Writer of (HttpClient.HttpIssue, HttpClient.UploadReceipt, HttpClient.HttpIssue)) ret Outcome of IO.WriteProgress because IO.WriteFailure of (HttpClient.HttpIssue) requires [Network] =
+##   return call HttpClient.write to upload(content: content, to: writer, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def write to upload(content of Bytes, to writer of IO.Writer of (HttpIssue, UploadReceipt, HttpIssue), wait of IO.Wait) ret Outcome of IO.WriteProgress because IO.WriteFailure of (HttpIssue) requires [Network] =
+  return call _rava_httpclient_write_to_upload(content: content, to: writer, wait: wait)
+
+## @rava 1
+## Wait until an upload's written bytes were handed to the connection, as IO's flush writer does.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## The same as IO's flush writer, for HTTP streams, needing only Network.
+## @origin
+## The stream comes from open response, open upload or finish upload.
+## @absence
+## As IO's flush writer.
+## @failure
+## As IO's flush writer; the HTTP reason is carried as HttpIssue.
+## @faults
+## A stale, foreign or other-domain stream is an execution fault.
+## @authority
+## Requires Network. The stream carries the grant it was opened under, and revocation of that grant stops it.
+## @lifecycle
+## Borrows the stream for the call.
+## @cancellation
+## As IO's flush writer.
+## @cost
+## As IO's flush writer: bounded pieces, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for HTTP streams, the effect each requires and the refusal of another domain's stream.
+## @example flush-upload check
+## ```rava
+## domain HttpClientExampleFlushUpload
+## import Rava.HttpClient as HttpClient
+## import Rava.IO as IO
+##
+## def example(writer of IO.Writer of (HttpClient.HttpIssue, HttpClient.UploadReceipt, HttpClient.HttpIssue)) ret Outcome of HttpClient.UploadReceipt because IO.FlushFailure of (HttpClient.HttpIssue, HttpClient.UploadReceipt) requires [Network] =
+##   return call HttpClient.flush upload(writer: writer, wait: IO.Wait.Unbounded)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def flush upload(writer of IO.Writer of (HttpIssue, UploadReceipt, HttpIssue), wait of IO.Wait) ret Outcome of UploadReceipt because IO.FlushFailure of (HttpIssue, UploadReceipt) requires [Network] =
+  return call _rava_httpclient_flush_upload(writer: writer, wait: wait)
+
+## @rava 1
+## Abandon an upload: its body ends with an error and the request is not completed.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## The same as IO's close writer, for HTTP streams, needing only Network.
+## @origin
+## The stream comes from open response, open upload or finish upload.
+## @absence
+## As IO's close writer.
+## @failure
+## As IO's close writer; the HTTP reason is carried as HttpIssue.
+## @faults
+## A stale, foreign or other-domain stream is an execution fault.
+## @authority
+## Requires Network. The stream carries the grant it was opened under, and revocation of that grant stops it.
+## @lifecycle
+## Consumes the stream on every result.
+## @cancellation
+## As IO's close writer.
+## @cost
+## As IO's close writer: bounded pieces, charged by actual transfer.
+## @interoperability
+## Runs the same host kernel as the IO operation it mirrors; the two may be mixed on one stream.
+## @compatibility
+## The labels, the parameter and result types and the failure cases are public.
+## @verification
+## Host and engine tests for HTTP streams, the effect each requires and the refusal of another domain's stream.
+## @example abandon-upload check
+## ```rava
+## domain HttpClientExampleAbandonUpload
+## import Rava.HttpClient as HttpClient
+## import Rava.IO as IO
+##
+## def example(upload of HttpClient.Upload) ret Outcome of Unit because IO.CloseFailure of (HttpClient.HttpIssue) requires [Network] =
+##   return call HttpClient.abandon upload(upload: upload)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def abandon upload(upload of Upload) ret Outcome of Unit because IO.CloseFailure of (HttpIssue) requires [Network] =
+  return call _rava_httpclient_abandon_upload(upload: upload)
+
+## @rava 1
+## Keep only some origins of an HTTP grant.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## Return a new HttpGrant that reaches exactly the origins of the listed URLs, each of which the grant already reaches by its origins, schemes and ports. Credentials for the kept origins stay.
+## @origin
+## Arguments evaluate in written order. The grant is one the launch gave or a narrowing of it.
+## @absence
+## An empty list yields a grant that allows none of that field.
+## @failure
+## A URL with user information, an origin the grant does not reach, or a revoked or foreign grant yields Denied.
+## @faults
+## Managed allocation limits produce R011 runtime faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires Network and an HttpGrant.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and totals. Its slot is reclaimed when no value refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the arguments' total length.
+## @interoperability inapplicable
+## The narrowing reaches no external system.
+## @compatibility
+## The labels and the issue cases are public.
+## @verification
+## Host tests for each narrowing, a request beyond the parent refused, shared totals and revocation; reference and native compositions.
+## @example narrow-http-to-origins check
+## ```rava
+## domain HttpClientExampleNarrowHttpToOrigins
+## import Rava.HttpClient as HttpClient
+## import Rava.Url as Url
+##
+## def example(origins of List of Url.Url, from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+##   return call HttpClient.narrow http to origins(origins: origins, from: grant)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def narrow http to origins(origins of List of Url.Url, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+  return call _rava_httpclient_narrow_http_to_origins(origins: origins, from: grant)
+
+## @rava 1
+## Keep only some paths of an HTTP grant.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## Return a new HttpGrant whose requests must have a path within one of the prefixes, matched on whole segments, each prefix within the grant's own paths.
+## @origin
+## Arguments evaluate in written order. The grant is one the launch gave or a narrowing of it.
+## @absence
+## An empty list yields a grant that allows none of that field.
+## @failure
+## A prefix that does not start with a slash or lies outside the grant's paths, or a revoked or foreign grant, yields Denied.
+## @faults
+## Managed allocation limits produce R011 runtime faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires Network and an HttpGrant.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and totals. Its slot is reclaimed when no value refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the arguments' total length.
+## @interoperability inapplicable
+## The narrowing reaches no external system.
+## @compatibility
+## The labels and the issue cases are public.
+## @verification
+## Host tests for each narrowing, a request beyond the parent refused, shared totals and revocation; reference and native compositions.
+## @example narrow-http-to-paths check
+## ```rava
+## domain HttpClientExampleNarrowHttpToPaths
+## import Rava.HttpClient as HttpClient
+##
+## def example(from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+##   return call HttpClient.narrow http to paths(prefixes: ["/v1/"], from: grant)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def narrow http to paths(prefixes of List of String, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+  return call _rava_httpclient_narrow_http_to_paths(prefixes: prefixes, from: grant)
+
+## @rava 1
+## Keep only some methods and actions of an HTTP grant.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## Return a new HttpGrant holding exactly the listed methods and actions, each of which the grant already holds.
+## @origin
+## Arguments evaluate in written order. The grant is one the launch gave or a narrowing of it.
+## @absence
+## An empty list yields a grant that allows none of that field.
+## @failure
+## A method or action the grant does not hold, or a revoked or foreign grant, yields Denied.
+## @faults
+## Managed allocation limits produce R011 runtime faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires Network and an HttpGrant.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and totals. Its slot is reclaimed when no value refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the arguments' total length.
+## @interoperability inapplicable
+## The narrowing reaches no external system.
+## @compatibility
+## The labels and the issue cases are public.
+## @verification
+## Host tests for each narrowing, a request beyond the parent refused, shared totals and revocation; reference and native compositions.
+## @example restrict-http check
+## ```rava
+## domain HttpClientExampleRestrictHttp
+## import Rava.HttpClient as HttpClient
+##
+## def example(from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+##   return call HttpClient.restrict http(methods: [HttpClient.Method.Get], actions: [HttpClient.HttpAction.Request, HttpClient.HttpAction.ReceiveBody], from: grant)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def restrict http(methods of List of Method, actions of List of HttpAction, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+  return call _rava_httpclient_restrict_http(methods: methods, actions: actions, from: grant)
+
+## @rava 1
+## Give an HTTP grant a smaller total of uploaded bytes.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## Return a new HttpGrant whose uploads, together, stay within the total; every byte also counts against each total its ancestors have.
+## @origin
+## Arguments evaluate in written order. The grant is one the launch gave or a narrowing of it.
+## @absence
+## An empty list yields a grant that allows none of that field.
+## @failure
+## A total larger than one the grant already has, or a revoked or foreign grant, yields Denied.
+## @faults
+## Managed allocation limits produce R011 runtime faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires Network and an HttpGrant.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and totals. Its slot is reclaimed when no value refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the arguments' total length.
+## @interoperability inapplicable
+## The narrowing reaches no external system.
+## @compatibility
+## The labels and the issue cases are public.
+## @verification
+## Host tests for each narrowing, a request beyond the parent refused, shared totals and revocation; reference and native compositions.
+## @example limit-http-uploads check
+## ```rava
+## domain HttpClientExampleLimitHttpUploads
+## import Rava.HttpClient as HttpClient
+##
+## def example(from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+##   return call HttpClient.limit http uploads(to: 1048576, from: grant)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def limit http uploads(to total of Nat, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+  return call _rava_httpclient_limit_http_uploads(to: total, from: grant)
+
+## @rava 1
+## Give an HTTP grant a smaller total of downloaded bytes.
+## @capabilities ["NET-01"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.2"]
+## @meaning
+## Return a new HttpGrant whose downloads, together, stay within the total; every byte also counts against each total its ancestors have.
+## @origin
+## Arguments evaluate in written order. The grant is one the launch gave or a narrowing of it.
+## @absence
+## An empty list yields a grant that allows none of that field.
+## @failure
+## A total larger than one the grant already has, or a revoked or foreign grant, yields Denied.
+## @faults
+## Managed allocation limits produce R011 runtime faults. More than 32 narrowings in one chain, or more than 256 live grants, stop the program with a budget fault.
+## @authority
+## Requires Network and an HttpGrant.
+## @lifecycle
+## The new grant shares its ancestors' revocation, lifetime and totals. Its slot is reclaimed when no value refers to it.
+## @cancellation inapplicable
+## The narrowing changes host bookkeeping only and starts no external work.
+## @cost
+## Linear in the arguments' total length.
+## @interoperability inapplicable
+## The narrowing reaches no external system.
+## @compatibility
+## The labels and the issue cases are public.
+## @verification
+## Host tests for each narrowing, a request beyond the parent refused, shared totals and revocation; reference and native compositions.
+## @example limit-http-downloads check
+## ```rava
+## domain HttpClientExampleLimitHttpDownloads
+## import Rava.HttpClient as HttpClient
+##
+## def example(from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+##   return call HttpClient.limit http downloads(to: 1048576, from: grant)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def limit http downloads(to total of Nat, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+  return call _rava_httpclient_limit_http_downloads(to: total, from: grant)

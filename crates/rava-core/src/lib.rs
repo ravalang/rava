@@ -20,6 +20,7 @@ pub mod entry;
 pub mod environment;
 pub mod example_evidence;
 pub mod files;
+pub mod httpclient;
 pub mod io;
 pub mod lists;
 pub mod mathematics;

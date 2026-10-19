@@ -184,6 +184,7 @@ pub fn signatures(value: &Value) {
             "Rava.Failure",
             "Rava.Files",
             "Rava.Http",
+            "Rava.HttpClient",
             "Rava.IO",
             "Rava.Json",
             "Rava.List",
@@ -226,6 +227,7 @@ pub fn signatures(value: &Value) {
             "Rava.Pattern" => (287..=299).collect(),
             "Rava.Url" => (300..=314).collect(),
             "Rava.Http" => (315..=323).collect(),
+            "Rava.HttpClient" => (403..=417).collect(),
             "Rava.Random" => (140..=141).collect(),
             "Rava.Environment" => vec![142, 387],
             "Rava.IO" => [143].into_iter().chain(149..=154).collect(),
@@ -319,6 +321,7 @@ pub fn signatures(value: &Value) {
                         "Rava.Http.Cookie" => "KernelCookie",
                         "Rava.Random.Generator" => "KernelGenerator",
                         "Rava.Environment.EnvironmentGrant" => "KernelEnvironmentGrant",
+                        "Rava.HttpClient.HttpGrant" => "KernelHttpGrant",
                         "Rava.IO.Deadline" => "KernelDeadline",
                         "Rava.Security.Authenticator" => "KernelAuthenticator",
                         "Rava.Security.Digest" => "KernelDigest",
@@ -355,13 +358,15 @@ pub fn signatures(value: &Value) {
             }
         }
     }
-    // 148 is `run workers`, which lowers to a Core operation of its own.
+    // 148 is `run workers`, which lowers to a Core operation of its own; 400 to 402 are
+    // internal operations with no bundled signature.
     assert_eq!(
         codes,
         (117..=147)
             .chain(149..=154)
             .chain(158..=199)
             .chain(200..=399)
+            .chain(403..=417)
             .collect()
     );
     /// Each generic layout's base name and parameter count: a layout named
@@ -627,6 +632,9 @@ fn bridge_contract() -> Value {
                                 record("Rava.Failure.Failure<Rava.Codec.FieldIssue,Rava.Codec.CodecContext>", &[
                                     ("reason", "Rava.Codec.FieldIssue"), ("context", "Rava.Codec.CodecContext"),
                                 ]),
+                                record("Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>", &[
+                                    ("reason", "Rava.HttpClient.HttpIssue"), ("context", "Rava.HttpClient.HttpContext"),
+                                ]),
                             ],
                         },
                         {
@@ -800,6 +808,36 @@ fn bridge_contract() -> Value {
     variant("Rava.Http.HeaderNameIssue", &[("InvalidScalar", Some("Rava.String.UnexpectedScalar"))]),
     {"kind": "opaque", "name": "Rava.Http.HeaderValue", "binding": "KernelHeaderValue"},
     variant("Rava.Http.HeaderValueIssue", &[("InvalidScalar", Some("Rava.String.UnexpectedScalar"))])
+    ]},
+                    { "module": "Rava.HttpClient", "operations": [
+    requiring(op!(403, "HttpClient", "send request", ["request" => "Rava.HttpClient.Request", "using" => "Rava.HttpClient.HttpGrant", "wait" => "Rava.IO.Wait"], "Outcome<Rava.HttpClient.Response,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"), &["Network"]),
+    requiring(op!(404, "HttpClient", "open response", ["request" => "Rava.HttpClient.Request", "using" => "Rava.HttpClient.HttpGrant", "wait" => "Rava.IO.Wait"], "Outcome<Rava.HttpClient.StreamedResponse,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"), &["Network"]),
+    requiring(op!(405, "HttpClient", "open upload", ["request" => "Rava.HttpClient.Request", "length" => "Option<Nat>", "using" => "Rava.HttpClient.HttpGrant", "wait" => "Rava.IO.Wait"], "Outcome<Rava.HttpClient.Upload,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"), &["Network"]),
+    requiring(op!(406, "HttpClient", "finish upload", ["upload" => "Rava.HttpClient.Upload", "wait" => "Rava.IO.Wait"], "Outcome<Rava.HttpClient.StreamedResponse,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"), &["Network"]),
+    op!(407, "HttpClient", "redirect target", ["status" => "Nat", "headers" => "List<Rava.HttpClient.ReceivedHeader>", "from" => "Rava.Url.Url"], "Option<Rava.Url.Url>"),
+    requiring(op!(408, "HttpClient", "read from response", ["from" => "Rava.IO.Reader<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpIssue>", "maximum" => "Nat", "wait" => "Rava.IO.Wait"], "Outcome<Option<Bytes>,Rava.IO.ReadFailure<Rava.HttpClient.HttpIssue>>"), &["Network"]),
+    requiring(op!(409, "HttpClient", "close response reader", ["reader" => "Rava.IO.Reader<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpIssue>"], "Outcome<Unit,Rava.IO.CloseFailure<Rava.HttpClient.HttpIssue>>"), &["Network"]),
+    requiring(op!(410, "HttpClient", "write to upload", ["content" => "Bytes", "to" => "Rava.IO.Writer<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt,Rava.HttpClient.HttpIssue>", "wait" => "Rava.IO.Wait"], "Outcome<Rava.IO.WriteProgress,Rava.IO.WriteFailure<Rava.HttpClient.HttpIssue>>"), &["Network"]),
+    requiring(op!(411, "HttpClient", "flush upload", ["writer" => "Rava.IO.Writer<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt,Rava.HttpClient.HttpIssue>", "wait" => "Rava.IO.Wait"], "Outcome<Rava.HttpClient.UploadReceipt,Rava.IO.FlushFailure<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt>>"), &["Network"]),
+    requiring(op!(412, "HttpClient", "abandon upload", ["upload" => "Rava.HttpClient.Upload"], "Outcome<Unit,Rava.IO.CloseFailure<Rava.HttpClient.HttpIssue>>"), &["Network"]),
+    requiring(op!(413, "HttpClient", "narrow http to origins", ["origins" => "List<Rava.Url.Url>", "from" => "Rava.HttpClient.HttpGrant"], "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"), &["Network"]),
+    requiring(op!(414, "HttpClient", "narrow http to paths", ["prefixes" => "List<String>", "from" => "Rava.HttpClient.HttpGrant"], "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"), &["Network"]),
+    requiring(op!(415, "HttpClient", "restrict http", ["methods" => "List<Rava.HttpClient.Method>", "actions" => "List<Rava.HttpClient.HttpAction>", "from" => "Rava.HttpClient.HttpGrant"], "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"), &["Network"]),
+    requiring(op!(416, "HttpClient", "limit http uploads", ["to" => "Nat", "from" => "Rava.HttpClient.HttpGrant"], "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"), &["Network"]),
+    requiring(op!(417, "HttpClient", "limit http downloads", ["to" => "Nat", "from" => "Rava.HttpClient.HttpGrant"], "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"), &["Network"])
+    ], "types": [
+    variant("Rava.HttpClient.Commitment", &[("NotSubmitted", None), ("Unknown", None)]),
+    variant("Rava.HttpClient.HttpAction", &[("Request", None), ("SendBody", None), ("ReceiveBody", None)]),
+    record("Rava.HttpClient.HttpContext", &[("commitment", "Rava.HttpClient.Commitment")]),
+    {"kind": "opaque", "name": "Rava.HttpClient.HttpGrant", "binding": "KernelHttpGrant"},
+    variant("Rava.HttpClient.HttpIssue", &[("Denied", None), ("OriginNotGranted", None), ("SchemeNotGranted", None), ("PortNotGranted", None), ("MethodNotGranted", None), ("PathNotGranted", None), ("ActionNotGranted", None), ("ProtectedDestination", None), ("CredentialInUrl", None), ("ReservedHeader", None), ("UploadTooLarge", None), ("IncompleteUpload", None), ("AddressRefused", None), ("Unavailable", None), ("TlsFailure", None), ("InvalidResponse", None), ("ResponseTooLarge", None), ("HeadersTooLarge", None), ("UnsupportedScope", None), ("UnsupportedWait", None), ("DeadlineExceeded", None), ("Cancelled", None), ("Busy", None)]),
+    variant("Rava.HttpClient.Method", &[("Get", None), ("Head", None), ("Post", None), ("Put", None), ("Patch", None), ("Delete", None), ("Options", None)]),
+    record("Rava.HttpClient.ReceivedHeader", &[("name", "Rava.Http.HeaderName"), ("value", "Bytes")]),
+    record("Rava.HttpClient.Request", &[("method", "Rava.HttpClient.Method"), ("url", "Rava.Url.Url"), ("headers", "List<Rava.Http.Header>"), ("body", "Bytes")]),
+    record("Rava.HttpClient.Response", &[("status", "Nat"), ("headers", "List<Rava.HttpClient.ReceivedHeader>"), ("body", "Bytes")]),
+    record("Rava.HttpClient.StreamedResponse", &[("status", "Nat"), ("headers", "List<Rava.HttpClient.ReceivedHeader>"), ("body", "Rava.IO.Reader<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpIssue>")]),
+    record("Rava.HttpClient.Upload", &[("body", "Rava.IO.Writer<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt,Rava.HttpClient.HttpIssue>")]),
+    record("Rava.HttpClient.UploadReceipt", &[("sent", "Nat")])
     ]},
                         {
                             "module": "Rava.Random",

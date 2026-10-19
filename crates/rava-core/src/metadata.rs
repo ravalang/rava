@@ -63,6 +63,7 @@ pub enum TypeRole {
     HeaderValue = 55,
     HeaderName = 54,
     Url = 53,
+    HttpGrant = 58,
 }
 impl TypeRole {
     /// A bundled opaque carrier's role (`standard::CARRIERS`).
@@ -128,6 +129,7 @@ impl TypeRole {
             55 => Ok(Self::HeaderValue),
             54 => Ok(Self::HeaderName),
             53 => Ok(Self::Url),
+            58 => Ok(Self::HttpGrant),
 
             _ => Err(err(V::UnknownNormalizedTypeRole)),
         }
@@ -398,6 +400,7 @@ pub(crate) fn verify_metadata(
             | TypeRole::EntropyGrant
             | TypeRole::SecretGrant
             | TypeRole::SecretExportGrant
+            | TypeRole::HttpGrant
             | TypeRole::Url
             | TypeRole::HeaderName
             | TypeRole::HeaderValue

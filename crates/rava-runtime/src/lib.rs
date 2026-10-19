@@ -42,6 +42,7 @@ mod console;
 mod environment;
 mod files;
 mod files_snapshot;
+mod httpclient;
 mod io;
 mod time;
 mod time_text;

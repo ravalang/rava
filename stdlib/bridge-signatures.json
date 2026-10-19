@@ -1485,6 +1485,20 @@
           ],
           "kind": "record",
           "name": "Rava.Failure.Failure<Rava.Codec.FieldIssue,Rava.Codec.CodecContext>"
+        },
+        {
+          "fields": [
+            {
+              "name": "reason",
+              "type": "Rava.HttpClient.HttpIssue"
+            },
+            {
+              "name": "context",
+              "type": "Rava.HttpClient.HttpContext"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>"
         }
       ]
     },
@@ -2631,6 +2645,591 @@
               "payload": "Rava.String.UnexpectedScalar"
             }
           ]
+        }
+      ]
+    },
+    {
+      "module": "Rava.HttpClient",
+      "operations": [
+        {
+          "code": 403,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_send_request",
+          "name": "send request",
+          "parameters": [
+            {
+              "label": "request",
+              "type": "Rava.HttpClient.Request"
+            },
+            {
+              "label": "using",
+              "type": "Rava.HttpClient.HttpGrant"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.Response,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"
+        },
+        {
+          "code": 404,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_open_response",
+          "name": "open response",
+          "parameters": [
+            {
+              "label": "request",
+              "type": "Rava.HttpClient.Request"
+            },
+            {
+              "label": "using",
+              "type": "Rava.HttpClient.HttpGrant"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.StreamedResponse,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"
+        },
+        {
+          "code": 405,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_open_upload",
+          "name": "open upload",
+          "parameters": [
+            {
+              "label": "request",
+              "type": "Rava.HttpClient.Request"
+            },
+            {
+              "label": "length",
+              "type": "Option<Nat>"
+            },
+            {
+              "label": "using",
+              "type": "Rava.HttpClient.HttpGrant"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.Upload,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"
+        },
+        {
+          "code": 406,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_finish_upload",
+          "name": "finish upload",
+          "parameters": [
+            {
+              "label": "upload",
+              "type": "Rava.HttpClient.Upload"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.StreamedResponse,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"
+        },
+        {
+          "code": 407,
+          "effects": [],
+          "intrinsic": "_rava_httpclient_redirect_target",
+          "name": "redirect target",
+          "parameters": [
+            {
+              "label": "status",
+              "type": "Nat"
+            },
+            {
+              "label": "headers",
+              "type": "List<Rava.HttpClient.ReceivedHeader>"
+            },
+            {
+              "label": "from",
+              "type": "Rava.Url.Url"
+            }
+          ],
+          "result": "Option<Rava.Url.Url>"
+        },
+        {
+          "code": 408,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_read_from_response",
+          "name": "read from response",
+          "parameters": [
+            {
+              "label": "from",
+              "type": "Rava.IO.Reader<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpIssue>"
+            },
+            {
+              "label": "maximum",
+              "type": "Nat"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Option<Bytes>,Rava.IO.ReadFailure<Rava.HttpClient.HttpIssue>>"
+        },
+        {
+          "code": 409,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_close_response_reader",
+          "name": "close response reader",
+          "parameters": [
+            {
+              "label": "reader",
+              "type": "Rava.IO.Reader<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpIssue>"
+            }
+          ],
+          "result": "Outcome<Unit,Rava.IO.CloseFailure<Rava.HttpClient.HttpIssue>>"
+        },
+        {
+          "code": 410,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_write_to_upload",
+          "name": "write to upload",
+          "parameters": [
+            {
+              "label": "content",
+              "type": "Bytes"
+            },
+            {
+              "label": "to",
+              "type": "Rava.IO.Writer<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt,Rava.HttpClient.HttpIssue>"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.IO.WriteProgress,Rava.IO.WriteFailure<Rava.HttpClient.HttpIssue>>"
+        },
+        {
+          "code": 411,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_flush_upload",
+          "name": "flush upload",
+          "parameters": [
+            {
+              "label": "writer",
+              "type": "Rava.IO.Writer<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt,Rava.HttpClient.HttpIssue>"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.UploadReceipt,Rava.IO.FlushFailure<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt>>"
+        },
+        {
+          "code": 412,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_abandon_upload",
+          "name": "abandon upload",
+          "parameters": [
+            {
+              "label": "upload",
+              "type": "Rava.HttpClient.Upload"
+            }
+          ],
+          "result": "Outcome<Unit,Rava.IO.CloseFailure<Rava.HttpClient.HttpIssue>>"
+        },
+        {
+          "code": 413,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_narrow_http_to_origins",
+          "name": "narrow http to origins",
+          "parameters": [
+            {
+              "label": "origins",
+              "type": "List<Rava.Url.Url>"
+            },
+            {
+              "label": "from",
+              "type": "Rava.HttpClient.HttpGrant"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"
+        },
+        {
+          "code": 414,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_narrow_http_to_paths",
+          "name": "narrow http to paths",
+          "parameters": [
+            {
+              "label": "prefixes",
+              "type": "List<String>"
+            },
+            {
+              "label": "from",
+              "type": "Rava.HttpClient.HttpGrant"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"
+        },
+        {
+          "code": 415,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_restrict_http",
+          "name": "restrict http",
+          "parameters": [
+            {
+              "label": "methods",
+              "type": "List<Rava.HttpClient.Method>"
+            },
+            {
+              "label": "actions",
+              "type": "List<Rava.HttpClient.HttpAction>"
+            },
+            {
+              "label": "from",
+              "type": "Rava.HttpClient.HttpGrant"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"
+        },
+        {
+          "code": 416,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_limit_http_uploads",
+          "name": "limit http uploads",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "Nat"
+            },
+            {
+              "label": "from",
+              "type": "Rava.HttpClient.HttpGrant"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"
+        },
+        {
+          "code": 417,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_httpclient_limit_http_downloads",
+          "name": "limit http downloads",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "Nat"
+            },
+            {
+              "label": "from",
+              "type": "Rava.HttpClient.HttpGrant"
+            }
+          ],
+          "result": "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>"
+        }
+      ],
+      "types": [
+        {
+          "cases": [
+            {
+              "name": "NotSubmitted",
+              "payload": null
+            },
+            {
+              "name": "Unknown",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.HttpClient.Commitment"
+        },
+        {
+          "cases": [
+            {
+              "name": "Request",
+              "payload": null
+            },
+            {
+              "name": "SendBody",
+              "payload": null
+            },
+            {
+              "name": "ReceiveBody",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.HttpClient.HttpAction"
+        },
+        {
+          "fields": [
+            {
+              "name": "commitment",
+              "type": "Rava.HttpClient.Commitment"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.HttpClient.HttpContext"
+        },
+        {
+          "binding": "KernelHttpGrant",
+          "kind": "opaque",
+          "name": "Rava.HttpClient.HttpGrant"
+        },
+        {
+          "cases": [
+            {
+              "name": "Denied",
+              "payload": null
+            },
+            {
+              "name": "OriginNotGranted",
+              "payload": null
+            },
+            {
+              "name": "SchemeNotGranted",
+              "payload": null
+            },
+            {
+              "name": "PortNotGranted",
+              "payload": null
+            },
+            {
+              "name": "MethodNotGranted",
+              "payload": null
+            },
+            {
+              "name": "PathNotGranted",
+              "payload": null
+            },
+            {
+              "name": "ActionNotGranted",
+              "payload": null
+            },
+            {
+              "name": "ProtectedDestination",
+              "payload": null
+            },
+            {
+              "name": "CredentialInUrl",
+              "payload": null
+            },
+            {
+              "name": "ReservedHeader",
+              "payload": null
+            },
+            {
+              "name": "UploadTooLarge",
+              "payload": null
+            },
+            {
+              "name": "IncompleteUpload",
+              "payload": null
+            },
+            {
+              "name": "AddressRefused",
+              "payload": null
+            },
+            {
+              "name": "Unavailable",
+              "payload": null
+            },
+            {
+              "name": "TlsFailure",
+              "payload": null
+            },
+            {
+              "name": "InvalidResponse",
+              "payload": null
+            },
+            {
+              "name": "ResponseTooLarge",
+              "payload": null
+            },
+            {
+              "name": "HeadersTooLarge",
+              "payload": null
+            },
+            {
+              "name": "UnsupportedScope",
+              "payload": null
+            },
+            {
+              "name": "UnsupportedWait",
+              "payload": null
+            },
+            {
+              "name": "DeadlineExceeded",
+              "payload": null
+            },
+            {
+              "name": "Cancelled",
+              "payload": null
+            },
+            {
+              "name": "Busy",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.HttpClient.HttpIssue"
+        },
+        {
+          "cases": [
+            {
+              "name": "Get",
+              "payload": null
+            },
+            {
+              "name": "Head",
+              "payload": null
+            },
+            {
+              "name": "Post",
+              "payload": null
+            },
+            {
+              "name": "Put",
+              "payload": null
+            },
+            {
+              "name": "Patch",
+              "payload": null
+            },
+            {
+              "name": "Delete",
+              "payload": null
+            },
+            {
+              "name": "Options",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.HttpClient.Method"
+        },
+        {
+          "fields": [
+            {
+              "name": "name",
+              "type": "Rava.Http.HeaderName"
+            },
+            {
+              "name": "value",
+              "type": "Bytes"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.HttpClient.ReceivedHeader"
+        },
+        {
+          "fields": [
+            {
+              "name": "method",
+              "type": "Rava.HttpClient.Method"
+            },
+            {
+              "name": "url",
+              "type": "Rava.Url.Url"
+            },
+            {
+              "name": "headers",
+              "type": "List<Rava.Http.Header>"
+            },
+            {
+              "name": "body",
+              "type": "Bytes"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.HttpClient.Request"
+        },
+        {
+          "fields": [
+            {
+              "name": "status",
+              "type": "Nat"
+            },
+            {
+              "name": "headers",
+              "type": "List<Rava.HttpClient.ReceivedHeader>"
+            },
+            {
+              "name": "body",
+              "type": "Bytes"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.HttpClient.Response"
+        },
+        {
+          "fields": [
+            {
+              "name": "status",
+              "type": "Nat"
+            },
+            {
+              "name": "headers",
+              "type": "List<Rava.HttpClient.ReceivedHeader>"
+            },
+            {
+              "name": "body",
+              "type": "Rava.IO.Reader<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpIssue>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.HttpClient.StreamedResponse"
+        },
+        {
+          "fields": [
+            {
+              "name": "body",
+              "type": "Rava.IO.Writer<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt,Rava.HttpClient.HttpIssue>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.HttpClient.Upload"
+        },
+        {
+          "fields": [
+            {
+              "name": "sent",
+              "type": "Nat"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.HttpClient.UploadReceipt"
         }
       ]
     },

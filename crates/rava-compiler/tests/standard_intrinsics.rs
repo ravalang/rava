@@ -303,6 +303,7 @@ fn serialized_signatures_exactly_match_the_closed_core_bridge() {
         .chain(rava_core::toml::OPERATIONS)
         .chain(rava_core::files::OPERATIONS)
         .chain(rava_core::console::OPERATIONS)
+        .chain(rava_core::httpclient::OPERATIONS)
         .chain(rava_core::time::OPERATIONS)
         .chain(rava_core::texts::OPERATIONS)
         .chain(rava_core::lists::OPERATIONS)
@@ -310,7 +311,7 @@ fn serialized_signatures_exactly_match_the_closed_core_bridge() {
         .chain(rava_core::mathematics::OPERATIONS)
         .collect::<Vec<_>>();
     assert_eq!(operations.len(), core.len());
-    assert_eq!(operations.len(), 279);
+    assert_eq!(operations.len(), 294);
     let mut seen = std::collections::BTreeSet::new();
     for (module, row) in operations {
         let operation = core

@@ -159,10 +159,10 @@ pub fn operation(domain: &str, id: &str) -> Option<&'static HostOperation> {
                 .any(|kind| kind.owner == domain)
         })
         .find_map(|extension| extension.operation(id))
-        // Rava.Console's and Rava.Files's stream operations are registered with the IO
-        // extension, which owns the Reader and Writer kinds they use.
+        // Rava.Console's, Rava.Files's and Rava.HttpClient's stream operations are registered
+        // with the IO extension, which owns the Reader and Writer kinds they use.
         .or_else(|| {
-            matches!(domain, "Rava.Console" | "Rava.Files")
+            matches!(domain, "Rava.Console" | "Rava.Files" | "Rava.HttpClient")
                 .then(|| IO.operation(id))
                 .flatten()
         })
@@ -515,6 +515,124 @@ pub const IO: HostExtension = HostExtension {
             settlement_evidence: "Rava.IO.CloseFailure",
             cancellation_contract: io_contracts::CLOSE,
         },
+        // Rava.HttpClient's stream operations: the same kernels on the shared Reader and Writer
+        // kinds, needing only Network. Finishing or abandoning an upload consumes its writer.
+        HostOperation {
+            id: "read from response",
+            parameters: &[
+                (
+                    "from",
+                    "Rava.IO.Reader<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpIssue>",
+                ),
+                ("maximum", "Nat"),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Option<Bytes>,Rava.IO.ReadFailure<Rava.HttpClient.HttpIssue>>",
+            effects: &["Network"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Reader",
+                usage: ResourceUsage::BorrowForCall,
+            }],
+            commit_evidence: Some("Rava.IO.ReadFailure"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::READ,
+        },
+        HostOperation {
+            id: "close response reader",
+            parameters: &[(
+                "reader",
+                "Rava.IO.Reader<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpIssue>",
+            )],
+            result: "Outcome<Unit,Rava.IO.CloseFailure<Rava.HttpClient.HttpIssue>>",
+            effects: &["Network"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Reader",
+                usage: ResourceUsage::Consume,
+            }],
+            commit_evidence: None,
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::CLOSE,
+        },
+        HostOperation {
+            id: "write to upload",
+            parameters: &[
+                ("content", "Bytes"),
+                (
+                    "to",
+                    "Rava.IO.Writer<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt,Rava.HttpClient.HttpIssue>",
+                ),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Rava.IO.WriteProgress,Rava.IO.WriteFailure<Rava.HttpClient.HttpIssue>>",
+            effects: &["Network"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 1,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::BorrowForCall,
+            }],
+            commit_evidence: Some("Rava.IO.WriteProgress"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::WRITE,
+        },
+        HostOperation {
+            id: "flush upload",
+            parameters: &[
+                (
+                    "writer",
+                    "Rava.IO.Writer<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt,Rava.HttpClient.HttpIssue>",
+                ),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Rava.HttpClient.UploadReceipt,Rava.IO.FlushFailure<Rava.HttpClient.HttpIssue,Rava.HttpClient.UploadReceipt>>",
+            effects: &["Network"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::BorrowForCall,
+            }],
+            commit_evidence: Some("Rava.HttpClient.UploadReceipt"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::FLUSH,
+        },
+        HostOperation {
+            id: "finish upload",
+            parameters: &[
+                ("upload", "Rava.HttpClient.Upload"),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Rava.HttpClient.StreamedResponse,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>",
+            effects: &["Network"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::Consume,
+            }],
+            commit_evidence: Some("Rava.HttpClient.HttpContext"),
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::FINISH_UPLOAD,
+        },
+        HostOperation {
+            id: "abandon upload",
+            parameters: &[("upload", "Rava.HttpClient.Upload")],
+            result: "Outcome<Unit,Rava.IO.CloseFailure<Rava.HttpClient.HttpIssue>>",
+            effects: &["Network"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.IO.Writer",
+                usage: ResourceUsage::Consume,
+            }],
+            commit_evidence: None,
+            settlement_evidence: "Rava.IO.CloseFailure",
+            cancellation_contract: io_contracts::CLOSE,
+        },
     ],
     contracts: &[
         Contract {
@@ -533,6 +651,10 @@ pub const IO: HostExtension = HostExtension {
             digest: io_contracts::CLOSE,
             text: "Closing is admitted during cancellation and revocation; it waits for running work, never flushes and releases the resource once.",
         },
+        Contract {
+            digest: io_contracts::FINISH_UPLOAD,
+            text: "Finishing an upload consumes it on every result; cancellation or expiry while the response is awaited abandons the request, whose commitment is then unknown.",
+        },
     ],
     evidence_schema: "rava.io.evidence/1",
 };
@@ -543,6 +665,8 @@ mod io_contracts {
     pub const WRITE: &str = "21cec38fc5e71d3d1022996632a580fa089ad15bcdc3efb98f83a7c650c7c8f0";
     pub const FLUSH: &str = "512c4c4438eae6b183483674c86f84ef34aab3a0e31e0be9a730466671825f69";
     pub const CLOSE: &str = "be255a640d400b2c6f8f092f82b16303ef601464c486517e37329f66b3ba9dce";
+    pub const FINISH_UPLOAD: &str =
+        "520afe924643ac6867aa7431c2a2dc5b37a20113e4e33e460a2bd47d85791df1";
 }
 
 /// The test registration's grant kind for memory readers and writers
@@ -566,8 +690,8 @@ pub mod test_io {
     };
 
     /// The registered extensions with the test registration's grant kind.
-    pub static WITH_REGISTERED: [HostExtension; 6] =
-        [IO, WORK, SECURITY, FILES, CONSOLE, EXTENSION];
+    pub static WITH_REGISTERED: [HostExtension; 7] =
+        [IO, WORK, SECURITY, FILES, CONSOLE, HTTP_CLIENT, EXTENSION];
 }
 
 /// `rava.work` (Design 112, WP06 increment 4; Design 63 sections 5 and 6):
