@@ -139,7 +139,19 @@ impl<'a> Checker<'a> {
                 }
                 (Statement::Yield(value, target), exits)
             }
-            ast::Statement::Perform(value) | ast::Statement::Match(value) => {
+            ast::Statement::Perform(syntax) => {
+                let value = match self.expr(syntax, ctx, Some(Ty::Unit)) {
+                    Ok(value) => value,
+                    Err(mut diagnostic) if diagnostic.code == "E_TYPE" => {
+                        self.unused_result(syntax, ctx, &mut diagnostic);
+                        return Err(diagnostic);
+                    }
+                    Err(diagnostic) => return Err(diagnostic),
+                };
+                let exits = value.exits.clone();
+                (Statement::Perform(value), exits)
+            }
+            ast::Statement::Match(value) => {
                 let value = self.expr(value, ctx, Some(Ty::Unit))?;
                 let exits = value.exits.clone();
                 (Statement::Perform(value), exits)
@@ -328,5 +340,73 @@ impl<'a> Checker<'a> {
             },
             exits,
         ))
+    }
+}
+
+impl Checker<'_> {
+    /// A `perform` that receives an Outcome, an Option or an Assessment says what the call can
+    /// do and what the writer can write: pass a failure on with `?` when the function's result
+    /// can carry it, or decide what happens with `when`.
+    fn unused_result(&mut self, syntax: &ast::Expr, ctx: &Context, diagnostic: &mut Diagnostic) {
+        let mut probe = ctx.clone();
+        let Ok(found) = self.transaction(|c| {
+            let value = c.expr(syntax, &mut probe, None)?;
+            c.solver.resolve_checked(&value.ty, value.span)
+        }) else {
+            return;
+        };
+        let Ty::Named(carrier, arguments) = &found else {
+            return;
+        };
+        let (written, call) = match &syntax.kind {
+            ast::ExprKind::Call { name, .. } => {
+                let shown = name.rsplit('.').next().unwrap_or(name).to_owned();
+                (format!("`{shown}`"), format!("call {name}(…)"))
+            }
+            _ => ("This expression".to_owned(), "…".to_owned()),
+        };
+        let (headline, help) = match carrier.as_str() {
+            "Outcome" if arguments.len() == 2 => {
+                let reason = &arguments[1];
+                let result = self.solver.resolve_checked(&ctx.result, syntax.span).ok();
+                let pass = match &result {
+                    Some(Ty::Named(name, outer)) if name == "Outcome" && outer.len() == 2 => {
+                        if outer[1] == *reason {
+                            Some(format!("Write `perform ({call})?` to pass the failure on"))
+                        } else {
+                            self.source_cases(&outer[1], syntax.span).ok().and_then(|cases| {
+                                cases.into_iter().find(|(_, payload)| payload.as_ref() == Some(reason)).map(
+                                    |(case, _)| {
+                                        format!(
+                                            "Write `perform ({call})? because {case}` to pass the failure on as `{case}`"
+                                        )
+                                    },
+                                )
+                            })
+                        }
+                    }
+                    _ => None,
+                };
+                let decide = "decide what happens with `when … is imperfect with …`";
+                (
+                    format!("{written} can fail, so its result has to be used."),
+                    match pass {
+                        Some(pass) => format!("{pass}, or {decide}."),
+                        None => "Decide what happens with `when … is perfect with value then … is imperfect with issue then …`.".to_owned(),
+                    },
+                )
+            }
+            "Option" => (
+                format!("{written} can find nothing, so its result has to be used."),
+                "Decide what happens with `when … is present with value then … is absent then …`.".to_owned(),
+            ),
+            "Assessment" => (
+                format!("{written} can report concerns, so its result has to be used."),
+                "Read its concerns with `….concerns`, or keep the assessment with `let`.".to_owned(),
+            ),
+            _ => return,
+        };
+        diagnostic.message = headline.into_boxed_str();
+        diagnostic.notes = vec![help];
     }
 }

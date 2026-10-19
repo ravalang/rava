@@ -345,3 +345,35 @@ fn a_failed_rule_says_what_failed_and_gives_its_evidence() {
         );
     }
 }
+
+#[test]
+fn one_mistake_gets_one_message() {
+    let message = refused(
+        "type Report has\n  total of Number\n\nrule complete for Report =\n  it.total > 0\n\ndef payment(for checked of Validated of Report by complete) ret Number =\n  return checked.value.total\n\ndef money(amount of Number) ret String =\n  return \"paid\"\n\ndef line(report of Report) ret String =\n  return call concatenate(left: \"paid \", right: call money(amount: call payment(for: report)))\n\ndef main() ret String =\n  return call line(report: Report { total: 5 })\n",
+    );
+    assert!(
+        message.contains("`for:` needs Validated of (Report) by complete. This argument is Report."),
+        "{message}"
+    );
+    assert!(!message.contains("argument of `money`"), "{message}");
+    assert!(!message.contains("concatenate"), "{message}");
+}
+
+#[test]
+fn an_ignored_result_says_what_can_happen() {
+    let passing = refused(
+        "import Rava.Console as Terminal\n\ndef greet(using console of Console) ret Outcome of Unit because Terminal.PrintFailure requires [Console] =\n  perform call Terminal.print line(value: \"hello\", using: console)\n  return perfect with ()\n\ndef main(using console of Console) ret Bool requires [Console] =\n  return true\n",
+    );
+    assert!(passing.contains("`print line` can fail, so its result has to be used."), "{passing}");
+    assert!(
+        passing.contains("Write `perform (call Terminal.print line(…))?` to pass the failure on"),
+        "{passing}"
+    );
+    let deciding = refused(
+        "import Rava.Console as Terminal\n\ndef main(using console of Console) ret Int requires [Console] =\n  perform call Terminal.print line(value: \"hello\", using: console)\n  return 0\n",
+    );
+    assert!(
+        deciding.contains("Decide what happens with `when … is perfect with value then"),
+        "{deciding}"
+    );
+}

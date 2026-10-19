@@ -578,7 +578,9 @@ impl Solver {
                         origins.extend(previous.iter().cloned());
                     }
                 }
-                origins.extend(self.expectations.iter().cloned());
+                // The innermost expectation is the one that failed. The ones around it, from
+                // enclosing calls and branches, restate the same mistake and are left out.
+                origins.extend(self.expectations.last().cloned());
                 for origin in &mut origins {
                     origin.ty = self.resolve_checked(&origin.ty, span)?;
                 }
