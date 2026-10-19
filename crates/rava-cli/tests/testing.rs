@@ -207,3 +207,32 @@ fn hidden_worker_rejects_unpaired_invocation_without_creating_runtime_output() {
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
 }
+
+/// A file named without its folder is tested from the current folder on both engines.
+#[test]
+fn a_file_named_without_its_folder_is_tested_from_the_current_folder() {
+    let fixture = Fixture::new(TWO);
+    for reference in [true, false] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_rava"));
+        for (key, _) in std::env::vars_os() {
+            if key.to_string_lossy().starts_with("RAVA_") && key != "RAVA_RUNTIME_LIB" {
+                command.env_remove(key);
+            }
+        }
+        command
+            .args(["test", "checks.rava", "--json"])
+            .current_dir(&fixture.root)
+            .env("RAVA_STANDARD_LIBRARY", &fixture.bundle);
+        if reference {
+            command.arg("--reference");
+        }
+        let output = command.output().unwrap();
+        let result = report(&output, "failed");
+        assert_eq!(
+            result["receipts"].as_array().unwrap().len(),
+            2,
+            "{reference}"
+        );
+        assert_eq!(result["receipts"][1]["status"], "passed", "{reference}");
+    }
+}
