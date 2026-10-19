@@ -409,8 +409,8 @@ Generator never satisfies an entropy grant.
 ## Language 0.0.2: environment, waits, workers, byte streams and security
 
 A package selects language 0.0.2 with `language = "0.0.2"` in its manifest's `[project]` table.
-These four modules need it, and so do `Rava.Files`, `Rava.Console`, `Rava.Time` and
-`Rava.HttpClient`, which are built on `Rava.IO`'s readers, writers and waits: a module needs the latest language that any module it
+These four modules need it, and so do `Rava.Files`, `Rava.Console`, `Rava.Time`,
+`Rava.HttpClient` and `Rava.Database`, which are built on `Rava.IO`'s readers, writers and waits: a module needs the latest language that any module it
 depends on needs. A 0.0.1 package that selects one is refused with "`Rava.IO` needs language
 0.0.2." Language 0.0.2 also adds the `Environment` and `Secret` effects.
 
@@ -964,6 +964,34 @@ may have reached the server: `NotSubmitted` when nothing was sent, and `Unknown`
 may have been. Each call is one attempt over HTTP/1.1, with no redirects, retries, proxies,
 cookies or decompression, and one deadline from the `wait` covers it within phase timeouts of
 10 s for resolution, 10 s for connecting and 60 s idle.
+
+## Databases
+
+`Rava.Database` opens SQLite 3.53.2 databases under a `DatabaseGrant`, which a launch gives
+with a `database` grant (`docs/guides/GRANTS.md`). Its effectful operations require
+`[FileRead, FileWrite, Network, State]`, the same ceiling for every driver.
+
+- `lease database` takes a clean session from the grant's pool. `execute statement` runs one
+  statement that returns no rows, and `query rows` starts one that does, returning a cursor.
+  `next row` reads one row at a time, `finish rows` drains the rest and returns the lease, and
+  `abandon rows` stops the statement and discards the session.
+- `begin transaction`, `commit transaction` and `rollback transaction` manage one transaction;
+  SQLite admits `Serializable` only. `release database` returns an idle session to its pool,
+  and `close database` discards it, rolling back an open transaction and never committing.
+- Every one of these consumes its lease or cursor and returns a fresh one, and a failure
+  settles the session before it returns, keeping what is known of commitment: `NotSubmitted`,
+  `InTransaction`, `Committed`, `RolledBack` or `Unknown`.
+- `column value`, `named column`, `column integer`, `column string`, `column bytes`,
+  `column decimal` and `at database column` read rows without any effect.
+- `migration status` and `apply migrations` run a plan of named steps, each step with its
+  journal row in one transaction, and refuse a history that is not a prefix of the plan.
+- `select database`, `restrict database` and `limit database storage` narrow the grant.
+
+A statement's placeholders are exactly `?1` to `?n`. SQLite takes Integer, Approximate,
+Characters and Binary parameters and their typed NULLs; Boolean and Decimal are encoded by the
+application. Cells keep SQLite's actual storage class, and a REAL that is not finite is
+`OutOfRange`. Application SQL cannot call SQLite's clock and randomness functions or its
+connection-history functions, and pragmas, attachment and transaction statements are refused.
 
 ## CSV rows and codecs
 

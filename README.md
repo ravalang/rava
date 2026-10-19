@@ -39,10 +39,10 @@ The bundled standard library has 24 modules, imported explicitly and listed in a
 - programs and their inputs: `Rava.Arguments`, `Rava.Environment`, `Rava.Failure`,
   `Rava.Security`;
 - resources and work: `Rava.IO`, `Rava.Work`, `Rava.Files`, `Rava.Console`, `Rava.Time`,
-  `Rava.HttpClient`.
+  `Rava.HttpClient`, `Rava.Database`.
 
 `Rava.Environment`, `Rava.IO`, `Rava.Work`, `Rava.Security`, `Rava.Files`, `Rava.Console`,
-`Rava.Time` and `Rava.HttpClient` need language 0.0.2. [STANDARD-LIBRARY.md](docs/spec/v0.1/STANDARD-LIBRARY.md)
+`Rava.Time`, `Rava.HttpClient` and `Rava.Database` need language 0.0.2. [STANDARD-LIBRARY.md](docs/spec/v0.1/STANDARD-LIBRARY.md)
 specifies every module.
 
 ## Build and test

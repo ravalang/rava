@@ -121,6 +121,7 @@ rava run --manifest rava.toml --grants copy-policy.toml
 | `secret` | `slots`, `create` | `maximum_live_handles`, `maximum_live_bytes`, `maximum_in_flight`, `maximum_operations`, `maximum_password_operations` |
 | `secret-export` | `from`, `purposes` | `maximum_export_bytes`, `maximum_calls` |
 | `provider` | `operations`, `endpoints`, `credential_env` | `maximum_message_bytes`, `timeout_nanoseconds`, `maximum_calls` |
+| `database` | `driver` (`sqlite-v1`), `root` (a folder), `databases` (a list of file names or `"any"`), `actions` from `read`, `write`, `create`, `migrate` | `maximum_live_leases` (8), `maximum_waiters` (32), `maximum_native_bytes` (64 MiB per session), `pool_reuse` (true); `maximum_storage_bytes`, `maximum_operations`, `maximum_work` (no totals); `maximum_rows`, `maximum_result_bytes` (per statement, none) |
 | `http-client` | `origins`, `schemes`, `ports`, `methods`, `actions` from `request`, `send-body`, `receive-body`, `paths`, `address_classes` or `address_cidrs`, `tls_trust`, `credentials` | `maximum_upload_bytes`, `maximum_download_bytes` (no totals), `maximum_buffered_response_bytes` (8 MiB), `maximum_active_requests` (8), `maximum_pending_requests` (32) |
 
 A limit is a nonnegative integer in the unit its name states.
@@ -179,6 +180,32 @@ address the name resolves to and connects only to those. Each call is one attemp
 with no redirects, retries, proxies, cookies or decompression, and the host sets `Host` and the
 framing headers itself.
 
+## Open a database
+
+A `database` grant lets a program open SQLite databases in one folder through
+`Rava.Database`:
+
+```toml
+[grants.tenants]
+kind = "database"
+driver = "sqlite-v1"
+root = "tenants"
+databases = "any"          # or a list: ["orders.db"]
+actions = ["read", "write", "create"]
+```
+
+- The folder is pinned when the launch starts, and every file is opened inside it without
+  following links. Only a database file and its `-journal` are ever opened, and a file replaced
+  under the same name is refused.
+- A program chooses one database with `select database`, which takes the name as data, so one
+  grant can serve a database per tenant. `lease database` needs a grant that names exactly one.
+- Each statement is checked by what it does: reading table data needs `read`, changing data
+  needs `write`, and schema changes run only through `apply migrations`, which needs `migrate`.
+  An `INSERT` with `RETURNING` needs both `write` and `read`, and a grant without `write`
+  opens its files read-only.
+- Every grant narrowed from a launch grant shares its pool of sessions, so a thousand selected
+  tenants still use at most `maximum_live_leases` connections.
+
 ## Optional grants
 
 From language 0.0.3, an entry parameter may be `Option of` a grant kind, for a feature the
@@ -222,6 +249,9 @@ the original's revocation, lifetime and totals. Asking for more than the grant h
 | `narrow http to paths` | path prefixes within the grant's own |
 | `restrict http` | exactly the listed methods and `HttpAction` cases, each already held |
 | `limit http uploads`, `limit http downloads` | a byte total, no larger than any total the grant already has |
+| `select database` (`Rava.Database`) | one database by name, allowed by the grant; `create` lets acquisition create it |
+| `restrict database` | exactly the listed `DatabaseAction` cases, each already held |
+| `limit database storage` | a storage total, no larger than any total the grant already has |
 
 Every byte read or written through a narrowed grant also counts against each total above it, so
 two narrowings with a total of 10 under a grant with a total of 15 read at most 15 together.
