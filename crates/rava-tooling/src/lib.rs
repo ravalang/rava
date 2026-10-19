@@ -751,6 +751,25 @@ mod tests {
         out
     }
 
+    /// Whether `formatted` is `original` with balanced parentheses added and nothing else
+    /// changed: the formatter adds the parentheses an operator break needs.
+    fn with_added_parentheses(original: &[String], formatted: &[String]) -> bool {
+        let mut next = original.iter().peekable();
+        let mut open = 0usize;
+        for token in formatted {
+            if next.peek() == Some(&token) {
+                next.next();
+                continue;
+            }
+            match token.as_str() {
+                "(" => open += 1,
+                ")" if open > 0 => open -= 1,
+                _ => return false,
+            }
+        }
+        next.peek().is_none() && open == 0
+    }
+
     fn lexical_payloads(text: &str) -> Vec<String> {
         let source = source("payloads.rava", text);
         rava_syntax::lex(&source)
@@ -854,7 +873,8 @@ def search with any Item(in items of List of Item) ret Option of Item =
   let predicate as Function(item of Int) ret (Bool) requires [] be function large
   return absent
 
-def sum leaves(in tree of Tree of (Int)) ret List of (Pair of Int and (Option of Int)) =
+def sum leaves(in tree of Tree of (Int))
+    ret List of (Pair of Int and (Option of Int)) =
   let pairs as List of (Pair of Int and Int) be []
   return call sum leaves(in: tree)
 
@@ -941,7 +961,22 @@ def amount of (sale of Sale) ret Int =
         for path in paths {
             let text = std::fs::read_to_string(&path).unwrap();
             let before = spacing_profile(&text);
-            let after = spacing_profile(&formatted(&text));
+            // The parentheses the formatter adds for an operator break are not the writer's
+            // tokens; they are set aside before the spacing is compared.
+            let mut after = Vec::with_capacity(before.len());
+            for entry in spacing_profile(&formatted(&text)) {
+                if before
+                    .get(after.len())
+                    .is_some_and(|(token, _)| *token == entry.0)
+                {
+                    after.push(entry);
+                } else {
+                    assert!(
+                        matches!(entry.0.as_str(), "(" | ")"),
+                        "token sequence changed: {path:?}"
+                    );
+                }
+            }
             assert_eq!(
                 before.len(),
                 after.len(),
@@ -1067,18 +1102,37 @@ def amount of (sale of Sale) ret Int =
     }
 
     #[test]
-    fn long_function_signature_breaks_parameters_but_keeps_short_effects_inline() {
+    fn a_long_header_breaks_into_clause_lines_and_keeps_short_effects_inline() {
         let input = "def main(routes of ApplicationUrls, output writer of FileWrite) ret Outcome of WriteReceipt because FileWriteIssue requires [FileWrite] =
   return perfect with call save file(content: [], to: destination, using: writer)
 ";
         let output = formatted(input);
         assert!(output.starts_with(
-            "def main(
-  routes of ApplicationUrls,
-  output writer of FileWrite
-) ret Outcome of WriteReceipt because FileWriteIssue requires [FileWrite] =
+            "def main(routes of ApplicationUrls, output writer of FileWrite)
+    ret Outcome of WriteReceipt because FileWriteIssue
+    requires [FileWrite] =
+  return perfect with call save file(content: [], to: destination, using: writer)
 "
         ));
+        // Parameters that do not fit on the first line go one per line, four spaces in.
+        let wide = formatted(
+            "def main(routes of ApplicationUrls, output writer of FileWrite, cache of FileWrite, journal of FileWrite) ret Outcome of WriteReceipt because FileWriteIssue requires [FileWrite] =
+  return 1
+",
+        );
+        assert_eq!(
+            wide,
+            "def main(
+    routes of ApplicationUrls,
+    output writer of FileWrite,
+    cache of FileWrite,
+    journal of FileWrite
+)
+    ret Outcome of WriteReceipt because FileWriteIssue
+    requires [FileWrite] =
+  return 1
+"
+        );
         assert!(!output.contains(
             "requires [
 "
@@ -1088,7 +1142,7 @@ def amount of (sale of Sale) ret Int =
     }
 
     #[test]
-    fn soft_line_breaks_get_deterministic_continuation_indentation() {
+    fn a_group_that_fits_is_joined_unless_it_ends_with_a_comma() {
         let input = "def main() ret Int =
   return call add(
        first: 1,
@@ -1098,9 +1152,22 @@ def amount of (sale of Sale) ret Int =
         assert_eq!(
             formatted(input),
             "def main() ret Int =
+  return call add(first: 1, second: 2)
+"
+        );
+        // A trailing comma keeps one element per line, with deterministic indentation.
+        let kept = "def main() ret Int =
+  return call add(
+       first: 1,
+ second: 2,
+      )
+";
+        assert_eq!(
+            formatted(kept),
+            "def main() ret Int =
   return call add(
     first: 1,
-    second: 2
+    second: 2,
   )
 "
         );
@@ -1137,7 +1204,8 @@ def amount of (sale of Sale) ret Int =
         let mut text = String::from(
             "type Tree with any T is either\n  Leaf with T\n  or Branch with Pair of (Tree of (T)) and (Tree of (T))\ndef main() ret Int =\n",
         );
-        for i in 0..3200 {
+        // Enough lines that the source is within the token limit and its laid-out form is not.
+        for i in 0..3400 {
             text.push_str(&format!("  let t{i} as Tree of (Int) be Branch with ((Branch with ((Leaf with 57), (Branch with ((Leaf with -38), (Leaf with 34))))), (Leaf with 52))\n"));
         }
         text.push_str("  return 42\n");
@@ -1270,9 +1338,8 @@ def amount of (sale of Sale) ret Int =
             let formatted_source = source(path.to_str().unwrap(), &first.text);
             let second = format(&formatted_source, FormatOptions::canonical()).unwrap();
             assert_eq!(first.text, second.text, "not idempotent: {path:?}");
-            assert_eq!(
-                lexical_payloads(&text),
-                lexical_payloads(&first.text),
+            assert!(
+                with_added_parentheses(&lexical_payloads(&text), &lexical_payloads(&first.text)),
                 "changed lexical payload: {path:?}"
             );
             let compile_identity = |result: Result<_, Vec<Diagnostic>>| {

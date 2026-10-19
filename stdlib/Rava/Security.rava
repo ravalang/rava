@@ -135,7 +135,8 @@ public type SecurityIssue is either
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def digest bytes(from content of Bytes) ret Outcome of Digest because SecurityIssue =
+public def digest bytes(from content of Bytes)
+    ret Outcome of Digest because SecurityIssue =
   return call _rava_security_digest_bytes(from: content)
 
 ## @rava 1
@@ -167,7 +168,8 @@ public def digest bytes(from content of Bytes) ret Outcome of Digest because Sec
 ## The label, the accepted encoding and the failure cases are public.
 ## @verification
 ## Host and runtime tests check every length and grammar case.
-public def read digest(from bytes of Bytes) ret Outcome of Digest because SecurityIssue =
+public def read digest(from bytes of Bytes)
+    ret Outcome of Digest because SecurityIssue =
   return call _rava_security_read_digest(from: bytes)
 
 ## @rava 1
@@ -232,7 +234,8 @@ public def digest content(value of Digest) ret Bytes =
 ## The label, the accepted encoding and the failure cases are public.
 ## @verification
 ## Host and runtime tests check every length and grammar case.
-public def read verification key(from bytes of Bytes) ret Outcome of VerificationKey because SecurityIssue =
+public def read verification key(from bytes of Bytes)
+    ret Outcome of VerificationKey because SecurityIssue =
   return call _rava_security_read_verification_key(from: bytes)
 
 ## @rava 1
@@ -296,7 +299,8 @@ public def verification key bytes(value of VerificationKey) ret Bytes =
 ## The label, the accepted encoding and the failure cases are public.
 ## @verification
 ## Host and runtime tests check every length and grammar case.
-public def read signature(from bytes of Bytes) ret Outcome of Signature because SecurityIssue =
+public def read signature(from bytes of Bytes)
+    ret Outcome of Signature because SecurityIssue =
   return call _rava_security_read_signature(from: bytes)
 
 ## @rava 1
@@ -361,8 +365,19 @@ public def signature bytes(value of Signature) ret Bytes =
 ## The labels, the frame, the profile and the failure cases are public.
 ## @verification
 ## Host tests check RFC 8032 vectors, the frame and every refusal; runtime tests check both engines.
-public def verify signature(value signature of Signature, for content of Bytes, context of Bytes, using key of VerificationKey) ret Outcome of Bool because SecurityIssue =
-  return call _rava_security_verify_signature(value: signature, for: content, context: context, using: key)
+public def verify signature(
+    value signature of Signature,
+    for content of Bytes,
+    context of Bytes,
+    using key of VerificationKey
+)
+    ret Outcome of Bool because SecurityIssue =
+  return call _rava_security_verify_signature(
+    value: signature,
+    for: content,
+    context: context,
+    using: key
+  )
 
 ## @rava 1
 ## Admit exactly 32 bytes as a Authenticator.
@@ -393,7 +408,8 @@ public def verify signature(value signature of Signature, for content of Bytes, 
 ## The label, the accepted encoding and the failure cases are public.
 ## @verification
 ## Host and runtime tests check every length and grammar case.
-public def read authenticator(from bytes of Bytes) ret Outcome of Authenticator because SecurityIssue =
+public def read authenticator(from bytes of Bytes)
+    ret Outcome of Authenticator because SecurityIssue =
   return call _rava_security_read_authenticator(from: bytes)
 
 ## @rava 1
@@ -458,7 +474,8 @@ public def authenticator bytes(value of Authenticator) ret Bytes =
 ## The label, the accepted encoding and the failure cases are public.
 ## @verification
 ## Host and runtime tests check every length and grammar case.
-public def read sealed bytes(from bytes of Bytes) ret Outcome of SealedBytes because SecurityIssue =
+public def read sealed bytes(from bytes of Bytes)
+    ret Outcome of SealedBytes because SecurityIssue =
   return call _rava_security_read_sealed_bytes(from: bytes)
 
 ## @rava 1
@@ -538,7 +555,8 @@ public def sealed bytes(value of SealedBytes) ret Bytes =
 ##         otherwise
 ##           yield false
 ## ```
-public def read password record(from bytes of Bytes) ret Outcome of PasswordRecord because SecurityIssue =
+public def read password record(from bytes of Bytes)
+    ret Outcome of PasswordRecord because SecurityIssue =
   return call _rava_security_read_password_record(from: bytes)
 
 ## @rava 1
@@ -634,7 +652,8 @@ public def identifier bytes(value of Identifier) ret Bytes =
 ## The label, the accepted encoding and the failure cases are public.
 ## @verification
 ## Host and runtime tests check every length and grammar case.
-public def read identifier(from bytes of Bytes) ret Outcome of Identifier because SecurityIssue =
+public def read identifier(from bytes of Bytes)
+    ret Outcome of Identifier because SecurityIssue =
   return call _rava_security_read_identifier(from: bytes)
 
 ## @rava 1
@@ -666,7 +685,9 @@ public def read identifier(from bytes of Bytes) ret Outcome of Identifier becaus
 ## The label, the profile os-entropy-v1 and the failure order are public.
 ## @verification
 ## Host tests check the allowances, zero counts and an unavailable provider; runtime tests run both engines.
-public def secure bytes(count of Nat, using grant of EntropyGrant) ret Outcome of Bytes because EntropyIssue requires [Random] =
+public def secure bytes(count of Nat, using grant of EntropyGrant)
+    ret Outcome of Bytes because EntropyIssue
+    requires [Random] =
   return call _rava_security_secure_bytes(count: count, using: grant)
 
 ## @rava 1
@@ -698,7 +719,9 @@ public def secure bytes(count of Nat, using grant of EntropyGrant) ret Outcome o
 ## The label, the profile random-id128-v1 and the failure order are public.
 ## @verification
 ## Runtime tests check the length and distinct values on both engines.
-public def new identifier(using grant of EntropyGrant) ret Outcome of Identifier because EntropyIssue requires [Random] =
+public def new identifier(using grant of EntropyGrant)
+    ret Outcome of Identifier because EntropyIssue
+    requires [Random] =
   return call _rava_security_new_identifier(using: grant)
 
 ## @rava 1
@@ -730,7 +753,9 @@ public def new identifier(using grant of EntropyGrant) ret Outcome of Identifier
 ## The label, the purpose name and the failure order are public.
 ## @verification
 ## Host and runtime tests check purposes, budgets and destruction on both engines.
-public def protect bytes(value of Bytes, using grant of SecretGrant) ret Outcome of Secret because SecretIssue requires [Secret] =
+public def protect bytes(value of Bytes, using grant of SecretGrant)
+    ret Outcome of Secret because SecretIssue
+    requires [Secret] =
   return call _rava_security_protect_bytes(value: value, using: grant)
 
 ## @rava 1
@@ -762,7 +787,9 @@ public def protect bytes(value of Bytes, using grant of SecretGrant) ret Outcome
 ## The label, the slot grammar and the failure order are public.
 ## @verification
 ## Host and runtime tests check missing, invalid and wrong-purpose slots on both engines.
-public def open secret(named name of String, using grant of SecretGrant) ret Outcome of Secret because SecretIssue requires [Secret] =
+public def open secret(named name of String, using grant of SecretGrant)
+    ret Outcome of Secret because SecretIssue
+    requires [Secret] =
   return call _rava_security_open_secret(named: name, using: grant)
 
 ## @rava 1
@@ -794,7 +821,9 @@ public def open secret(named name of String, using grant of SecretGrant) ret Out
 ## The label, the slot grammar and the failure order are public.
 ## @verification
 ## Host and runtime tests check missing, invalid and wrong-purpose slots on both engines.
-public def open encryption key(named name of String, using grant of SecretGrant) ret Outcome of EncryptionKey because SecretIssue requires [Secret] =
+public def open encryption key(named name of String, using grant of SecretGrant)
+    ret Outcome of EncryptionKey because SecretIssue
+    requires [Secret] =
   return call _rava_security_open_encryption_key(named: name, using: grant)
 
 ## @rava 1
@@ -826,7 +855,12 @@ public def open encryption key(named name of String, using grant of SecretGrant)
 ## The label, the slot grammar and the failure order are public.
 ## @verification
 ## Host and runtime tests check missing, invalid and wrong-purpose slots on both engines.
-public def open authentication key(named name of String, using grant of SecretGrant) ret Outcome of AuthenticationKey because SecretIssue requires [Secret] =
+public def open authentication key(
+    named name of String,
+    using grant of SecretGrant
+)
+    ret Outcome of AuthenticationKey because SecretIssue
+    requires [Secret] =
   return call _rava_security_open_authentication_key(named: name, using: grant)
 
 ## @rava 1
@@ -858,7 +892,9 @@ public def open authentication key(named name of String, using grant of SecretGr
 ## The label, the slot grammar and the failure order are public.
 ## @verification
 ## Host and runtime tests check missing, invalid and wrong-purpose slots on both engines.
-public def open signing key(named name of String, using grant of SecretGrant) ret Outcome of SigningKey because SecretIssue requires [Secret] =
+public def open signing key(named name of String, using grant of SecretGrant)
+    ret Outcome of SigningKey because SecretIssue
+    requires [Secret] =
   return call _rava_security_open_signing_key(named: name, using: grant)
 
 ## @rava 1
@@ -890,7 +926,12 @@ public def open signing key(named name of String, using grant of SecretGrant) re
 ## The label, the purpose name and the failure order are public.
 ## @verification
 ## Runtime tests generate, use and destroy keys on both engines.
-public def new encryption key(using grant of SecretGrant, entropy source of EntropyGrant) ret Outcome of EncryptionKey because SecurityIssue requires [Random, Secret] =
+public def new encryption key(
+    using grant of SecretGrant,
+    entropy source of EntropyGrant
+)
+    ret Outcome of EncryptionKey because SecurityIssue
+    requires [Random, Secret] =
   return call _rava_security_new_encryption_key(using: grant, entropy: source)
 
 ## @rava 1
@@ -922,7 +963,12 @@ public def new encryption key(using grant of SecretGrant, entropy source of Entr
 ## The label, the purpose name and the failure order are public.
 ## @verification
 ## Runtime tests generate, use and destroy keys on both engines.
-public def new authentication key(using grant of SecretGrant, entropy source of EntropyGrant) ret Outcome of AuthenticationKey because SecurityIssue requires [Random, Secret] =
+public def new authentication key(
+    using grant of SecretGrant,
+    entropy source of EntropyGrant
+)
+    ret Outcome of AuthenticationKey because SecurityIssue
+    requires [Random, Secret] =
   return call _rava_security_new_authentication_key(using: grant, entropy: source)
 
 ## @rava 1
@@ -954,7 +1000,12 @@ public def new authentication key(using grant of SecretGrant, entropy source of 
 ## The label, the purpose name and the failure order are public.
 ## @verification
 ## Runtime tests generate, use and destroy keys on both engines.
-public def new signing key(using grant of SecretGrant, entropy source of EntropyGrant) ret Outcome of SigningKey because SecurityIssue requires [Random, Secret] =
+public def new signing key(
+    using grant of SecretGrant,
+    entropy source of EntropyGrant
+)
+    ret Outcome of SigningKey because SecurityIssue
+    requires [Random, Secret] =
   return call _rava_security_new_signing_key(using: grant, entropy: source)
 
 ## @rava 1
@@ -986,7 +1037,9 @@ public def new signing key(using grant of SecretGrant, entropy source of Entropy
 ## The label and the failure order are public.
 ## @verification
 ## Runtime tests sign and verify with the derived key on both engines.
-public def verification key(for key of SigningKey) ret Outcome of VerificationKey because SecurityIssue requires [Secret] =
+public def verification key(for key of SigningKey)
+    ret Outcome of VerificationKey because SecurityIssue
+    requires [Secret] =
   return call _rava_security_verification_key(for: key)
 
 ## @rava 1
@@ -1018,7 +1071,13 @@ public def verification key(for key of SigningKey) ret Outcome of VerificationKe
 ## The label, the profile hmac-sha256-v1 and the frame are public.
 ## @verification
 ## Runtime tests compare with an independent HMAC of the frame on both engines.
-public def authenticate bytes(content of Bytes, context of Bytes, using key of AuthenticationKey) ret Outcome of Authenticator because SecurityIssue requires [Secret] =
+public def authenticate bytes(
+    content of Bytes,
+    context of Bytes,
+    using key of AuthenticationKey
+)
+    ret Outcome of Authenticator because SecurityIssue
+    requires [Secret] =
   return call _rava_security_authenticate_bytes(content: content, context: context, using: key)
 
 ## @rava 1
@@ -1050,8 +1109,20 @@ public def authenticate bytes(content of Bytes, context of Bytes, using key of A
 ## The label and the failure order are public.
 ## @verification
 ## Runtime tests check correct, changed and foreign tags on both engines.
-public def verify authenticator(value tag of Authenticator, for content of Bytes, context of Bytes, using key of AuthenticationKey) ret Outcome of Bool because SecurityIssue requires [Secret] =
-  return call _rava_security_verify_authenticator(value: tag, for: content, context: context, using: key)
+public def verify authenticator(
+    value tag of Authenticator,
+    for content of Bytes,
+    context of Bytes,
+    using key of AuthenticationKey
+)
+    ret Outcome of Bool because SecurityIssue
+    requires [Secret] =
+  return call _rava_security_verify_authenticator(
+    value: tag,
+    for: content,
+    context: context,
+    using: key
+  )
 
 ## @rava 1
 ## Sign bytes with Ed25519 under a context.
@@ -1082,7 +1153,13 @@ public def verify authenticator(value tag of Authenticator, for content of Bytes
 ## The label, the profile ed25519-strict-v1 and the frame are public.
 ## @verification
 ## Runtime tests verify the signature and compare with the backend on both engines.
-public def sign bytes(content of Bytes, context of Bytes, using key of SigningKey) ret Outcome of Signature because SecurityIssue requires [Secret] =
+public def sign bytes(
+    content of Bytes,
+    context of Bytes,
+    using key of SigningKey
+)
+    ret Outcome of Signature because SecurityIssue
+    requires [Secret] =
   return call _rava_security_sign_bytes(content: content, context: context, using: key)
 
 ## @rava 1
@@ -1114,8 +1191,20 @@ public def sign bytes(content of Bytes, context of Bytes, using key of SigningKe
 ## The label, the profile xchacha20-poly1305-v1 and the envelope grammar are public.
 ## @verification
 ## Runtime tests round-trip, change the context and the ciphertext, and check fresh nonces on both engines.
-public def seal bytes(content of Bytes, context of Bytes, using key of EncryptionKey, entropy source of EntropyGrant) ret Outcome of SealedBytes because SecurityIssue requires [Random, Secret] =
-  return call _rava_security_seal_bytes(content: content, context: context, using: key, entropy: source)
+public def seal bytes(
+    content of Bytes,
+    context of Bytes,
+    using key of EncryptionKey,
+    entropy source of EntropyGrant
+)
+    ret Outcome of SealedBytes because SecurityIssue
+    requires [Random, Secret] =
+  return call _rava_security_seal_bytes(
+    content: content,
+    context: context,
+    using: key,
+    entropy: source
+  )
 
 ## @rava 1
 ## Authenticate and decrypt SealedBytes under a context.
@@ -1146,7 +1235,13 @@ public def seal bytes(content of Bytes, context of Bytes, using key of Encryptio
 ## The label and the single AuthenticationFailed case are public.
 ## @verification
 ## Runtime tests round-trip and check every authentication failure on both engines.
-public def open bytes(from sealed of SealedBytes, context of Bytes, using key of EncryptionKey) ret Outcome of Bytes because SecurityIssue requires [Secret] =
+public def open bytes(
+    from sealed of SealedBytes,
+    context of Bytes,
+    using key of EncryptionKey
+)
+    ret Outcome of Bytes because SecurityIssue
+    requires [Secret] =
   return call _rava_security_open_bytes(from: sealed, context: context, using: key)
 
 ## @rava 1
@@ -1178,7 +1273,12 @@ public def open bytes(from sealed of SealedBytes, context of Bytes, using key of
 ## The label, the profile argon2id-64m-v1 and the record grammar are public.
 ## @verification
 ## Host tests check RFC 9106's vector; runtime tests derive and verify on both engines.
-public def password record(for password of Secret, entropy source of EntropyGrant) ret Outcome of PasswordRecord because SecurityIssue requires [Random, Secret] =
+public def password record(
+    for password of Secret,
+    entropy source of EntropyGrant
+)
+    ret Outcome of PasswordRecord because SecurityIssue
+    requires [Random, Secret] =
   return call _rava_security_password_record(for: password, entropy: source)
 
 ## @rava 1
@@ -1210,7 +1310,12 @@ public def password record(for password of Secret, entropy source of EntropyGran
 ## The label and the failure order are public.
 ## @verification
 ## Runtime tests check correct and wrong passwords on both engines.
-public def verify password(value password of Secret, against record of PasswordRecord) ret Outcome of Bool because SecurityIssue requires [Secret] =
+public def verify password(
+    value password of Secret,
+    against record of PasswordRecord
+)
+    ret Outcome of Bool because SecurityIssue
+    requires [Secret] =
   return call _rava_security_verify_password(value: password, against: record)
 
 ## @rava 1
@@ -1242,7 +1347,9 @@ public def verify password(value password of Secret, against record of PasswordR
 ## The label and the failure order are public.
 ## @verification
 ## Runtime tests check both authorities and every refusal on both engines.
-public def export secret(value of Secret, using grant of SecretExportGrant) ret Outcome of Bytes because SecretIssue requires [Secret] =
+public def export secret(value of Secret, using grant of SecretExportGrant)
+    ret Outcome of Bytes because SecretIssue
+    requires [Secret] =
   return call _rava_security_export_secret(value: value, using: grant)
 
 ## @rava 1
@@ -1274,7 +1381,12 @@ public def export secret(value of Secret, using grant of SecretExportGrant) ret 
 ## The label and the failure order are public.
 ## @verification
 ## Runtime tests check both authorities and every refusal on both engines.
-public def export encryption key(value of EncryptionKey, using grant of SecretExportGrant) ret Outcome of Bytes because SecretIssue requires [Secret] =
+public def export encryption key(
+    value of EncryptionKey,
+    using grant of SecretExportGrant
+)
+    ret Outcome of Bytes because SecretIssue
+    requires [Secret] =
   return call _rava_security_export_encryption_key(value: value, using: grant)
 
 ## @rava 1
@@ -1306,7 +1418,12 @@ public def export encryption key(value of EncryptionKey, using grant of SecretEx
 ## The label and the failure order are public.
 ## @verification
 ## Runtime tests check both authorities and every refusal on both engines.
-public def export authentication key(value of AuthenticationKey, using grant of SecretExportGrant) ret Outcome of Bytes because SecretIssue requires [Secret] =
+public def export authentication key(
+    value of AuthenticationKey,
+    using grant of SecretExportGrant
+)
+    ret Outcome of Bytes because SecretIssue
+    requires [Secret] =
   return call _rava_security_export_authentication_key(value: value, using: grant)
 
 ## @rava 1
@@ -1338,7 +1455,12 @@ public def export authentication key(value of AuthenticationKey, using grant of 
 ## The label and the failure order are public.
 ## @verification
 ## Runtime tests check both authorities and every refusal on both engines.
-public def export signing key(value of SigningKey, using grant of SecretExportGrant) ret Outcome of Bytes because SecretIssue requires [Secret] =
+public def export signing key(
+    value of SigningKey,
+    using grant of SecretExportGrant
+)
+    ret Outcome of Bytes because SecretIssue
+    requires [Secret] =
   return call _rava_security_export_signing_key(value: value, using: grant)
 
 ## @rava 1
@@ -1402,7 +1524,9 @@ public def destroy secret(value of Secret) ret Unit requires [Secret] =
 ## The label is public.
 ## @verification
 ## Host and runtime tests check wiping, budgets and destruction after revocation.
-public def destroy encryption key(value of EncryptionKey) ret Unit requires [Secret] =
+public def destroy encryption key(value of EncryptionKey)
+    ret Unit
+    requires [Secret] =
   return call _rava_security_destroy_encryption_key(value: value)
 
 ## @rava 1
@@ -1434,7 +1558,9 @@ public def destroy encryption key(value of EncryptionKey) ret Unit requires [Sec
 ## The label is public.
 ## @verification
 ## Host and runtime tests check wiping, budgets and destruction after revocation.
-public def destroy authentication key(value of AuthenticationKey) ret Unit requires [Secret] =
+public def destroy authentication key(value of AuthenticationKey)
+    ret Unit
+    requires [Secret] =
   return call _rava_security_destroy_authentication_key(value: value)
 
 ## @rava 1

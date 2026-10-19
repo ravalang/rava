@@ -100,7 +100,8 @@ public alias Url to KernelUrl
 ##     is perfect with url then
 ##       return (call Urls.render url(value: url)) == "https://a/x"
 ## ```
-public def parse url(from value of String) ret Outcome of Url because ParseUrlIssue =
+public def parse url(from value of String)
+    ret Outcome of Url because ParseUrlIssue =
   return call _rava_url_parse_url(from: value)
 
 ## @rava 1
@@ -148,7 +149,8 @@ public def parse url(from value of String) ret Outcome of Url because ParseUrlIs
 ##         is perfect with result then
 ##           return (call Urls.render url(value: result)) == "https://example.com/c"
 ## ```
-public def resolve url(reference of String, against base of Url) ret Outcome of Url because ResolveUrlIssue =
+public def resolve url(reference of String, against base of Url)
+    ret Outcome of Url because ResolveUrlIssue =
   return call _rava_url_resolve_url(reference: reference, against: base)
 
 ## @rava 1
@@ -659,7 +661,8 @@ public def query(of value of Url) ret Option of String =
 ##     is perfect with url then
 ##       return (call Urls.query parameters(of: url)) == (perfect with [("a", "1"), ("a", "2")])
 ## ```
-public def query parameters(of value of Url) ret Outcome of (List of (Pair of String and String)) because QueryIssue =
+public def query parameters(of value of Url)
+    ret Outcome of (List of (Pair of String and String)) because QueryIssue =
   return call _rava_url_query_parameters(of: value)
 
 ## @rava 1
@@ -750,7 +753,13 @@ public def fragment(of value of Url) ret Option of String =
 ## ```
 public def origin(of value of Url) ret Option of String =
   let parts be call components(of: value)
-  let special be parts's scheme is "http" or parts's scheme is "https" or parts's scheme is "ws" or parts's scheme is "wss" or parts's scheme is "ftp"
+  let special be (
+    parts's scheme is "http"
+    or parts's scheme is "https"
+    or parts's scheme is "ws"
+    or parts's scheme is "wss"
+    or parts's scheme is "ftp"
+  )
   when special
     is false then
       return absent
@@ -759,12 +768,24 @@ public def origin(of value of Url) ret Option of String =
         is absent then
           return absent
         is present with found then
-          let prefix be call concatenate(left: call concatenate(left: parts's scheme, right: "://"), right: call host text(of: found))
+          let prefix be call concatenate(
+            left: call concatenate(left: parts's scheme, right: "://"),
+            right: call host text(of: found)
+          )
           when parts's port
             is absent then
               return present with prefix
             is present with number then
-              return present with call concatenate(left: prefix, right: call concatenate(left: ":", right: call Strings.render natural(value: number, base: Strings.NumberBase.Decimal)))
+              return present with call concatenate(
+                left: prefix,
+                right: call concatenate(
+                  left: ":",
+                  right: call Strings.render natural(
+                    value: number,
+                    base: Strings.NumberBase.Decimal
+                  )
+                )
+              )
 
 ## @rava 1
 ## Append path segment.
@@ -811,7 +832,8 @@ public def origin(of value of Url) ret Option of String =
 ##         is perfect with result then
 ##           return (call Urls.render url(value: result)) == "https://example.com/a/b/x%20%2F%25%5C?x=1#f"
 ## ```
-public def append path segment(to base of Url, segment of String) ret Outcome of Url because SegmentIssue =
+public def append path segment(to base of Url, segment of String)
+    ret Outcome of Url because SegmentIssue =
   return call _rava_url_append_path_segment(to: base, segment: segment)
 
 ## @rava 1
@@ -856,7 +878,12 @@ public def append path segment(to base of Url, segment of String) ret Outcome of
 ##       let result be call Urls.append query parameter(to: url, name: "q", value: "café &")
 ##       return (call Urls.render url(value: result)) == "https://example.com/a/b?x=1&q=caf%C3%A9+%26#f"
 ## ```
-public def append query parameter(to base of Url, name of String, value of String) ret Url =
+public def append query parameter(
+    to base of Url,
+    name of String,
+    value of String
+)
+    ret Url =
   return call _rava_url_append_query_parameter(to: base, name: name, value: value)
 
 ## @rava 1
@@ -901,7 +928,11 @@ public def append query parameter(to base of Url, name of String, value of Strin
 ##       let result be call Urls.replace query parameters(in: url, with: [("a", "1"), ("a", "2")])
 ##       return (call Urls.render url(value: result)) == "https://example.com/a/b?a=1&a=2#f"
 ## ```
-public def replace query parameters(in base of Url, with parameters of List of (Pair of String and String)) ret Url =
+public def replace query parameters(
+    in base of Url,
+    with parameters of List of (Pair of String and String)
+)
+    ret Url =
   return call _rava_url_replace_query_parameters(in: base, with: parameters)
 
 ## @rava 1
@@ -946,7 +977,8 @@ public def replace query parameters(in base of Url, with parameters of List of (
 ##       let result be call Urls.replace fragment(in: url, with: present with "é %\\")
 ##       return (call Urls.fragment(of: result)) == (present with "%C3%A9%20%25%5C")
 ## ```
-public def replace fragment(in base of Url, with fragment of Option of String) ret Url =
+public def replace fragment(in base of Url, with fragment of Option of String)
+    ret Url =
   return call _rava_url_replace_fragment(in: base, with: fragment)
 
 ## @rava 1
@@ -1071,7 +1103,8 @@ public def percent encode(from value of Bytes, set of EncodeSet) ret String =
 ## def main() ret Bool =
 ##   return (call Urls.percent encode string(from: "é /?#%\\'~", set: Urls.EncodeSet.Component)) == "%C3%A9%20%2F%3F%23%25%5C%27~"
 ## ```
-public def percent encode string(from value of String, set of EncodeSet) ret String =
+public def percent encode string(from value of String, set of EncodeSet)
+    ret String =
   return call percent encode(from: call encode utf8(from: value), set: set)
 
 ## @rava 1
@@ -1115,7 +1148,8 @@ public def percent encode string(from value of String, set of EncodeSet) ret Str
 ##     is perfect with value then
 ##       return (call Urls.percent encode(from: value, set: Urls.EncodeSet.Component)) == "%00%FF%2B"
 ## ```
-public def percent decode(from value of String) ret Outcome of Bytes because PercentIssue =
+public def percent decode(from value of String)
+    ret Outcome of Bytes because PercentIssue =
   return call _rava_url_percent_decode(from: value)
 
 ## @rava 1
@@ -1155,7 +1189,8 @@ public def percent decode(from value of String) ret Outcome of Bytes because Per
 ## def main() ret Bool =
 ##   return (call Urls.percent decode string(from: "%C3%A9+")) == (perfect with "é+")
 ## ```
-public def percent decode string(from value of String) ret Outcome of String because EscapedTextIssue =
+public def percent decode string(from value of String)
+    ret Outcome of String because EscapedTextIssue =
   return call _rava_url_percent_decode_string(from: value)
 
 ## @rava 1
@@ -1195,7 +1230,8 @@ public def percent decode string(from value of String) ret Outcome of String bec
 ## def main() ret Bool =
 ##   return (call Urls.encode form(from: [("a", "1"), ("a", "2")])) == "a=1&a=2"
 ## ```
-public def encode form(from parameters of List of (Pair of String and String)) ret String =
+public def encode form(from parameters of List of (Pair of String and String))
+    ret String =
   return call _rava_url_encode_form(from: parameters)
 
 ## @rava 1
@@ -1235,5 +1271,7 @@ public def encode form(from parameters of List of (Pair of String and String)) r
 ## def main() ret Bool =
 ##   return (call Urls.decode form(from: "&a=1&&a=2&")) == (perfect with [("a", "1"), ("a", "2")])
 ## ```
-public def decode form(from value of String) ret Outcome of (List of (Pair of String and String)) because EscapedTextIssue =
+public def decode form(from value of String)
+    ret Outcome of (List of (Pair of String and String))
+        because EscapedTextIssue =
   return call _rava_url_decode_form(from: value)

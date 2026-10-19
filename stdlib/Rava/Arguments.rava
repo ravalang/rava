@@ -51,7 +51,8 @@ public type ArgumentIssue is either
 ##     is imperfect with reason then
 ##       yield false
 ## ```
-public def arguments(from values of List of Bytes) ret Outcome of Arguments because ArgumentIssue =
+public def arguments(from values of List of Bytes)
+    ret Outcome of Arguments because ArgumentIssue =
   return call _rava_arguments_arguments(from: values)
 
 ## @rava 1
@@ -143,7 +144,8 @@ public def argument bytes(from value of Arguments) ret List of Bytes =
 ##     is imperfect with reason then
 ##       yield false
 ## ```
-public def argument strings(from value of Arguments) ret Outcome of (List of String) because ArgumentIssue =
+public def argument strings(from value of Arguments)
+    ret Outcome of (List of String) because ArgumentIssue =
   return call _rava_arguments_argument_strings(from: value)
 
 ## @rava 1
@@ -201,4 +203,7 @@ public def render issue(value of ArgumentIssue) ret String =
 
 def indexed(name of String, place of Index) ret String =
   let digits be call Strings.render natural(value: place.value, base: Strings.NumberBase.Decimal)
-  return call concatenate(left: name, right: call concatenate(left: "(index(", right: call concatenate(left: digits, right: "))")))
+  return call concatenate(
+    left: name,
+    right: call concatenate(left: "(index(", right: call concatenate(left: digits, right: "))"))
+  )

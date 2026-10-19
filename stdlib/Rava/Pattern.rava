@@ -133,7 +133,8 @@ public alias Replacement to KernelReplacement
 ##     is perfect with pattern then
 ##       return true
 ## ```
-public def compile pattern(from source of String) ret Outcome of Pattern because PatternIssue =
+public def compile pattern(from source of String)
+    ret Outcome of Pattern because PatternIssue =
   return call _rava_pattern_compile_pattern(from: source)
 
 ## @rava 1
@@ -393,7 +394,12 @@ public def has match(in text of String, using pattern of Pattern) ret Bool =
 ##             is present with found then
 ##               return found's text == "é" and found's range == Strings.ScalarRange {start: call index(value: 1), until: call index(value: 2)}
 ## ```
-public def first match(in text of String, using pattern of Pattern, starting start of Index) ret Outcome of (Option of Match) because Strings.StringSearchIssue =
+public def first match(
+    in text of String,
+    using pattern of Pattern,
+    starting start of Index
+)
+    ret Outcome of (Option of Match) because Strings.StringSearchIssue =
   return call _rava_pattern_first_match(in: text, using: pattern, starting: start)
 
 ## @rava 1
@@ -456,7 +462,8 @@ public def first match(in text of String, using pattern of Pattern, starting sta
 ##     is perfect with pattern then
 ##       return (call texts(values: call Patterns.all matches(in: "baab", using: pattern))) == ["", "aa", "", ""]
 ## ```
-public def all matches(in text of String, using pattern of Pattern) ret List of Match =
+public def all matches(in text of String, using pattern of Pattern)
+    ret List of Match =
   return call _rava_pattern_all_matches(in: text, using: pattern)
 
 ## @rava 1
@@ -519,7 +526,8 @@ public def all matches(in text of String, using pattern of Pattern) ret List of 
 ##     is perfect with pattern then
 ##       return (call Patterns.split by pattern(of: ",a,,", using: pattern)) == ["", "a", "", ""]
 ## ```
-public def split by pattern(of text of String, using pattern of Pattern) ret List of String =
+public def split by pattern(of text of String, using pattern of Pattern)
+    ret List of String =
   return call _rava_pattern_split_by_pattern(of: text, using: pattern)
 
 ## @rava 1
@@ -586,7 +594,8 @@ public def split by pattern(of text of String, using pattern of Pattern) ret Lis
 ##         is perfect with rewrite then
 ##           return true
 ## ```
-public def replacement(for pattern of Pattern, template of String) ret Outcome of Replacement because ReplacementIssue =
+public def replacement(for pattern of Pattern, template of String)
+    ret Outcome of Replacement because ReplacementIssue =
   return call _rava_pattern_replacement(for: pattern, template: template)
 
 ## @rava 1
@@ -787,7 +796,8 @@ public def replacement template(of rewrite of Replacement) ret String =
 ##         is perfect with rewrite then
 ##           return (call Patterns.replace all matches(in: "aba", using: rewrite)) == "XbX"
 ## ```
-public def replace all matches(in text of String, using rewrite of Replacement) ret String =
+public def replace all matches(in text of String, using rewrite of Replacement)
+    ret String =
   return call _rava_pattern_replace_all_matches(in: text, using: rewrite)
 
 ## @rava 1
@@ -854,7 +864,8 @@ public def replace all matches(in text of String, using rewrite of Replacement) 
 ##         is perfect with rewrite then
 ##           return (call Patterns.replace first match(in: "aba", using: rewrite)) == "Xba"
 ## ```
-public def replace first match(in text of String, using rewrite of Replacement) ret String =
+public def replace first match(in text of String, using rewrite of Replacement)
+    ret String =
   return call _rava_pattern_replace_first_match(in: text, using: rewrite)
 
 ## @rava 1
@@ -980,7 +991,12 @@ public def group count(of pattern of Pattern) ret Nat =
 ##     is perfect with pattern then
 ##       return (call Patterns.replace each match(in: "aba", using: pattern, with: function bracket)) == "[a]b[a]"
 ## ```
-public def replace each match(in text of String, using pattern of Pattern, with rewrite of Function(match of Match) ret (String) requires []) ret String =
+public def replace each match(
+    in text of String,
+    using pattern of Pattern,
+    with rewrite of Function(match of Match) ret (String) requires []
+)
+    ret String =
   let matches be call all matches(in: text, using: pattern)
   let pieces be from matches as found
     then transform each to call rewrite(match: found) as piece

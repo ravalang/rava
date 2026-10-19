@@ -48,7 +48,8 @@ public type CsvIssue is either
 ## def main() ret Bool =
 ##   return (call Csv.parse csv(from: "a,b\n")) == (perfect with [["a","b"]])
 ## ```
-public def parse csv(from source of String) ret Outcome of (List of (List of String)) because CsvIssue =
+public def parse csv(from source of String)
+    ret Outcome of (List of (List of String)) because CsvIssue =
   return call _rava_csv_parse_csv(from: source)
 
 ## @rava 1
@@ -88,7 +89,8 @@ public def parse csv(from source of String) ret Outcome of (List of (List of Str
 ## def main() ret Bool =
 ##   return (call Csv.render csv(rows: [["a","b"]])) == (perfect with "a,b\r\n")
 ## ```
-public def render csv(rows of List of (List of String)) ret Outcome of String because CsvIssue =
+public def render csv(rows of List of (List of String))
+    ret Outcome of String because CsvIssue =
   return call _rava_csv_render_csv(rows: rows)
 
 ## @rava 1
@@ -130,7 +132,8 @@ public def render csv(rows of List of (List of String)) ret Outcome of String be
 ##   let rows as List of (List of String) be [["a","b"]]
 ##   return (call Codecs.encode value(value: rows, using: call Csv.csv codec())) == (perfect with "a,b\r\n")
 ## ```
-public def csv codec() ret Codecs.ValueCodec of (String, List of (List of String), CsvIssue) =
+public def csv codec()
+    ret Codecs.ValueCodec of (String, List of (List of String), CsvIssue) =
   let encode be function(value of List of (List of String)) ret Outcome of String because CsvIssue =
     return call render csv(rows: value)
   return Codecs.ValueCodec {decode: function parse csv, encode: encode}

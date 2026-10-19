@@ -194,10 +194,8 @@ public def byte at(in value of Bytes, at index of Index) ret Option of Nat =
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def slice bytes(
-  from value of Bytes,
-  range of ByteRange
-) ret Outcome of Bytes because ByteRangeIssue =
+public def slice bytes(from value of Bytes, range of ByteRange)
+    ret Outcome of Bytes because ByteRangeIssue =
   return call _rava_bytes_slice_bytes(from: value, range: range)
 
 ## @rava 1
@@ -249,7 +247,8 @@ public def slice bytes(
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def bytes(from values of List of Nat) ret Outcome of Bytes because ByteValueIssue =
+public def bytes(from values of List of Nat)
+    ret Outcome of Bytes because ByteValueIssue =
   return call _rava_bytes_bytes(from: values)
 
 ## @rava 1
@@ -392,10 +391,11 @@ public def concatenate bytes(left of Bytes, right of Bytes) ret Bytes =
 ##   return (call Bytes.find bytes(in: call encode utf8(from: "banana"), matching: call encode utf8(from: "ana"), starting: call index(value: 0))) == (perfect with present with Bytes.ByteRange {start: call index(value: 1), until: call index(value: 4)})
 ## ```
 public def find bytes(
-  in value of Bytes,
-  matching needle of Bytes,
-  starting start of Index
-) ret Outcome of (Option of ByteRange) because ByteSearchIssue =
+    in value of Bytes,
+    matching needle of Bytes,
+    starting start of Index
+)
+    ret Outcome of (Option of ByteRange) because ByteSearchIssue =
   return call _rava_bytes_find_bytes(in: value, matching: needle, starting: start)
 
 ## @rava 1
@@ -558,10 +558,8 @@ public def new utf8 decoder() ret Utf8Decoder =
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def decode utf8 chunk(
-  from chunk of Bytes,
-  using decoder of Utf8Decoder
-) ret Outcome of DecodedChunk because Utf8ChunkIssue =
+public def decode utf8 chunk(from chunk of Bytes, using decoder of Utf8Decoder)
+    ret Outcome of DecodedChunk because Utf8ChunkIssue =
   return call _rava_bytes_decode_utf8_chunk(from: chunk, using: decoder)
 
 ## @rava 1
@@ -607,11 +605,11 @@ public def decode utf8 chunk(
 ## def main() ret Bool =
 ##   return (call Bytes.end utf8 decoding(using: call Bytes.new utf8 decoder())) == (perfect with ())
 ## ```
-public def end utf8 decoding(
-  using decoder of Utf8Decoder
-) ret Outcome of Unit because Utf8EndIssue =
+public def end utf8 decoding(using decoder of Utf8Decoder)
+    ret Outcome of Unit because Utf8EndIssue =
   let pending be call byte count(of: decoder's pending)
-  return when pending is 0 then (
-    perfect with (
-    )
-  ) otherwise (imperfect with Utf8EndIssue.Truncated with TruncatedUtf8 {pending: pending})
+  return (
+    when pending is 0
+    then (perfect with ())
+    otherwise (imperfect with Utf8EndIssue.Truncated with TruncatedUtf8 {pending: pending})
+  )

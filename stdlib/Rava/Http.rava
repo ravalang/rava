@@ -67,7 +67,8 @@ public alias Cookie to KernelCookie
 ##     is perfect with value then
 ##       return (call Http.header name text(value: value)) == "content-type"
 ## ```
-public def header name(from value of String) ret Outcome of HeaderName because HeaderNameIssue =
+public def header name(from value of String)
+    ret Outcome of HeaderName because HeaderNameIssue =
   return call _rava_http_header_name(from: value)
 
 ## @rava 1
@@ -155,7 +156,8 @@ public def header name text(value of HeaderName) ret String =
 ##     is perfect with value then
 ##       return (call Http.header value text(value: value)) == ""
 ## ```
-public def header value(from value of String) ret Outcome of HeaderValue because HeaderValueIssue =
+public def header value(from value of String)
+    ret Outcome of HeaderValue because HeaderValueIssue =
   return call _rava_http_header_value(from: value)
 
 ## @rava 1
@@ -243,7 +245,8 @@ public def header value text(value of HeaderValue) ret String =
 ##     is perfect with cookie then
 ##       return true
 ## ```
-public def cookie(name of String, value of String) ret Outcome of Cookie because CookieIssue =
+public def cookie(name of String, value of String)
+    ret Outcome of Cookie because CookieIssue =
   return call _rava_http_cookie(name: name, value: value)
 
 ## @rava 1
@@ -419,5 +422,6 @@ public def cookie header(from cookies of List of Cookie) ret HeaderValue =
 ##     is perfect with cookie then
 ##       return (call Http.parse cookie header(from: call Http.cookie header(from: [cookie, cookie]))) == (perfect with [cookie, cookie])
 ## ```
-public def parse cookie header(from value of HeaderValue) ret Outcome of (List of Cookie) because CookieHeaderIssue =
+public def parse cookie header(from value of HeaderValue)
+    ret Outcome of (List of Cookie) because CookieHeaderIssue =
   return call _rava_http_parse_cookie_header(from: value)

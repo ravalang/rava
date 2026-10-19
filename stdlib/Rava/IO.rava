@@ -121,7 +121,9 @@ public type ConnectionClose with any Issue has
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def deadline after(duration of Duration, using clock of Clock) ret Outcome of Deadline because DeadlineIssue requires [Clock] =
+public def deadline after(duration of Duration, using clock of Clock)
+    ret Outcome of Deadline because DeadlineIssue
+    requires [Clock] =
   return call _rava_io_deadline_after(duration: duration, using: clock)
 
 ## @rava 1
@@ -159,7 +161,13 @@ public def deadline after(duration of Duration, using clock of Clock) ret Outcom
 ## The labels, the failure record and the stop cases and their order are public.
 ## @verification
 ## Runtime and host tests check limits, the end of input, partial failures, waits and revocation.
-public def read bytes with any ReadIssue, CloseIssue(from reader of Reader of (ReadIssue, CloseIssue), maximum of Nat, wait of Wait) ret Outcome of (Option of Bytes) because ReadFailure of (ReadIssue) requires [FileRead, Network, Console, State] =
+public def read bytes with any ReadIssue, CloseIssue(
+    from reader of Reader of (ReadIssue, CloseIssue),
+    maximum of Nat,
+    wait of Wait
+)
+    ret Outcome of (Option of Bytes) because ReadFailure of (ReadIssue)
+    requires [FileRead, Network, Console, State] =
   return call _rava_io_read_bytes(from: reader, maximum: maximum, wait: wait)
 
 ## @rava 1
@@ -197,7 +205,13 @@ public def read bytes with any ReadIssue, CloseIssue(from reader of Reader of (R
 ## The labels, the progress and failure records and the stop cases and their order are public.
 ## @verification
 ## Runtime and host tests check exact progress, empty writes, waits, closing and revocation.
-public def write bytes with any WriteIssue, Receipt, CloseIssue(content of Bytes, to writer of Writer of (WriteIssue, Receipt, CloseIssue), wait of Wait) ret Outcome of WriteProgress because WriteFailure of (WriteIssue) requires [FileWrite, Network, Console, State] =
+public def write bytes with any WriteIssue, Receipt, CloseIssue(
+    content of Bytes,
+    to writer of Writer of (WriteIssue, Receipt, CloseIssue),
+    wait of Wait
+)
+    ret Outcome of WriteProgress because WriteFailure of (WriteIssue)
+    requires [FileWrite, Network, Console, State] =
   return call _rava_io_write_bytes(content: content, to: writer, wait: wait)
 
 ## @rava 1
@@ -234,7 +248,12 @@ public def write bytes with any WriteIssue, Receipt, CloseIssue(content of Bytes
 ## The labels, the failure record and the stop cases and their order are public.
 ## @verification
 ## Runtime and host tests check receipts, waits and revocation.
-public def flush writer with any WriteIssue, Receipt, CloseIssue(writer of Writer of (WriteIssue, Receipt, CloseIssue), wait of Wait) ret Outcome of Receipt because FlushFailure of (WriteIssue, Receipt) requires [FileWrite, Network, Console, State] =
+public def flush writer with any WriteIssue, Receipt, CloseIssue(
+    writer of Writer of (WriteIssue, Receipt, CloseIssue),
+    wait of Wait
+)
+    ret Outcome of Receipt because FlushFailure of (WriteIssue, Receipt)
+    requires [FileWrite, Network, Console, State] =
   return call _rava_io_flush_writer(writer: writer, wait: wait)
 
 ## @rava 1
@@ -267,7 +286,11 @@ public def flush writer with any WriteIssue, Receipt, CloseIssue(writer of Write
 ## The label and the failure record are public.
 ## @verification
 ## Runtime and host tests check release after revocation and the writer's view of a closed pipe.
-public def close reader with any ReadIssue, CloseIssue(reader of Reader of (ReadIssue, CloseIssue)) ret Outcome of Unit because CloseFailure of (CloseIssue) requires [FileRead, Network, Console, State] =
+public def close reader with any ReadIssue, CloseIssue(
+    reader of Reader of (ReadIssue, CloseIssue)
+)
+    ret Outcome of Unit because CloseFailure of (CloseIssue)
+    requires [FileRead, Network, Console, State] =
   return call _rava_io_close_reader(reader: reader)
 
 ## @rava 1
@@ -301,7 +324,11 @@ public def close reader with any ReadIssue, CloseIssue(reader of Reader of (Read
 ## The label and the failure record are public.
 ## @verification
 ## Runtime and host tests check release after revocation and the end of a pipe.
-public def close writer with any WriteIssue, Receipt, CloseIssue(writer of Writer of (WriteIssue, Receipt, CloseIssue)) ret Outcome of Unit because CloseFailure of (CloseIssue) requires [FileWrite, Network, Console, State] =
+public def close writer with any WriteIssue, Receipt, CloseIssue(
+    writer of Writer of (WriteIssue, Receipt, CloseIssue)
+)
+    ret Outcome of Unit because CloseFailure of (CloseIssue)
+    requires [FileWrite, Network, Console, State] =
   return call _rava_io_close_writer(writer: writer)
 
 ## @rava 1
@@ -335,5 +362,9 @@ public def close writer with any WriteIssue, Receipt, CloseIssue(writer of Write
 ## The label, the record's fields and their order are public.
 ## @verification
 ## Runtime tests check the closing order and that both outcomes are kept.
-public def close connection with any ReadIssue, WriteIssue, Receipt, CloseIssue(connection of Connection of (ReadIssue, WriteIssue, Receipt, CloseIssue)) ret ConnectionClose of (CloseIssue) requires [FileRead, FileWrite, Network, Console, State] =
+public def close connection with any ReadIssue, WriteIssue, Receipt, CloseIssue(
+    connection of Connection of (ReadIssue, WriteIssue, Receipt, CloseIssue)
+)
+    ret ConnectionClose of (CloseIssue)
+    requires [FileRead, FileWrite, Network, Console, State] =
   return call _rava_io_close_connection(connection: connection)

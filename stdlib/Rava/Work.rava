@@ -18,7 +18,18 @@ public type ChannelPlan has
 public type WorkerPlan with any Item, Result, Issue has
   sends of List of String
   receives of List of String
-  work of Function(ports of Ports of (Item)) ret (Outcome of Result because Issue) requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task, Environment, Secret]
+  work of Function(ports of Ports of (Item)) ret (Outcome of Result because Issue) requires [
+    FileRead,
+    FileWrite,
+    Network,
+    Clock,
+    Random,
+    Console,
+    State,
+    Task,
+    Environment,
+    Secret
+  ]
 
 ## @rava 1
 ## Why a channel operation did not complete, in its validation order.
@@ -166,8 +177,26 @@ public type WorkFailure with any Result, Issue has
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def run workers with any Item, Result, Issue(in plans of List of (WorkerPlan of (Item, Result, Issue)), channels of List of ChannelPlan, maximum of Nat, wait of IO.Wait, using authority of TaskAuthority) ret Outcome of (WorkReport of (Result, Issue)) because (WorkFailure of (Result, Issue)) requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task, Environment, Secret] =
-  return call _rava_work_run_workers(in: plans, channels: channels, maximum: maximum, wait: wait, using: authority)
+public def run workers with any Item, Result, Issue(
+    in plans of List of (WorkerPlan of (Item, Result, Issue)),
+    channels of List of ChannelPlan,
+    maximum of Nat,
+    wait of IO.Wait,
+    using authority of TaskAuthority
+)
+    ret Outcome of (WorkReport of (Result, Issue))
+        because (WorkFailure of (Result, Issue))
+    requires [
+      FileRead, FileWrite, Network, Clock, Random, Console, State, Task,
+      Environment, Secret
+    ] =
+  return call _rava_work_run_workers(
+    in: plans,
+    channels: channels,
+    maximum: maximum,
+    wait: wait,
+    using: authority
+  )
 
 ## @rava 1
 ## Enqueue one message on a channel this worker sends to.
@@ -203,7 +232,14 @@ public def run workers with any Item, Result, Issue(in plans of List of (WorkerP
 ## The labels, the receipt and the issue cases and their order are public.
 ## @verification
 ## Runtime and host tests check every issue, capacity and wait.
-public def send item with any Item(value of Item, to channel of String, using ports of Ports of (Item), wait of IO.Wait) ret Outcome of SendReceipt because ChannelIssue requires [Task] =
+public def send item with any Item(
+    value of Item,
+    to channel of String,
+    using ports of Ports of (Item),
+    wait of IO.Wait
+)
+    ret Outcome of SendReceipt because ChannelIssue
+    requires [Task] =
   return call _rava_work_send_item(value: value, to: channel, using: ports, wait: wait)
 
 ## @rava 1
@@ -238,7 +274,13 @@ public def send item with any Item(value of Item, to channel of String, using po
 ## The labels and the issue cases and their order are public.
 ## @verification
 ## Runtime and host tests check the end of a channel, waits and delivery counts.
-public def receive item with any Item(from channel of String, using ports of Ports of (Item), wait of IO.Wait) ret Outcome of (Option of Item) because ChannelIssue requires [Task] =
+public def receive item with any Item(
+    from channel of String,
+    using ports of Ports of (Item),
+    wait of IO.Wait
+)
+    ret Outcome of (Option of Item) because ChannelIssue
+    requires [Task] =
   return call _rava_work_receive_item(from: channel, using: ports, wait: wait)
 
 ## @rava 1
@@ -271,7 +313,12 @@ public def receive item with any Item(from channel of String, using ports of Por
 ## The labels and the issue cases and their order are public.
 ## @verification
 ## Runtime and host tests check idempotence and the end of a channel.
-public def finish sending with any Item(on channel of String, using ports of Ports of (Item)) ret Outcome of Unit because ChannelIssue requires [Task] =
+public def finish sending with any Item(
+    on channel of String,
+    using ports of Ports of (Item)
+)
+    ret Outcome of Unit because ChannelIssue
+    requires [Task] =
   return call _rava_work_finish_sending(on: channel, using: ports)
 
 ## @rava 1
@@ -303,5 +350,7 @@ public def finish sending with any Item(on channel of String, using ports of Por
 ## The label and the receipt are public.
 ## @verification
 ## Runtime and host tests check counts, discards and closing after revocation.
-public def close ports with any Item(ports of Ports of (Item)) ret PortCloseReceipt requires [Task] =
+public def close ports with any Item(ports of Ports of (Item))
+    ret PortCloseReceipt
+    requires [Task] =
   return call _rava_work_close_ports(ports: ports)

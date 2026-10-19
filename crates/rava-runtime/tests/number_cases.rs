@@ -69,14 +69,7 @@ fn exact_number_operations_match_cross_product_oracle() {
         r.leave(sum, 3).unwrap();
         assert_eq!(r.live_values(), 1);
         let (n, d) = reduced(a * d + c * b, b * d);
-        assert_eq!(
-            r.finish(sum, 3).unwrap(),
-            if d == 1 {
-                format!("{n}\n")
-            } else {
-                format!("{n}/{d}\n")
-            }
-        );
+        assert_eq!(r.finish(sum, 3).unwrap(), format!("{}\n", shown(n, d)));
         assert_eq!(r.live_values(), 0);
         assert_eq!(r.charged_bytes(), 0);
     }
@@ -232,4 +225,24 @@ fn literal_builders_require_sealing_before_number_construction() {
     check(r.get_number(half).unwrap(), 1, 2);
     assert!(r.digit(numerator, 10, 9).is_err());
     assert_eq!(*r.get(numerator).unwrap(), BigInt::from(1));
+}
+
+/// How Rava shows the reduced fraction `n/d`: its exact decimal when some power of ten is a
+/// multiple of `d`, otherwise the fraction. Found by searching powers of ten, independently of the
+/// runtime's factoring.
+fn shown(n: i128, d: i128) -> String {
+    for places in 0..=30u32 {
+        let scale = 10i128.pow(places);
+        if scale % d == 0 {
+            let digits = (n.abs() * (scale / d)).to_string();
+            let sign = if n < 0 { "-" } else { "" };
+            if places == 0 {
+                return format!("{sign}{digits}");
+            }
+            let digits = format!("{digits:0>width$}", width = places as usize + 1);
+            let point = digits.len() - places as usize;
+            return format!("{sign}{}.{}", &digits[..point], &digits[point..]);
+        }
+    }
+    format!("{n}/{d}")
 }

@@ -254,7 +254,9 @@ public alias MigrationFailure to Failures.Failure of (MigrationIssue, MigrationC
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def lease database(using grant of DatabaseGrant, wait of IO.Wait) ret Outcome of Lease because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def lease database(using grant of DatabaseGrant, wait of IO.Wait)
+    ret Outcome of Lease because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_lease_database(using: grant, wait: wait)
 
 ## @rava 1
@@ -298,7 +300,13 @@ public def lease database(using grant of DatabaseGrant, wait of IO.Wait) ret Out
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def execute statement(value of Statement, in lease of Lease, wait of IO.Wait) ret Outcome of Executed because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def execute statement(
+    value of Statement,
+    in lease of Lease,
+    wait of IO.Wait
+)
+    ret Outcome of Executed because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_execute_statement(value: value, in: lease, wait: wait)
 
 ## @rava 1
@@ -342,7 +350,13 @@ public def execute statement(value of Statement, in lease of Lease, wait of IO.W
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def query rows(for value of Statement, in lease of Lease, wait of IO.Wait) ret Outcome of Cursor because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def query rows(
+    for value of Statement,
+    in lease of Lease,
+    wait of IO.Wait
+)
+    ret Outcome of Cursor because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_query_rows(for: value, in: lease, wait: wait)
 
 ## @rava 1
@@ -386,7 +400,9 @@ public def query rows(for value of Statement, in lease of Lease, wait of IO.Wait
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def next row(in cursor of Cursor, wait of IO.Wait) ret Outcome of RowStep because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def next row(in cursor of Cursor, wait of IO.Wait)
+    ret Outcome of RowStep because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_next_row(in: cursor, wait: wait)
 
 ## @rava 1
@@ -430,7 +446,9 @@ public def next row(in cursor of Cursor, wait of IO.Wait) ret Outcome of RowStep
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def finish rows(in cursor of Cursor, wait of IO.Wait) ret Outcome of FinishedRows because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def finish rows(in cursor of Cursor, wait of IO.Wait)
+    ret Outcome of FinishedRows because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_finish_rows(in: cursor, wait: wait)
 
 ## @rava 1
@@ -473,7 +491,9 @@ public def finish rows(in cursor of Cursor, wait of IO.Wait) ret Outcome of Fini
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def abandon rows(in cursor of Cursor) ret Outcome of CloseReceipt because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def abandon rows(in cursor of Cursor)
+    ret Outcome of CloseReceipt because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_abandon_rows(in: cursor)
 
 ## @rava 1
@@ -517,7 +537,13 @@ public def abandon rows(in cursor of Cursor) ret Outcome of CloseReceipt because
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def begin transaction(in lease of Lease, options of TransactionOptions, wait of IO.Wait) ret Outcome of Lease because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def begin transaction(
+    in lease of Lease,
+    options of TransactionOptions,
+    wait of IO.Wait
+)
+    ret Outcome of Lease because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_begin_transaction(in: lease, options: options, wait: wait)
 
 ## @rava 1
@@ -561,7 +587,9 @@ public def begin transaction(in lease of Lease, options of TransactionOptions, w
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def commit transaction(in lease of Lease, wait of IO.Wait) ret Outcome of Executed because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def commit transaction(in lease of Lease, wait of IO.Wait)
+    ret Outcome of Executed because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_commit_transaction(in: lease, wait: wait)
 
 ## @rava 1
@@ -605,7 +633,9 @@ public def commit transaction(in lease of Lease, wait of IO.Wait) ret Outcome of
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def rollback transaction(in lease of Lease, wait of IO.Wait) ret Outcome of Executed because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def rollback transaction(in lease of Lease, wait of IO.Wait)
+    ret Outcome of Executed because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_rollback_transaction(in: lease, wait: wait)
 
 ## @rava 1
@@ -649,7 +679,9 @@ public def rollback transaction(in lease of Lease, wait of IO.Wait) ret Outcome 
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def release database(in lease of Lease, wait of IO.Wait) ret Outcome of CloseReceipt because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def release database(in lease of Lease, wait of IO.Wait)
+    ret Outcome of CloseReceipt because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_release_database(in: lease, wait: wait)
 
 ## @rava 1
@@ -692,7 +724,9 @@ public def release database(in lease of Lease, wait of IO.Wait) ret Outcome of C
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def close database(in lease of Lease) ret Outcome of CloseReceipt because DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+public def close database(in lease of Lease)
+    ret Outcome of CloseReceipt because DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_close_database(in: lease)
 
 ## @rava 1
@@ -735,7 +769,8 @@ public def close database(in lease of Lease) ret Outcome of CloseReceipt because
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def column value(at index of Index, in row of Row) ret Outcome of SqlValue because RowFailure =
+public def column value(at index of Index, in row of Row)
+    ret Outcome of SqlValue because RowFailure =
   return call _rava_database_column_value(at: index, in: row)
 
 ## @rava 1
@@ -778,7 +813,8 @@ public def column value(at index of Index, in row of Row) ret Outcome of SqlValu
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def named column(named name of String, in row of Row) ret Outcome of (Option of SqlValue) because RowFailure =
+public def named column(named name of String, in row of Row)
+    ret Outcome of (Option of SqlValue) because RowFailure =
   return call _rava_database_named_column(named: name, in: row)
 
 ## @rava 1
@@ -821,7 +857,8 @@ public def named column(named name of String, in row of Row) ret Outcome of (Opt
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def column integer(from value of SqlValue) ret Outcome of Int because RowFailure =
+public def column integer(from value of SqlValue)
+    ret Outcome of Int because RowFailure =
   return call _rava_database_column_integer(from: value)
 
 ## @rava 1
@@ -864,7 +901,8 @@ public def column integer(from value of SqlValue) ret Outcome of Int because Row
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def column string(from value of SqlValue) ret Outcome of String because RowFailure =
+public def column string(from value of SqlValue)
+    ret Outcome of String because RowFailure =
   return call _rava_database_column_string(from: value)
 
 ## @rava 1
@@ -907,7 +945,8 @@ public def column string(from value of SqlValue) ret Outcome of String because R
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def column bytes(from value of SqlValue) ret Outcome of Bytes because RowFailure =
+public def column bytes(from value of SqlValue)
+    ret Outcome of Bytes because RowFailure =
   return call _rava_database_column_bytes(from: value)
 
 ## @rava 1
@@ -950,7 +989,8 @@ public def column bytes(from value of SqlValue) ret Outcome of Bytes because Row
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def column decimal(from value of SqlValue) ret Outcome of FiniteDecimal because RowFailure =
+public def column decimal(from value of SqlValue)
+    ret Outcome of FiniteDecimal because RowFailure =
   return call _rava_database_column_decimal(from: value)
 
 ## @rava 1
@@ -993,7 +1033,8 @@ public def column decimal(from value of SqlValue) ret Outcome of FiniteDecimal b
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def at database column(at index of Index, failure of RowFailure) ret RowFailure =
+public def at database column(at index of Index, failure of RowFailure)
+    ret RowFailure =
   return call _rava_database_at_database_column(at: index, failure: failure)
 
 ## @rava 1
@@ -1037,7 +1078,13 @@ public def at database column(at index of Index, failure of RowFailure) ret RowF
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def migration status(for plan of MigrationPlan, using grant of DatabaseGrant, wait of IO.Wait) ret Outcome of MigrationStatus because MigrationFailure requires [FileRead, FileWrite, Network, State] =
+public def migration status(
+    for plan of MigrationPlan,
+    using grant of DatabaseGrant,
+    wait of IO.Wait
+)
+    ret Outcome of MigrationStatus because MigrationFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_migration_status(for: plan, using: grant, wait: wait)
 
 ## @rava 1
@@ -1081,7 +1128,13 @@ public def migration status(for plan of MigrationPlan, using grant of DatabaseGr
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def apply migrations(in plan of MigrationPlan, using grant of DatabaseGrant, wait of IO.Wait) ret Outcome of MigrationReport because MigrationFailure requires [FileRead, FileWrite, Network, State] =
+public def apply migrations(
+    in plan of MigrationPlan,
+    using grant of DatabaseGrant,
+    wait of IO.Wait
+)
+    ret Outcome of MigrationReport because MigrationFailure
+    requires [FileRead, FileWrite, Network, State] =
   return call _rava_database_apply_migrations(in: plan, using: grant, wait: wait)
 
 ## @rava 1
@@ -1124,7 +1177,12 @@ public def apply migrations(in plan of MigrationPlan, using grant of DatabaseGra
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def select database(named name of String, create of Bool, from grant of DatabaseGrant) ret Outcome of DatabaseGrant because DatabaseFailure =
+public def select database(
+    named name of String,
+    create of Bool,
+    from grant of DatabaseGrant
+)
+    ret Outcome of DatabaseGrant because DatabaseFailure =
   return call _rava_database_select_database(named: name, create: create, from: grant)
 
 ## @rava 1
@@ -1167,7 +1225,11 @@ public def select database(named name of String, create of Bool, from grant of D
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def restrict database(actions of List of DatabaseAction, from grant of DatabaseGrant) ret Outcome of DatabaseGrant because DatabaseFailure =
+public def restrict database(
+    actions of List of DatabaseAction,
+    from grant of DatabaseGrant
+)
+    ret Outcome of DatabaseGrant because DatabaseFailure =
   return call _rava_database_restrict_database(actions: actions, from: grant)
 
 ## @rava 1
@@ -1210,5 +1272,6 @@ public def restrict database(actions of List of DatabaseAction, from grant of Da
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def limit database storage(to total of Nat, from grant of DatabaseGrant) ret Outcome of DatabaseGrant because DatabaseFailure =
+public def limit database storage(to total of Nat, from grant of DatabaseGrant)
+    ret Outcome of DatabaseGrant because DatabaseFailure =
   return call _rava_database_limit_database_storage(to: total, from: grant)

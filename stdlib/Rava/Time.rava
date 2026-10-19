@@ -100,7 +100,9 @@ def date key(from value of CivilDate) ret Int =
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def start stopwatch(using argument0 of Clock) ret Outcome of (Stopwatch) because (TimerIssue) requires [Clock] =
+public def start stopwatch(using argument0 of Clock)
+    ret Outcome of (Stopwatch) because (TimerIssue)
+    requires [Clock] =
   return call _rava_time_start_stopwatch(using: argument0)
 
 ## @rava 1
@@ -142,7 +144,9 @@ public def start stopwatch(using argument0 of Clock) ret Outcome of (Stopwatch) 
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def elapsed time(of argument0 of Stopwatch, using argument1 of Clock) ret Outcome of (Duration) because (TimerIssue) requires [Clock] =
+public def elapsed time(of argument0 of Stopwatch, using argument1 of Clock)
+    ret Outcome of (Duration) because (TimerIssue)
+    requires [Clock] =
   return call _rava_time_elapsed_time(of: argument0, using: argument1)
 
 ## @rava 1
@@ -184,7 +188,9 @@ public def elapsed time(of argument0 of Stopwatch, using argument1 of Clock) ret
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def wait(for argument0 of Duration, using argument1 of Clock) ret Outcome of (Unit) because (TimerIssue) requires [Clock] =
+public def wait(for argument0 of Duration, using argument1 of Clock)
+    ret Outcome of (Unit) because (TimerIssue)
+    requires [Clock] =
   return call _rava_time_wait(for: argument0, using: argument1)
 
 ## @rava 1
@@ -226,7 +232,12 @@ public def wait(for argument0 of Duration, using argument1 of Clock) ret Outcome
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def wait until(deadline argument0 of IO.Deadline, using argument1 of Clock) ret Outcome of (Unit) because (TimerIssue) requires [Clock] =
+public def wait until(
+    deadline argument0 of IO.Deadline,
+    using argument1 of Clock
+)
+    ret Outcome of (Unit) because (TimerIssue)
+    requires [Clock] =
   return call _rava_time_wait_until(deadline: argument0, using: argument1)
 
 ## @rava 1
@@ -268,7 +279,13 @@ public def wait until(deadline argument0 of IO.Deadline, using argument1 of Cloc
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def start schedule(every argument0 of Duration, missed argument1 of MissedTicks, using argument2 of Clock) ret Outcome of (Schedule) because (TimerIssue) requires [Clock] =
+public def start schedule(
+    every argument0 of Duration,
+    missed argument1 of MissedTicks,
+    using argument2 of Clock
+)
+    ret Outcome of (Schedule) because (TimerIssue)
+    requires [Clock] =
   return call _rava_time_start_schedule(every: argument0, missed: argument1, using: argument2)
 
 ## @rava 1
@@ -310,7 +327,12 @@ public def start schedule(every argument0 of Duration, missed argument1 of Misse
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def wait for next tick(of argument0 of Schedule, using argument1 of Clock) ret Outcome of (Tick) because (TimerIssue) requires [Clock] =
+public def wait for next tick(
+    of argument0 of Schedule,
+    using argument1 of Clock
+)
+    ret Outcome of (Tick) because (TimerIssue)
+    requires [Clock] =
   return call _rava_time_wait_for_next_tick(of: argument0, using: argument1)
 
 ## @rava 1
@@ -352,8 +374,19 @@ public def wait for next tick(of argument0 of Schedule, using argument1 of Clock
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def calendar context(zone argument0 of String, gap argument1 of GapPolicy, overlap argument2 of OverlapPolicy, month_end argument3 of MonthEndPolicy) ret Outcome of (CalendarContext) because (CalendarIssue) =
-  return call _rava_time_calendar_context(zone: argument0, gap: argument1, overlap: argument2, month_end: argument3)
+public def calendar context(
+    zone argument0 of String,
+    gap argument1 of GapPolicy,
+    overlap argument2 of OverlapPolicy,
+    month_end argument3 of MonthEndPolicy
+)
+    ret Outcome of (CalendarContext) because (CalendarIssue) =
+  return call _rava_time_calendar_context(
+    zone: argument0,
+    gap: argument1,
+    overlap: argument2,
+    month_end: argument3
+  )
 
 ## @rava 1
 ## Convert an instant to local calendar components in the selected zone.
@@ -394,7 +427,11 @@ public def calendar context(zone argument0 of String, gap argument1 of GapPolicy
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def as civil time(value argument0 of Instant, using argument1 of CalendarContext) ret Outcome of (CivilTime) because (CalendarIssue) =
+public def as civil time(
+    value argument0 of Instant,
+    using argument1 of CalendarContext
+)
+    ret Outcome of (CivilTime) because (CalendarIssue) =
   return call _rava_time_as_civil_time(value: argument0, using: argument1)
 
 ## @rava 1
@@ -436,7 +473,11 @@ public def as civil time(value argument0 of Instant, using argument1 of Calendar
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def as instant(value argument0 of CivilTime, using argument1 of CalendarContext) ret Outcome of (Instant) because (CalendarIssue) =
+public def as instant(
+    value argument0 of CivilTime,
+    using argument1 of CalendarContext
+)
+    ret Outcome of (Instant) because (CalendarIssue) =
   return call _rava_time_as_instant(value: argument0, using: argument1)
 
 ## @rava 1
@@ -478,7 +519,8 @@ public def as instant(value argument0 of CivilTime, using argument1 of CalendarC
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def civil date(value argument0 of String) ret Outcome of (CivilDate) because (CalendarIssue) =
+public def civil date(value argument0 of String)
+    ret Outcome of (CivilDate) because (CalendarIssue) =
   return call _rava_time_civil_date(value: argument0)
 
 ## @rava 1
@@ -520,7 +562,12 @@ public def civil date(value argument0 of String) ret Outcome of (CivilDate) beca
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def make civil date(year argument0 of Int, month argument1 of Nat, day argument2 of Nat) ret Outcome of (CivilDate) because (CalendarIssue) =
+public def make civil date(
+    year argument0 of Int,
+    month argument1 of Nat,
+    day argument2 of Nat
+)
+    ret Outcome of (CivilDate) because (CalendarIssue) =
   return call _rava_time_make_civil_date(year: argument0, month: argument1, day: argument2)
 
 ## @rava 1
@@ -730,7 +777,8 @@ public def weekday(of argument0 of CivilDate) ret Weekday =
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def days between(from argument0 of CivilDate, to argument1 of CivilDate) ret Int =
+public def days between(from argument0 of CivilDate, to argument1 of CivilDate)
+    ret Int =
   return call _rava_time_days_between(from: argument0, to: argument1)
 
 ## @rava 1
@@ -772,8 +820,19 @@ public def days between(from argument0 of CivilDate, to argument1 of CivilDate) 
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def advance date(from argument0 of CivilDate, months argument1 of Int, days argument2 of Int, month_end argument3 of MonthEndPolicy) ret Outcome of (CivilDate) because (CalendarIssue) =
-  return call _rava_time_advance_date(from: argument0, months: argument1, days: argument2, month_end: argument3)
+public def advance date(
+    from argument0 of CivilDate,
+    months argument1 of Int,
+    days argument2 of Int,
+    month_end argument3 of MonthEndPolicy
+)
+    ret Outcome of (CivilDate) because (CalendarIssue) =
+  return call _rava_time_advance_date(
+    from: argument0,
+    months: argument1,
+    days: argument2,
+    month_end: argument3
+  )
 
 ## @rava 1
 ## Render an instant as exact UTC RFC 3339 text.
@@ -814,7 +873,8 @@ public def advance date(from argument0 of CivilDate, months argument1 of Int, da
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def render instant(value argument0 of Instant) ret Outcome of (String) because (TimeTextIssue) =
+public def render instant(value argument0 of Instant)
+    ret Outcome of (String) because (TimeTextIssue) =
   return call _rava_time_render_instant(value: argument0)
 
 ## @rava 1
@@ -856,7 +916,8 @@ public def render instant(value argument0 of Instant) ret Outcome of (String) be
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def parse instant(from argument0 of String) ret Outcome of (Instant) because (TimeTextIssue) =
+public def parse instant(from argument0 of String)
+    ret Outcome of (Instant) because (TimeTextIssue) =
   return call _rava_time_parse_instant(from: argument0)
 
 ## @rava 1
@@ -1024,7 +1085,8 @@ public def render duration(value argument0 of Duration) ret String =
 ## def main() ret Int =
 ##   return 0
 ## ```
-public def parse duration(from argument0 of String) ret Outcome of (Duration) because (TimeTextIssue) =
+public def parse duration(from argument0 of String)
+    ret Outcome of (Duration) because (TimeTextIssue) =
   return call _rava_time_parse_duration(from: argument0)
 
 ## @rava 1

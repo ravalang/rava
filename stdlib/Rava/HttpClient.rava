@@ -121,7 +121,13 @@ public alias HttpFailure to Failures.Failure of (HttpIssue, HttpContext)
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def send request(request of Request, using grant of HttpGrant, wait of IO.Wait) ret Outcome of Response because HttpFailure requires [Network] =
+public def send request(
+    request of Request,
+    using grant of HttpGrant,
+    wait of IO.Wait
+)
+    ret Outcome of Response because HttpFailure
+    requires [Network] =
   return call _rava_httpclient_send_request(request: request, using: grant, wait: wait)
 
 ## @rava 1
@@ -165,7 +171,13 @@ public def send request(request of Request, using grant of HttpGrant, wait of IO
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def open response(request of Request, using grant of HttpGrant, wait of IO.Wait) ret Outcome of StreamedResponse because HttpFailure requires [Network] =
+public def open response(
+    request of Request,
+    using grant of HttpGrant,
+    wait of IO.Wait
+)
+    ret Outcome of StreamedResponse because HttpFailure
+    requires [Network] =
   return call _rava_httpclient_open_response(request: request, using: grant, wait: wait)
 
 ## @rava 1
@@ -209,8 +221,20 @@ public def open response(request of Request, using grant of HttpGrant, wait of I
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def open upload(request of Request, length of Option of Nat, using grant of HttpGrant, wait of IO.Wait) ret Outcome of Upload because HttpFailure requires [Network] =
-  return call _rava_httpclient_open_upload(request: request, length: length, using: grant, wait: wait)
+public def open upload(
+    request of Request,
+    length of Option of Nat,
+    using grant of HttpGrant,
+    wait of IO.Wait
+)
+    ret Outcome of Upload because HttpFailure
+    requires [Network] =
+  return call _rava_httpclient_open_upload(
+    request: request,
+    length: length,
+    using: grant,
+    wait: wait
+  )
 
 ## @rava 1
 ## End an upload's body and return the response with a reader for its body.
@@ -253,7 +277,9 @@ public def open upload(request of Request, length of Option of Nat, using grant 
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def finish upload(upload of Upload, wait of IO.Wait) ret Outcome of StreamedResponse because HttpFailure requires [Network] =
+public def finish upload(upload of Upload, wait of IO.Wait)
+    ret Outcome of StreamedResponse because HttpFailure
+    requires [Network] =
   return call _rava_httpclient_finish_upload(upload: upload, wait: wait)
 
 ## @rava 1
@@ -297,7 +323,12 @@ public def finish upload(upload of Upload, wait of IO.Wait) ret Outcome of Strea
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def redirect target(status of Nat, headers of List of ReceivedHeader, from url of Url.Url) ret Option of Url.Url =
+public def redirect target(
+    status of Nat,
+    headers of List of ReceivedHeader,
+    from url of Url.Url
+)
+    ret Option of Url.Url =
   return call _rava_httpclient_redirect_target(status: status, headers: headers, from: url)
 
 ## @rava 1
@@ -341,7 +372,13 @@ public def redirect target(status of Nat, headers of List of ReceivedHeader, fro
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def read from response(from reader of IO.Reader of (HttpIssue, HttpIssue), maximum of Nat, wait of IO.Wait) ret Outcome of (Option of Bytes) because IO.ReadFailure of (HttpIssue) requires [Network] =
+public def read from response(
+    from reader of IO.Reader of (HttpIssue, HttpIssue),
+    maximum of Nat,
+    wait of IO.Wait
+)
+    ret Outcome of (Option of Bytes) because IO.ReadFailure of (HttpIssue)
+    requires [Network] =
   return call _rava_httpclient_read_from_response(from: reader, maximum: maximum, wait: wait)
 
 ## @rava 1
@@ -385,7 +422,9 @@ public def read from response(from reader of IO.Reader of (HttpIssue, HttpIssue)
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def close response reader(reader of IO.Reader of (HttpIssue, HttpIssue)) ret Outcome of Unit because IO.CloseFailure of (HttpIssue) requires [Network] =
+public def close response reader(reader of IO.Reader of (HttpIssue, HttpIssue))
+    ret Outcome of Unit because IO.CloseFailure of (HttpIssue)
+    requires [Network] =
   return call _rava_httpclient_close_response_reader(reader: reader)
 
 ## @rava 1
@@ -429,7 +468,13 @@ public def close response reader(reader of IO.Reader of (HttpIssue, HttpIssue)) 
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def write to upload(content of Bytes, to writer of IO.Writer of (HttpIssue, UploadReceipt, HttpIssue), wait of IO.Wait) ret Outcome of IO.WriteProgress because IO.WriteFailure of (HttpIssue) requires [Network] =
+public def write to upload(
+    content of Bytes,
+    to writer of IO.Writer of (HttpIssue, UploadReceipt, HttpIssue),
+    wait of IO.Wait
+)
+    ret Outcome of IO.WriteProgress because IO.WriteFailure of (HttpIssue)
+    requires [Network] =
   return call _rava_httpclient_write_to_upload(content: content, to: writer, wait: wait)
 
 ## @rava 1
@@ -473,7 +518,13 @@ public def write to upload(content of Bytes, to writer of IO.Writer of (HttpIssu
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def flush upload(writer of IO.Writer of (HttpIssue, UploadReceipt, HttpIssue), wait of IO.Wait) ret Outcome of UploadReceipt because IO.FlushFailure of (HttpIssue, UploadReceipt) requires [Network] =
+public def flush upload(
+    writer of IO.Writer of (HttpIssue, UploadReceipt, HttpIssue),
+    wait of IO.Wait
+)
+    ret Outcome of UploadReceipt
+        because IO.FlushFailure of (HttpIssue, UploadReceipt)
+    requires [Network] =
   return call _rava_httpclient_flush_upload(writer: writer, wait: wait)
 
 ## @rava 1
@@ -517,7 +568,9 @@ public def flush upload(writer of IO.Writer of (HttpIssue, UploadReceipt, HttpIs
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def abandon upload(upload of Upload) ret Outcome of Unit because IO.CloseFailure of (HttpIssue) requires [Network] =
+public def abandon upload(upload of Upload)
+    ret Outcome of Unit because IO.CloseFailure of (HttpIssue)
+    requires [Network] =
   return call _rava_httpclient_abandon_upload(upload: upload)
 
 ## @rava 1
@@ -561,7 +614,12 @@ public def abandon upload(upload of Upload) ret Outcome of Unit because IO.Close
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def narrow http to origins(origins of List of Url.Url, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+public def narrow http to origins(
+    origins of List of Url.Url,
+    from grant of HttpGrant
+)
+    ret Outcome of HttpGrant because HttpIssue
+    requires [Network] =
   return call _rava_httpclient_narrow_http_to_origins(origins: origins, from: grant)
 
 ## @rava 1
@@ -604,7 +662,12 @@ public def narrow http to origins(origins of List of Url.Url, from grant of Http
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def narrow http to paths(prefixes of List of String, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+public def narrow http to paths(
+    prefixes of List of String,
+    from grant of HttpGrant
+)
+    ret Outcome of HttpGrant because HttpIssue
+    requires [Network] =
   return call _rava_httpclient_narrow_http_to_paths(prefixes: prefixes, from: grant)
 
 ## @rava 1
@@ -647,7 +710,13 @@ public def narrow http to paths(prefixes of List of String, from grant of HttpGr
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def restrict http(methods of List of Method, actions of List of HttpAction, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+public def restrict http(
+    methods of List of Method,
+    actions of List of HttpAction,
+    from grant of HttpGrant
+)
+    ret Outcome of HttpGrant because HttpIssue
+    requires [Network] =
   return call _rava_httpclient_restrict_http(methods: methods, actions: actions, from: grant)
 
 ## @rava 1
@@ -690,7 +759,9 @@ public def restrict http(methods of List of Method, actions of List of HttpActio
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def limit http uploads(to total of Nat, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+public def limit http uploads(to total of Nat, from grant of HttpGrant)
+    ret Outcome of HttpGrant because HttpIssue
+    requires [Network] =
   return call _rava_httpclient_limit_http_uploads(to: total, from: grant)
 
 ## @rava 1
@@ -733,5 +804,7 @@ public def limit http uploads(to total of Nat, from grant of HttpGrant) ret Outc
 ## def main() ret Bool =
 ##   return true
 ## ```
-public def limit http downloads(to total of Nat, from grant of HttpGrant) ret Outcome of HttpGrant because HttpIssue requires [Network] =
+public def limit http downloads(to total of Nat, from grant of HttpGrant)
+    ret Outcome of HttpGrant because HttpIssue
+    requires [Network] =
   return call _rava_httpclient_limit_http_downloads(to: total, from: grant)

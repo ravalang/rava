@@ -38,7 +38,7 @@ fn all_twenty_examples_and_eight_specification_fences() {
         .skip(1)
         .map(|s| s.split("```").next().unwrap())
         .collect();
-    assert_eq!(fences.len(), 8);
+    assert_eq!(fences.len(), 9);
     for (i, text) in fences.iter().enumerate() {
         check(text).unwrap_or_else(|e| panic!("fence {i}: {e}"));
     }
