@@ -37,5 +37,5 @@ httpdate = "=1.0.3"
 bytes = "=1.12.1"
 http-body = "=1.1.0"
 tokio-rustls = { version = "=0.26.4", default-features = false, features = ["ring", "tls12"] }
-webpki-roots = "=1.0.9"
+webpki-roots = { version = "=1.0.9" }
 rustls = { version = "=0.23.45", default-features = false, features = ["ring", "std", "tls12"] }

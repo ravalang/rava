@@ -267,7 +267,7 @@ class StandardLibraryTests(unittest.TestCase):
         self.assertEqual([row['module'] for row in signatures['modules']], sorted(c.BRIDGE_CODES))
         self.assertEqual([row['domain'] for row in catalog['modules']], sorted(c.BRIDGE_CODES))
         self.assertEqual(sum(len(row['operations']) for row in signatures['modules']), 294)
-        self.assertEqual(sum(len(row['types']) for row in signatures['modules']), 184)
+        self.assertEqual(sum(len(row['types']) for row in signatures['modules']), 197)
         self.assertEqual(len(c.signature_module(signatures, 'Rava.String')['operations']), 43)
         failure = c.signature_module(signatures, 'Rava.Failure')['types'][0]
         self.assertEqual(failure['name'], 'Rava.Failure.Failure<Rava.Codec.FieldIssue,Rava.Codec.CodecContext>')
