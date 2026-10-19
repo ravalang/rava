@@ -145,17 +145,23 @@ impl Runtime {
 
     /// An `HttpIssue` value; the host's cases have the module's names.
     pub(super) fn http_issue(&mut self, kind: u32, issue: HttpIssue) -> Result<u64, RuntimeError> {
-        if self.display_type(kind, "") != "HttpIssue" {
-            return Err(RuntimeError::InvalidKind);
-        }
+        rava_core::standard::validate_pattern(
+            self,
+            &rava_core::resources::Pattern::parse("Rava.HttpClient.HttpIssue"),
+            kind,
+        )
+        .map_err(|e| RuntimeError::Verification(Box::new(e)))?;
         self.named_case(kind, &format!("{issue:?}"), 0)
     }
 
     /// An `UploadReceipt` value.
     pub(super) fn http_receipt(&mut self, kind: u32, sent: u64) -> Result<u64, RuntimeError> {
-        if self.display_type(kind, "") != "UploadReceipt" {
-            return Err(RuntimeError::InvalidKind);
-        }
+        rava_core::standard::validate_pattern(
+            self,
+            &rava_core::resources::Pattern::parse("Rava.HttpClient.UploadReceipt"),
+            kind,
+        )
+        .map_err(|e| RuntimeError::Verification(Box::new(e)))?;
         let sent = self.wrapped_int(self.field_kind(kind, 0)?, BigInt::from(sent))?;
         self.build_record(kind, &[sent])
     }
