@@ -434,12 +434,12 @@ pub fn signatures(value: &Value) {
         } else {
             let arity = match name {
                 "Int" | "Bool" | "Unit" | "Number" | "String" | "Nat" | "Index" | "Bytes"
-                | "DataTree" | "Json" | "Duration" | "Clock" | "SafeDiagnostic" | "Text" | "FiniteDecimal"
-                | "ArithmeticIssue" | "RoundingMode" | "Float64" | "RelativePath" | "PathIssue"
-                | "FileRead" | "FileWrite" | "FileReadIssue" | "FileWriteIssue" | "CloseIssue"
-                | "WriteReceipt" | "Persistence" | "Instant" | "Console" | "CivilTime"
-                | "CalendarContext" | "CalendarIssue" | "GapPolicy" | "OverlapPolicy"
-                | "MonthEndPolicy" => 0,
+                | "DataTree" | "Json" | "Duration" | "Clock" | "SafeDiagnostic" | "Text"
+                | "FiniteDecimal" | "ArithmeticIssue" | "RoundingMode" | "Float64"
+                | "RelativePath" | "PathIssue" | "FileRead" | "FileWrite" | "FileReadIssue"
+                | "FileWriteIssue" | "CloseIssue" | "WriteReceipt" | "Persistence" | "Instant"
+                | "Console" | "CivilTime" | "CalendarContext" | "CalendarIssue" | "GapPolicy"
+                | "OverlapPolicy" | "MonthEndPolicy" => 0,
                 // A type variable of a generic operation (Design 112).
                 variable if variable.len() == 1 && variable.as_bytes()[0].is_ascii_uppercase() => 0,
                 "Option" | "List" | "DuplicateKey" => 1,
