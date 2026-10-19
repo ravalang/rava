@@ -57,6 +57,10 @@ fn shapes(kind: &str) -> (&'static [&'static str], &'static [&'static str]) {
         "console" => (&[], &["read", "write"]),
         "environment" => (&["names"], &[]),
         "application_urls" => (&["namespace"], &[]),
+        "http-client" => (
+            &["origin", "any origin"],
+            &["request", "send-body", "receive-body"],
+        ),
         _ => (&[], &[]),
     }
 }

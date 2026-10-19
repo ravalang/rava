@@ -678,3 +678,186 @@ fn provider_grants_state_a_call_total() {
             .contains("limits.maximum_calls")
     );
 }
+
+fn web(grant: &str) -> String {
+    format!(
+        "schema = 2\nprofile = \"local-v1\"\n[bindings]\nweb = \"web\"\n[grants.web]\nkind = \"http-client\"\n{grant}"
+    )
+}
+const WEB: &str = "origins = [\"https://api.example.com\"]\nschemes = [\"https\"]\nmethods = [\"GET\", \"HEAD\"]\nactions = [\"request\", \"receive-body\"]\naddress_classes = [\"public\"]\n";
+
+#[test]
+fn http_client_grants_refuse_each_omitted_field() {
+    let folder = Folder::new();
+    let p = params(&[("web", "Rava.HttpClient.HttpGrant")]);
+    let evaluated = evaluate(&with_document(&folder, &web(WEB)), &p).unwrap();
+    let policy = &evaluated.selections.http["web"];
+    assert_eq!(
+        policy.methods,
+        vec![
+            crate::http_policy::Method::Get,
+            crate::http_policy::Method::Head
+        ]
+    );
+    assert_eq!(policy.ports, None);
+    assert_eq!(evaluated.selections.requests[0].kind, Kind::HttpClient);
+    assert_eq!(evaluated.selections.requests[0].maximum, 1);
+    for (field, fragment) in [
+        ("origins", "origins = [\"https://api.example.com\"]\n"),
+        ("schemes", "schemes = [\"https\"]\n"),
+        ("methods", "methods = [\"GET\", \"HEAD\"]\n"),
+        ("actions", "actions = [\"request\", \"receive-body\"]\n"),
+        ("address_classes", "address_classes = [\"public\"]\n"),
+    ] {
+        let error = evaluate(
+            &with_document(&folder, &web(&WEB.replace(fragment, ""))),
+            &p,
+        )
+        .unwrap_err();
+        let (message, _) = refusal(error);
+        assert!(message.contains(field), "{field}: {message}");
+    }
+    let any = WEB.replace("[\"https://api.example.com\"]", "\"any\"");
+    let (message, _) = refusal(evaluate(&with_document(&folder, &web(&any)), &p).unwrap_err());
+    assert!(message.contains("ports"), "{message}");
+    assert!(
+        evaluate(
+            &with_document(&folder, &web(&format!("{any}ports = [443]\n"))),
+            &p
+        )
+        .is_ok()
+    );
+    let plain = WEB.replace("https://api.example.com", "http://api.example.com");
+    assert!(evaluate(&with_document(&folder, &web(&plain)), &p).is_err());
+    let wrong_port = format!("{WEB}ports = [8443]\n");
+    assert!(evaluate(&with_document(&folder, &web(&wrong_port)), &p).is_err());
+    let cidr = WEB.replace(
+        "address_classes = [\"public\"]",
+        "address_cidrs = [\"10.0.0.0/8\"]",
+    );
+    assert!(evaluate(&with_document(&folder, &web(&cidr)), &p).is_ok());
+}
+
+#[test]
+fn http_credentials_bind_to_https_origins_the_grant_allows() {
+    let folder = Folder::new();
+    let p = params(&[("web", "Rava.HttpClient.HttpGrant")]);
+    let credential = |origin: &str| {
+        format!(
+            "{WEB}credentials = [{{ origin = \"{origin}\", methods = [\"GET\"], paths = [\"/v1/\"], header = \"authorization\", prefix = \"Bearer \", credential_env = \"APP_API_TOKEN\" }}]\n"
+        )
+    };
+    let evaluated = evaluate(
+        &with_document(&folder, &web(&credential("https://api.example.com"))),
+        &p,
+    )
+    .unwrap();
+    let rendered = evaluated.plan.render();
+    assert!(
+        rendered.contains(
+            "  adds      `authorization` from $APP_API_TOKEN to https://api.example.com (GET; /v1/)"
+        ),
+        "{rendered}"
+    );
+    assert!(
+        evaluate(
+            &with_document(&folder, &web(&credential("https://other.example.com"))),
+            &p
+        )
+        .is_err()
+    );
+    let plain = credential("http://api.example.com")
+        .replace(
+            "origins = [\"https://api.example.com\"]",
+            "origins = [\"http://api.example.com\"]",
+        )
+        .replace("schemes = [\"https\"]", "schemes = [\"http\"]");
+    let (message, _) = refusal(evaluate(&with_document(&folder, &web(&plain)), &p).unwrap_err());
+    assert!(message.contains("http"), "{message}");
+}
+
+#[test]
+fn a_site_flag_equals_its_document_form_in_the_plan() {
+    let folder = Folder::new();
+    let p = params(&[("web", "Rava.HttpClient.HttpGrant")]);
+    let flag = Flag::parse(FlagKind::Site, "web=https://api.example.com").unwrap();
+    let flagged = evaluate(
+        &Inputs {
+            document: None,
+            flags: vec![flag],
+            working_directory: folder.0.clone(),
+        },
+        &p,
+    )
+    .unwrap();
+    let document = web(
+        "origins = [\"https://api.example.com\"]\nschemes = [\"https\"]\nports = [443]\n\
+         methods = [\"GET\", \"HEAD\", \"POST\", \"PUT\", \"PATCH\", \"DELETE\", \"OPTIONS\"]\n\
+         actions = [\"request\", \"send-body\", \"receive-body\"]\naddress_classes = [\"public\"]\n",
+    );
+    let written = evaluate(&with_document(&folder, &document), &p).unwrap();
+    let flagged_policy = flagged.selections.http.values().next().unwrap();
+    assert_eq!(flagged_policy, &written.selections.http["web"]);
+    let (a, b) = (&flagged.plan.entries[0], &written.plan.entries[0]);
+    assert_eq!(
+        (&a.resource, &a.actions, &a.details, &a.limits),
+        (&b.resource, &b.actions, &b.details, &b.limits)
+    );
+    assert!(
+        flagged
+            .plan
+            .render()
+            .contains("  methods   GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS")
+    );
+    assert!(
+        Flag::parse(FlagKind::Site, "web=https://api.example.com/path")
+            .and_then(|flag| evaluate(
+                &Inputs {
+                    document: None,
+                    flags: vec![flag],
+                    working_directory: folder.0.clone(),
+                },
+                &p,
+            ))
+            .is_err()
+    );
+}
+
+#[test]
+fn protected_destinations_join_the_pinned_table_in_the_plan() {
+    let folder = Folder::new();
+    let p = params(&[("web", "Rava.HttpClient.HttpGrant")]);
+    let text = web(WEB).replace(
+        "profile = \"local-v1\"\n",
+        "profile = \"local-v1\"\nprotected_destinations = [\"10.0.0.0/8\", \"vault.internal\"]\n",
+    );
+    let evaluated = evaluate(&with_document(&folder, &text), &p).unwrap();
+    let protected = &evaluated.selections.protected;
+    assert_eq!(protected.names, vec!["vault.internal".to_owned()]);
+    assert!(protected.address("10.1.2.3".parse().unwrap()));
+    assert!(protected.address("169.254.169.254".parse().unwrap()));
+    let rendered = evaluated.plan.render();
+    assert!(
+        rendered.contains("protected destinations, refused under every grant:"),
+        "{rendered}"
+    );
+    assert!(rendered.contains("vault.internal"), "{rendered}");
+    assert!(rendered.contains("169.254.169.254"), "{rendered}");
+    let wrong = text.replace("\"vault.internal\"", "\"not a name\"");
+    assert!(evaluate(&with_document(&folder, &wrong), &p).is_err());
+}
+
+#[test]
+fn the_description_names_an_http_grant_and_its_actions() {
+    let description = description::Description::new(
+        "0.0.3",
+        "main",
+        false,
+        &[("web".into(), "Rava.HttpClient.HttpGrant".into())],
+        |_| None,
+    );
+    let grant = &description.grants[0];
+    assert_eq!(grant.kind, "http-client");
+    assert_eq!(grant.selectors, ["origin", "any origin"]);
+    assert_eq!(grant.actions, ["request", "send-body", "receive-body"]);
+}

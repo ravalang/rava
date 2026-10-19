@@ -510,6 +510,7 @@ fn resolve(
         resource: None,
         scope: None,
         actions: Vec::new(),
+        details: Vec::new(),
         limits: Vec::new(),
         lifetime_seconds: None,
         broad: Vec::new(),
@@ -709,6 +710,7 @@ fn resolve(
                 actions.push("receive-body");
             }
             entry.actions = actions;
+            entry.details = http_details(&policy);
             entry.limits.push(PlanLimit {
                 name: "maximum_upload_bytes",
                 ..total(policy.limits.upload_total)
@@ -955,6 +957,75 @@ pub(crate) fn canonical_json(value: &serde_json::Value) -> String {
         ),
         other => other.to_string(),
     }
+}
+
+/// An HTTP grant's rows in the plan, so the grant is shown in full.
+fn http_details(policy: &crate::http_policy::HttpPolicy) -> Vec<(&'static str, String)> {
+    use crate::http_policy::*;
+    let joined = |items: Vec<String>| items.join(", ");
+    let mut rows = vec![
+        (
+            "schemes",
+            joined(policy.schemes.iter().map(|s| s.name().to_owned()).collect()),
+        ),
+        (
+            "ports",
+            policy.ports.as_ref().map_or_else(
+                || "each origin's own port".to_owned(),
+                |ports| joined(ports.iter().map(u16::to_string).collect()),
+            ),
+        ),
+        (
+            "methods",
+            joined(policy.methods.iter().map(|m| m.name().to_owned()).collect()),
+        ),
+        (
+            "paths",
+            policy
+                .paths
+                .as_ref()
+                .map_or_else(|| "every path".to_owned(), |paths| joined(paths.clone())),
+        ),
+    ];
+    let mut addresses: Vec<String> = policy
+        .address_classes
+        .iter()
+        .map(|class| class.name().to_owned())
+        .collect();
+    addresses.extend(
+        policy
+            .address_cidrs
+            .iter()
+            .map(|cidr| format!("{}/{}", cidr.address, cidr.prefix)),
+    );
+    rows.push(("addresses", joined(addresses)));
+    rows.push((
+        "trust",
+        match &policy.tls_trust {
+            TlsTrust::Public => "public roots (webpki-roots 1.0.9)".to_owned(),
+            TlsTrust::Certificates(path) => format!("certificates from {}", path.display()),
+        },
+    ));
+    for credential in &policy.credentials {
+        let methods = credential.methods.as_ref().map_or_else(
+            || "every granted method".to_owned(),
+            |methods| joined(methods.iter().map(|m| m.name().to_owned()).collect()),
+        );
+        let paths = credential.paths.as_ref().map_or_else(
+            || "every granted path".to_owned(),
+            |paths| joined(paths.clone()),
+        );
+        rows.push((
+            "adds",
+            format!(
+                "`{}` from ${} to {} ({methods}; {paths})",
+                credential.header,
+                credential.credential_env,
+                credential.origin.text()
+            ),
+        ));
+    }
+    rows
 }
 
 #[cfg(test)]
