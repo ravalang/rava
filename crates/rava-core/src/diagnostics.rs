@@ -93,6 +93,8 @@ impl CollectionOp {
                     .chain(crate::toml::OPERATIONS)
                     .chain(crate::files::OPERATIONS)
                     .chain(crate::console::OPERATIONS)
+                    .chain(crate::httpclient::OPERATIONS)
+                    .chain(crate::database::OPERATIONS)
                     .chain(crate::time::OPERATIONS)
                     .chain(crate::texts::OPERATIONS)
                     .chain(crate::lists::OPERATIONS)
@@ -110,7 +112,7 @@ impl CollectionOp {
 mod tests {
     #[test]
     fn every_collection_operation_has_a_surface_identity() {
-        for code in 0..=402 {
+        for code in 0..=440 {
             if let Ok(op) = super::CollectionOp::from_code(code) {
                 assert!(!op.diagnostic_name().is_empty());
             }

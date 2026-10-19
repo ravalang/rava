@@ -206,6 +206,24 @@ pub const CARRIERS: &[Carrier] = &[
         fields: &[("_storage", "Int")],
         equality: false,
     },
+    Carrier {
+        domain: "Rava.HttpClient",
+        alias: "HttpGrant",
+        public: "Rava.HttpClient.HttpGrant",
+        kernel: "KernelHttpGrant",
+        role: crate::httpclient::HTTP_GRANT_ROLE,
+        fields: &[("_storage", "Int")],
+        equality: false,
+    },
+    Carrier {
+        domain: "Rava.Database",
+        alias: "DatabaseGrant",
+        public: "Rava.Database.DatabaseGrant",
+        kernel: "KernelDatabaseGrant",
+        role: crate::database::DATABASE_GRANT_ROLE,
+        fields: &[("_storage", "Int")],
+        equality: false,
+    },
 ];
 /// Standard modules that need a later language profile than 0.1 (Design 112). A module needs
 /// the latest profile any module of its dependency closure needs (Design 129), so the modules
@@ -213,8 +231,10 @@ pub const CARRIERS: &[Carrier] = &[
 /// Every other module is available to every profile.
 pub const MODULE_PROFILES: &[(&str, crate::LanguageProfile)] = &[
     ("Rava.Console", crate::LanguageProfile::V0_2),
+    ("Rava.Database", crate::LanguageProfile::V0_2),
     ("Rava.Environment", crate::LanguageProfile::V0_2),
     ("Rava.Files", crate::LanguageProfile::V0_2),
+    ("Rava.HttpClient", crate::LanguageProfile::V0_2),
     ("Rava.IO", crate::LanguageProfile::V0_2),
     ("Rava.Security", crate::LanguageProfile::V0_2),
     ("Rava.Time", crate::LanguageProfile::V0_2),

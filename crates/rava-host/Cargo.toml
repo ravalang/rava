@@ -34,6 +34,12 @@ reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-
 tokio = { version = "=1.52.3", default-features = false, features = ["rt", "net", "time", "sync", "macros", "io-util"] }
 base64 = "=0.22.1"
 httpdate = "=1.0.3"
+bytes = "=1.12.1"
+http-body = "=1.1.0"
 tokio-rustls = { version = "=0.26.4", default-features = false, features = ["ring", "tls12"] }
-webpki-roots = "=1.0.9"
+webpki-roots = { version = "=1.0.9", default-features = true }
+# Rava.Database's engine: SQLite 3.53.2 compiled from the bundled amalgamation, with the
+# authorizer, progress handler and limits; the system SQLite is never loaded.
+rusqlite = { version = "=0.40.2", default-features = false, features = ["bundled", "hooks", "limits"] }
+libsqlite3-sys = { version = "=0.38.2", default-features = false, features = ["bundled"] }
 rustls = { version = "=0.23.45", default-features = false, features = ["ring", "std", "tls12"] }

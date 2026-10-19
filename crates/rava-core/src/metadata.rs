@@ -65,6 +65,8 @@ pub enum TypeRole {
     Url = 53,
     /// What decided a failed rule: the false part, the counts, the bound and the positions.
     RuleEvidence = 57,
+    HttpGrant = 58,
+    DatabaseGrant = 59,
 }
 impl TypeRole {
     /// A bundled opaque carrier's role (`standard::CARRIERS`).
@@ -131,6 +133,8 @@ impl TypeRole {
             54 => Ok(Self::HeaderName),
             53 => Ok(Self::Url),
             57 => Ok(Self::RuleEvidence),
+            58 => Ok(Self::HttpGrant),
+            59 => Ok(Self::DatabaseGrant),
 
             _ => Err(err(V::UnknownNormalizedTypeRole)),
         }
@@ -401,6 +405,8 @@ pub(crate) fn verify_metadata(
             | TypeRole::EntropyGrant
             | TypeRole::SecretGrant
             | TypeRole::SecretExportGrant
+            | TypeRole::HttpGrant
+            | TypeRole::DatabaseGrant
             | TypeRole::Url
             | TypeRole::HeaderName
             | TypeRole::HeaderValue

@@ -118,7 +118,7 @@ impl Runtime {
 
     /// A source Wait as the host captures it when the operation begins; a
     /// duration beyond the host's timers is an InvalidLimit.
-    fn io_wait(
+    pub(super) fn io_wait(
         &self,
         value: u64,
         kind: u32,
@@ -140,6 +140,8 @@ impl Runtime {
             (kind, DomainValue::FileRead(issue)) => self.read_issue(kind, issue),
             (kind, DomainValue::FileWrite(issue)) => self.write_issue(kind, issue),
             (kind, DomainValue::FileReceipt(receipt)) => self.file_receipt(kind, *receipt),
+            (kind, DomainValue::Http(issue)) => self.http_issue(kind, issue),
+            (kind, DomainValue::HttpUpload(sent)) => self.http_receipt(kind, sent),
             (kind, DomainValue::FileClose(_)) => {
                 if self.display_type(kind, "") != "CloseIssue" {
                     return Err(RuntimeError::InvalidKind);
@@ -175,7 +177,7 @@ impl Runtime {
     }
 
     /// `Outcome of Unit because CloseFailure of (C)` for one close.
-    fn close_outcome(
+    pub(super) fn close_outcome(
         &mut self,
         kind: u32,
         result: Result<(), DomainValue>,
@@ -194,7 +196,7 @@ impl Runtime {
 
     /// Close one direction and forget its handle; the host releases it on
     /// both branches.
-    fn close_direction(
+    pub(super) fn close_direction(
         &mut self,
         handle: u64,
         token: ResourceRef,

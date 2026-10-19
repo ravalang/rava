@@ -338,6 +338,13 @@ impl Executor {
             thread: Mutex::new(Some(thread)),
         })
     }
+    /// Start work that outlives the call, such as a streamed body.
+    pub(crate) fn spawn<F>(&self, future: F)
+    where
+        F: Future<Output = ()> + Send + 'static,
+    {
+        self.handle.spawn(future);
+    }
     pub(crate) fn run_task<F, T>(&self, future: F) -> Result<T, ()>
     where
         F: Future<Output = T> + Send + 'static,

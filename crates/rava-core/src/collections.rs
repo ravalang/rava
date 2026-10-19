@@ -265,6 +265,44 @@ pub enum CollectionOp {
     QuantityText = 401,
     /// The positions of the members that decided a failed quantity.
     HeldPositions = 402,
+    HttpClientSendRequest = 403,
+    HttpClientOpenResponse = 404,
+    HttpClientOpenUpload = 405,
+    HttpClientFinishUpload = 406,
+    HttpClientRedirectTarget = 407,
+    HttpClientReadFromResponse = 408,
+    HttpClientCloseResponseReader = 409,
+    HttpClientWriteToUpload = 410,
+    HttpClientFlushUpload = 411,
+    HttpClientAbandonUpload = 412,
+    HttpClientNarrowHttpToOrigins = 413,
+    HttpClientNarrowHttpToPaths = 414,
+    HttpClientRestrictHttp = 415,
+    HttpClientLimitHttpUploads = 416,
+    HttpClientLimitHttpDownloads = 417,
+    DatabaseLeaseDatabase = 418,
+    DatabaseExecuteStatement = 419,
+    DatabaseQueryRows = 420,
+    DatabaseNextRow = 421,
+    DatabaseFinishRows = 422,
+    DatabaseAbandonRows = 423,
+    DatabaseBeginTransaction = 424,
+    DatabaseCommitTransaction = 425,
+    DatabaseRollbackTransaction = 426,
+    DatabaseReleaseDatabase = 427,
+    DatabaseCloseDatabase = 428,
+    DatabaseColumnValue = 429,
+    DatabaseNamedColumn = 430,
+    DatabaseColumnInteger = 431,
+    DatabaseColumnString = 432,
+    DatabaseColumnBytes = 433,
+    DatabaseColumnDecimal = 434,
+    DatabaseAtDatabaseColumn = 435,
+    DatabaseMigrationStatus = 436,
+    DatabaseApplyMigrations = 437,
+    DatabaseSelectDatabase = 438,
+    DatabaseRestrictDatabase = 439,
+    DatabaseLimitDatabaseStorage = 440,
 
     StatisticsApproximateTotal = 271,
     StatisticsApproximateAverage = 272,
@@ -664,6 +702,44 @@ impl CollectionOp {
             400 => Self::CountText,
             401 => Self::QuantityText,
             402 => Self::HeldPositions,
+            403 => Self::HttpClientSendRequest,
+            404 => Self::HttpClientOpenResponse,
+            405 => Self::HttpClientOpenUpload,
+            406 => Self::HttpClientFinishUpload,
+            407 => Self::HttpClientRedirectTarget,
+            408 => Self::HttpClientReadFromResponse,
+            409 => Self::HttpClientCloseResponseReader,
+            410 => Self::HttpClientWriteToUpload,
+            411 => Self::HttpClientFlushUpload,
+            412 => Self::HttpClientAbandonUpload,
+            413 => Self::HttpClientNarrowHttpToOrigins,
+            414 => Self::HttpClientNarrowHttpToPaths,
+            415 => Self::HttpClientRestrictHttp,
+            416 => Self::HttpClientLimitHttpUploads,
+            417 => Self::HttpClientLimitHttpDownloads,
+            418 => Self::DatabaseLeaseDatabase,
+            419 => Self::DatabaseExecuteStatement,
+            420 => Self::DatabaseQueryRows,
+            421 => Self::DatabaseNextRow,
+            422 => Self::DatabaseFinishRows,
+            423 => Self::DatabaseAbandonRows,
+            424 => Self::DatabaseBeginTransaction,
+            425 => Self::DatabaseCommitTransaction,
+            426 => Self::DatabaseRollbackTransaction,
+            427 => Self::DatabaseReleaseDatabase,
+            428 => Self::DatabaseCloseDatabase,
+            429 => Self::DatabaseColumnValue,
+            430 => Self::DatabaseNamedColumn,
+            431 => Self::DatabaseColumnInteger,
+            432 => Self::DatabaseColumnString,
+            433 => Self::DatabaseColumnBytes,
+            434 => Self::DatabaseColumnDecimal,
+            435 => Self::DatabaseAtDatabaseColumn,
+            436 => Self::DatabaseMigrationStatus,
+            437 => Self::DatabaseApplyMigrations,
+            438 => Self::DatabaseSelectDatabase,
+            439 => Self::DatabaseRestrictDatabase,
+            440 => Self::DatabaseLimitDatabaseStorage,
 
             271 => Self::StatisticsApproximateTotal,
             272 => Self::StatisticsApproximateAverage,
@@ -838,6 +914,8 @@ impl CollectionOp {
             .chain(crate::toml::OPERATIONS)
             .chain(crate::files::OPERATIONS)
             .chain(crate::console::OPERATIONS)
+            .chain(crate::httpclient::OPERATIONS)
+            .chain(crate::database::OPERATIONS)
             .chain(crate::time::OPERATIONS)
             .chain(crate::texts::OPERATIONS)
             .chain(crate::lists::OPERATIONS)
@@ -1072,6 +1150,20 @@ impl Shapes<'_> {
                 &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
                 out.native_kind(),
             )?,
+            op if crate::database::is_operation(op as u32) => crate::database::validate_operation(
+                self.program,
+                op as u32,
+                &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
+                out.native_kind(),
+            )?,
+            op if crate::httpclient::is_operation(op as u32) => {
+                crate::httpclient::validate_operation(
+                    self.program,
+                    op as u32,
+                    &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
+                    out.native_kind(),
+                )?
+            }
             op if crate::toml::is_operation(op as u32) => crate::toml::validate_operation(
                 self.program,
                 op as u32,
@@ -1285,6 +1377,8 @@ pub(super) fn verify_operations(program: &VerifiedProgram) -> Result<(), Verific
                         .iter()
                         .chain(crate::files::OPERATIONS.iter())
                         .chain(crate::console::OPERATIONS.iter())
+                        .chain(crate::httpclient::OPERATIONS.iter())
+                        .chain(crate::database::OPERATIONS.iter())
                         .chain(crate::time::OPERATIONS.iter())
                         .find(|o| o.code == *operation as u32)
                         && op.effects & !function.effects != 0

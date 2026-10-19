@@ -65,6 +65,9 @@ pub struct PlanEntry {
     /// `file`, `folder tree` or `folder entries`, for file grants.
     pub scope: Option<&'static str>,
     pub actions: Vec<&'static str>,
+    /// Further rows a kind shows in full, such as an HTTP grant's methods and addresses.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub details: Vec<(&'static str, String)>,
     pub limits: Vec<PlanLimit>,
     /// Seconds the grant lasts from launch; `None` is the launch session.
     pub lifetime_seconds: Option<u64>,
@@ -92,6 +95,7 @@ impl PlanEntry {
             resource: None,
             scope: None,
             actions: Vec::new(),
+            details: Vec::new(),
             limits: Vec::new(),
             lifetime_seconds: None,
             broad: Vec::new(),
@@ -106,6 +110,9 @@ pub struct Plan {
     pub profile_identity: String,
     pub enforcement: &'static str,
     pub entries: Vec<PlanEntry>,
+    /// Destinations no HTTP grant of the launch may reach, with the list each comes from;
+    /// empty when the launch has no HTTP grant.
+    pub protected: Vec<(String, &'static str)>,
 }
 
 impl Plan {
@@ -148,6 +155,9 @@ impl Plan {
             if !entry.actions.is_empty() {
                 let _ = writeln!(out, "  actions   {}", entry.actions.join(", "));
             }
+            for (name, value) in &entry.details {
+                let _ = writeln!(out, "  {name:<10}{value}");
+            }
             for (index, limit) in entry.limits.iter().enumerate() {
                 let value = match limit.value {
                     LimitValue::AtMost(n) => n.to_string(),
@@ -175,6 +185,13 @@ impl Plan {
             }
             if !entry.broad.is_empty() {
                 let _ = writeln!(out, "  broad     {}", entry.broad.join("; "));
+            }
+        }
+        if !self.protected.is_empty() {
+            let _ = writeln!(out);
+            let _ = writeln!(out, "protected destinations, refused under every grant:");
+            for (destination, list) in &self.protected {
+                let _ = writeln!(out, "  {destination} ({list})");
             }
         }
         out

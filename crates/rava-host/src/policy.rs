@@ -35,17 +35,21 @@ use std::{
 pub enum FlagKind {
     Read,
     Write,
+    /// `--site LABEL=ORIGIN`: one origin, for an HTTP client grant.
+    Site,
 }
 impl FlagKind {
     pub fn option(self) -> &'static str {
         match self {
             Self::Read => "--read",
             Self::Write => "--write",
+            Self::Site => "--site",
         }
     }
 }
 
-/// A short launch flag: one entry label and one file or folder.
+/// A short launch flag: one entry label and one file or folder, or, for `--site`, one origin
+/// (kept as written in `path`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Flag {
     pub kind: FlagKind,
@@ -110,6 +114,8 @@ fn source_type(kind: &str) -> &'static str {
         "entropy" => Kind::Entropy.source(),
         "secret" => Kind::Secret.source(),
         "secret-export" => Kind::SecretExport.source(),
+        "http-client" => Kind::HttpClient.source(),
+        "database" => Kind::Database.source(),
         _ => Kind::ProviderGrant.source(),
     }
 }
@@ -124,6 +130,10 @@ struct Resolved {
     calls: Option<u64>,
     /// A console grant's listed actions.
     console: Option<crate::console::ConsoleActions>,
+    /// An HTTP client grant's policy.
+    http: Option<crate::http_policy::HttpPolicy>,
+    /// A database grant's policy, with its root resolved.
+    database: Option<crate::database_policy::DatabasePolicy>,
     entry: PlanEntry,
 }
 
@@ -177,6 +187,9 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         .unwrap_or_default();
     let mut resolved: BTreeMap<String, Resolved> = BTreeMap::new();
     let mut selections = LaunchSelections::default();
+    if let Some((_, document)) = &document {
+        selections.protected = document.protected.clone();
+    }
     let mut entries = Vec::new();
     let mut bindings = toml::Table::new();
     let mut grants = toml::Table::new();
@@ -199,6 +212,25 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                     },
                     spec.body.clone(),
                     spec.lifetime_seconds,
+                )
+            }
+            Some(Source::Flag(flag)) if flag.kind == FlagKind::Site => {
+                let written = flag.path.to_string_lossy().into_owned();
+                let origin = crate::http_policy::Origin::parse(&written).map_err(|expected| {
+                    HostError::requirement(
+                        Reason::GrantSelection,
+                        "read launch flags",
+                        format!("`--site {}={written}` does not name an origin.", flag.label),
+                        format!("Write `--site LABEL=ORIGIN` with {expected}."),
+                    )
+                })?;
+                (
+                    format!("{} {}", flag.kind.option(), flag.label),
+                    Origin::Flag {
+                        option: flag.kind.option(),
+                    },
+                    Body::HttpClient(Box::new(crate::http_policy::HttpPolicy::site(origin))),
+                    None,
                 )
             }
             Some(Source::Flag(flag)) => (
@@ -305,6 +337,12 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         if let Some(actions) = value.console {
             selections.console.insert(name.clone(), actions);
         }
+        if let Some(policy) = &value.http {
+            selections.http.insert(name.clone(), policy.clone());
+        }
+        if let Some(policy) = &value.database {
+            selections.databases.insert(name.clone(), policy.clone());
+        }
         if let Some(environment) = &value.environment {
             selections
                 .environments
@@ -325,6 +363,34 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
     let document = toml::to_string(&text).map_err(|error| {
         HostError::internal("write the resolved launch policy", error.to_string())
     })?;
+    let protected = if selections.http.is_empty() {
+        Vec::new()
+    } else {
+        crate::http_policy::PROTECTED_ADDRESSES
+            .iter()
+            .chain(crate::http_policy::PROTECTED_NAMES.iter())
+            .map(|destination| ((*destination).to_owned(), "pinned table protected-v1"))
+            .chain(
+                selections
+                    .protected
+                    .ranges
+                    .iter()
+                    .map(|range| {
+                        (
+                            format!("{}/{}", range.address, range.prefix),
+                            "launch policy",
+                        )
+                    })
+                    .chain(
+                        selections
+                            .protected
+                            .names
+                            .iter()
+                            .map(|name| (name.clone(), "launch policy")),
+                    ),
+            )
+            .collect()
+    };
     Ok(Evaluated {
         selections,
         document,
@@ -333,6 +399,7 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
             profile_identity: profile.identity(),
             enforcement: LOCAL_V1_ENFORCEMENT,
             entries,
+            protected,
         },
     })
 }
@@ -449,6 +516,7 @@ fn resolve(
         resource: None,
         scope: None,
         actions: Vec::new(),
+        details: Vec::new(),
         limits: Vec::new(),
         lifetime_seconds: None,
         broad: Vec::new(),
@@ -466,6 +534,8 @@ fn resolve(
         persistence,
     };
     let mut environment = None;
+    let mut http = None;
+    let mut database = None;
     let mut security = None;
     let request = match body {
         Body::File {
@@ -623,6 +693,135 @@ fn resolve(
             )
         }
         Body::Clock => request(Kind::Clock, None, 1, Persistence::Written, None),
+        Body::HttpClient(policy) => {
+            use crate::http_policy::*;
+            entry.resource = Some(match &policy.origins {
+                Origins::Any => "any origin".to_owned(),
+                Origins::Listed(origins) => origins
+                    .iter()
+                    .map(Origin::text)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            });
+            if policy.origins == Origins::Any {
+                entry.broad.push("any origin");
+            }
+            let mut actions = Vec::new();
+            if policy.actions.request {
+                actions.push("request");
+            }
+            if policy.actions.send_body {
+                actions.push("send-body");
+            }
+            if policy.actions.receive_body {
+                actions.push("receive-body");
+            }
+            entry.actions = actions;
+            entry.details = http_details(&policy);
+            entry.limits.push(PlanLimit {
+                name: "maximum_upload_bytes",
+                ..total(policy.limits.upload_total)
+            });
+            entry.limits.push(PlanLimit {
+                name: "maximum_download_bytes",
+                ..total(policy.limits.download_total)
+            });
+            for (field, set_value, profile_value) in [
+                (
+                    "maximum_buffered_response_bytes",
+                    policy.limits.buffered_response,
+                    PROFILE_BUFFERED_RESPONSE_BYTES,
+                ),
+                (
+                    "maximum_active_requests",
+                    policy.limits.active,
+                    PROFILE_ACTIVE_REQUESTS,
+                ),
+                (
+                    "maximum_pending_requests",
+                    policy.limits.pending,
+                    PROFILE_PENDING_REQUESTS,
+                ),
+            ] {
+                entry.limits.push(PlanLimit {
+                    name: field,
+                    value: LimitValue::AtMost(set_value.unwrap_or(profile_value)),
+                    origin: set(set_value),
+                });
+            }
+            http = Some((*policy).clone());
+            request(Kind::HttpClient, None, 1, Persistence::Accepted, None)
+        }
+        Body::Database(policy) => {
+            use crate::database_policy::*;
+            let mut policy = *policy;
+            let root = resolve_folder(name, &policy.root, base)?;
+            entry.resource = Some(root.to_str().map(str::to_owned).ok_or_else(|| {
+                HostError::request(
+                    name,
+                    "root",
+                    "Name a root whose absolute path is UTF-8; launch policies hold UTF-8 text.",
+                )
+            })?);
+            policy.root = root.clone();
+            if policy.databases == Databases::Any {
+                entry.broad.push("any database in the folder");
+            }
+            let actions = &policy.actions;
+            entry.actions = [
+                (actions.read, "read"),
+                (actions.write, "write"),
+                (actions.create, "create"),
+                (actions.migrate, "migrate"),
+            ]
+            .into_iter()
+            .filter_map(|(held, name)| held.then_some(name))
+            .collect();
+            entry.details = vec![
+                ("driver", policy.driver.name().to_owned()),
+                (
+                    "databases",
+                    match &policy.databases {
+                        Databases::Any => "any valid name in the folder".to_owned(),
+                        Databases::Listed(names) => names.join(", "),
+                    },
+                ),
+            ];
+            let limits = policy.limits;
+            for (field, set_value, profile_value) in [
+                (
+                    "maximum_live_leases",
+                    limits.live_leases,
+                    PROFILE_LIVE_LEASES,
+                ),
+                ("maximum_waiters", limits.waiters, PROFILE_WAITERS),
+                (
+                    "maximum_native_bytes",
+                    limits.native_bytes,
+                    PROFILE_NATIVE_BYTES,
+                ),
+            ] {
+                entry.limits.push(PlanLimit {
+                    name: field,
+                    value: LimitValue::AtMost(set_value.unwrap_or(profile_value)),
+                    origin: set(set_value),
+                });
+            }
+            for (field, value) in [
+                ("maximum_storage_bytes", limits.storage_total),
+                ("maximum_operations", limits.operations_total),
+                ("maximum_work", limits.work_total),
+                ("maximum_rows", limits.rows),
+                ("maximum_result_bytes", limits.result_bytes),
+            ] {
+                entry.limits.push(PlanLimit {
+                    name: field,
+                    ..total(value)
+                });
+            }
+            database = Some(policy);
+            request(Kind::Database, Some(root), 1, Persistence::Written, None)
+        }
         Body::ApplicationUrls { root, url_bytes } => {
             let value = url_bytes.unwrap_or(profile.maximum_url_bytes);
             rava_format::markup::namespace(&root).map_err(|_| {
@@ -722,8 +921,41 @@ fn resolve(
         security,
         calls,
         console,
+        http,
+        database,
         entry,
     })
+}
+
+/// A database grant's root: an existing folder, resolved against the policy's folder and pinned
+/// to its absolute path.
+fn resolve_folder(name: &str, root: &Path, base: Option<&Path>) -> Result<PathBuf, HostError> {
+    let joined = if root.is_absolute() {
+        root.to_path_buf()
+    } else {
+        base.ok_or_else(|| {
+            HostError::request(
+                name,
+                "root",
+                "A policy read from a descriptor has no folder, so its roots must be absolute paths.",
+            )
+        })?
+        .join(root)
+    };
+    match std::fs::metadata(&joined) {
+        Ok(meta) if meta.is_dir() => std::fs::canonicalize(&joined)
+            .map_err(|error| HostError::io("resolve the grant root", Some(&joined), &error)),
+        Ok(_) => Err(HostError::request(
+            name,
+            "root",
+            "A database grant's root is the folder that holds its database files.",
+        )),
+        Err(error) => Err(HostError::io(
+            "resolve the grant root",
+            Some(&joined),
+            &error,
+        )),
+    }
 }
 
 /// Resolves a file grant's root to an absolute path and its scope. A folder is a tree, or
@@ -834,6 +1066,75 @@ pub(crate) fn canonical_json(value: &serde_json::Value) -> String {
         ),
         other => other.to_string(),
     }
+}
+
+/// An HTTP grant's rows in the plan, so the grant is shown in full.
+fn http_details(policy: &crate::http_policy::HttpPolicy) -> Vec<(&'static str, String)> {
+    use crate::http_policy::*;
+    let joined = |items: Vec<String>| items.join(", ");
+    let mut rows = vec![
+        (
+            "schemes",
+            joined(policy.schemes.iter().map(|s| s.name().to_owned()).collect()),
+        ),
+        (
+            "ports",
+            policy.ports.as_ref().map_or_else(
+                || "each origin's own port".to_owned(),
+                |ports| joined(ports.iter().map(u16::to_string).collect()),
+            ),
+        ),
+        (
+            "methods",
+            joined(policy.methods.iter().map(|m| m.name().to_owned()).collect()),
+        ),
+        (
+            "paths",
+            policy
+                .paths
+                .as_ref()
+                .map_or_else(|| "every path".to_owned(), |paths| joined(paths.clone())),
+        ),
+    ];
+    let mut addresses: Vec<String> = policy
+        .address_classes
+        .iter()
+        .map(|class| class.name().to_owned())
+        .collect();
+    addresses.extend(
+        policy
+            .address_cidrs
+            .iter()
+            .map(|cidr| format!("{}/{}", cidr.address, cidr.prefix)),
+    );
+    rows.push(("addresses", joined(addresses)));
+    rows.push((
+        "trust",
+        match &policy.tls_trust {
+            TlsTrust::Public => "public roots (webpki-roots 1.0.9)".to_owned(),
+            TlsTrust::Certificates(path) => format!("certificates from {}", path.display()),
+        },
+    ));
+    for credential in &policy.credentials {
+        let methods = credential.methods.as_ref().map_or_else(
+            || "every granted method".to_owned(),
+            |methods| joined(methods.iter().map(|m| m.name().to_owned()).collect()),
+        );
+        let paths = credential.paths.as_ref().map_or_else(
+            || "every granted path".to_owned(),
+            |paths| joined(paths.clone()),
+        );
+        rows.push((
+            "adds",
+            format!(
+                "`{}` from ${} to {} ({methods}; {paths})",
+                credential.header,
+                credential.credential_env,
+                credential.origin.text()
+            ),
+        ));
+    }
+    rows
 }
 
 #[cfg(test)]
