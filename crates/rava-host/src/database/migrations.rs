@@ -51,7 +51,7 @@ pub struct MigrationFailure {
 }
 
 impl MigrationFailure {
-    pub(crate) fn of(issue: MigrationIssue) -> Self {
+    pub fn of(issue: MigrationIssue) -> Self {
         Self {
             issue,
             completed: Vec::new(),

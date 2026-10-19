@@ -39,6 +39,7 @@ mod limits;
 mod mail;
 pub use limits::{LimitKind, ResourceLimit};
 mod console;
+mod database;
 mod environment;
 mod files;
 mod files_snapshot;

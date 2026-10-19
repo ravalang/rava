@@ -180,6 +180,7 @@ pub fn signatures(value: &Value) {
             "Rava.Codec",
             "Rava.Console",
             "Rava.Csv",
+            "Rava.Database",
             "Rava.Environment",
             "Rava.Failure",
             "Rava.Files",
@@ -228,6 +229,7 @@ pub fn signatures(value: &Value) {
             "Rava.Url" => (300..=314).collect(),
             "Rava.Http" => (315..=323).collect(),
             "Rava.HttpClient" => (403..=417).collect(),
+            "Rava.Database" => (418..=440).collect(),
             "Rava.Random" => (140..=141).collect(),
             "Rava.Environment" => vec![142, 387],
             "Rava.IO" => [143].into_iter().chain(149..=154).collect(),
@@ -322,6 +324,7 @@ pub fn signatures(value: &Value) {
                         "Rava.Random.Generator" => "KernelGenerator",
                         "Rava.Environment.EnvironmentGrant" => "KernelEnvironmentGrant",
                         "Rava.HttpClient.HttpGrant" => "KernelHttpGrant",
+                        "Rava.Database.DatabaseGrant" => "KernelDatabaseGrant",
                         "Rava.IO.Deadline" => "KernelDeadline",
                         "Rava.Security.Authenticator" => "KernelAuthenticator",
                         "Rava.Security.Digest" => "KernelDigest",
@@ -366,7 +369,7 @@ pub fn signatures(value: &Value) {
             .chain(149..=154)
             .chain(158..=199)
             .chain(200..=399)
-            .chain(403..=417)
+            .chain(403..=440)
             .collect()
     );
     /// Each generic layout's base name and parameter count: a layout named
@@ -431,7 +434,7 @@ pub fn signatures(value: &Value) {
         } else {
             let arity = match name {
                 "Int" | "Bool" | "Unit" | "Number" | "String" | "Nat" | "Index" | "Bytes"
-                | "DataTree" | "Json" | "Duration" | "Clock" | "SafeDiagnostic" | "Text"
+                | "DataTree" | "Json" | "Duration" | "Clock" | "SafeDiagnostic" | "Text" | "FiniteDecimal"
                 | "ArithmeticIssue" | "RoundingMode" | "Float64" | "RelativePath" | "PathIssue"
                 | "FileRead" | "FileWrite" | "FileReadIssue" | "FileWriteIssue" | "CloseIssue"
                 | "WriteReceipt" | "Persistence" | "Instant" | "Console" | "CivilTime"
@@ -632,6 +635,15 @@ fn bridge_contract() -> Value {
                                 record("Rava.Failure.Failure<Rava.Codec.FieldIssue,Rava.Codec.CodecContext>", &[
                                     ("reason", "Rava.Codec.FieldIssue"), ("context", "Rava.Codec.CodecContext"),
                                 ]),
+                                record("Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>", &[
+                                    ("reason", "Rava.Database.DatabaseIssue"), ("context", "Rava.Database.DatabaseContext"),
+                                ]),
+                                record("Rava.Failure.Failure<Rava.Database.MigrationIssue,Rava.Database.MigrationContext>", &[
+                                    ("reason", "Rava.Database.MigrationIssue"), ("context", "Rava.Database.MigrationContext"),
+                                ]),
+                                record("Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>", &[
+                                    ("reason", "Rava.Database.RowIssue"), ("context", "Rava.Database.RowContext"),
+                                ]),
                                 record("Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>", &[
                                     ("reason", "Rava.HttpClient.HttpIssue"), ("context", "Rava.HttpClient.HttpContext"),
                                 ]),
@@ -808,6 +820,66 @@ fn bridge_contract() -> Value {
     variant("Rava.Http.HeaderNameIssue", &[("InvalidScalar", Some("Rava.String.UnexpectedScalar"))]),
     {"kind": "opaque", "name": "Rava.Http.HeaderValue", "binding": "KernelHeaderValue"},
     variant("Rava.Http.HeaderValueIssue", &[("InvalidScalar", Some("Rava.String.UnexpectedScalar"))])
+    ]},
+                    { "module": "Rava.Database", "operations": [
+    requiring(op!(418, "Database", "lease database", ["using" => "Rava.Database.DatabaseGrant", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.Lease,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(419, "Database", "execute statement", ["value" => "Rava.Database.Statement", "in" => "Rava.Database.Lease", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.Executed,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(420, "Database", "query rows", ["for" => "Rava.Database.Statement", "in" => "Rava.Database.Lease", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.Cursor,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(421, "Database", "next row", ["in" => "Rava.Database.Cursor", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.RowStep,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(422, "Database", "finish rows", ["in" => "Rava.Database.Cursor", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.FinishedRows,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(423, "Database", "abandon rows", ["in" => "Rava.Database.Cursor"], "Outcome<Rava.Database.CloseReceipt,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(424, "Database", "begin transaction", ["in" => "Rava.Database.Lease", "options" => "Rava.Database.TransactionOptions", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.Lease,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(425, "Database", "commit transaction", ["in" => "Rava.Database.Lease", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.Executed,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(426, "Database", "rollback transaction", ["in" => "Rava.Database.Lease", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.Executed,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(427, "Database", "release database", ["in" => "Rava.Database.Lease", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.CloseReceipt,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(428, "Database", "close database", ["in" => "Rava.Database.Lease"], "Outcome<Rava.Database.CloseReceipt,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    op!(429, "Database", "column value", ["at" => "Index", "in" => "Rava.Database.Row"], "Outcome<Rava.Database.SqlValue,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"),
+    op!(430, "Database", "named column", ["named" => "String", "in" => "Rava.Database.Row"], "Outcome<Option<Rava.Database.SqlValue>,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"),
+    op!(431, "Database", "column integer", ["from" => "Rava.Database.SqlValue"], "Outcome<Int,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"),
+    op!(432, "Database", "column string", ["from" => "Rava.Database.SqlValue"], "Outcome<String,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"),
+    op!(433, "Database", "column bytes", ["from" => "Rava.Database.SqlValue"], "Outcome<Bytes,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"),
+    op!(434, "Database", "column decimal", ["from" => "Rava.Database.SqlValue"], "Outcome<FiniteDecimal,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"),
+    op!(435, "Database", "at database column", ["at" => "Index", "failure" => "Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>"], "Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>"),
+    requiring(op!(436, "Database", "migration status", ["for" => "Rava.Database.MigrationPlan", "using" => "Rava.Database.DatabaseGrant", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.MigrationStatus,Rava.Failure.Failure<Rava.Database.MigrationIssue,Rava.Database.MigrationContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    requiring(op!(437, "Database", "apply migrations", ["in" => "Rava.Database.MigrationPlan", "using" => "Rava.Database.DatabaseGrant", "wait" => "Rava.IO.Wait"], "Outcome<Rava.Database.MigrationReport,Rava.Failure.Failure<Rava.Database.MigrationIssue,Rava.Database.MigrationContext>>"), &["FileRead", "FileWrite", "Network", "State"]),
+    op!(438, "Database", "select database", ["named" => "String", "create" => "Bool", "from" => "Rava.Database.DatabaseGrant"], "Outcome<Rava.Database.DatabaseGrant,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"),
+    op!(439, "Database", "restrict database", ["actions" => "List<Rava.Database.DatabaseAction>", "from" => "Rava.Database.DatabaseGrant"], "Outcome<Rava.Database.DatabaseGrant,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"),
+    op!(440, "Database", "limit database storage", ["to" => "Nat", "from" => "Rava.Database.DatabaseGrant"], "Outcome<Rava.Database.DatabaseGrant,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>")
+    ], "types": [
+    record("Rava.Database.CleanupFailure", &[("phase", "Rava.Database.CleanupIssue"), ("reason", "Rava.Database.DatabaseIssue")]),
+    variant("Rava.Database.CleanupIssue", &[("Rollback", None), ("Reset", None), ("Close", None)]),
+    record("Rava.Database.CloseReceipt", &[("reused", "Bool"), ("transaction", "Rava.Database.Commitment")]),
+    record("Rava.Database.Column", &[("name", "String"), ("native_type", "String")]),
+    record("Rava.Database.CommandReceipt", &[("affected", "Option<Nat>"), ("commitment", "Rava.Database.Commitment")]),
+    variant("Rava.Database.Commitment", &[("NotSubmitted", None), ("InTransaction", None), ("Committed", None), ("RolledBack", None), ("Unknown", None)]),
+    record("Rava.Database.Cursor", &[("handle", "Int")]),
+    variant("Rava.Database.DatabaseAction", &[("Read", None), ("Write", None), ("Create", None), ("Migrate", None)]),
+    record("Rava.Database.DatabaseContext", &[("operation", "Rava.Database.DatabaseOperation"), ("driver", "Rava.Database.Driver"), ("commitment", "Rava.Database.Commitment"), ("delivered_rows", "Nat"), ("code", "Option<String>"), ("cleanup", "List<Rava.Database.CleanupFailure>")]),
+    {"kind": "opaque", "name": "Rava.Database.DatabaseGrant", "binding": "KernelDatabaseGrant"},
+    variant("Rava.Database.DatabaseIssue", &[("Denied", None), ("Unavailable", None), ("InvalidWait", None), ("WouldBlock", None), ("DeadlineExceeded", None), ("Cancelled", None), ("InvalidState", None), ("InvalidStatement", None), ("UnsupportedStatement", None), ("ParameterCount", None), ("ParameterType", Some("Index")), ("OutOfRange", Some("Index")), ("UnsupportedType", Some("Index")), ("InvalidEncoding", Some("Index")), ("LimitExceeded", Some("Rava.Database.DatabaseLimit")), ("Busy", None), ("Conflict", None), ("Constraint", None), ("Authentication", None), ("Transport", None), ("Protocol", None), ("Storage", None)]),
+    variant("Rava.Database.DatabaseLimit", &[("SqlBytes", None), ("Parameters", None), ("Columns", None), ("ValueBytes", None), ("RowBytes", None), ("Rows", None), ("ResultBytes", None), ("NativeBytes", None), ("Work", None), ("Pool", None), ("Migrations", None), ("Storage", None)]),
+    variant("Rava.Database.DatabaseOperation", &[("Acquire", None), ("Execute", None), ("Query", None), ("Next", None), ("Finish", None), ("Begin", None), ("Commit", None), ("Rollback", None), ("Release", None), ("Close", None), ("Abandon", None), ("Migrate", None)]),
+    variant("Rava.Database.Driver", &[("SQLite", None), ("PostgreSQL17", None)]),
+    record("Rava.Database.Executed", &[("lease", "Rava.Database.Lease"), ("receipt", "Rava.Database.CommandReceipt")]),
+    record("Rava.Database.FinishedRows", &[("lease", "Rava.Database.Lease"), ("receipt", "Rava.Database.CommandReceipt")]),
+    variant("Rava.Database.Isolation", &[("ReadCommitted", None), ("RepeatableRead", None), ("Serializable", None)]),
+    record("Rava.Database.Lease", &[("handle", "Int")]),
+    record("Rava.Database.Migration", &[("id", "String"), ("statements", "List<String>")]),
+    record("Rava.Database.MigrationContext", &[("completed", "List<Rava.Database.MigrationRecord>"), ("uncertain", "Option<Rava.Database.MigrationRecord>")]),
+    variant("Rava.Database.MigrationIssue", &[("InvalidPlan", None), ("HistoryMismatch", None), ("JournalInvalid", None), ("Database", Some("Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>"))]),
+    record("Rava.Database.MigrationPlan", &[("namespace", "String"), ("steps", "List<Rava.Database.Migration>")]),
+    record("Rava.Database.MigrationRecord", &[("id", "String"), ("checksum", "Bytes")]),
+    record("Rava.Database.MigrationReport", &[("applied_now", "List<Rava.Database.MigrationRecord>"), ("already_applied", "Nat")]),
+    record("Rava.Database.MigrationStatus", &[("applied", "List<Rava.Database.MigrationRecord>"), ("pending", "List<String>")]),
+    variant("Rava.Database.Parameter", &[("Null", Some("Rava.Database.SqlType")), ("Boolean", Some("Bool")), ("Integer", Some("Int")), ("Decimal", Some("FiniteDecimal")), ("Approximate", Some("Float64")), ("Characters", Some("String")), ("Binary", Some("Bytes"))]),
+    record("Rava.Database.Row", &[("columns", "List<Rava.Database.Column>"), ("values", "List<Rava.Database.SqlValue>")]),
+    record("Rava.Database.RowContext", &[("at", "Option<Index>")]),
+    variant("Rava.Database.RowIssue", &[("MalformedRow", None), ("MissingColumn", None), ("AmbiguousColumn", None), ("NullDisallowed", None), ("WrongKind", Some("Rava.Database.SqlType"))]),
+    record("Rava.Database.RowStep", &[("cursor", "Rava.Database.Cursor"), ("row", "Option<Rava.Database.Row>")]),
+    variant("Rava.Database.SqlType", &[("Boolean", None), ("Integer", None), ("Decimal", None), ("Approximate", None), ("Characters", None), ("Binary", None)]),
+    variant("Rava.Database.SqlValue", &[("Null", None), ("Boolean", Some("Bool")), ("Integer", Some("Int")), ("Decimal", Some("FiniteDecimal")), ("Approximate", Some("Float64")), ("Characters", Some("String")), ("Binary", Some("Bytes"))]),
+    record("Rava.Database.Statement", &[("sql", "String"), ("parameters", "List<Rava.Database.Parameter>")]),
+    record("Rava.Database.TransactionOptions", &[("isolation", "Rava.Database.Isolation"), ("read_only", "Bool")])
     ]},
                     { "module": "Rava.HttpClient", "operations": [
     requiring(op!(403, "HttpClient", "send request", ["request" => "Rava.HttpClient.Request", "using" => "Rava.HttpClient.HttpGrant", "wait" => "Rava.IO.Wait"], "Outcome<Rava.HttpClient.Response,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"), &["Network"]),

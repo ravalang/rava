@@ -1140,14 +1140,12 @@ impl Shapes<'_> {
                 &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
                 out.native_kind(),
             )?,
-            op if crate::database::is_operation(op as u32) => {
-                crate::database::validate_operation(
-                    self.program,
-                    op as u32,
-                    &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
-                    out.native_kind(),
-                )?
-            }
+            op if crate::database::is_operation(op as u32) => crate::database::validate_operation(
+                self.program,
+                op as u32,
+                &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
+                out.native_kind(),
+            )?,
             op if crate::httpclient::is_operation(op as u32) => {
                 crate::httpclient::validate_operation(
                     self.program,

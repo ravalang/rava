@@ -43,29 +43,21 @@ pub const OPERATIONS: &[Operation] = &[
     Operation {
         name: "next row",
         code: 421,
-        parameters: &[
-            ("in", "Rava.Database.Cursor"),
-            ("wait", "Rava.IO.Wait"),
-        ],
+        parameters: &[("in", "Rava.Database.Cursor"), ("wait", "Rava.IO.Wait")],
         result: "Outcome<Rava.Database.RowStep,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>",
         effects: 71,
     },
     Operation {
         name: "finish rows",
         code: 422,
-        parameters: &[
-            ("in", "Rava.Database.Cursor"),
-            ("wait", "Rava.IO.Wait"),
-        ],
+        parameters: &[("in", "Rava.Database.Cursor"), ("wait", "Rava.IO.Wait")],
         result: "Outcome<Rava.Database.FinishedRows,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>",
         effects: 71,
     },
     Operation {
         name: "abandon rows",
         code: 423,
-        parameters: &[
-            ("in", "Rava.Database.Cursor"),
-        ],
+        parameters: &[("in", "Rava.Database.Cursor")],
         result: "Outcome<Rava.Database.CloseReceipt,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>",
         effects: 71,
     },
@@ -83,95 +75,70 @@ pub const OPERATIONS: &[Operation] = &[
     Operation {
         name: "commit transaction",
         code: 425,
-        parameters: &[
-            ("in", "Rava.Database.Lease"),
-            ("wait", "Rava.IO.Wait"),
-        ],
+        parameters: &[("in", "Rava.Database.Lease"), ("wait", "Rava.IO.Wait")],
         result: "Outcome<Rava.Database.Executed,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>",
         effects: 71,
     },
     Operation {
         name: "rollback transaction",
         code: 426,
-        parameters: &[
-            ("in", "Rava.Database.Lease"),
-            ("wait", "Rava.IO.Wait"),
-        ],
+        parameters: &[("in", "Rava.Database.Lease"), ("wait", "Rava.IO.Wait")],
         result: "Outcome<Rava.Database.Executed,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>",
         effects: 71,
     },
     Operation {
         name: "release database",
         code: 427,
-        parameters: &[
-            ("in", "Rava.Database.Lease"),
-            ("wait", "Rava.IO.Wait"),
-        ],
+        parameters: &[("in", "Rava.Database.Lease"), ("wait", "Rava.IO.Wait")],
         result: "Outcome<Rava.Database.CloseReceipt,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>",
         effects: 71,
     },
     Operation {
         name: "close database",
         code: 428,
-        parameters: &[
-            ("in", "Rava.Database.Lease"),
-        ],
+        parameters: &[("in", "Rava.Database.Lease")],
         result: "Outcome<Rava.Database.CloseReceipt,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>",
         effects: 71,
     },
     Operation {
         name: "column value",
         code: 429,
-        parameters: &[
-            ("at", "Index"),
-            ("in", "Rava.Database.Row"),
-        ],
+        parameters: &[("at", "Index"), ("in", "Rava.Database.Row")],
         result: "Outcome<Rava.Database.SqlValue,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>",
         effects: 0,
     },
     Operation {
         name: "named column",
         code: 430,
-        parameters: &[
-            ("named", "String"),
-            ("in", "Rava.Database.Row"),
-        ],
+        parameters: &[("named", "String"), ("in", "Rava.Database.Row")],
         result: "Outcome<Option<Rava.Database.SqlValue>,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>",
         effects: 0,
     },
     Operation {
         name: "column integer",
         code: 431,
-        parameters: &[
-            ("from", "Rava.Database.SqlValue"),
-        ],
+        parameters: &[("from", "Rava.Database.SqlValue")],
         result: "Outcome<Int,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>",
         effects: 0,
     },
     Operation {
         name: "column string",
         code: 432,
-        parameters: &[
-            ("from", "Rava.Database.SqlValue"),
-        ],
+        parameters: &[("from", "Rava.Database.SqlValue")],
         result: "Outcome<String,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>",
         effects: 0,
     },
     Operation {
         name: "column bytes",
         code: 433,
-        parameters: &[
-            ("from", "Rava.Database.SqlValue"),
-        ],
+        parameters: &[("from", "Rava.Database.SqlValue")],
         result: "Outcome<Bytes,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>",
         effects: 0,
     },
     Operation {
         name: "column decimal",
         code: 434,
-        parameters: &[
-            ("from", "Rava.Database.SqlValue"),
-        ],
+        parameters: &[("from", "Rava.Database.SqlValue")],
         result: "Outcome<FiniteDecimal,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>",
         effects: 0,
     },
@@ -180,7 +147,10 @@ pub const OPERATIONS: &[Operation] = &[
         code: 435,
         parameters: &[
             ("at", "Index"),
-            ("failure", "Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>"),
+            (
+                "failure",
+                "Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>",
+            ),
         ],
         result: "Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>",
         effects: 0,
@@ -231,10 +201,7 @@ pub const OPERATIONS: &[Operation] = &[
     Operation {
         name: "limit database storage",
         code: 440,
-        parameters: &[
-            ("to", "Nat"),
-            ("from", "Rava.Database.DatabaseGrant"),
-        ],
+        parameters: &[("to", "Nat"), ("from", "Rava.Database.DatabaseGrant")],
         result: "Outcome<Rava.Database.DatabaseGrant,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>",
         effects: 0,
     },

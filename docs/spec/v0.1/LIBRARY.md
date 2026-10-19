@@ -318,7 +318,7 @@ A subject may be empty but cannot contain control characters. An email needs tex
 
 ## Bundled modules
 
-The 25 explicitly imported bundled modules, among them `Rava.String` and its 45 pure Unicode
+The 26 explicitly imported bundled modules, among them `Rava.String` and its 45 pure Unicode
 operations, are specified in [STANDARD-LIBRARY.md](STANDARD-LIBRARY.md). Bundled declarations
 retain their verified source ownership and do not extend the implicit Core prelude.
 

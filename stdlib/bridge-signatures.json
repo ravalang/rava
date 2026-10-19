@@ -1401,6 +1401,1204 @@
       ]
     },
     {
+      "module": "Rava.Database",
+      "operations": [
+        {
+          "code": 418,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_lease_database",
+          "name": "lease database",
+          "parameters": [
+            {
+              "label": "using",
+              "type": "Rava.Database.DatabaseGrant"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.Lease,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 419,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_execute_statement",
+          "name": "execute statement",
+          "parameters": [
+            {
+              "label": "value",
+              "type": "Rava.Database.Statement"
+            },
+            {
+              "label": "in",
+              "type": "Rava.Database.Lease"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.Executed,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 420,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_query_rows",
+          "name": "query rows",
+          "parameters": [
+            {
+              "label": "for",
+              "type": "Rava.Database.Statement"
+            },
+            {
+              "label": "in",
+              "type": "Rava.Database.Lease"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.Cursor,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 421,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_next_row",
+          "name": "next row",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "Rava.Database.Cursor"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.RowStep,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 422,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_finish_rows",
+          "name": "finish rows",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "Rava.Database.Cursor"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.FinishedRows,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 423,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_abandon_rows",
+          "name": "abandon rows",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "Rava.Database.Cursor"
+            }
+          ],
+          "result": "Outcome<Rava.Database.CloseReceipt,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 424,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_begin_transaction",
+          "name": "begin transaction",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "Rava.Database.Lease"
+            },
+            {
+              "label": "options",
+              "type": "Rava.Database.TransactionOptions"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.Lease,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 425,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_commit_transaction",
+          "name": "commit transaction",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "Rava.Database.Lease"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.Executed,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 426,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_rollback_transaction",
+          "name": "rollback transaction",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "Rava.Database.Lease"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.Executed,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 427,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_release_database",
+          "name": "release database",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "Rava.Database.Lease"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.CloseReceipt,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 428,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_close_database",
+          "name": "close database",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "Rava.Database.Lease"
+            }
+          ],
+          "result": "Outcome<Rava.Database.CloseReceipt,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 429,
+          "effects": [],
+          "intrinsic": "_rava_database_column_value",
+          "name": "column value",
+          "parameters": [
+            {
+              "label": "at",
+              "type": "Index"
+            },
+            {
+              "label": "in",
+              "type": "Rava.Database.Row"
+            }
+          ],
+          "result": "Outcome<Rava.Database.SqlValue,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"
+        },
+        {
+          "code": 430,
+          "effects": [],
+          "intrinsic": "_rava_database_named_column",
+          "name": "named column",
+          "parameters": [
+            {
+              "label": "named",
+              "type": "String"
+            },
+            {
+              "label": "in",
+              "type": "Rava.Database.Row"
+            }
+          ],
+          "result": "Outcome<Option<Rava.Database.SqlValue>,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"
+        },
+        {
+          "code": 431,
+          "effects": [],
+          "intrinsic": "_rava_database_column_integer",
+          "name": "column integer",
+          "parameters": [
+            {
+              "label": "from",
+              "type": "Rava.Database.SqlValue"
+            }
+          ],
+          "result": "Outcome<Int,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"
+        },
+        {
+          "code": 432,
+          "effects": [],
+          "intrinsic": "_rava_database_column_string",
+          "name": "column string",
+          "parameters": [
+            {
+              "label": "from",
+              "type": "Rava.Database.SqlValue"
+            }
+          ],
+          "result": "Outcome<String,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"
+        },
+        {
+          "code": 433,
+          "effects": [],
+          "intrinsic": "_rava_database_column_bytes",
+          "name": "column bytes",
+          "parameters": [
+            {
+              "label": "from",
+              "type": "Rava.Database.SqlValue"
+            }
+          ],
+          "result": "Outcome<Bytes,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"
+        },
+        {
+          "code": 434,
+          "effects": [],
+          "intrinsic": "_rava_database_column_decimal",
+          "name": "column decimal",
+          "parameters": [
+            {
+              "label": "from",
+              "type": "Rava.Database.SqlValue"
+            }
+          ],
+          "result": "Outcome<FiniteDecimal,Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>>"
+        },
+        {
+          "code": 435,
+          "effects": [],
+          "intrinsic": "_rava_database_at_database_column",
+          "name": "at database column",
+          "parameters": [
+            {
+              "label": "at",
+              "type": "Index"
+            },
+            {
+              "label": "failure",
+              "type": "Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>"
+            }
+          ],
+          "result": "Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>"
+        },
+        {
+          "code": 436,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_migration_status",
+          "name": "migration status",
+          "parameters": [
+            {
+              "label": "for",
+              "type": "Rava.Database.MigrationPlan"
+            },
+            {
+              "label": "using",
+              "type": "Rava.Database.DatabaseGrant"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.MigrationStatus,Rava.Failure.Failure<Rava.Database.MigrationIssue,Rava.Database.MigrationContext>>"
+        },
+        {
+          "code": 437,
+          "effects": [
+            "FileRead",
+            "FileWrite",
+            "Network",
+            "State"
+          ],
+          "intrinsic": "_rava_database_apply_migrations",
+          "name": "apply migrations",
+          "parameters": [
+            {
+              "label": "in",
+              "type": "Rava.Database.MigrationPlan"
+            },
+            {
+              "label": "using",
+              "type": "Rava.Database.DatabaseGrant"
+            },
+            {
+              "label": "wait",
+              "type": "Rava.IO.Wait"
+            }
+          ],
+          "result": "Outcome<Rava.Database.MigrationReport,Rava.Failure.Failure<Rava.Database.MigrationIssue,Rava.Database.MigrationContext>>"
+        },
+        {
+          "code": 438,
+          "effects": [],
+          "intrinsic": "_rava_database_select_database",
+          "name": "select database",
+          "parameters": [
+            {
+              "label": "named",
+              "type": "String"
+            },
+            {
+              "label": "create",
+              "type": "Bool"
+            },
+            {
+              "label": "from",
+              "type": "Rava.Database.DatabaseGrant"
+            }
+          ],
+          "result": "Outcome<Rava.Database.DatabaseGrant,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 439,
+          "effects": [],
+          "intrinsic": "_rava_database_restrict_database",
+          "name": "restrict database",
+          "parameters": [
+            {
+              "label": "actions",
+              "type": "List<Rava.Database.DatabaseAction>"
+            },
+            {
+              "label": "from",
+              "type": "Rava.Database.DatabaseGrant"
+            }
+          ],
+          "result": "Outcome<Rava.Database.DatabaseGrant,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        },
+        {
+          "code": 440,
+          "effects": [],
+          "intrinsic": "_rava_database_limit_database_storage",
+          "name": "limit database storage",
+          "parameters": [
+            {
+              "label": "to",
+              "type": "Nat"
+            },
+            {
+              "label": "from",
+              "type": "Rava.Database.DatabaseGrant"
+            }
+          ],
+          "result": "Outcome<Rava.Database.DatabaseGrant,Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>>"
+        }
+      ],
+      "types": [
+        {
+          "fields": [
+            {
+              "name": "phase",
+              "type": "Rava.Database.CleanupIssue"
+            },
+            {
+              "name": "reason",
+              "type": "Rava.Database.DatabaseIssue"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.CleanupFailure"
+        },
+        {
+          "cases": [
+            {
+              "name": "Rollback",
+              "payload": null
+            },
+            {
+              "name": "Reset",
+              "payload": null
+            },
+            {
+              "name": "Close",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.CleanupIssue"
+        },
+        {
+          "fields": [
+            {
+              "name": "reused",
+              "type": "Bool"
+            },
+            {
+              "name": "transaction",
+              "type": "Rava.Database.Commitment"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.CloseReceipt"
+        },
+        {
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            },
+            {
+              "name": "native_type",
+              "type": "String"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.Column"
+        },
+        {
+          "fields": [
+            {
+              "name": "affected",
+              "type": "Option<Nat>"
+            },
+            {
+              "name": "commitment",
+              "type": "Rava.Database.Commitment"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.CommandReceipt"
+        },
+        {
+          "cases": [
+            {
+              "name": "NotSubmitted",
+              "payload": null
+            },
+            {
+              "name": "InTransaction",
+              "payload": null
+            },
+            {
+              "name": "Committed",
+              "payload": null
+            },
+            {
+              "name": "RolledBack",
+              "payload": null
+            },
+            {
+              "name": "Unknown",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.Commitment"
+        },
+        {
+          "fields": [
+            {
+              "name": "handle",
+              "type": "Int"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.Cursor"
+        },
+        {
+          "cases": [
+            {
+              "name": "Read",
+              "payload": null
+            },
+            {
+              "name": "Write",
+              "payload": null
+            },
+            {
+              "name": "Create",
+              "payload": null
+            },
+            {
+              "name": "Migrate",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.DatabaseAction"
+        },
+        {
+          "fields": [
+            {
+              "name": "operation",
+              "type": "Rava.Database.DatabaseOperation"
+            },
+            {
+              "name": "driver",
+              "type": "Rava.Database.Driver"
+            },
+            {
+              "name": "commitment",
+              "type": "Rava.Database.Commitment"
+            },
+            {
+              "name": "delivered_rows",
+              "type": "Nat"
+            },
+            {
+              "name": "code",
+              "type": "Option<String>"
+            },
+            {
+              "name": "cleanup",
+              "type": "List<Rava.Database.CleanupFailure>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.DatabaseContext"
+        },
+        {
+          "binding": "KernelDatabaseGrant",
+          "kind": "opaque",
+          "name": "Rava.Database.DatabaseGrant"
+        },
+        {
+          "cases": [
+            {
+              "name": "Denied",
+              "payload": null
+            },
+            {
+              "name": "Unavailable",
+              "payload": null
+            },
+            {
+              "name": "InvalidWait",
+              "payload": null
+            },
+            {
+              "name": "WouldBlock",
+              "payload": null
+            },
+            {
+              "name": "DeadlineExceeded",
+              "payload": null
+            },
+            {
+              "name": "Cancelled",
+              "payload": null
+            },
+            {
+              "name": "InvalidState",
+              "payload": null
+            },
+            {
+              "name": "InvalidStatement",
+              "payload": null
+            },
+            {
+              "name": "UnsupportedStatement",
+              "payload": null
+            },
+            {
+              "name": "ParameterCount",
+              "payload": null
+            },
+            {
+              "name": "ParameterType",
+              "payload": "Index"
+            },
+            {
+              "name": "OutOfRange",
+              "payload": "Index"
+            },
+            {
+              "name": "UnsupportedType",
+              "payload": "Index"
+            },
+            {
+              "name": "InvalidEncoding",
+              "payload": "Index"
+            },
+            {
+              "name": "LimitExceeded",
+              "payload": "Rava.Database.DatabaseLimit"
+            },
+            {
+              "name": "Busy",
+              "payload": null
+            },
+            {
+              "name": "Conflict",
+              "payload": null
+            },
+            {
+              "name": "Constraint",
+              "payload": null
+            },
+            {
+              "name": "Authentication",
+              "payload": null
+            },
+            {
+              "name": "Transport",
+              "payload": null
+            },
+            {
+              "name": "Protocol",
+              "payload": null
+            },
+            {
+              "name": "Storage",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.DatabaseIssue"
+        },
+        {
+          "cases": [
+            {
+              "name": "SqlBytes",
+              "payload": null
+            },
+            {
+              "name": "Parameters",
+              "payload": null
+            },
+            {
+              "name": "Columns",
+              "payload": null
+            },
+            {
+              "name": "ValueBytes",
+              "payload": null
+            },
+            {
+              "name": "RowBytes",
+              "payload": null
+            },
+            {
+              "name": "Rows",
+              "payload": null
+            },
+            {
+              "name": "ResultBytes",
+              "payload": null
+            },
+            {
+              "name": "NativeBytes",
+              "payload": null
+            },
+            {
+              "name": "Work",
+              "payload": null
+            },
+            {
+              "name": "Pool",
+              "payload": null
+            },
+            {
+              "name": "Migrations",
+              "payload": null
+            },
+            {
+              "name": "Storage",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.DatabaseLimit"
+        },
+        {
+          "cases": [
+            {
+              "name": "Acquire",
+              "payload": null
+            },
+            {
+              "name": "Execute",
+              "payload": null
+            },
+            {
+              "name": "Query",
+              "payload": null
+            },
+            {
+              "name": "Next",
+              "payload": null
+            },
+            {
+              "name": "Finish",
+              "payload": null
+            },
+            {
+              "name": "Begin",
+              "payload": null
+            },
+            {
+              "name": "Commit",
+              "payload": null
+            },
+            {
+              "name": "Rollback",
+              "payload": null
+            },
+            {
+              "name": "Release",
+              "payload": null
+            },
+            {
+              "name": "Close",
+              "payload": null
+            },
+            {
+              "name": "Abandon",
+              "payload": null
+            },
+            {
+              "name": "Migrate",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.DatabaseOperation"
+        },
+        {
+          "cases": [
+            {
+              "name": "SQLite",
+              "payload": null
+            },
+            {
+              "name": "PostgreSQL17",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.Driver"
+        },
+        {
+          "fields": [
+            {
+              "name": "lease",
+              "type": "Rava.Database.Lease"
+            },
+            {
+              "name": "receipt",
+              "type": "Rava.Database.CommandReceipt"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.Executed"
+        },
+        {
+          "fields": [
+            {
+              "name": "lease",
+              "type": "Rava.Database.Lease"
+            },
+            {
+              "name": "receipt",
+              "type": "Rava.Database.CommandReceipt"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.FinishedRows"
+        },
+        {
+          "cases": [
+            {
+              "name": "ReadCommitted",
+              "payload": null
+            },
+            {
+              "name": "RepeatableRead",
+              "payload": null
+            },
+            {
+              "name": "Serializable",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.Isolation"
+        },
+        {
+          "fields": [
+            {
+              "name": "handle",
+              "type": "Int"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.Lease"
+        },
+        {
+          "fields": [
+            {
+              "name": "id",
+              "type": "String"
+            },
+            {
+              "name": "statements",
+              "type": "List<String>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.Migration"
+        },
+        {
+          "fields": [
+            {
+              "name": "completed",
+              "type": "List<Rava.Database.MigrationRecord>"
+            },
+            {
+              "name": "uncertain",
+              "type": "Option<Rava.Database.MigrationRecord>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.MigrationContext"
+        },
+        {
+          "cases": [
+            {
+              "name": "InvalidPlan",
+              "payload": null
+            },
+            {
+              "name": "HistoryMismatch",
+              "payload": null
+            },
+            {
+              "name": "JournalInvalid",
+              "payload": null
+            },
+            {
+              "name": "Database",
+              "payload": "Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>"
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.MigrationIssue"
+        },
+        {
+          "fields": [
+            {
+              "name": "namespace",
+              "type": "String"
+            },
+            {
+              "name": "steps",
+              "type": "List<Rava.Database.Migration>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.MigrationPlan"
+        },
+        {
+          "fields": [
+            {
+              "name": "id",
+              "type": "String"
+            },
+            {
+              "name": "checksum",
+              "type": "Bytes"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.MigrationRecord"
+        },
+        {
+          "fields": [
+            {
+              "name": "applied_now",
+              "type": "List<Rava.Database.MigrationRecord>"
+            },
+            {
+              "name": "already_applied",
+              "type": "Nat"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.MigrationReport"
+        },
+        {
+          "fields": [
+            {
+              "name": "applied",
+              "type": "List<Rava.Database.MigrationRecord>"
+            },
+            {
+              "name": "pending",
+              "type": "List<String>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.MigrationStatus"
+        },
+        {
+          "cases": [
+            {
+              "name": "Null",
+              "payload": "Rava.Database.SqlType"
+            },
+            {
+              "name": "Boolean",
+              "payload": "Bool"
+            },
+            {
+              "name": "Integer",
+              "payload": "Int"
+            },
+            {
+              "name": "Decimal",
+              "payload": "FiniteDecimal"
+            },
+            {
+              "name": "Approximate",
+              "payload": "Float64"
+            },
+            {
+              "name": "Characters",
+              "payload": "String"
+            },
+            {
+              "name": "Binary",
+              "payload": "Bytes"
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.Parameter"
+        },
+        {
+          "fields": [
+            {
+              "name": "columns",
+              "type": "List<Rava.Database.Column>"
+            },
+            {
+              "name": "values",
+              "type": "List<Rava.Database.SqlValue>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.Row"
+        },
+        {
+          "fields": [
+            {
+              "name": "at",
+              "type": "Option<Index>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.RowContext"
+        },
+        {
+          "cases": [
+            {
+              "name": "MalformedRow",
+              "payload": null
+            },
+            {
+              "name": "MissingColumn",
+              "payload": null
+            },
+            {
+              "name": "AmbiguousColumn",
+              "payload": null
+            },
+            {
+              "name": "NullDisallowed",
+              "payload": null
+            },
+            {
+              "name": "WrongKind",
+              "payload": "Rava.Database.SqlType"
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.RowIssue"
+        },
+        {
+          "fields": [
+            {
+              "name": "cursor",
+              "type": "Rava.Database.Cursor"
+            },
+            {
+              "name": "row",
+              "type": "Option<Rava.Database.Row>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.RowStep"
+        },
+        {
+          "cases": [
+            {
+              "name": "Boolean",
+              "payload": null
+            },
+            {
+              "name": "Integer",
+              "payload": null
+            },
+            {
+              "name": "Decimal",
+              "payload": null
+            },
+            {
+              "name": "Approximate",
+              "payload": null
+            },
+            {
+              "name": "Characters",
+              "payload": null
+            },
+            {
+              "name": "Binary",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.SqlType"
+        },
+        {
+          "cases": [
+            {
+              "name": "Null",
+              "payload": null
+            },
+            {
+              "name": "Boolean",
+              "payload": "Bool"
+            },
+            {
+              "name": "Integer",
+              "payload": "Int"
+            },
+            {
+              "name": "Decimal",
+              "payload": "FiniteDecimal"
+            },
+            {
+              "name": "Approximate",
+              "payload": "Float64"
+            },
+            {
+              "name": "Characters",
+              "payload": "String"
+            },
+            {
+              "name": "Binary",
+              "payload": "Bytes"
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Database.SqlValue"
+        },
+        {
+          "fields": [
+            {
+              "name": "sql",
+              "type": "String"
+            },
+            {
+              "name": "parameters",
+              "type": "List<Rava.Database.Parameter>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.Statement"
+        },
+        {
+          "fields": [
+            {
+              "name": "isolation",
+              "type": "Rava.Database.Isolation"
+            },
+            {
+              "name": "read_only",
+              "type": "Bool"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Database.TransactionOptions"
+        }
+      ]
+    },
+    {
       "module": "Rava.Environment",
       "operations": [
         {
@@ -1485,6 +2683,48 @@
           ],
           "kind": "record",
           "name": "Rava.Failure.Failure<Rava.Codec.FieldIssue,Rava.Codec.CodecContext>"
+        },
+        {
+          "fields": [
+            {
+              "name": "reason",
+              "type": "Rava.Database.DatabaseIssue"
+            },
+            {
+              "name": "context",
+              "type": "Rava.Database.DatabaseContext"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Failure.Failure<Rava.Database.DatabaseIssue,Rava.Database.DatabaseContext>"
+        },
+        {
+          "fields": [
+            {
+              "name": "reason",
+              "type": "Rava.Database.MigrationIssue"
+            },
+            {
+              "name": "context",
+              "type": "Rava.Database.MigrationContext"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Failure.Failure<Rava.Database.MigrationIssue,Rava.Database.MigrationContext>"
+        },
+        {
+          "fields": [
+            {
+              "name": "reason",
+              "type": "Rava.Database.RowIssue"
+            },
+            {
+              "name": "context",
+              "type": "Rava.Database.RowContext"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>"
         },
         {
           "fields": [
