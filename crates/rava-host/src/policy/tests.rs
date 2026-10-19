@@ -861,3 +861,79 @@ fn the_description_names_an_http_grant_and_its_actions() {
     assert_eq!(grant.selectors, ["origin", "any origin"]);
     assert_eq!(grant.actions, ["request", "send-body", "receive-body"]);
 }
+
+fn db(grant: &str) -> String {
+    format!(
+        "schema = 2\nprofile = \"local-v1\"\n[bindings]\nstore = \"store\"\n[grants.store]\nkind = \"database\"\n{grant}"
+    )
+}
+const DB: &str = "driver = \"sqlite-v1\"\nroot = \"data\"\ndatabases = [\"orders.db\"]\nactions = [\"read\", \"write\"]\n";
+
+#[test]
+fn database_grants_refuse_each_omitted_field_and_resolve_their_folder() {
+    let folder = Folder::new();
+    let p = params(&[("store", "Rava.Database.DatabaseGrant")]);
+    let evaluated = evaluate(&with_document(&folder, &db(DB)), &p).unwrap();
+    let policy = &evaluated.selections.databases["store"];
+    assert_eq!(policy.root, folder.0.join("data"));
+    assert!(policy.actions.read && policy.actions.write && !policy.actions.create);
+    assert_eq!(policy.single(), Some("orders.db"));
+    assert_eq!(evaluated.selections.requests[0].kind, Kind::Database);
+    let rendered = evaluated.plan.render();
+    assert!(rendered.contains("database grant `store`"), "{rendered}");
+    assert!(rendered.contains("  databases orders.db"), "{rendered}");
+    assert!(
+        rendered.contains("maximum_live_leases: 8 (profile)"),
+        "{rendered}"
+    );
+    for (field, fragment) in [
+        ("driver", "driver = \"sqlite-v1\"\n"),
+        ("root", "root = \"data\"\n"),
+        ("databases", "databases = [\"orders.db\"]\n"),
+        ("actions", "actions = [\"read\", \"write\"]\n"),
+    ] {
+        let error =
+            evaluate(&with_document(&folder, &db(&DB.replace(fragment, ""))), &p).unwrap_err();
+        let (message, _) = refusal(error);
+        assert!(message.contains(field), "{field}: {message}");
+    }
+    for wrong in [
+        DB.replace("sqlite-v1", "postgresql17-v1"),
+        DB.replace("orders.db", "orders.db-journal"),
+        DB.replace("\"data\"", "\"data/report.csv\""),
+        format!("{DB}limits = {{ maximum_live_leases = 65 }}\n"),
+        format!("{DB}limits = {{ maximum_waiters = 257 }}\n"),
+        format!("{DB}limits = {{ pool_reuse = 1 }}\n"),
+        format!("{DB}limits = {{ maximum_tables = 1 }}\n"),
+    ] {
+        assert!(
+            evaluate(&with_document(&folder, &db(&wrong)), &p).is_err(),
+            "{wrong}"
+        );
+    }
+    let any = DB.replace("[\"orders.db\"]", "\"any\"");
+    let limits = format!("{any}limits = {{ maximum_waiters = 0, maximum_storage_bytes = 0 }}\n");
+    let evaluated = evaluate(&with_document(&folder, &db(&limits)), &p).unwrap();
+    let policy = &evaluated.selections.databases["store"];
+    assert_eq!(policy.limits.waiters, Some(0));
+    assert_eq!(policy.limits.storage_total, Some(0));
+    assert!(
+        evaluated.plan.entries[0]
+            .broad
+            .contains(&"any database in the folder")
+    );
+}
+
+#[test]
+fn the_description_names_a_database_grant_and_its_actions() {
+    let description = description::Description::new(
+        "0.0.3",
+        "main",
+        false,
+        &[("store".into(), "Rava.Database.DatabaseGrant".into())],
+        |_| None,
+    );
+    let grant = &description.grants[0];
+    assert_eq!(grant.kind, "database");
+    assert_eq!(grant.actions, ["read", "write", "create", "migrate"]);
+}

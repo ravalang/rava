@@ -41,6 +41,8 @@ mod ledger;
 mod mail;
 mod narrowing;
 pub use narrowing::NarrowingIssue;
+mod database;
+pub mod database_policy;
 pub mod http_client;
 pub mod http_policy;
 pub mod native_build;
@@ -77,6 +79,8 @@ pub enum Kind {
     SecretExport,
     /// `Rava.HttpClient`'s grant (language 0.0.2): origins, methods, paths and addresses.
     HttpClient,
+    /// `Rava.Database`'s grant (language 0.0.2): a folder of database files and their rights.
+    Database,
 }
 impl Kind {
     pub fn source(self) -> &'static str {
@@ -94,6 +98,7 @@ impl Kind {
             Self::Secret => "Rava.Security.SecretGrant",
             Self::SecretExport => "Rava.Security.SecretExportGrant",
             Self::HttpClient => "Rava.HttpClient.HttpGrant",
+            Self::Database => "Rava.Database.DatabaseGrant",
         }
     }
     /// The grant kind behind a host kind that an extension registers; the
@@ -108,6 +113,7 @@ impl Kind {
             "secret" => Some(Self::Secret),
             "secret-export" => Some(Self::SecretExport),
             "http-client" => Some(Self::HttpClient),
+            "database" => Some(Self::Database),
             _ => None,
         }
     }
@@ -252,6 +258,8 @@ pub struct Host {
     security: Option<Arc<Mutex<security::Authority>>>,
     /// HTTP client grants, the launch's protected destinations and the shared executor.
     http: http_client::HttpClients,
+    /// Database grants and their policies.
+    databases: database::Databases,
 }
 static HOST_ID: AtomicU64 = AtomicU64::new(1);
 pub fn hash(bytes: &[u8]) -> String {
@@ -357,6 +365,7 @@ impl Host {
             test_io: None,
             security: None,
             http: http_client::HttpClients::default(),
+            databases: database::Databases::default(),
             console: console::ConsoleState::real(),
         }
     }
@@ -1341,6 +1350,8 @@ pub struct LaunchSelections {
     pub http: BTreeMap<String, http_policy::HttpPolicy>,
     /// The launch policy's own protected destinations.
     pub protected: http_policy::Protected,
+    /// Each named database grant's policy, with its root resolved.
+    pub databases: BTreeMap<String, database_policy::DatabasePolicy>,
     /// The labels of optional entry parameters this launch leaves without a grant; they receive
     /// `absent`, and have no request.
     pub absent: BTreeSet<String>,
@@ -1392,6 +1403,7 @@ impl Host {
             console,
             http,
             protected,
+            databases,
             absent,
         } = selected;
         self.absent_entry = absent;
@@ -1446,6 +1458,16 @@ impl Host {
                         )
                     })?;
                     Some(self.http_grant(&request.name, policy)?)
+                }
+                Kind::Database => {
+                    let policy = databases.get(&request.name).cloned().ok_or_else(|| {
+                        HostError::request(
+                            &request.name,
+                            "root",
+                            "A database grant needs its policy.",
+                        )
+                    })?;
+                    Some(self.database_grant(&request.name, policy)?)
                 }
                 _ => Some(self.grant(request.clone())?),
             };
@@ -1518,6 +1540,7 @@ impl From<Vec<Request>> for LaunchSelections {
             console: BTreeMap::new(),
             http: BTreeMap::new(),
             protected: http_policy::Protected::default(),
+            databases: BTreeMap::new(),
             absent: BTreeSet::new(),
         }
     }
@@ -1749,6 +1772,7 @@ pub fn launch_selections(
                 unreachable!("registered kinds handled above")
             }
             Kind::HttpClient => unreachable!("legacy tables name no HTTP client kind"),
+            Kind::Database => unreachable!("legacy tables name no database kind"),
         };
         if let Some(key) = t.keys().find(|k| !allowed.contains(&k.as_str())) {
             let mut error =
@@ -1894,6 +1918,7 @@ pub fn launch_selections(
         console: BTreeMap::new(),
         http: BTreeMap::new(),
         protected: http_policy::Protected::default(),
+        databases: BTreeMap::new(),
         absent,
     })
 }
@@ -1969,6 +1994,7 @@ impl Host {
             test_io: self.test_io.clone(),
             security: self.security.clone(),
             http: self.http.clone(),
+            databases: self.databases.clone(),
         })
     }
     pub fn task_authority(&self, grant: Grant) -> Result<Arc<tasks::TaskAuthority>, HostError> {

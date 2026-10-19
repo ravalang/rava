@@ -89,6 +89,7 @@ pub(super) enum Body {
         url_bytes: Option<u64>,
     },
     HttpClient(Box<crate::http_policy::HttpPolicy>),
+    Database(Box<crate::database_policy::DatabasePolicy>),
     /// Entropy, secret, secret-export and provider grants keep their existing meaning: the
     /// document's fields are translated to the existing manifest form, which the existing
     /// parsers check. `limits` lists each counter as the plan shows it.
@@ -112,6 +113,7 @@ impl Body {
             Self::Environment { .. } => "environment",
             Self::ApplicationUrls { .. } => "application_urls",
             Self::HttpClient(_) => "http-client",
+            Self::Database(_) => "database",
             Self::Existing { kind, .. } => match kind {
                 Kind::Entropy => "entropy",
                 Kind::Secret => "secret",
@@ -123,7 +125,7 @@ impl Body {
 }
 
 /// The host kinds schema 2 accepts, by spelling.
-pub(super) const KINDS: [&str; 13] = [
+pub(super) const KINDS: [&str; 14] = [
     "file-read",
     "file-write",
     "console",
@@ -137,6 +139,7 @@ pub(super) const KINDS: [&str; 13] = [
     "secret-export",
     "provider",
     "http-client",
+    "database",
 ];
 
 /// Counters stored as an unsigned 64-bit value; `"unlimited"` is the largest TOML integer,
@@ -880,8 +883,131 @@ impl<'a> Reader<'a> {
                 Ok(Body::ApplicationUrls { root, url_bytes })
             }
             "http-client" => self.http_client(name, grant),
+            "database" => self.database(name, grant),
             existing => self.existing(name, existing, grant),
         }
+    }
+
+    /// A `database` grant: a driver, a folder, the names a program may open there, the rights
+    /// it holds, and optional limits. Every field but `limits` must be given.
+    fn database(&mut self, name: &str, grant: &Table) -> Result<Body, HostError> {
+        use crate::database_policy::*;
+        let path = ["grants", name];
+        self.known(
+            grant,
+            &path,
+            &["kind", "driver", "root", "databases", "actions", "limits"],
+        )?;
+        let driver_text = self.required_text(grant, &path, "driver")?;
+        let driver = Driver::parse(&driver_text)
+            .ok_or_else(|| self.wrong(&["grants", name, "driver"], "\"sqlite-v1\""))?;
+        let root = self.required_text(grant, &path, "root")?;
+        if root.contains('\0') {
+            return Err(self.wrong(&["grants", name, "root"], "a path without NUL characters"));
+        }
+        let databases = match grant.get("databases") {
+            None => {
+                return Err(self.refuse(
+                    &path,
+                    false,
+                    format!("Grant `{name}` gives no `databases`."),
+                    "List the database files the program may open, or write `databases = \"any\"`.",
+                ));
+            }
+            Some(Value::String(any)) if any == "any" => Databases::Any,
+            Some(_) => {
+                let names = self.texts(grant, &path, "databases")?.unwrap_or_default();
+                for (index, listed) in names.iter().enumerate() {
+                    if !valid_name(listed) {
+                        return Err(self.wrong(
+                            &["grants", name, "databases", &index.to_string()],
+                            "a file name directly in the root, not ending in -journal, -wal or -shm",
+                        ));
+                    }
+                }
+                Databases::Listed(names)
+            }
+        };
+        let listed = self.listed(grant, name, &["read", "write", "create", "migrate"], &[])?;
+        let actions = DatabaseActions {
+            read: listed.contains(&"read"),
+            write: listed.contains(&"write"),
+            create: listed.contains(&"create"),
+            migrate: listed.contains(&"migrate"),
+        };
+        let fields = [
+            "maximum_live_leases",
+            "maximum_waiters",
+            "maximum_native_bytes",
+            "pool_reuse",
+            "maximum_storage_bytes",
+            "maximum_operations",
+            "maximum_work",
+            "maximum_rows",
+            "maximum_result_bytes",
+        ];
+        let limits = self.limits(grant, name, &fields)?;
+        let lpath = ["grants", name, "limits"];
+        let total = |field| {
+            self.limit(&limits, &lpath, field, LimitRule::Total)
+                .map(|value| value.and_then(LimitValue::finite))
+        };
+        let live = |field| {
+            self.limit(&limits, &lpath, field, LimitRule::Live)
+                .map(|value| value.and_then(LimitValue::finite))
+        };
+        let within = |field: &str, value: Option<u64>, maximum: u64| {
+            if value.is_some_and(|value| value > maximum) {
+                Err(self.refuse(
+                    &["grants", name, "limits", field],
+                    false,
+                    format!("`{field}` is above {maximum}."),
+                    "Use a value within the profile's range.",
+                ))
+            } else {
+                Ok(value)
+            }
+        };
+        let live_leases = within(
+            "maximum_live_leases",
+            live("maximum_live_leases")?,
+            MAXIMUM_LIVE_LEASES,
+        )?;
+        // Zero waiters is allowed: a request that finds no idle connection then fails at once.
+        let waiters = within(
+            "maximum_waiters",
+            total("maximum_waiters")?,
+            MAXIMUM_WAITERS,
+        )?;
+        let native_bytes = within(
+            "maximum_native_bytes",
+            live("maximum_native_bytes")?,
+            PROFILE_NATIVE_BYTES,
+        )?;
+        let pool_reuse = match limits.get("pool_reuse") {
+            None => None,
+            Some(Value::Boolean(reuse)) => Some(*reuse),
+            Some(_) => {
+                return Err(self.wrong(&["grants", name, "limits", "pool_reuse"], "a Boolean"));
+            }
+        };
+        Ok(Body::Database(Box::new(DatabasePolicy {
+            driver,
+            root: std::path::PathBuf::from(root),
+            databases,
+            actions,
+            limits: DatabaseLimits {
+                live_leases,
+                waiters,
+                native_bytes,
+                pool_reuse,
+                storage_total: total("maximum_storage_bytes")?,
+                operations_total: total("maximum_operations")?,
+                work_total: total("maximum_work")?,
+                rows: live("maximum_rows")?,
+                result_bytes: live("maximum_result_bytes")?,
+            },
+        })))
     }
 
     /// An `http-client` grant. A field that must be given is refused when omitted; `ports` may

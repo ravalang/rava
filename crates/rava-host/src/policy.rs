@@ -115,6 +115,7 @@ fn source_type(kind: &str) -> &'static str {
         "secret" => Kind::Secret.source(),
         "secret-export" => Kind::SecretExport.source(),
         "http-client" => Kind::HttpClient.source(),
+        "database" => Kind::Database.source(),
         _ => Kind::ProviderGrant.source(),
     }
 }
@@ -131,6 +132,8 @@ struct Resolved {
     console: Option<crate::console::ConsoleActions>,
     /// An HTTP client grant's policy.
     http: Option<crate::http_policy::HttpPolicy>,
+    /// A database grant's policy, with its root resolved.
+    database: Option<crate::database_policy::DatabasePolicy>,
     entry: PlanEntry,
 }
 
@@ -337,6 +340,9 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         if let Some(policy) = &value.http {
             selections.http.insert(name.clone(), policy.clone());
         }
+        if let Some(policy) = &value.database {
+            selections.databases.insert(name.clone(), policy.clone());
+        }
         if let Some(environment) = &value.environment {
             selections
                 .environments
@@ -529,6 +535,7 @@ fn resolve(
     };
     let mut environment = None;
     let mut http = None;
+    let mut database = None;
     let mut security = None;
     let request = match body {
         Body::File {
@@ -745,6 +752,76 @@ fn resolve(
             http = Some((*policy).clone());
             request(Kind::HttpClient, None, 1, Persistence::Accepted, None)
         }
+        Body::Database(policy) => {
+            use crate::database_policy::*;
+            let mut policy = *policy;
+            let root = resolve_folder(name, &policy.root, base)?;
+            entry.resource = Some(root.to_str().map(str::to_owned).ok_or_else(|| {
+                HostError::request(
+                    name,
+                    "root",
+                    "Name a root whose absolute path is UTF-8; launch policies hold UTF-8 text.",
+                )
+            })?);
+            policy.root = root.clone();
+            if policy.databases == Databases::Any {
+                entry.broad.push("any database in the folder");
+            }
+            let actions = &policy.actions;
+            entry.actions = [
+                (actions.read, "read"),
+                (actions.write, "write"),
+                (actions.create, "create"),
+                (actions.migrate, "migrate"),
+            ]
+            .into_iter()
+            .filter_map(|(held, name)| held.then_some(name))
+            .collect();
+            entry.details = vec![
+                ("driver", policy.driver.name().to_owned()),
+                (
+                    "databases",
+                    match &policy.databases {
+                        Databases::Any => "any valid name in the folder".to_owned(),
+                        Databases::Listed(names) => names.join(", "),
+                    },
+                ),
+            ];
+            let limits = policy.limits;
+            for (field, set_value, profile_value) in [
+                (
+                    "maximum_live_leases",
+                    limits.live_leases,
+                    PROFILE_LIVE_LEASES,
+                ),
+                ("maximum_waiters", limits.waiters, PROFILE_WAITERS),
+                (
+                    "maximum_native_bytes",
+                    limits.native_bytes,
+                    PROFILE_NATIVE_BYTES,
+                ),
+            ] {
+                entry.limits.push(PlanLimit {
+                    name: field,
+                    value: LimitValue::AtMost(set_value.unwrap_or(profile_value)),
+                    origin: set(set_value),
+                });
+            }
+            for (field, value) in [
+                ("maximum_storage_bytes", limits.storage_total),
+                ("maximum_operations", limits.operations_total),
+                ("maximum_work", limits.work_total),
+                ("maximum_rows", limits.rows),
+                ("maximum_result_bytes", limits.result_bytes),
+            ] {
+                entry.limits.push(PlanLimit {
+                    name: field,
+                    ..total(value)
+                });
+            }
+            database = Some(policy);
+            request(Kind::Database, Some(root), 1, Persistence::Written, None)
+        }
         Body::ApplicationUrls { root, url_bytes } => {
             let value = url_bytes.unwrap_or(profile.maximum_url_bytes);
             rava_format::markup::namespace(&root).map_err(|_| {
@@ -845,8 +922,40 @@ fn resolve(
         calls,
         console,
         http,
+        database,
         entry,
     })
+}
+
+/// A database grant's root: an existing folder, resolved against the policy's folder and pinned
+/// to its absolute path.
+fn resolve_folder(name: &str, root: &Path, base: Option<&Path>) -> Result<PathBuf, HostError> {
+    let joined = if root.is_absolute() {
+        root.to_path_buf()
+    } else {
+        base.ok_or_else(|| {
+            HostError::request(
+                name,
+                "root",
+                "A policy read from a descriptor has no folder, so its roots must be absolute paths.",
+            )
+        })?
+        .join(root)
+    };
+    match std::fs::metadata(&joined) {
+        Ok(meta) if meta.is_dir() => std::fs::canonicalize(&joined)
+            .map_err(|error| HostError::io("resolve the grant root", Some(&joined), &error)),
+        Ok(_) => Err(HostError::request(
+            name,
+            "root",
+            "A database grant's root is the folder that holds its database files.",
+        )),
+        Err(error) => Err(HostError::io(
+            "resolve the grant root",
+            Some(&joined),
+            &error,
+        )),
+    }
 }
 
 /// Resolves a file grant's root to an absolute path and its scope. A folder is a tree, or
