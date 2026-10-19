@@ -2,9 +2,9 @@
   "adapters": null,
   "compiler_profile": "M06-04-tasks",
   "graph_hash": "6d4a3980b0719a682f3b9eab2ff0c5d9f65f3fca6be840160055f979a27d99bd",
-  "language": "0.0.1",
+  "language": "0.0.3",
   "lock_version": 1,
-  "manifest_hash": "210cba9fa284ce2881de9eff65a7f7948510f30ce6cdca018531a360d489ae4d",
+  "manifest_hash": "b64395f41142d1de5d26bc0fc49f8ed940e52cfbcb2d3a353006c8b080d2a4b0",
   "modules": {
     "App": {
       "dependency_hash": "4c59902104dcc5417f91c730b6dc3c3bcb477f3f983e1052cc913e9f75ee59d5",

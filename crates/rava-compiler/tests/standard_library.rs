@@ -730,7 +730,8 @@ fn project_only_lock_retains_its_envelope_and_rejects_historical_interface_hashe
     let historical: serde_json::Value = serde_json::from_str(expected).unwrap();
     assert_eq!(lock["lock_version"], historical["lock_version"]);
     assert_eq!(lock["compiler_profile"], historical["compiler_profile"]);
-    assert_eq!(lock["manifest_hash"], historical["manifest_hash"]);
+    // The example's manifest has since moved to the current language, so its hash differs too.
+    assert_ne!(lock["manifest_hash"], historical["manifest_hash"]);
     assert_eq!(lock["profiles"]["concepts"], "rava.concepts/1");
     assert_ne!(lock["graph_hash"], historical["graph_hash"]);
     fs::write(f.0.join("rava.lock"), expected).unwrap();

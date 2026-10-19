@@ -329,7 +329,7 @@ The normative manifest format is TOML 1.0. Required top-level tables are `[proje
 ```toml
 [project]
 name = "meeting-reports"
-language = "0.0.1"
+language = "0.0.3"
 unicode = "16.0.0"
 markdown = "commonmark-0.31.2-safe"
 

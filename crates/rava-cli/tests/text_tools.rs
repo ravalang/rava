@@ -128,6 +128,5 @@ fn project_domains_with_the_bundled_names_resolve_to_project_sources() {
     // its own files and admits no bundled module, so those files are checked.
     let library = Scratch::library();
     let copy = Scratch::copy_of(STUBS);
-    copy.edit("rava.toml", "language = \"0.1\"", "language = \"0.0.1\"");
     success(rava(&library, &["check", "--manifest", &copy.manifest()]));
 }
