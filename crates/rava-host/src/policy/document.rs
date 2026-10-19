@@ -85,6 +85,7 @@ pub(super) enum Body {
         root: String,
         url_bytes: Option<u64>,
     },
+    HttpClient(Box<crate::http_policy::HttpPolicy>),
     /// Entropy, secret, secret-export and provider grants keep their existing meaning: the
     /// document's fields are translated to the existing manifest form, which the existing
     /// parsers check. `limits` lists each counter as the plan shows it.
@@ -107,6 +108,7 @@ impl Body {
             Self::Clock => "clock",
             Self::Environment { .. } => "environment",
             Self::ApplicationUrls { .. } => "application_urls",
+            Self::HttpClient(_) => "http-client",
             Self::Existing { kind, .. } => match kind {
                 Kind::Entropy => "entropy",
                 Kind::Secret => "secret",
@@ -118,7 +120,7 @@ impl Body {
 }
 
 /// The host kinds schema 2 accepts, by spelling.
-pub(super) const KINDS: [&str; 12] = [
+pub(super) const KINDS: [&str; 13] = [
     "file-read",
     "file-write",
     "console",
@@ -131,6 +133,7 @@ pub(super) const KINDS: [&str; 12] = [
     "secret",
     "secret-export",
     "provider",
+    "http-client",
 ];
 
 /// Counters stored as an unsigned 64-bit value; `"unlimited"` is the largest TOML integer,
@@ -842,8 +845,306 @@ impl<'a> Reader<'a> {
                 }
                 Ok(Body::ApplicationUrls { root, url_bytes })
             }
+            "http-client" => self.http_client(name, grant),
             existing => self.existing(name, existing, grant),
         }
+    }
+
+    /// An `http-client` grant. A field that must be given is refused when omitted; `ports` may
+    /// be omitted for listed origins and must be given with `"any"`; at least one of
+    /// `address_classes` and `address_cidrs` is given.
+    fn http_client(&mut self, name: &str, grant: &Table) -> Result<Body, HostError> {
+        use crate::http_policy::*;
+        let path = ["grants", name];
+        self.known(
+            grant,
+            &path,
+            &[
+                "kind",
+                "origins",
+                "schemes",
+                "ports",
+                "methods",
+                "actions",
+                "paths",
+                "address_classes",
+                "address_cidrs",
+                "tls_trust",
+                "credentials",
+                "limits",
+            ],
+        )?;
+        let missing = |reader: &Self, field: &str, remedy: &str| {
+            reader.refuse(
+                &["grants", name],
+                false,
+                format!("Grant `{name}` gives no `{field}`."),
+                remedy,
+            )
+        };
+        let origins = match grant.get("origins") {
+            None => {
+                return Err(missing(
+                    self,
+                    "origins",
+                    "List the origins the program may reach, or write `origins = \"any\"`.",
+                ));
+            }
+            Some(Value::String(any)) if any == "any" => Origins::Any,
+            Some(_) => {
+                let texts = self.texts(grant, &path, "origins")?.unwrap_or_default();
+                let mut origins = Vec::new();
+                for (index, text) in texts.iter().enumerate() {
+                    let index = index.to_string();
+                    let origin = Origin::parse(text).map_err(|expected| {
+                        self.wrong(&["grants", name, "origins", &index], expected)
+                    })?;
+                    origins.push(origin);
+                }
+                Origins::Listed(origins)
+            }
+        };
+        let schemes = self
+            .texts(grant, &path, "schemes")?
+            .ok_or_else(|| missing(self, "schemes", "List `https`, and `http` only if plain HTTP is allowed."))?
+            .iter()
+            .enumerate()
+            .map(|(index, text)| {
+                Scheme::parse(text).ok_or_else(|| {
+                    self.wrong(&["grants", name, "schemes", &index.to_string()], "https or http")
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let ports = match grant.get("ports") {
+            None if origins == Origins::Any => {
+                return Err(missing(self, "ports", "With `origins = \"any\"`, list the ports the program may reach."));
+            }
+            None => None,
+            Some(Value::Array(items)) => Some(
+                items
+                    .iter()
+                    .enumerate()
+                    .map(|(index, item)| match item {
+                        Value::Integer(port) if (1..=65535).contains(port) => Ok(*port as u16),
+                        _ => Err(self.wrong(
+                            &["grants", name, "ports", &index.to_string()],
+                            "a port from 1 to 65535",
+                        )),
+                    })
+                    .collect::<Result<Vec<_>, _>>()?,
+            ),
+            Some(_) => return Err(self.wrong(&["grants", name, "ports"], "a list of ports")),
+        };
+        if let Origins::Listed(listed) = &origins {
+            for origin in listed {
+                if !schemes.contains(&origin.scheme) {
+                    return Err(self.refuse(
+                        &["grants", name, "origins"],
+                        false,
+                        format!("`{}` uses a scheme this grant does not list.", origin.text()),
+                        "Add its scheme to `schemes`, or remove the origin.",
+                    ));
+                }
+                if ports.as_ref().is_some_and(|ports| !ports.contains(&origin.port)) {
+                    return Err(self.refuse(
+                        &["grants", name, "origins"],
+                        false,
+                        format!("`{}` uses a port this grant does not list.", origin.text()),
+                        "Add its port to `ports`, or remove the origin.",
+                    ));
+                }
+            }
+        }
+        let methods = self
+            .texts(grant, &path, "methods")?
+            .ok_or_else(|| missing(self, "methods", "List the methods the program may send, such as GET and HEAD."))?
+            .iter()
+            .enumerate()
+            .map(|(index, text)| {
+                Method::parse(text).ok_or_else(|| {
+                    self.wrong(
+                        &["grants", name, "methods", &index.to_string()],
+                        "one of GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS",
+                    )
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let listed = self.listed(grant, name, &["request", "send-body", "receive-body"], &[])?;
+        let actions = HttpActions {
+            request: listed.contains(&"request"),
+            send_body: listed.contains(&"send-body"),
+            receive_body: listed.contains(&"receive-body"),
+        };
+        let paths = self.texts(grant, &path, "paths")?;
+        let address_classes = self
+            .texts(grant, &path, "address_classes")?
+            .unwrap_or_default()
+            .iter()
+            .enumerate()
+            .map(|(index, text)| {
+                AddressClass::parse(text).ok_or_else(|| {
+                    self.wrong(
+                        &["grants", name, "address_classes", &index.to_string()],
+                        "one of public, private, loopback, link-local and shared",
+                    )
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let address_cidrs = self
+            .texts(grant, &path, "address_cidrs")?
+            .unwrap_or_default()
+            .iter()
+            .enumerate()
+            .map(|(index, text)| {
+                Cidr::parse(text).ok_or_else(|| {
+                    self.wrong(
+                        &["grants", name, "address_cidrs", &index.to_string()],
+                        "an IPv4 or IPv6 range such as 192.168.1.0/24",
+                    )
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        if address_classes.is_empty() && address_cidrs.is_empty() {
+            return Err(missing(
+                self,
+                "address_classes",
+                "List the address classes (public, private, loopback, link-local, shared) or the address ranges the program may reach.",
+            ));
+        }
+        let tls_trust = match grant.get("tls_trust") {
+            None => TlsTrust::Public,
+            Some(Value::String(public)) if public == "public" => TlsTrust::Public,
+            Some(Value::Table(table)) => {
+                let certificates = self
+                    .required_text(table, &["grants", name, "tls_trust"], "certificates")?;
+                let path = std::path::PathBuf::from(&certificates);
+                let path = match (&self.input.base, path.is_absolute()) {
+                    (_, true) => path,
+                    (Some(base), false) => base.join(path),
+                    (None, false) => {
+                        return Err(self.refuse(
+                            &["grants", name, "tls_trust", "certificates"],
+                            false,
+                            "A relative certificate file needs the policy's folder.".into(),
+                            "Give an absolute path when the policy is read from a descriptor.",
+                        ));
+                    }
+                };
+                TlsTrust::Certificates(path)
+            }
+            Some(_) => {
+                return Err(self.wrong(
+                    &["grants", name, "tls_trust"],
+                    "\"public\" or a table with `certificates`",
+                ));
+            }
+        };
+        let credentials = match grant.get("credentials") {
+            None => Vec::new(),
+            Some(Value::Array(items)) => {
+                let mut credentials = Vec::new();
+                for (index, item) in items.iter().enumerate() {
+                    let index = index.to_string();
+                    let at = ["grants", name, "credentials", index.as_str()];
+                    let Value::Table(table) = item else {
+                        return Err(self.wrong(&at, "a table"));
+                    };
+                    self.known(
+                        table,
+                        &at,
+                        &["origin", "methods", "paths", "header", "prefix", "credential_env"],
+                    )?;
+                    let origin = self.required_text(table, &at, "origin")?;
+                    let origin = Origin::parse(&origin)
+                        .map_err(|expected| self.wrong(&at, expected))?;
+                    if origin.scheme == Scheme::Http {
+                        return Err(self.refuse(
+                            &at,
+                            false,
+                            format!("The credential for `{}` would travel in plain text.", origin.text()),
+                            "Bind credentials to https origins only.",
+                        ));
+                    }
+                    let allowed = match &origins {
+                        Origins::Any => {
+                            schemes.contains(&origin.scheme)
+                                && ports.as_ref().is_none_or(|ports| ports.contains(&origin.port))
+                        }
+                        Origins::Listed(listed) => listed.contains(&origin),
+                    };
+                    if !allowed {
+                        return Err(self.refuse(
+                            &at,
+                            false,
+                            format!("The credential's origin `{}` is not allowed by this grant.", origin.text()),
+                            "Bind the credential to an origin the grant allows.",
+                        ));
+                    }
+                    let methods = match self.texts(table, &at, "methods")? {
+                        None => None,
+                        Some(texts) => Some(
+                            texts
+                                .iter()
+                                .map(|text| {
+                                    Method::parse(text)
+                                        .filter(|method| methods.contains(method))
+                                        .ok_or_else(|| self.wrong(&at, "methods this grant allows"))
+                                })
+                                .collect::<Result<Vec<_>, _>>()?,
+                        ),
+                    };
+                    let paths = self.texts(table, &at, "paths")?;
+                    let header = self.required_text(table, &at, "header")?.to_ascii_lowercase();
+                    let prefix = self.text(table, &at, "prefix")?.unwrap_or_default();
+                    let credential_env = self.required_text(table, &at, "credential_env")?;
+                    credentials.push(Credential {
+                        origin,
+                        methods,
+                        paths,
+                        header,
+                        prefix,
+                        credential_env,
+                    });
+                }
+                credentials
+            }
+            Some(_) => return Err(self.wrong(&["grants", name, "credentials"], "a list of tables")),
+        };
+        let limits = self.limits(
+            grant,
+            name,
+            &[
+                "maximum_upload_bytes",
+                "maximum_download_bytes",
+                "maximum_buffered_response_bytes",
+                "maximum_active_requests",
+                "maximum_pending_requests",
+            ],
+        )?;
+        let lpath = ["grants", name, "limits"];
+        let total = |reader: &Self, field| reader.limit(&limits, &lpath, field, LimitRule::Total);
+        let live = |reader: &Self, field| reader.limit(&limits, &lpath, field, LimitRule::Live);
+        let limits = HttpLimits {
+            upload_total: total(self, "maximum_upload_bytes")?.and_then(LimitValue::finite),
+            download_total: total(self, "maximum_download_bytes")?.and_then(LimitValue::finite),
+            buffered_response: live(self, "maximum_buffered_response_bytes")?
+                .and_then(LimitValue::finite),
+            active: live(self, "maximum_active_requests")?.and_then(LimitValue::finite),
+            pending: live(self, "maximum_pending_requests")?.and_then(LimitValue::finite),
+        };
+        Ok(Body::HttpClient(Box::new(HttpPolicy {
+            origins,
+            schemes,
+            ports,
+            methods,
+            actions,
+            paths,
+            address_classes,
+            address_cidrs,
+            tls_trust,
+            credentials,
+            limits,
+        })))
     }
 
     /// Entropy, secret, secret-export and provider grants: check the schema 2 fields, then

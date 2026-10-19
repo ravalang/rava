@@ -333,11 +333,11 @@ fn parse_permissions(name: &str, args: &[OsString]) -> Result<Command, UsageErro
             }
             i += 1;
             launch.grants = Some(PathBuf::from(value(i, "--grants", "a launch policy file")?));
-        } else if (arg == "--read" || arg == "--write") && name != "inspect" {
-            let (option, kind) = if arg == "--read" {
-                ("--read", rava_host::policy::FlagKind::Read)
-            } else {
-                ("--write", rava_host::policy::FlagKind::Write)
+        } else if (arg == "--read" || arg == "--write" || arg == "--site") && name != "inspect" {
+            let (option, kind) = match arg.as_str() {
+                "--read" => ("--read", rava_host::policy::FlagKind::Read),
+                "--write" => ("--write", rava_host::policy::FlagKind::Write),
+                _ => ("--site", rava_host::policy::FlagKind::Site),
             };
             i += 1;
             let flag = value(i, option, "LABEL=PATH")?;
@@ -647,15 +647,19 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
                 Some(PathBuf::from(args.get(i).ok_or_else(|| {
                     UsageError::missing("--grants", "a launch policy file")
                 })?));
-        } else if !literal && (arg == "--read" || arg == "--write") {
-            let option = if arg == "--read" { "--read" } else { "--write" };
+        } else if !literal && (arg == "--read" || arg == "--write" || arg == "--site") {
+            let option = match arg.as_str() {
+                "--read" => "--read",
+                "--write" => "--write",
+                _ => "--site",
+            };
             if !["run", "reference"].contains(&name) {
                 return Err(UsageError::only(option, &["run", "reference"]));
             }
-            let kind = if option == "--read" {
-                rava_host::policy::FlagKind::Read
-            } else {
-                rava_host::policy::FlagKind::Write
+            let kind = match option {
+                "--read" => rava_host::policy::FlagKind::Read,
+                "--write" => rava_host::policy::FlagKind::Write,
+                _ => rava_host::policy::FlagKind::Site,
             };
             i += 1;
             launch.flags.push((

@@ -42,6 +42,7 @@ mod mail;
 mod narrowing;
 pub use narrowing::NarrowingIssue;
 pub mod native_build;
+pub mod http_policy;
 pub mod policy;
 pub mod providers;
 mod registry;
@@ -73,6 +74,8 @@ pub enum Kind {
     Entropy,
     Secret,
     SecretExport,
+    /// `Rava.HttpClient`'s grant (language 0.0.2): origins, methods, paths and addresses.
+    HttpClient,
 }
 impl Kind {
     pub fn source(self) -> &'static str {
@@ -89,6 +92,7 @@ impl Kind {
             Self::Entropy => "Rava.Security.EntropyGrant",
             Self::Secret => "Rava.Security.SecretGrant",
             Self::SecretExport => "Rava.Security.SecretExportGrant",
+            Self::HttpClient => "Rava.HttpClient.HttpGrant",
         }
     }
     /// The grant kind behind a host kind that an extension registers; the
@@ -1328,6 +1332,8 @@ pub struct LaunchSelections {
     pub provider_calls: BTreeMap<String, u64>,
     /// Each named console grant's actions, when a launch policy lists them.
     pub console: BTreeMap<String, console::ConsoleActions>,
+    /// Each named HTTP client grant's policy.
+    pub http: BTreeMap<String, http_policy::HttpPolicy>,
     /// The labels of optional entry parameters this launch leaves without a grant; they receive
     /// `absent`, and have no request.
     pub absent: BTreeSet<String>,

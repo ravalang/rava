@@ -35,17 +35,21 @@ use std::{
 pub enum FlagKind {
     Read,
     Write,
+    /// `--site LABEL=ORIGIN`: one origin, for an HTTP client grant.
+    Site,
 }
 impl FlagKind {
     pub fn option(self) -> &'static str {
         match self {
             Self::Read => "--read",
             Self::Write => "--write",
+            Self::Site => "--site",
         }
     }
 }
 
-/// A short launch flag: one entry label and one file or folder.
+/// A short launch flag: one entry label and one file or folder, or, for `--site`, one origin
+/// (kept as written in `path`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Flag {
     pub kind: FlagKind,
@@ -110,6 +114,7 @@ fn source_type(kind: &str) -> &'static str {
         "entropy" => Kind::Entropy.source(),
         "secret" => Kind::Secret.source(),
         "secret-export" => Kind::SecretExport.source(),
+        "http-client" => Kind::HttpClient.source(),
         _ => Kind::ProviderGrant.source(),
     }
 }
@@ -124,6 +129,8 @@ struct Resolved {
     calls: Option<u64>,
     /// A console grant's listed actions.
     console: Option<crate::console::ConsoleActions>,
+    /// An HTTP client grant's policy.
+    http: Option<crate::http_policy::HttpPolicy>,
     entry: PlanEntry,
 }
 
@@ -199,6 +206,25 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                     },
                     spec.body.clone(),
                     spec.lifetime_seconds,
+                )
+            }
+            Some(Source::Flag(flag)) if flag.kind == FlagKind::Site => {
+                let written = flag.path.to_string_lossy().into_owned();
+                let origin = crate::http_policy::Origin::parse(&written).map_err(|expected| {
+                    HostError::requirement(
+                        Reason::GrantSelection,
+                        "read launch flags",
+                        format!("`--site {}={written}` does not name an origin.", flag.label),
+                        format!("Write `--site LABEL=ORIGIN` with {expected}."),
+                    )
+                })?;
+                (
+                    format!("{} {}", flag.kind.option(), flag.label),
+                    Origin::Flag {
+                        option: flag.kind.option(),
+                    },
+                    Body::HttpClient(Box::new(crate::http_policy::HttpPolicy::site(origin))),
+                    None,
                 )
             }
             Some(Source::Flag(flag)) => (
@@ -304,6 +330,9 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         }
         if let Some(actions) = value.console {
             selections.console.insert(name.clone(), actions);
+        }
+        if let Some(policy) = &value.http {
+            selections.http.insert(name.clone(), policy.clone());
         }
         if let Some(environment) = &value.environment {
             selections
@@ -466,6 +495,7 @@ fn resolve(
         persistence,
     };
     let mut environment = None;
+    let mut http = None;
     let mut security = None;
     let request = match body {
         Body::File {
@@ -623,6 +653,56 @@ fn resolve(
             )
         }
         Body::Clock => request(Kind::Clock, None, 1, Persistence::Written, None),
+        Body::HttpClient(policy) => {
+            use crate::http_policy::*;
+            entry.resource = Some(match &policy.origins {
+                Origins::Any => "any origin".to_owned(),
+                Origins::Listed(origins) => origins
+                    .iter()
+                    .map(Origin::text)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            });
+            if policy.origins == Origins::Any {
+                entry.broad.push("any origin");
+            }
+            let mut actions = Vec::new();
+            if policy.actions.request {
+                actions.push("request");
+            }
+            if policy.actions.send_body {
+                actions.push("send-body");
+            }
+            if policy.actions.receive_body {
+                actions.push("receive-body");
+            }
+            entry.actions = actions;
+            entry.limits.push(PlanLimit {
+                name: "maximum_upload_bytes",
+                ..total(policy.limits.upload_total)
+            });
+            entry.limits.push(PlanLimit {
+                name: "maximum_download_bytes",
+                ..total(policy.limits.download_total)
+            });
+            for (field, set_value, profile_value) in [
+                (
+                    "maximum_buffered_response_bytes",
+                    policy.limits.buffered_response,
+                    PROFILE_BUFFERED_RESPONSE_BYTES,
+                ),
+                ("maximum_active_requests", policy.limits.active, PROFILE_ACTIVE_REQUESTS),
+                ("maximum_pending_requests", policy.limits.pending, PROFILE_PENDING_REQUESTS),
+            ] {
+                entry.limits.push(PlanLimit {
+                    name: field,
+                    value: LimitValue::AtMost(set_value.unwrap_or(profile_value)),
+                    origin: set(set_value),
+                });
+            }
+            http = Some((*policy).clone());
+            request(Kind::HttpClient, None, 0, Persistence::Accepted, None)
+        }
         Body::ApplicationUrls { root, url_bytes } => {
             let value = url_bytes.unwrap_or(profile.maximum_url_bytes);
             rava_format::markup::namespace(&root).map_err(|_| {
@@ -722,6 +802,7 @@ fn resolve(
         security,
         calls,
         console,
+        http,
         entry,
     })
 }
