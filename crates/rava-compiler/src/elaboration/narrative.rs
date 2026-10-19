@@ -508,7 +508,7 @@ impl Checker<'_> {
                             Some(noun_span),
                             false,
                         )?;
-                        // The object is a members phrase, or a rule's name followed by one
+                        // The object is a members phrase, or a rule's name followed by one,
                         // and the longest members phrase that ends it is the phrase.
                         let file = declaration.span.file();
                         let rule_names: BTreeSet<String> = module
