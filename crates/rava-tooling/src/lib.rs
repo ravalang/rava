@@ -332,6 +332,8 @@ fn needs_space(
         Previous::Open | Previous::Symbol('.') => false,
         Previous::Symbol(',') | Previous::Symbol(':') | Previous::Compare => true,
         Previous::Symbol('%') => true,
+        // `(step)? because Case`: the reason follows the propagation mark as a word.
+        Previous::Symbol('?') => matches!(current, Kind::Word(word) if word == "because"),
         Previous::Symbol(value) if is_operator_symbol(value) => !previous_was_unary,
         Previous::WordLike | Previous::Prefix | Previous::Possessive | Previous::Close => true,
         Previous::Symbol(_) => false,

@@ -30,7 +30,7 @@ fn scalar_instructions_use_exact_runtime_values() {
         ("6 times 7", "Int", "42\n"),
         ("0x2A", "Int", "42\n"),
         ("-5+47", "Int", "42\n"),
-        ("0.1+0.2", "Number", "3/10\n"),
+        ("0.1+0.2", "Number", "0.3\n"),
         ("-0.5*2.0", "Number", "-1\n"),
         ("not false", "Bool", "true\n"),
         ("41 < 42", "Bool", "true\n"),

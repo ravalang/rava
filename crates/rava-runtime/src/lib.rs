@@ -1138,14 +1138,7 @@ impl Runtime {
                 }
                 2 => String::new(),
                 4 => format!("{}\n", self.get_string(result)?),
-                3 => {
-                    let value = self.get_number(result)?;
-                    if value.is_integer() {
-                        format!("{}\n", value.numer())
-                    } else {
-                        format!("{}/{}\n", value.numer(), value.denom())
-                    }
-                }
+                3 => format!("{}\n", number_text(self.get_number(result)?)),
                 kind if kind >= RECORD_KIND_BASE => self.render_record(result, kind)?,
                 _ => return Err(RuntimeError::InvalidKind),
             }
@@ -1160,6 +1153,39 @@ impl Runtime {
         }
         Ok(text)
     }
+}
+
+/// A Number as Rava shows it when no rendering was asked for: its exact decimal when the
+/// expansion ends (`0.3`, `700.5`, `2400`), otherwise its reduced fraction (`1/3`). Nothing is
+/// rounded, so what is shown is always the value.
+pub(crate) fn number_text(value: &BigRational) -> String {
+    use num_traits::{Signed, Zero};
+    let mut rest = value.denom().clone();
+    let (mut twos, mut fives) = (0u32, 0u32);
+    while (&rest % 2u8).is_zero() {
+        rest /= 2u8;
+        twos += 1;
+    }
+    while (&rest % 5u8).is_zero() {
+        rest /= 5u8;
+        fives += 1;
+    }
+    if rest != BigInt::from(1) {
+        return format!("{}/{}", value.numer(), value.denom());
+    }
+    let scale = twos.max(fives);
+    let digits = (value.numer().abs()
+        * BigInt::from(2).pow(scale - twos)
+        * BigInt::from(5).pow(scale - fives))
+    .to_str_radix(10);
+    let sign = if value.is_negative() { "-" } else { "" };
+    let scale = scale as usize;
+    if scale == 0 {
+        return format!("{sign}{digits}");
+    }
+    let digits = format!("{digits:0>width$}", width = scale + 1);
+    let point = digits.len() - scale;
+    format!("{sign}{}.{}", &digits[..point], &digits[point..])
 }
 
 /// Install explicit native embedding authority after rava_init and before rava_launch.
@@ -2451,7 +2477,7 @@ mod number_tests {
         let expected = number(&mut r, 3, 10);
         assert_eq!(r.number_compare(result, expected).unwrap(), 0);
         r.leave(result, 3).unwrap();
-        assert_eq!(r.finish(result, 3).unwrap(), "3/10\n");
+        assert_eq!(r.finish(result, 3).unwrap(), "0.3\n");
         assert_eq!(r.live_values(), 0);
     }
     #[test]

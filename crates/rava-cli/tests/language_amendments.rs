@@ -1,0 +1,292 @@
+//! Language 0.0.3 amendments, through the CLI on both engines: whole-number literals as exact
+//! Numbers, Numbers shown as decimals, comparison phrases, condition blocks, `? because Case`,
+//! and diagnostics that name an operator as written.
+use std::{
+    fs,
+    path::PathBuf,
+    process::{Command, Output},
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+const PROGRAM: &str = "type Expense has
+  amount of Number
+  receipt of Bool
+
+type Approval is either
+  Automatic
+  or Manager
+  or Director
+
+type Inner is either
+  Bad
+
+type Problem is either
+  Input with Inner
+  or Other
+
+rule usable floor for Int =
+  it is greater than 0 and is not 13
+
+rule plausible age for Int =
+  it is at least 0 and is less than 130
+
+def approval(for expense of Expense) ret Approval =
+  return when
+    not expense.receipt then
+      yield Approval.Manager
+    expense.amount < 500 then
+      yield Approval.Automatic
+    expense.amount <= 5000 then
+      yield Approval.Manager
+    otherwise
+      yield Approval.Director
+
+def sign(of value of Number) ret String =
+  return when value
+    is 0 then
+      yield \"zero\"
+    is -1 then
+      yield \"minus one\"
+    otherwise
+      yield \"other\"
+
+def inner(fail of Bool) ret Outcome of Int because Inner =
+  return when fail
+    is true then
+      yield imperfect with Inner.Bad
+    is false then
+      yield perfect with 41
+
+def outer(fail of Bool) ret Outcome of Int because Problem =
+  let value be (call inner(fail: fail))? because Input
+  return perfect with value + 1
+
+type Report has
+  floors of List of Bool
+  approvals of List of Approval
+  signs of List of String
+  total of Number
+  third of Outcome of Number because ArithmeticIssue
+  passed of List of (Outcome of Int because Problem)
+  checks of List of Bool
+
+def main() ret Report =
+  let expense be Expense { amount: 2400, receipt: true }
+  return Report { floors: [12 satisfies usable floor, 13 satisfies usable floor, 0 satisfies usable floor, 129 satisfies plausible age, 130 satisfies plausible age], approvals: [call approval(for: Expense { amount: 120.50, receipt: true }), call approval(for: expense), call approval(for: Expense { amount: 80, receipt: false }), call approval(for: Expense { amount: 9000, receipt: true })], signs: [call sign(of: 0), call sign(of: -1), call sign(of: 0.5)], total: 0.1 + 0.2 + expense.amount * 2, third: 1 / 3.0, passed: [call outer(fail: false), call outer(fail: true)], checks: [0 < expense.amount, expense.amount * 2 == 4800, -5 < expense.amount] }
+";
+
+const EXPECTED: &str = "Report { floors: [true, false, false, true, false], approvals: [Approval.Automatic, Approval.Manager, Approval.Manager, Approval.Director], signs: [\"zero\", \"minus one\", \"other\"], total: 4800.3, third: perfect(1/3), passed: [perfect(42), imperfect(Problem.Input(Inner.Bad))], checks: [true, true, true] }\n";
+
+struct Folder(PathBuf);
+impl Folder {
+    fn new() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "rava-amendments-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir_all(&path).unwrap();
+        Self(path)
+    }
+    fn run(&self, command: &str, source: &str) -> Output {
+        let file = self.0.join("program.rava");
+        fs::write(&file, source).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_rava"))
+            .arg(command)
+            .arg(&file)
+            .current_dir(&self.0)
+            .output()
+            .unwrap()
+    }
+}
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn refused(source: &str) -> String {
+    let output = Folder::new().run("check", source);
+    assert!(!output.status.success(), "{source} was accepted");
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+#[test]
+fn amended_forms_run_alike_on_both_engines() {
+    let folder = Folder::new();
+    for command in ["reference", "run"] {
+        let output = folder.run(command, PROGRAM);
+        assert!(
+            output.status.success(),
+            "{command}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout), EXPECTED, "{command}");
+    }
+}
+
+#[test]
+fn a_number_shows_its_decimal_or_its_exact_fraction() {
+    let folder = Folder::new();
+    for (expression, shown) in [
+        ("0.1 + 0.2", "0.3\n"),
+        ("2400.0", "2400\n"),
+        ("-2.25", "-2.25\n"),
+        ("0.000001", "0.000001\n"),
+    ] {
+        let source = format!("def main() ret Number =\n  return {expression}\n");
+        let output = folder.run("reference", &source);
+        assert_eq!(String::from_utf8_lossy(&output.stdout), shown, "{expression}");
+    }
+}
+
+#[test]
+fn negated_order_phrases_and_count_words_offer_the_phrase_rava_uses() {
+    for (phrase, offer) in [
+        ("is not greater than", "Write `is at most` here instead of `is not greater than`."),
+        ("is not less than", "Write `is at least` here instead of `is not less than`."),
+        ("is not at least", "Write `is less than` here instead of `is not at least`."),
+        ("is not at most", "Write `is greater than` here instead of `is not at most`."),
+        ("is more than", "Write `is greater than` to compare two values."),
+        ("is fewer than", "Write `is less than` to compare two values."),
+    ] {
+        let message = refused(&format!("def main() ret Bool =\n  return 4 {phrase} 3\n"));
+        assert!(message.contains(offer), "{phrase}: {message}");
+    }
+}
+
+#[test]
+fn a_binding_named_greater_still_compares() {
+    let output = Folder::new().run(
+        "reference",
+        "def main() ret Bool =\n  let greater be 3\n  return 3 is greater\n",
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "true\n");
+}
+
+#[test]
+fn a_condition_list_needs_otherwise_and_a_top_level_underscore_is_explained() {
+    let message = refused("def main() ret Int =\n  return when\n    1 < 2 then\n      yield 1\n");
+    assert!(message.contains("This list of conditions needs an `otherwise` arm at the end."));
+    let message = refused(
+        "def main() ret Int =\n  return when 3\n    is _ where true then\n      yield 1\n    otherwise\n      yield 2\n",
+    );
+    assert!(message.contains("Write `is anything` here, or drop the subject and list the conditions."));
+}
+
+#[test]
+fn the_first_true_condition_wins() {
+    let output = Folder::new().run(
+        "reference",
+        "def main() ret Int =\n  return when\n    1 < 2 then\n      yield 1\n    2 < 3 then\n      yield 2\n    otherwise\n      yield 3\n",
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "1\n");
+}
+
+#[test]
+fn a_reason_from_another_type_is_refused() {
+    let message = refused(
+        "type Inner is either\n  Bad\n\ntype Problem is either\n  Input with Int\n\ndef inner() ret Outcome of Int because Inner =\n  return imperfect with Inner.Bad\n\ndef outer() ret Outcome of Int because Problem =\n  let value be (call inner())? because Input\n  return perfect with value\n",
+    );
+    assert!(message.contains("Inner"), "{message}");
+}
+
+#[test]
+fn an_operator_is_named_as_written() {
+    for (expression, named) in [
+        ("true == 1", "`==` cannot combine Bool with Int."),
+        ("true is 1", "`is` cannot combine Bool with Int."),
+        ("true is equal to 1", "`is equal to` cannot combine Bool with Int."),
+    ] {
+        let message = refused(&format!("def main() ret Bool =\n  return {expression}\n"));
+        assert!(message.contains(named), "{expression}: {message}");
+    }
+    let message = refused("def main() ret Int =\n  return \"a\" plus 1\n");
+    assert!(message.contains("`plus` cannot combine String with Int."), "{message}");
+    let message = refused("def main() ret Int =\n  return \"a\" + 1\n");
+    assert!(message.contains("`+` cannot combine String with Int."), "{message}");
+}
+
+#[test]
+fn an_int_binding_still_needs_conversion() {
+    let message = refused("def main() ret Number =\n  let count be 5\n  return count\n");
+    assert!(message.contains("Number"), "{message}");
+}
+
+const SENTENCES: &str = "type Member has
+  name of String
+  administrator of Bool
+  verified of Bool
+
+type Team has
+  members of List of Member
+
+def team members(of team of Team) ret List of Member =
+  return team.members
+
+noun team names Team
+members members of Team use team members
+
+rule administrator for Member =
+  it.administrator
+
+rule unverified for Member =
+  not it.verified
+
+A fully administered team must have only administrator members
+A trusted team must have no unverified members
+An empty team must have no members
+A well run team must have at least 2 administrator members
+A mostly administered team must have at least 60% administrator members
+
+def judged(team of Team) ret List of Bool =
+  return [team satisfies fully administered team, team satisfies trusted team, team satisfies empty team, team satisfies well run team, team satisfies mostly administered team]
+
+def main() ret List of (List of Bool) =
+  let lina be Member { name: \"Lina\", administrator: true, verified: true }
+  let ada be Member { name: \"Ada\", administrator: false, verified: true }
+  let omar be Member { name: \"Omar\", administrator: true, verified: false }
+  return [call judged(team: Team { members: [lina, omar] }), call judged(team: Team { members: [lina, ada, omar] }), call judged(team: Team { members: [] })]
+";
+
+#[test]
+fn sentences_say_only_no_and_percentages_with_a_qualifying_rule() {
+    let folder = Folder::new();
+    for command in ["reference", "run"] {
+        let output = folder.run(command, SENTENCES);
+        assert!(output.status.success(), "{command}: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "[[true, false, false, true, true], [false, false, false, true, true], [true, true, true, false, false]]\n",
+            "{command}"
+        );
+    }
+}
+
+#[test]
+fn sentence_forms_that_need_a_qualifier_say_so() {
+    for (sentence, form) in [
+        ("A crowded team must have only members", "`only` needs a rule before the members phrase"),
+        ("A crowded team must have at least 50% members", "`50%` needs a rule before the members phrase"),
+    ] {
+        let source = SENTENCES.replace("An empty team must have no members", sentence);
+        let message = refused(&source);
+        assert!(message.contains(form), "{sentence}: {message}");
+    }
+}
+
+#[test]
+fn a_definition_header_continues_until_its_equals_sign() {
+    let output = Folder::new().run(
+        "reference",
+        "def scaled total(\n    of amounts of List of Number,\n    by factor of Number\n)\n    ret Number\n    requires [] =\n  return call total(in: amounts) * factor\n\ndef main() ret Number =\n  return call scaled total(of: [1.5, 2.5], by: 2)\n",
+    );
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "8\n");
+    let message = refused("def main()\nret Int =\n  return 1\n");
+    assert!(
+        message.contains("The header above needs its `=` before this line"),
+        "{message}"
+    );
+}

@@ -64,7 +64,7 @@ fn receipt_is_exact() {
             "let r be call round with receipt(value: 12.345, places: 2, mode: RoundingMode.NearestTiesEven)\nreturn r's rounded",
             "Number"
         ),
-        "617/50\n"
+        "12.34\n"
     );
 }
 #[test]

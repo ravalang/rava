@@ -64,15 +64,16 @@ impl PatternKey {
                         .expect("positive decimal denominator"),
                 ))
             }
-            ExprKind::Unary(Unary::Negate, inner) => {
-                let Self::Int(n) = Self::literal(inner)? else {
+            ExprKind::Unary(Unary::Negate, inner) => match Self::literal(inner)? {
+                Self::Int(n) => Self::Int(-n),
+                Self::Number(n) => Self::Number(-n),
+                _ => {
                     return Err(crate::failures::internal(
                         crate::failures::Check::NegativeIntegerPatternExpected,
                         "R023",
                         e.span,
                     ));
-                };
-                Self::Int(-n)
+                }
             }
             ExprKind::String(value) => Self::String(value.clone()),
             ExprKind::Bool(value) => Self::Bool(*value),

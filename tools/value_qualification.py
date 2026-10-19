@@ -78,7 +78,7 @@ def value_cases() -> List[SourceCase]:
     pipelines = [
         ("pipeline_no_stages", "def main() ret Int =\n  return take 42\n    yield it\n", "42\n"),
         ("pipeline_arithmetic", "def main() ret Int =\n  let result be take 6\n    then it * 7\n    yield it\n  return result\n", "42\n"),
-        ("pipeline_number_conversion", "def main() ret Number =\n  return take 3\n    then call as number(value: it)\n    then it * 0.1\n    yield it\n", "3/10\n"),
+        ("pipeline_number_conversion", "def main() ret Number =\n  return take 3\n    then call as number(value: it)\n    then it * 0.1\n    yield it\n", "0.3\n"),
         ("pipeline_boolean_transition", "def main() ret Bool =\n  return take 42\n    then it >= 10\n    then not it\n    yield it\n", "false\n"),
         ("pipeline_string_transition", 'def main() ret String =\n  return take true\n    then when it then "yes" otherwise "no"\n    then call concatenate(left: it, right: "!")\n    yield it\n', "yes!\n"),
         ("pipeline_nested_stage", "def main() ret Int =\n  return take 10\n    then take 20\n      then it + 1\n      yield it\n    then it * 2\n    yield it\n", "42\n"),

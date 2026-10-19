@@ -238,6 +238,28 @@ pub(super) fn type_span(ty: &ast::Type) -> Option<Span> {
         _ => None,
     }
 }
+/// The operator as the source wrote it, when that spelling is one of the operator's own;
+/// otherwise its canonical word (generated code, or a row that kept no spelling).
+pub(super) fn written_operator(op: ast::Binary, written: Option<&str>) -> String {
+    let spellings: &[&str] = match op {
+        ast::Binary::Add => &["+", "plus"],
+        ast::Binary::Subtract => &["-", "minus"],
+        ast::Binary::Multiply => &["*", "times"],
+        ast::Binary::Divide => &["/", "divided by"],
+        ast::Binary::And => &["and"],
+        ast::Binary::Or => &["or"],
+        ast::Binary::Equal => &["==", "is", "is equal to"],
+        ast::Binary::Unequal => &["!=", "is not", "is not equal to"],
+        ast::Binary::Less => &["<", "is less than"],
+        ast::Binary::LessEqual => &["<=", "is at most"],
+        ast::Binary::Greater => &[">", "is greater than"],
+        ast::Binary::GreaterEqual => &[">=", "is at least"],
+    };
+    match written {
+        Some(text) if spellings.contains(&text) => text.to_owned(),
+        _ => operator(op).to_owned(),
+    }
+}
 pub(super) fn operator(op: ast::Binary) -> &'static str {
     match op {
         ast::Binary::Add => "plus",

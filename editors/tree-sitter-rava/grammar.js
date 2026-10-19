@@ -20,6 +20,8 @@ module.exports = grammar({
     $._dedent,
     $._shared_is,
     $._equality_word,
+    $._greater_word,
+    $._less_word,
   ],
 
   extras: $ => [
@@ -132,10 +134,11 @@ module.exports = grammar({
       '(',
       optional($.parameters),
       ')',
+      optional($._soft_newline),
       'ret',
       field('result', $.type),
-      optional($.effects),
-      optional($.constraints),
+      optional(seq(optional($._soft_newline), $.effects)),
+      optional(seq(optional($._soft_newline), $.constraints)),
       '=',
       field('body', $.suite),
     ),
@@ -143,7 +146,7 @@ module.exports = grammar({
     parameters: $ => seq(optional($._soft_newline), commaSepNewline1($, $.parameter), optional(','), optional($._soft_newline)),
     parameter: $ => seq(field('label', $.label), optional(field('name', $.identifier)), 'of', field('type', $.type)),
     label: $ => choice($.identifier, 'in', 'from', 'for', 'with', 'to', 'on', 'at', 'using', 'where', 'of', 'by'),
-    effects: $ => seq('requires', '[', optional(commaSep1($.type_identifier)), ']'),
+    effects: $ => seq('requires', '[', optional($._soft_newline), optional(seq(commaSepNewline1($, $.type_identifier), optional($._soft_newline))), ']'),
 
     record_declaration: $ => seq(
       'type',
@@ -176,14 +179,14 @@ module.exports = grammar({
     noun_declaration: $ => seq('noun', field('name', $.identifier), 'names', field('type', $.type), $._newline),
     members_declaration: $ => seq('members', field('name', $.phrase), 'of', field('type', $.type), 'use', field('function', $.qualified_name), $._newline),
     rule_declaration: $ => seq('rule', field('name', $.phrase), 'for', field('subject_type', $.type), '=', $._newline, $._indent, field('predicate', $.expression), $._newline, repeat($._newline), $._dedent),
-    sentence_rule: $ => seq('A', field('name', $.phrase), 'must', 'have', $.count_bound, $.count_atom, field('members', $.phrase), $._newline),
+    sentence_rule: $ => seq(choice('A', 'An'), field('name', $.phrase), 'must', 'have', choice(seq($.count_bound, choice($.count_atom, $.percent)), 'only', 'no'), field('members', $.phrase), $._newline),
     constant_declaration: $ => seq('let', field('name', $.identifier), optional(seq('as', field('type', $.type))), 'be', field('value', $.rhs)),
 
     type: $ => choice(
       seq('List', 'of', $.type),
       seq('Set', 'of', $.type),
       seq('Option', 'of', $.type),
-      seq('Outcome', 'of', $.type, 'because', $.type),
+      seq('Outcome', 'of', $.type, optional($._soft_newline), 'because', $.type),
       seq('Dictionary', 'of', $.type, 'to', $.type),
       seq('Pair', 'of', $.type, 'and', $.type),
       seq('Validated', 'of', $.type, 'by', $.qualified_name),
@@ -231,7 +234,7 @@ module.exports = grammar({
     finish_statement: $ => seq('finish', 'with', field('value', $.expression), $._newline),
 
     rhs: $ => choice(seq($.expression, $._newline), $.block_expression),
-    block_expression: $ => choice($.match_block, $.take_block, $.query_block, $.repeat_block, $.lambda_expression),
+    block_expression: $ => choice($.match_block, $.condition_block, $.take_block, $.query_block, $.repeat_block, $.lambda_expression),
 
     match_block: $ => seq(
       'when',
@@ -245,6 +248,17 @@ module.exports = grammar({
       $._dedent,
     ),
     match_arm: $ => seq(field('pattern', $.pattern), optional(seq('where', field('guard', $.expression))), 'then', field('body', $.suite)),
+    condition_block: $ => seq(
+      'when',
+      $._newline,
+      $._indent,
+      $.condition_arm,
+      repeat(choice($.condition_arm, $._newline)),
+      $.otherwise_arm,
+      repeat($._newline),
+      $._dedent,
+    ),
+    condition_arm: $ => seq(field('condition', $.expression), 'then', field('body', $.suite)),
     otherwise_arm: $ => seq('otherwise', field('body', $.suite)),
 
     pattern: $ => choice(
@@ -280,7 +294,7 @@ module.exports = grammar({
     take_block: $ => seq('take', field('initial', $.expression), $._newline, $._indent, repeat($.take_stage), 'yield', field('result', $.rhs), repeat($._newline), $._dedent),
     take_stage: $ => seq('then', $.rhs),
     repeat_block: $ => seq('repeat', 'with', field('state', $.identifier), 'be', field('initial', $.expression), field('body', $.suite)),
-    lambda_expression: $ => seq('function', '(', optional($.parameters), ')', 'ret', $.type, optional($.effects), '=', $.suite),
+    lambda_expression: $ => seq('function', '(', optional($.parameters), ')', optional($._soft_newline), 'ret', $.type, optional(seq(optional($._soft_newline), $.effects)), '=', $.suite),
 
     query_block: $ => seq(
       'from',
@@ -334,7 +348,13 @@ module.exports = grammar({
       seq($.sum_expression, 'should', 'satisfy', $.qualified_name),
     )),
     compare_operator: $ => prec.right(choice('==', '!=', '<=', '>=', '<', '>',
-      seq('is', repeat($._soft_newline), optional(seq('not', repeat($._soft_newline))), optional(seq(alias($._equality_word, 'equal'), repeat($._soft_newline), 'to'))))),
+      seq('is', repeat($._soft_newline), optional(seq('not', repeat($._soft_newline))), optional(seq(alias($._equality_word, 'equal'), repeat($._soft_newline), 'to'))),
+      seq('is', repeat($._soft_newline), $._order_phrase))),
+    _order_phrase: $ => choice(
+      seq(alias($._greater_word, 'greater'), repeat($._soft_newline), 'than'),
+      seq(alias($._less_word, 'less'), repeat($._soft_newline), 'than'),
+      seq('at', repeat($._soft_newline), choice('least', 'most')),
+    ),
     shared_comparison: $ => prec.left(PREC.comparison, choice(
       seq(field('operator', alias($._shared_is, $.shared_compare_operator)), repeat($._soft_newline), field('right', $.unsigned_sum_expression)),
       seq(field('operator', $.shared_compare_operator), repeat($._soft_newline), field('right', $.sum_expression)))),
@@ -344,6 +364,7 @@ module.exports = grammar({
         seq('not', repeat($._soft_newline), optional(seq(
           alias($._equality_word, 'equal'), repeat($._soft_newline), 'to'))),
         seq(alias($._equality_word, 'equal'), repeat($._soft_newline), 'to'),
+        $._order_phrase,
       ),
     )),
     unsigned_sum_expression: $ => prec.left(PREC.sum, seq($.unsigned_product_expression,
@@ -356,7 +377,7 @@ module.exports = grammar({
       prec.right(PREC.unary, seq(choice('-', '+'), $.unary_expression)),
       $.postfix_expression,
     ),
-    postfix_expression: $ => prec.left(PREC.postfix, seq($.atom, repeat($.projection), optional('?'))),
+    postfix_expression: $ => prec.left(PREC.postfix, seq($.atom, repeat($.projection), optional(seq('?', optional(seq('because', field('reason', $.capital_path))))))),
     projection: $ => choice(seq("'s", field('field', $.identifier)), seq('.', field('field', $.identifier))),
 
     atom: $ => choice(

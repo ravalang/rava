@@ -51,7 +51,7 @@ def control_cases() -> List[SourceCase]:
     good("match_unicode", returning('"ação🙂"', [('is "a\\u{e7}ão\\u{1f642}"', "yield 42"), ("otherwise", "yield 0")]))
     good("match_string_normalization_distinct", returning('"e\\u{301}"', [('is "é"', "yield 0"), ("otherwise", "yield 42")]))
     good("match_embedded_nul", returning('"a\\u{0}b"', [('is "a\\u{0}b"', "yield 42"), ("otherwise", "yield 0")]))
-    good("match_number_result", returning("true", [("is true", "yield 0.1 + 0.2"), ("is false", "yield 0.0")], "Number"), "3/10\n")
+    good("match_number_result", returning("true", [("is true", "yield 0.1 + 0.2"), ("is false", "yield 0.0")], "Number"), "0.3\n")
     good("match_string_result", returning("true", [("is true", 'yield "Olá"'), ("is false", 'yield "Adeus"')], "String"), "Olá\n")
     good("match_bool_result", returning("42", [("is 42", "yield true"), ("otherwise", "yield false")], "Bool"), "true\n")
     good("match_unit_result", returning("42", [("is 42", "yield ()"), ("otherwise", "yield ()")], "Unit"), "")

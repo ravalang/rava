@@ -1044,6 +1044,12 @@ impl<'a> Checker<'a> {
                 0,
             ));
         }
+        if target == Ty::Number
+            && actual == Ty::Int
+            && let Some(number) = exact_number(&value)
+        {
+            return Ok(number);
+        }
         if self.solver.coerce_types(&actual, &target, value.span)? {
             return Ok(Expr {
                 ty: target,
@@ -1278,9 +1284,13 @@ impl<'a> Checker<'a> {
                 (Pattern::Fields(result, pattern.span), None)
             }
             ast::PatternKind::Literal(value) => {
-                self.expr(value, ctx, Some(subject.clone()))?;
-                let key = literal_pattern_key(value)?;
-                (Pattern::Literal(value.clone()), Some(key))
+                let checked = self.expr(value, ctx, Some(subject.clone()))?;
+                let value = match self.solver.resolve_checked(&checked.ty, value.span)? {
+                    Ty::Number => number_literal_syntax(value).unwrap_or_else(|| value.clone()),
+                    _ => value.clone(),
+                };
+                let key = literal_pattern_key(&value)?;
+                (Pattern::Literal(value), Some(key))
             }
         })
     }
@@ -1332,6 +1342,39 @@ fn integer_pattern(raw: &str) -> num_bigint::BigInt {
     num_bigint::BigInt::parse_bytes(value.as_bytes(), radix).expect("validated integer pattern")
 }
 
+/// A whole-number literal (or its negation) where a Number is expected is that exact
+/// Number, written as the decimal literal that means the same value.
+fn exact_number(value: &Expr) -> Option<Expr> {
+    let kind = match &value.kind {
+        Kind::Literal(ast::ExprKind::Integer(raw)) => {
+            Kind::Literal(ast::ExprKind::Number(format!("{}.0", integer_pattern(raw))))
+        }
+        Kind::Unary(ast::Unary::Negate, inner) => {
+            Kind::Unary(ast::Unary::Negate, Box::new(exact_number(inner)?))
+        }
+        _ => return None,
+    };
+    Some(Expr {
+        kind,
+        ty: Ty::Number,
+        span: value.span,
+        exits: value.exits.clone(),
+    })
+}
+/// The same conversion for a literal pattern's syntax.
+fn number_literal_syntax(value: &ast::Expr) -> Option<ast::Expr> {
+    let kind = match &value.kind {
+        ast::ExprKind::Integer(raw) => {
+            ast::ExprKind::Number(format!("{}.0", integer_pattern(raw)))
+        }
+        ast::ExprKind::Unary(ast::Unary::Negate, inner) => {
+            ast::ExprKind::Unary(ast::Unary::Negate, Box::new(number_literal_syntax(inner)?))
+        }
+        _ => return None,
+    };
+    Some(ast::Expr::new(kind, value.span))
+}
+
 /// One literal identity for exhaustiveness and outcome-flow partitions.
 pub(super) fn literal_pattern_key(value: &ast::Expr) -> Result<String, Diagnostic> {
     Ok(match &value.kind {
@@ -1347,16 +1390,21 @@ pub(super) fn literal_pattern_key(value: &ast::Expr) -> Result<String, Diagnosti
                 .expect("validated numeric pattern");
             format!("number:{}", num_rational::BigRational::new(n, d))
         }
-        ast::ExprKind::Unary(ast::Unary::Negate, inner) => {
-            let ast::ExprKind::Integer(raw) = &inner.kind else {
+        ast::ExprKind::Unary(ast::Unary::Negate, inner) => match &inner.kind {
+            ast::ExprKind::Integer(raw) => format!("int:{}", -integer_pattern(raw)),
+            ast::ExprKind::Number(_) => {
+                let positive = literal_pattern_key(inner)?;
+                let digits = positive.strip_prefix("number:").unwrap_or(&positive);
+                format!("number:-{digits}")
+            }
+            _ => {
                 return Err(crate::failures::internal(
                     crate::failures::Check::UnexpectedNegativePattern,
                     "R023",
                     value.span,
                 ));
-            };
-            format!("int:{}", -integer_pattern(raw))
-        }
+            }
+        },
         _ => {
             return Err(crate::failures::internal(
                 crate::failures::Check::UnexpectedLiteralPattern,

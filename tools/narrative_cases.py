@@ -208,7 +208,7 @@ def query_cases() -> List[SourceCase]:
         c.good('query_count_'+str(empty),function(setup+'return '+query('values','item','then calculate count'),'Nat'),('0' if empty else '3')+'\n')
         for operation,typ,expected in [('sum','Int','0' if empty else '6'),('average','Option of Number','absent' if empty else 'present(2)'),('minimum','Option of Int','absent' if empty else 'present(1)'),('maximum','Option of Int','absent' if empty else 'present(3)')]:
             c.good('query_'+operation+'_'+str(empty),function(setup+'return '+query('values','item','then calculate '+operation+' of item'),typ),expected+'\n')
-    c.good('query_sum_exact_number',function('return '+query('[0.1,0.2]','item','then calculate sum of item'),'Number'),'3/10\n')
+    c.good('query_sum_exact_number',function('return '+query('[0.1,0.2]','item','then calculate sum of item'),'Number'),'0.3\n')
     c.good('query_average_exact_number',function('return '+query('[0.1,0.2]','item','then calculate average of item'),'Option of Number'),'present(3/20)\n')
     c.good('query_average_exact_int_fraction',function('return '+query('[1,2]','item','then calculate average of item'),'Option of Number'),'present(3/2)\n')
     c.good('query_string_minimum',function('return '+query('["z","a","c"]','item','then calculate minimum of item'),'Option of String'),'present("a")\n')

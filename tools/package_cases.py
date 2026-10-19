@@ -83,7 +83,7 @@ def module_cases() -> List[PackageCase]:
     c.append(two('qualified_record_signature','public type Item has\n  value of Int\npublic '+function('return item.value',name='value',parameters='item of Item'),'return call Lib.value(item: Lib.Item { value: 42 })'))
     generic='public def identity with any Item(value of Item) ret Item =\n  return value\n'
     c.append(two('imported_generic_function_int',generic,'return call Lib.identity(value: 42)'))
-    c.append(two('imported_generic_function_number',generic,'return call Lib.identity(value: 0.1+0.2)','Number',output='3/10\n'))
+    c.append(two('imported_generic_function_number',generic,'return call Lib.identity(value: 0.1+0.2)','Number',output='0.3\n'))
     c.append(two('imported_generic_function_string',generic,'return call Lib.identity(value: "Luanda")','String',output='Luanda\n'))
     box='public type Box with any Item has\n  value of Item\npublic def wrap with any Item(value of Item) ret Box of (Item) =\n  return Box { value: value }\n'
     c.append(two('imported_generic_record',box,'let wrapped as Lib.Box of (Int) be call Lib.wrap(value: 42)\nreturn wrapped.value'))

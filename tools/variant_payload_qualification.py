@@ -49,7 +49,7 @@ def selected_cases() -> List[SourceCase]:
     good('variant_negative_payload',CHOICE+function('return '+unwrap('Count with -42')),'-42\n')
     good('variant_nullary_suppresses_payload_read',CHOICE+function('return '+match('Empty',[('is Count with n','yield n'),('is Label with text','yield 0'),('is Empty','yield 42')])))
     good('variant_string_payload',CHOICE+function('return '+match('Label with "ação🙂"',[('is Label with text','yield text'),('otherwise','yield "missing"')]),'String'),'ação🙂\n')
-    good('variant_exact_number_payload',variant('Measure',[('Amount','Number')])+function('return '+match('Amount with 0.1 + 0.2',[('is Amount with value','yield value')]),'Number'),'3/10\n')
+    good('variant_exact_number_payload',variant('Measure',[('Amount','Number')])+function('return '+match('Amount with 0.1 + 0.2',[('is Amount with value','yield value')]),'Number'),'0.3\n')
     good('variant_bool_payload',variant('Flag',[('Value','Bool')])+function('return '+match('Value with true',[('is Value with enabled','yield enabled')]),'Bool'),'true\n')
     good('variant_unit_payload',variant('Signal',[('Value','Unit'),('Empty',None)])+function('return '+match('Value with ()',[('is Value with marker','yield marker'),('is Empty','yield ()')]),'Unit'),'')
     good('variant_unit_and_nullary_distinct',variant('Signal',[('Value','Unit'),('Empty',None)])+function('return (Value with ()) != Empty','Bool'),'true\n')

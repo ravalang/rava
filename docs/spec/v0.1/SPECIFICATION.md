@@ -48,7 +48,7 @@ Modules use qualified references such as `Accounts.compute balance`. Imported ty
 
 ## 4. Values and numerical meaning
 
-**R009 — Numerical independence from the backend.** `Int` is an arbitrary-precision signed integer. `Number` is an exact rational represented abstractly by coprime integers p and q with q > 0. Decimal literals such as `0.1` denote exact rational values. Approximate floating-point values use explicit library operations. A positive integer literal defaults to `Int`, and arithmetic preserves the expression's statically determined numeric type.
+**R009 — Numerical independence from the backend.** `Int` is an arbitrary-precision signed integer. `Number` is an exact rational represented abstractly by coprime integers p and q with q > 0. Decimal literals such as `0.1` denote exact rational values. Approximate floating-point values use explicit library operations. A positive integer literal defaults to `Int`, and arithmetic preserves the expression's statically determined numeric type. In an expected `Number` position (a field, an argument, a returned value, an annotated binding, a collection element, a rule subject, or a literal pattern on a Number subject), a whole-number literal, with or without a leading minus, is that exact Number, so `amount: 2400` and `is 0 then` need no `.0`. In arithmetic and comparison a whole-number literal takes the Number type of the other operand, as in `amount * 2`, `0 < amount` and `it > 0`. Only literals are typed this way; an `Int` binding or expression still needs `as number`.
 
 `Nat` is the non-negative integer type. In an expected `Nat` position, a non-negative integer literal is accepted directly; arbitrary `Int` expressions need checked conversion. This contextual typing rule applies to literals; ordinary variables retain their inferred or declared static type. Counts and lengths return `Nat`. Index and position are distinct opaque wrappers around `Nat`; valid indexes begin at zero and valid positions begin at one.
 
@@ -193,6 +193,17 @@ comparison support, while key functions retain their ordinary termination behavi
 `is equal to` needs a right operand. All spellings share the same types and
 checked equality contract, including selected keys.
 
+`is greater than`, `is less than`, `is at least` and `is at most` are contextual
+spellings of `>`, `<`, `>=` and `<=`, with the same types and order contract. The
+words `greater` and `less` form a phrase only before `than`, so `value is greater`
+keeps its ordinary binding named `greater`. There are no negated order phrases:
+`is not greater than` is refused with a diagnostic offering `is at most`, and
+likewise for the other three, because each relation has one phrase. `more than`
+and `fewer than` stay count bounds (R037); `value is more than 3` is refused with a
+diagnostic offering `is greater than`. A diagnostic names an operator with the
+spelling the source used (`==`, `is`, `is equal to`, `+`, `plus`, `>`,
+`is greater than`, and so on).
+
 Sets and dictionary keys require equality. Membership, duplicate handling,
 grouping, uniqueness, joins, extrema and sorting use the same selected or
 structural comparison contract as direct operators. Set/Dictionary equality
@@ -233,6 +244,29 @@ The type checker tracks a block's possible exits as a set: `Local(T)`, `Return(R
 
 **R022 — Boolean conditions.** Inline `when condition then a otherwise b` requires condition: Bool. It evaluates exactly one arm and has a common arm type, allowing Never for a non-local exit only in a legal block context. The `otherwise` arm is required. Two inline conditions can be nested with parentheses to make their grouping explicit.
 
+A block `when` with no subject lists conditions, each followed by `then` and its block,
+and ends with a required `otherwise` arm. Conditions are pure Bool expressions, as guards
+are; they are tried in source order, the block of the first true condition runs, and
+later conditions are not evaluated. Arms yield, return or transfer as match arms do. A
+missing `otherwise` is a static error, because conditions are not proved to cover every
+case. The block means the match of `()` whose arms are `is anything where condition`,
+so it adds no construct after parsing:
+
+```rava
+def approval(for expense of Expense) ret Approval =
+  return when
+    not expense.receipt then
+      yield Approval.Manager
+    expense.amount < 500 then
+      yield Approval.Automatic
+    otherwise
+      yield Approval.Director
+```
+
+`is _` at the top of an arm is refused with a diagnostic that offers `is anything` for a
+guarded arm and the subjectless `when` for a list of conditions; `_` names a value only
+inside a pattern.
+
 **R023 — Matching.** Indented `when expression` evaluates its expression exactly once and examines arms in source order. `is` matches literal, variant, option, outcome, tuple, or empty-list patterns. A payload after `with` and each side of a tuple pattern is itself a pattern: a name, `_`, a literal, a constructor with its own payload, `present`, `absent`, `perfect`, `imperfect`, or a tuple, nested to any depth. `_` matches without binding. `has first as head and rest as tail` matches a non-empty list. `has fields (name as local, ...)` binds statically declared record fields. Payload and field bindings exist only in the selected arm, and one pattern binds each name at most once. A pure Bool guard may follow a pattern with `where`.
 
 Matching is exhaustive. A guarded arm covers only the values that satisfy its guard, so the remaining values still need coverage. A nested pattern covers only the values it matches at every depth, and coverage and unreachable arms are decided through the nesting. Infinite domains use `otherwise` or `is anything` unless earlier unguarded patterns already cover the domain. Arms made unreachable by earlier coverage are static errors. On a closed outcome, `otherwise` covers all remaining cases and receives an evolution warning if a dependency later adds a case. The matched type determines the available patterns.
@@ -249,7 +283,7 @@ An API needing partial data defines it in a situation variant. For example, a re
 
 **R026 — Recovery values.** An operation handler may yield a replacement value, return the enclosing function result, or explicitly handle a second operation. All locally yielding arms must agree on one type. Recovery operations have their own outcomes. Conversions, reconstruction of partial data, and validation occur explicitly before a replacement reaches its consumer.
 
-**R027 — Explicit propagation.** Postfix `?` is allowed on `Outcome of T because E` only in a function whose return type is `Outcome of U because E`, with exactly the same E. On perfect it produces T locally. On imperfect it explicitly transfers `Return(imperfect(E))` to that function. Situation-type conversion is explicit. A different enclosing situation type needs a match that constructs its own reason.
+**R027 — Explicit propagation.** Postfix `?` is allowed on `Outcome of T because E` only in a function whose return type is `Outcome of U because E`, with exactly the same E. On perfect it produces T locally. On imperfect it explicitly transfers `Return(imperfect(E))` to that function. Situation-type conversion is explicit. A different enclosing situation type needs a match that constructs its own reason, or `? because Case`: `(call read file(from: location, using: reader))? because Input` gives the value on perfect, and on imperfect with `issue` returns `imperfect with Input with issue` from the enclosing function. `Case` must be a case of the enclosing function's reason type whose payload type is the step's reason type E, and it may be written unqualified when it is unique (R013). It means the match that rewraps the failure, followed by the ordinary `?`, so nothing converts implicitly.
 
 Postfix `?` applies only to Outcome. Option, Bool, and general domain variants use ordinary matching. Query predicates, query transformations, quantified predicates, and rule bodies form pure-expression boundaries, so propagation occurs inside a named function called from those contexts. Repeated `??` has no grammar production.
 
@@ -284,7 +318,8 @@ An early return inside a stage skips subsequent stages and the final yield. Cons
 
 Within a rule, a conjunction beginning with a comparison of direct subject `it`
 can continue with `and is …` or `and is not …`, including the longer equality
-phrases. Every continuation reads the same immutable rule input. Reached right
+phrases and the order phrases (`it is greater than 0 and is not 13`,
+`it is at least 0 and is less than 130`). Every continuation reads the same immutable rule input. Reached right
 operands are evaluated once, with the usual left-to-right Boolean short-circuiting.
 Arithmetic binds above comparison, followed by Boolean `not`, `and`, then `or`.
 Grouping a predicate/conjunction, `or`, or an independent conjunct closes the
@@ -324,7 +359,9 @@ Concern reporting retains rule identity and a structured explanation. Including 
 
 **R034 — Requirement sentences are executable rule declarations.** The sentence `A valid team must have at least 3 administrators` declares a rule. Its final subject word, `team`, resolves to a noun declared in the local vocabulary; that noun may name an imported nominal type. Imported modules contribute types and functions through qualification, while sentence vocabulary is bound locally. The full subject phrase, `valid team`, becomes the rule name and contains at least one qualifier before the noun. `administrators` resolves to a members declaration on Team. The sentence elaborates to a count predicate over that selector and then to the rule mechanism in section 12.
 
-A sentence rule supports `at least`, `at most`, `exactly`, `more than`, or `fewer than` followed by a non-negative literal count and a declared members phrase. The syntax grammar accepts a count atom for sharing with quantifiers; elaboration restricts sentence declarations to a constant Nat. More complex requirements compose explicit rule bodies and existing rules. Each requirement sentence defines one executable predicate.
+A sentence rule supports `at least`, `at most`, `exactly`, `more than`, or `fewer than` followed by a non-negative literal count and a declared members phrase. The syntax grammar accepts a count atom for sharing with quantifiers; elaboration restricts sentence declarations to a constant Nat. A sentence may begin with `An` as well as `A`.
+
+The members phrase may be preceded by the name of a rule over its element type, which qualifies the members: `A trusted team must have only verified members` means that every member satisfies `verified`. Two more bounds are available: `only` (every member satisfies the qualifier, which it requires) and `no` (with a qualifier, none satisfies it; without one, the phrase is empty). The count bounds also take a percentage when a qualifier is present, as in `A complete report must have at least 90% receipted expenses`, because a phrase is always all of itself. If the whole object is a declared members phrase, that is its meaning; otherwise the longest members phrase that ends it is the phrase, and the words before it name the qualifying rule. A phrase that can be read both ways is a static error naming both. An empty phrase satisfies `only` and `no`, as `all` and `none` do. More complex requirements compose explicit rule bodies and existing rules. Each requirement sentence defines one executable predicate.
 
 ```rava
 type Member has

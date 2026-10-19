@@ -10,6 +10,8 @@ enum TokenType {
   DEDENT,
   SHARED_IS,
   EQUALITY_WORD,
+  GREATER_WORD,
+  LESS_WORD,
 };
 
 #define MAX_INDENT_DEPTH 128
@@ -126,6 +128,23 @@ static bool contextual_word(TSLexer *lexer, const bool *valid_symbols) {
     lexer->result_symbol = EQUALITY_WORD;
     return true;
   }
+  // `greater` and `less` are comparison words only before `than`.
+  if (valid_symbols[GREATER_WORD] && lexer->lookahead == 'g') {
+    if (!consume_word(lexer, "greater")) return false;
+    lexer->mark_end(lexer);
+    skip_trivia(lexer);
+    if (!consume_word(lexer, "than")) return false;
+    lexer->result_symbol = GREATER_WORD;
+    return true;
+  }
+  if (valid_symbols[LESS_WORD] && lexer->lookahead == 'l') {
+    if (!consume_word(lexer, "less")) return false;
+    lexer->mark_end(lexer);
+    skip_trivia(lexer);
+    if (!consume_word(lexer, "than")) return false;
+    lexer->result_symbol = LESS_WORD;
+    return true;
+  }
   if (valid_symbols[SHARED_IS] && lexer->lookahead == 'i') {
     if (!consume_word(lexer, "is")) return false;
     lexer->mark_end(lexer);
@@ -176,7 +195,8 @@ bool tree_sitter_rava_external_scanner_scan(void *payload, TSLexer *lexer, const
     return false;
   }
 
-  if ((valid_symbols[SHARED_IS] || valid_symbols[EQUALITY_WORD]) &&
+  if ((valid_symbols[SHARED_IS] || valid_symbols[EQUALITY_WORD] || valid_symbols[GREATER_WORD] ||
+       valid_symbols[LESS_WORD]) &&
       lexer->lookahead != '\n' && lexer->lookahead != '\r') {
     return contextual_word(lexer, valid_symbols);
   }

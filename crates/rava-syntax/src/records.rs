@@ -55,6 +55,7 @@ impl Parser {
             kind: ExprKind::Name("it".into()),
             span: start,
             depth: 1,
+            operator: None,
         };
         Ok(Expr {
             kind: ExprKind::Projection(Box::new(ProjectionExpr {
@@ -64,6 +65,7 @@ impl Parser {
             })),
             span: joined(start, field_span),
             depth: 2,
+            operator: None,
         })
     }
     pub(super) fn record_declaration(
@@ -175,6 +177,7 @@ impl Parser {
             })),
             span: joined(start, end),
             depth,
+            operator: None,
         })
     }
     fn record_field_name(&mut self) -> Result<(String, Span), Diagnostic> {
@@ -215,6 +218,7 @@ impl Parser {
                 })),
                 span,
                 depth,
+                operator: None,
             };
         }
         Ok(value)

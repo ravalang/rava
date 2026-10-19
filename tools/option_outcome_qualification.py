@@ -34,7 +34,7 @@ def builtin_cases():
         cases.append(source_case(name,source,profile=PROFILE,diagnostic=code,rules=('R015','R021','R023','R027')))
 
     good('option_preflight',function('let result as Option of Int be present with 42\nreturn '+option_match('result')))
-    for suffix,ty,value,expected,fallback in [('int','Int','42','42\n','0'),('number','Number','0.1+0.2','3/10\n','0.0'),('string','String','"ação🙂"','ação🙂\n','""'),('bool','Bool','true','true\n','false'),('unit','Unit','()','','()')]:
+    for suffix,ty,value,expected,fallback in [('int','Int','42','42\n','0'),('number','Number','0.1+0.2','0.3\n','0.0'),('string','String','"ação🙂"','ação🙂\n','""'),('bool','Bool','true','true\n','false'),('unit','Unit','()','','()')]:
         good('option_present_'+suffix,function(f'let result as Option of {ty} be present with {value}\nreturn '+option_match('result','yield item','yield '+fallback),ty),expected)
         good('outcome_perfect_'+suffix,ISSUE+function(f'let result as Outcome of {ty} because Issue be perfect with {value}\nreturn '+outcome_match('result','yield item','yield '+fallback),ty),expected)
     good('option_absent_fallback',function('let result as Option of Int be absent\nreturn '+option_match('result')))

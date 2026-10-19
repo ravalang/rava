@@ -41,7 +41,7 @@ def matching_cases() -> List[SourceCase]:
         ("match_guarded_wildcard", "42", [("is anything where false", "0"), ("is anything where true", "42"), ("otherwise", "-1")], "42\n", "Int"),
         ("match_conditional_guard", "42", [("is anything where when false then false otherwise true", "42"), ("otherwise", "0")], "42\n", "Int"),
         ("match_conditional_scrutinee", "when true then 42 otherwise 0", [("is 42", "42"), ("otherwise", "0")], "42\n", "Int"),
-        ("match_number_result", "true", [("is true", "0.1 + 0.2"), ("is false", "0.0")], "3/10\n", "Number"),
+        ("match_number_result", "true", [("is true", "0.1 + 0.2"), ("is false", "0.0")], "0.3\n", "Number"),
         ("match_string_result", "false", [("is true", '"no"'), ("is false", '"yes"')], "yes\n", "String"),
     ]:
         add(name, match_program(subject, patterns, result), expected)

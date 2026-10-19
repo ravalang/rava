@@ -38,7 +38,9 @@ class NumericOracleTests(unittest.TestCase):
     def test_profile_case_names_and_rendering(self):
         cases = numeric_cases()
         self.assertEqual(len(cases), len({case.name for case in cases}))
-        self.assertEqual(output(Fraction(3, 10)), "3/10\n")
+        self.assertEqual(output(Fraction(3, 10)), "0.3\n")
+        self.assertEqual(output(Fraction(1, 3)), "1/3\n")
+        self.assertEqual(output(Fraction(1, 1048576)), "0.00000095367431640625\n")
         self.assertEqual(output(Fraction(42)), "42\n")
         self.assertEqual(output(Fraction(0)), "0\n")
         self.assertTrue(all(case.profile == "m02-numeric" for case in cases))

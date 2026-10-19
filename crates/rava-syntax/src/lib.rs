@@ -162,6 +162,9 @@ pub struct Expr {
     pub kind: ExprKind,
     pub span: Span,
     depth: usize,
+    /// A binary operator as the source spells it (`==`, `is equal to`, `plus`), so that
+    /// diagnostics can name it as written. Generated expressions have none.
+    operator: Option<Box<str>>,
 }
 impl Expr {
     pub fn new(kind: ExprKind, span: Span) -> Self {
@@ -169,6 +172,7 @@ impl Expr {
             kind,
             span,
             depth: 1,
+            operator: None,
         }
     }
     pub fn unit(span: Span) -> Self {
@@ -176,7 +180,12 @@ impl Expr {
             kind: ExprKind::Unit,
             span,
             depth: 1,
+            operator: None,
         }
+    }
+    /// The binary operator as written in the source, when the parser saw it.
+    pub fn written_operator(&self) -> Option<&str> {
+        self.operator.as_deref()
     }
 }
 #[derive(Clone, Debug)]
@@ -544,6 +553,9 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
     let mut line_start = true;
     let mut indents = vec![(0usize, span(source, 0, 0))];
     let mut delimiters = Vec::new();
+    // Between `def` (or an anonymous `function(`) and the `=` that begins its body, a line
+    // break continues the header, and each continuation line is indented deeper.
+    let mut header = false;
     while i < bytes.len() {
         if out.len() >= MAX_TOKENS {
             return Err(diagnostics::limit(
@@ -578,7 +590,7 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
             let declaration = width == 0
                 && (begins(&[
                     "def", "public", "type", "closed", "alias", "rule", "noun", "members", "A",
-                    "domain", "import",
+                    "An", "domain", "import",
                 ]) || comparison);
             let statement = width <= indents.last().expect("base indent").0
                 && begins(&["let", "return", "yield", "perform"]);
@@ -599,7 +611,20 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
                 }
             }
         }
-        if line_start && delimiters.is_empty() {
+        if line_start && delimiters.is_empty() && header {
+            let start = i;
+            let width = bytes[i..].iter().take_while(|byte| **byte == b' ').count();
+            let blank = matches!(bytes.get(i + width), None | Some(b'#' | b'\r' | b'\n'));
+            if !blank && width <= indents.last().expect("base indent").0 {
+                return Err(error(
+                    source,
+                    start,
+                    i + width,
+                    diagnostics::Lexical::HeaderContinuation,
+                ));
+            }
+        }
+        if line_start && delimiters.is_empty() && !header {
             let start = i;
             while bytes.get(i) == Some(&b' ') {
                 i += 1;
@@ -674,7 +699,7 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
                     i += 1;
                 }
                 line_start = true;
-                if delimiters.is_empty() {
+                if delimiters.is_empty() && !header {
                     Kind::Newline
                 } else {
                     Kind::Space
@@ -912,6 +937,20 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
                 return Err(error(source, i, end, diagnostics::Lexical::Character));
             }
         };
+        match &kind {
+            Kind::Word(word) if word == "def" => {
+                let previous = out.iter().rev().find(|token| {
+                    !matches!(token.kind, Kind::Space | Kind::Comment)
+                });
+                header = previous.is_none_or(|token| {
+                    matches!(&token.kind, Kind::Newline | Kind::Indent | Kind::Dedent)
+                        || matches!(&token.kind, Kind::Word(word) if word == "public")
+                });
+            }
+            Kind::Word(word) if word == "function" && bytes.get(i) == Some(&b'(') => header = true,
+            Kind::Symbol('=') if delimiters.is_empty() => header = false,
+            _ => {}
+        }
         out.push(Token {
             kind,
             span: span(source, start, i),
@@ -1118,7 +1157,7 @@ fn parse_mode(source: &SourceSnapshot, editor: bool) -> Parsed {
             parser.noun_declaration().map(|v| nouns.push(v))
         } else if parser.word("members") {
             parser.members_declaration().map(|v| members.push(v))
-        } else if parser.word("A") {
+        } else if parser.word("A") || parser.word("An") {
             parser.sentence_declaration().map(|v| rules.push(v))
         } else if parser.word("alias") {
             parser.alias_declaration().map(|a| aliases.push(a))
@@ -1188,6 +1227,7 @@ fn parse_mode(source: &SourceSnapshot, editor: bool) -> Parsed {
                             || parser.word("noun")
                             || parser.word("members")
                             || parser.word("A")
+                            || parser.word("An")
                             || parser.nominal_start()
                             || parser.comparison_start()
                             || parser.comparison_group_start())
@@ -1458,8 +1498,19 @@ impl Parser {
             return Err(self.limit("match nesting levels", MAX_DEPTH - 1, nesting));
         }
         let start = self.expect_word("when")?.span;
+        if self.current().kind == Kind::Newline {
+            return self.condition_block(start, nesting);
+        }
         let subject = self.expr(0, nesting + 1)?;
         self.match_after(start, subject, nesting)
+    }
+
+    /// `when` with no subject lists conditions, each followed by `then` and its block, and
+    /// ends with a required `otherwise`. The first true condition's block runs, and later
+    /// conditions are not evaluated. It is the match of `()` whose arms are guarded
+    /// `anything` patterns, so it needs no construct of its own after parsing.
+    fn condition_block(&mut self, start: Span, nesting: usize) -> Result<Expr, Diagnostic> {
+        self.match_arms(start, Expr::new(ExprKind::Unit, start), nesting, true)
     }
 
     fn scalar_pattern(&mut self) -> Result<Pattern, Diagnostic> {
@@ -1561,6 +1612,7 @@ impl Parser {
                         kind: ExprKind::Integer(raw),
                         span: number.span,
                         depth: 1,
+                        operator: None,
                     }),
                 )
             }
@@ -1573,6 +1625,14 @@ impl Parser {
                     diagnostics::Grammar::PatternProfile,
                     token.span,
                     "E_UNSUPPORTED_FEATURE",
+                    "R023",
+                ));
+            }
+            Kind::Word(word) if word == "_" && depth == 0 => {
+                return Err(self.grammar_at(
+                    diagnostics::Grammar::TopLevelWildcard,
+                    token.span,
+                    "E_PARSE",
                     "R023",
                 ));
             }
@@ -1590,6 +1650,7 @@ impl Parser {
                 kind,
                 span: joined(token.span, end),
                 depth: 2,
+                operator: None,
             }),
             span: joined(start, end),
         })
@@ -1600,6 +1661,16 @@ impl Parser {
         start: Span,
         subject: Expr,
         nesting: usize,
+    ) -> Result<Expr, Diagnostic> {
+        self.match_arms(start, subject, nesting, false)
+    }
+
+    fn match_arms(
+        &mut self,
+        start: Span,
+        subject: Expr,
+        nesting: usize,
+        conditions: bool,
     ) -> Result<Expr, Diagnostic> {
         self.expect(Kind::Newline)?;
         self.newlines();
@@ -1622,6 +1693,17 @@ impl Parser {
                     },
                     None,
                     true,
+                )
+            } else if conditions {
+                let condition = self.expr(0, nesting + 1)?;
+                self.expect_word("then")?;
+                (
+                    Pattern {
+                        kind: PatternKind::Anything,
+                        span: condition.span,
+                    },
+                    Some(condition),
+                    false,
                 )
             } else {
                 let pattern = self.scalar_pattern()?;
@@ -1650,6 +1732,14 @@ impl Parser {
         if arms.is_empty() {
             return Err(self.grammar(diagnostics::Grammar::MatchArm));
         }
+        if conditions && arms.last().is_some_and(|arm| arm.guard.is_some()) {
+            return Err(self.grammar_at(
+                diagnostics::Grammar::ConditionOtherwise,
+                start,
+                "E_PARSE",
+                "R022",
+            ));
+        }
         let end = self.expect(Kind::Dedent)?.span;
         let depth = arms
             .iter()
@@ -1673,6 +1763,7 @@ impl Parser {
             },
             span: joined(start, end),
             depth,
+            operator: None,
         })
     }
 
@@ -1720,11 +1811,15 @@ impl Parser {
                 })),
                 span: joined(start, end),
                 depth,
+                operator: None,
             });
         }
         if self.word("when") {
             let saved = self.pos;
             let start = self.bump().span;
+            if self.current().kind == Kind::Newline {
+                return self.condition_block(start, nesting);
+            }
             let subject = self.expr(0, nesting + 1)?;
             if self.current().kind == Kind::Newline {
                 return self.match_after(start, subject, nesting);
@@ -1766,6 +1861,7 @@ impl Parser {
                 },
                 span: joined(start, end),
                 depth,
+                operator: None,
             })
         } else {
             let result = self.expr(0, nesting)?;
@@ -1913,6 +2009,9 @@ impl Parser {
                 );
                 continue;
             }
+            if let Some(problem) = self.misworded_comparison() {
+                return Err(self.grammar(problem));
+            }
             let Some((op, bp, count)) = self.operator() else {
                 break;
             };
@@ -1926,6 +2025,16 @@ impl Parser {
                 compared = true;
             }
             let operators = (0..count).map(|_| self.bump()).collect::<Vec<_>>();
+            let written = operators
+                .iter()
+                .filter_map(|token| match &token.kind {
+                    Kind::Word(word) | Kind::Phrase(word) => Some(word.clone()),
+                    Kind::Compare(symbol) => Some((*symbol).to_owned()),
+                    Kind::Symbol(symbol) => Some(symbol.to_string()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+                .join(" ");
             let mut right = if op == Binary::And && self.shared_comparison_start() {
                 if !self.rule_predicate || !continues_rule_subject(&left) {
                     return Err(self.grammar(diagnostics::Grammar::ComparisonSubject));
@@ -1954,6 +2063,7 @@ impl Parser {
             left = Expr {
                 span: joined(left.span, right.span),
                 depth,
+                operator: (!written.is_empty()).then(|| written.into_boxed_str()),
                 kind: ExprKind::Binary(op, Box::new(left), Box::new(right)),
             };
         }
@@ -2065,6 +2175,7 @@ impl Parser {
             },
             span: joined(start, end),
             depth,
+            operator: None,
         })
     }
     fn conditional_expression(
@@ -2090,6 +2201,7 @@ impl Parser {
         Ok(Expr {
             span: joined(start, no.span),
             depth,
+            operator: None,
             kind: ExprKind::Conditional {
                 condition: Box::new(condition),
                 yes: Box::new(yes),
@@ -2135,6 +2247,28 @@ impl Parser {
         }
     }
 
+    /// A comparison phrase Rava does not use, with the phrase it uses instead: each order
+    /// relation has one phrase, and `more than` or `fewer than` count members.
+    fn misworded_comparison(&self) -> Option<diagnostics::Grammar> {
+        if !self.word("is") {
+            return None;
+        }
+        let negated = usize::from(self.word_at(1, "not"));
+        let phrase = |first: &str, second: &str| {
+            self.word_at(1 + negated, first) && self.word_at(2 + negated, second)
+        };
+        let problem = match negated {
+            1 if phrase("greater", "than") => diagnostics::Grammar::NegatedGreater,
+            1 if phrase("less", "than") => diagnostics::Grammar::NegatedLess,
+            1 if phrase("at", "least") => diagnostics::Grammar::NegatedAtLeast,
+            1 if phrase("at", "most") => diagnostics::Grammar::NegatedAtMost,
+            _ if phrase("more", "than") => diagnostics::Grammar::MoreThanValue,
+            _ if phrase("fewer", "than") => diagnostics::Grammar::FewerThanValue,
+            _ => return None,
+        };
+        Some(problem)
+    }
+
     fn operator(&self) -> Option<(Binary, u8, usize)> {
         let result = match &self.current().kind {
             Kind::Symbol('+') => (Binary::Add, 7, 1),
@@ -2161,6 +2295,16 @@ impl Parser {
                 }
                 "and" => (Binary::And, 3, 1),
                 "or" => (Binary::Or, 1, 1),
+                "is" if self.word_at(1, "greater") && self.word_at(2, "than") => {
+                    (Binary::Greater, 5, 3)
+                }
+                "is" if self.word_at(1, "less") && self.word_at(2, "than") => (Binary::Less, 5, 3),
+                "is" if self.word_at(1, "at") && self.word_at(2, "least") => {
+                    (Binary::GreaterEqual, 5, 3)
+                }
+                "is" if self.word_at(1, "at") && self.word_at(2, "most") => {
+                    (Binary::LessEqual, 5, 3)
+                }
                 "is" => {
                     let unequal = self.word_at(1, "not");
                     let short = if unequal { 2 } else { 1 };

@@ -448,9 +448,8 @@ impl Checker<'_> {
                         expression.clone(),
                     ),
                     ast::RuleBody::Sentence {
-                        bound,
-                        count,
-                        members: phrase,
+                        mode,
+                        members: written,
                         members_span,
                     } => {
                         let authored = c.authored_rule_name(&declaration.name).to_owned();
@@ -509,6 +508,36 @@ impl Checker<'_> {
                             Some(noun_span),
                             false,
                         )?;
+                        // The object is a members phrase, or a rule's name followed by one
+                        // and the longest members phrase that ends it is the phrase.
+                        let file = declaration.span.file();
+                        let rule_names: BTreeSet<String> = module
+                            .rules
+                            .iter()
+                            .map(|rule| c.authored_rule_name(&rule.name).to_owned())
+                            .collect();
+                        let pieces: Vec<&str> = written.split_whitespace().collect();
+                        let split = (1..pieces.len()).find_map(|cut| {
+                            let rest = pieces[cut..].join(" ");
+                            let qualifier = pieces[..cut].join(" ");
+                            (members.contains_key(&(file, rest.clone()))
+                                && rule_names.contains(&qualifier))
+                            .then_some((qualifier, rest))
+                        });
+                        let whole = members.contains_key(&(file, written.clone()));
+                        if whole && let Some((qualifier, rest)) = &split {
+                            return Err(crate::issue(
+                                "E_VOCABULARY",
+                                "R035",
+                                format!("`{written}` can be read two ways: as the members phrase `{written}`, or as `{rest}` qualified by the rule `{qualifier}`."),
+                                *members_span,
+                            ));
+                        }
+                        let (qualifier, phrase) = match split.filter(|_| !whole) {
+                            Some((qualifier, rest)) => (Some(qualifier), rest),
+                            None => (None, written.clone()),
+                        };
+                        let phrase = &phrase;
                         let CheckedMembersHeader {
                             subject: member_subject,
                             function: index,
@@ -546,8 +575,47 @@ impl Checker<'_> {
                             false,
                         )?;
                         c.solver.unify(&subject, member_subject, declaration.span)?;
-                        let ast::ExprKind::Integer(raw) = &count.kind else {
-                            return Err(narrative_diagnostics::sentence_threshold(count.span));
+                        let needs_qualifier = |form: &str| {
+                            crate::issue(
+                                "E_VOCABULARY",
+                                "R034",
+                                format!("`{form}` needs a rule before the members phrase, as in `{form} verified {phrase}`."),
+                                *members_span,
+                            )
+                        };
+                        let (quantity, shown) = match mode {
+                            ast::QuantifierMode::Count(bound, count) => {
+                                let ast::ExprKind::Integer(raw) = &count.kind else {
+                                    return Err(narrative_diagnostics::sentence_threshold(count.span));
+                                };
+                                (ast::QuantifierMode::Count(*bound, count.clone()), raw.clone())
+                            }
+                            ast::QuantifierMode::Percent(bound, raw, span) => {
+                                if qualifier.is_none() {
+                                    return Err(needs_qualifier(&format!("{raw}%")));
+                                }
+                                (
+                                    ast::QuantifierMode::Percent(*bound, raw.clone(), *span),
+                                    format!("{raw}%"),
+                                )
+                            }
+                            ast::QuantifierMode::All => {
+                                if qualifier.is_none() {
+                                    return Err(needs_qualifier("only"));
+                                }
+                                (ast::QuantifierMode::All, "only".into())
+                            }
+                            ast::QuantifierMode::None if qualifier.is_some() => {
+                                (ast::QuantifierMode::None, "no".into())
+                            }
+                            ast::QuantifierMode::None => (
+                                ast::QuantifierMode::Count(
+                                    ast::CountBound::Exactly,
+                                    ast::Expr::new(ast::ExprKind::Integer("0".into()), *members_span),
+                                ),
+                                "no".into(),
+                            ),
+                            _ => return Err(narrative_diagnostics::sentence_threshold(*members_span)),
                         };
                         let function_name = c
                             .callable_name(*index)
@@ -560,15 +628,16 @@ impl Checker<'_> {
                             })?
                             .to_owned();
                         selector = Some(function_name.clone());
-                        policy = Some(
-                            if c.solver.outer_name(&sig.result) == Some("Set") {
-                                "distinct values"
-                            } else {
-                                "occurrences"
-                            }
-                            .into(),
-                        );
-                        threshold = Some(raw.clone());
+                        let counting = if c.solver.outer_name(&sig.result) == Some("Set") {
+                            "distinct values"
+                        } else {
+                            "occurrences"
+                        };
+                        policy = Some(match &qualifier {
+                            Some(rule) => format!("{counting} qualified by {rule}"),
+                            None => counting.into(),
+                        });
+                        threshold = Some(shown);
                         let input = ast::Expr::new(
                             ast::ExprKind::Call {
                                 name: function_name,
@@ -584,11 +653,26 @@ impl Checker<'_> {
                             },
                             declaration.span,
                         );
+                        let predicate = match &qualifier {
+                            Some(rule) => ast::Expr::new(
+                                ast::ExprKind::Narrative(Box::new(ast::NarrativeExpr::Check {
+                                    value: ast::Expr::new(
+                                        ast::ExprKind::Name("_member".into()),
+                                        *members_span,
+                                    ),
+                                    rule: rule.clone(),
+                                    rule_span: *members_span,
+                                    mode: ast::RuleMode::Test,
+                                })),
+                                *members_span,
+                            ),
+                            None => ast::Expr::new(ast::ExprKind::Bool(true), declaration.span),
+                        };
                         let quantified = ast::NarrativeExpr::Quantifier(ast::QuantifierExpr {
-                            mode: ast::QuantifierMode::Count(*bound, count.clone()),
+                            mode: quantity,
                             input,
                             binding: ("_member".into(), declaration.span),
-                            predicate: ast::Expr::new(ast::ExprKind::Bool(true), declaration.span),
+                            predicate,
                         });
                         (
                             subject,

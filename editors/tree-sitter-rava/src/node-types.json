@@ -160,6 +160,10 @@
       "required": true,
       "types": [
         {
+          "type": "condition_block",
+          "named": true
+        },
+        {
           "type": "lambda_expression",
           "named": true
         },
@@ -265,6 +269,51 @@
         },
         {
           "type": "sum_expression",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "condition_arm",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "suite",
+            "named": true
+          }
+        ]
+      },
+      "condition": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "expression",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "condition_block",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "condition_arm",
+          "named": true
+        },
+        {
+          "type": "otherwise_arm",
           "named": true
         }
       ]
@@ -1559,7 +1608,18 @@
   {
     "type": "postfix_expression",
     "named": true,
-    "fields": {},
+    "fields": {
+      "reason": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "capital_path",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": true,
       "required": true,
@@ -2074,7 +2134,7 @@
     },
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "count_atom",
@@ -2082,6 +2142,10 @@
         },
         {
           "type": "count_bound",
+          "named": true
+        },
+        {
+          "type": "percent",
           "named": true
         }
       ]
@@ -2548,6 +2612,10 @@
     "named": false
   },
   {
+    "type": "An",
+    "named": false
+  },
+  {
     "type": "Dictionary",
     "named": false
   },
@@ -2745,6 +2813,10 @@
     "named": false
   },
   {
+    "type": "greater",
+    "named": false
+  },
+  {
     "type": "group",
     "named": false
   },
@@ -2829,6 +2901,10 @@
     "named": false
   },
   {
+    "type": "less",
+    "named": false
+  },
+  {
     "type": "let",
     "named": false
   },
@@ -2873,6 +2949,10 @@
     "named": false
   },
   {
+    "type": "no",
+    "named": false
+  },
+  {
     "type": "none",
     "named": false
   },
@@ -2894,6 +2974,10 @@
   },
   {
     "type": "on",
+    "named": false
+  },
+  {
+    "type": "only",
     "named": false
   },
   {

@@ -54,7 +54,7 @@ def main() ret Bool =
   return 0.1 + 0.2 is 0.3
 ```
 
-This program prints `true`. A Number result of `0.1 + 0.2` prints `3/10`; an integral Number prints its numerator. Int prints decimal digits, Bool prints `true` or `false`, and String prints its contents. Each receives a final newline. Unit has empty standard output.
+This program prints `true`. A Number result of `0.1 + 0.2` prints `0.3`, a whole Number prints without a decimal point, and a Number whose decimal expansion never ends, such as `1.0 / 3.0`, prints as its exact fraction, `1/3`. Int prints decimal digits, Bool prints `true` or `false`, and String prints its contents. Each receives a final newline. Unit has empty standard output.
 
 Strings preserve Unicode scalar sequences. Concatenation uses `call concatenate(left: ..., right: ...)`. Comparisons use scalar order; composed and decomposed Unicode sequences remain distinct values.
 

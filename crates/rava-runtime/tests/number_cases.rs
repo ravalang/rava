@@ -125,7 +125,7 @@ fn number_return_preserves_parent_values_and_reclaims_temporaries() {
     check(r.get_number(result).unwrap(), 3, 10);
     r.leave(result, 3).unwrap();
     assert!(r.get_number(parent).is_err());
-    assert_eq!(r.finish(result, 3).unwrap(), "3/10\n");
+    assert_eq!(r.finish(result, 3).unwrap(), "0.3\n");
     assert_eq!(r.charged_bytes(), 0);
 }
 
@@ -175,7 +175,7 @@ fn number_bit_and_heap_limits_preserve_previous_values() {
     assert_eq!(r.charged_bytes(), 260);
     r.leave(half, 3).unwrap();
     assert_eq!(r.charged_bytes(), 130);
-    assert_eq!(r.finish(half, 3).unwrap(), "1/2\n");
+    assert_eq!(r.finish(half, 3).unwrap(), "0.5\n");
     assert_eq!(r.charged_bytes(), 0);
     let mut r = runtime();
     let value = r.allocate_number(rational(255, 256)).unwrap();

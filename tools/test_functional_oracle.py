@@ -140,7 +140,7 @@ class CanonicalExecution(unittest.TestCase):
         with self.assertRaises(OracleLimit):render(value,limit=10)
 
     def test_exact_decimal_division_and_string_rendering(self):
-        self.assertEqual(output(function('return 0.1+0.2','Number')),'3/10\n')
+        self.assertEqual(output(function('return 0.1+0.2','Number')),'0.3\n')
         self.assertEqual(output(function('return 1/3','Outcome of Number because ArithmeticIssue')),'perfect(1/3)\n')
         self.assertEqual(decode_string('"ação\\u{1f642}\\n"'),'ação🙂\n')
         self.assertEqual(render(PairValue('a\x00\n"',perfect(Fraction(1,3)))),'("a\\u{0}\\n\\\"", perfect(1/3))\n')

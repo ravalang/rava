@@ -38,9 +38,11 @@ pub enum RuleBody {
         subject: Type,
         expression: Expr,
     },
+    /// `A valid team must have at least 2 administrators`. The mode is a count, a
+    /// percentage, `only` (All) or `no` (None); the words after it are a members phrase,
+    /// optionally preceded by the name of a rule that qualifies its members.
     Sentence {
-        bound: CountBound,
-        count: Expr,
+        mode: QuantifierMode,
         members: String,
         members_span: Span,
     },
@@ -316,20 +318,62 @@ impl Parser {
         }
     }
     pub(super) fn sentence_declaration(&mut self) -> Result<RuleDeclaration, Diagnostic> {
-        let start = self.expect_word("A")?.span;
+        let start = if self.word("An") {
+            self.bump().span
+        } else {
+            self.expect_word("A")?.span
+        };
         let (name, name_span) = self.words_until(&["must"])?;
         self.expect_word("must")?;
         self.expect_word("have")?;
-        let bound = self.count_bound()?;
-        let count = self.count_atom(1)?;
+        let mode = if self.word("only") {
+            self.bump();
+            QuantifierMode::All
+        } else if self.word("no") {
+            self.bump();
+            QuantifierMode::None
+        } else {
+            let bound = self.count_bound()?;
+            let percent = matches!(&self.current().kind, Kind::Integer(_) | Kind::Number(_))
+                && self
+                    .tokens
+                    .get(self.pos + 1)
+                    .is_some_and(|t| t.kind == Kind::Symbol('%'));
+            if percent {
+                let token = self.bump();
+                let mark = self.bump();
+                if token.span.range().end != mark.span.range().start {
+                    return Err(self.grammar_at(
+                        diagnostics::Grammar::PercentAdjacent,
+                        mark.span,
+                        "E_PARSE",
+                        "R007",
+                    ));
+                }
+                let raw = match token.kind {
+                    Kind::Integer(s) | Kind::Number(s) => s,
+                    _ => unreachable!(),
+                };
+                if !raw.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
+                    return Err(self.grammar_at(
+                        diagnostics::Grammar::PercentDigits,
+                        token.span,
+                        "E_PARSE",
+                        "R007",
+                    ));
+                }
+                QuantifierMode::Percent(bound, raw, joined(token.span, mark.span))
+            } else {
+                QuantifierMode::Count(bound, self.count_atom(1)?)
+            }
+        };
         let (members, members_span) = self.words_until(&[])?;
         let end = self.expect(Kind::Newline)?.span;
         Ok(RuleDeclaration {
             name,
             name_span,
             body: RuleBody::Sentence {
-                bound,
-                count,
+                mode,
                 members,
                 members_span,
             },
@@ -622,6 +666,7 @@ impl Parser {
             }))),
             span: joined(start, end),
             depth,
+            operator: None,
         })
     }
 }
