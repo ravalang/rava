@@ -38,7 +38,7 @@ bytes = "=1.12.1"
 http-body = "=1.1.0"
 tokio-rustls = { version = "=0.26.4", default-features = false, features = ["ring", "tls12"] }
 webpki-roots = { version = "=1.0.9", default-features = true }
-# Rava.Sqlite's engine: SQLite 3.53.2 compiled from the bundled amalgamation, with the
+# Rava.Database's engine: SQLite 3.53.2 compiled from the bundled amalgamation, with the
 # authorizer, progress handler and limits; the system SQLite is never loaded.
 rusqlite = { version = "=0.40.2", default-features = false, features = ["bundled", "hooks", "limits"] }
 libsqlite3-sys = { version = "=0.38.2", default-features = false, features = ["bundled"] }
