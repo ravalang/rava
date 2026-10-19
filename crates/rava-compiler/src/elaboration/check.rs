@@ -1364,9 +1364,7 @@ fn exact_number(value: &Expr) -> Option<Expr> {
 /// The same conversion for a literal pattern's syntax.
 fn number_literal_syntax(value: &ast::Expr) -> Option<ast::Expr> {
     let kind = match &value.kind {
-        ast::ExprKind::Integer(raw) => {
-            ast::ExprKind::Number(format!("{}.0", integer_pattern(raw)))
-        }
+        ast::ExprKind::Integer(raw) => ast::ExprKind::Number(format!("{}.0", integer_pattern(raw))),
         ast::ExprKind::Unary(ast::Unary::Negate, inner) => {
             ast::ExprKind::Unary(ast::Unary::Negate, Box::new(number_literal_syntax(inner)?))
         }

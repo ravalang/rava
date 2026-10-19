@@ -59,7 +59,11 @@ impl Checker<'_> {
                     exits: local(),
                     span: part.span,
                     ty: evidence_type(),
-                    kind: Kind::Conditional(Box::new(condition), Box::new(then), Box::new(otherwise)),
+                    kind: Kind::Conditional(
+                        Box::new(condition),
+                        Box::new(then),
+                        Box::new(otherwise),
+                    ),
                 })
             }
             ast::ExprKind::Narrative(narrative) => match &**narrative {
@@ -140,7 +144,12 @@ impl Checker<'_> {
         Ok(self.evidence(part, checked, held, needed, positions, span))
     }
 
-    fn plain_evidence(&mut self, part: &str, span: Span, ctx: &mut Context) -> Result<Expr, Diagnostic> {
+    fn plain_evidence(
+        &mut self,
+        part: &str,
+        span: Span,
+        ctx: &mut Context,
+    ) -> Result<Expr, Diagnostic> {
         let part = self.text(part, span);
         let checked = self.zero(span, ctx)?;
         let held = self.zero(span, ctx)?;
@@ -183,7 +192,11 @@ impl Checker<'_> {
     }
 
     /// The first false part of a predicate, following conjunctions in evaluation order.
-    fn part_explanation(&mut self, part: &ast::Expr, ctx: &mut Context) -> Result<Expr, Diagnostic> {
+    fn part_explanation(
+        &mut self,
+        part: &ast::Expr,
+        ctx: &mut Context,
+    ) -> Result<Expr, Diagnostic> {
         match &part.kind {
             ast::ExprKind::Binary(ast::Binary::And, left, right) => {
                 let condition = self.expr(left, ctx, Some(Ty::Bool))?;
@@ -193,7 +206,11 @@ impl Checker<'_> {
                     exits: local(),
                     span: part.span,
                     ty: Ty::String,
-                    kind: Kind::Conditional(Box::new(condition), Box::new(then), Box::new(otherwise)),
+                    kind: Kind::Conditional(
+                        Box::new(condition),
+                        Box::new(then),
+                        Box::new(otherwise),
+                    ),
                 })
             }
             ast::ExprKind::Narrative(narrative) => match &**narrative {
@@ -226,9 +243,10 @@ impl Checker<'_> {
             ast::QuantifierMode::Any => ("at least one".to_owned(), "must"),
             ast::QuantifierMode::None => ("none".to_owned(), "may"),
             ast::QuantifierMode::Most => ("most".to_owned(), "must"),
-            ast::QuantifierMode::Count(bound, count) => {
-                (format!("{} {}", bound_words(*bound), self.written(count)), "must")
-            }
+            ast::QuantifierMode::Count(bound, count) => (
+                format!("{} {}", bound_words(*bound), self.written(count)),
+                "must",
+            ),
             ast::QuantifierMode::Percent(bound, raw, _) => {
                 (format!("{} {raw}%", bound_words(*bound)), "must")
             }
@@ -277,10 +295,9 @@ impl Checker<'_> {
                     return Ok(self.joined(vec![lead, detail]));
                 }
             },
-            ast::QuantifierMode::Percent(bound, ..) => matches!(
-                bound,
-                ast::CountBound::AtMost | ast::CountBound::FewerThan
-            ),
+            ast::QuantifierMode::Percent(bound, ..) => {
+                matches!(bound, ast::CountBound::AtMost | ast::CountBound::FewerThan)
+            }
         };
         let deciding = self.literal(ast::ExprKind::Bool(deciding), Ty::Bool, span);
         let detail = self.internal_call(
@@ -308,7 +325,9 @@ impl Checker<'_> {
             ast::QuantifierMode::Count(bound, count) => {
                 format!("{} {}", bound_words(*bound), self.written(count))
             }
-            ast::QuantifierMode::Percent(bound, raw, _) => format!("{} {raw}%", bound_words(*bound)),
+            ast::QuantifierMode::Percent(bound, raw, _) => {
+                format!("{} {raw}%", bound_words(*bound))
+            }
             _ => String::new(),
         };
         let article = if shown.starts_with(['a', 'e', 'i', 'o', 'u']) {
@@ -381,7 +400,12 @@ impl Checker<'_> {
     }
 
     fn count_text(&self, count: Expr) -> Expr {
-        self.internal_call("_collection_400", vec![("value".into(), count)], Ty::String, 0)
+        self.internal_call(
+            "_collection_400",
+            vec![("value".into(), count)],
+            Ty::String,
+            0,
+        )
     }
 
     fn text(&self, value: &str, span: Span) -> Expr {
@@ -436,7 +460,8 @@ impl Checker<'_> {
             };
             let tight_before = matches!(
                 &token.kind,
-                ast::Kind::Symbol(')' | ']' | '}' | ',' | '.' | '?' | ':' | '%') | ast::Kind::Possessive
+                ast::Kind::Symbol(')' | ']' | '}' | ',' | '.' | '?' | ':' | '%')
+                    | ast::Kind::Possessive
             );
             let tight_after = matches!(previous, Some(ast::Kind::Symbol('(' | '[' | '{' | '.')));
             if !text.is_empty() && !tight_before && !tight_after {

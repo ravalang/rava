@@ -570,8 +570,7 @@ pub(crate) fn builtin_arity(name: &str) -> Option<usize> {
         }
         "Outcome" | "Pair" | "Dictionary" | "Group" => Some(2),
         "Nat" | "Index" | "Position" | "ArithmeticIssue" | "RangeIssue" | "Concern" | "Text"
-        | "RuleEvidence"
-        | "AssessmentIssue" => Some(0),
+        | "RuleEvidence" | "AssessmentIssue" => Some(0),
         name if name.starts_with("$Validated:") => Some(1),
         name if tree::role(name).is_some() => Some(0),
         _ => None,

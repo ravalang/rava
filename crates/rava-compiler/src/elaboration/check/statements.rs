@@ -398,11 +398,13 @@ impl Checker<'_> {
             }
             "Option" => (
                 format!("{written} can find nothing, so its result has to be used."),
-                "Decide what happens with `when … is present with value then … is absent then …`.".to_owned(),
+                "Decide what happens with `when … is present with value then … is absent then …`."
+                    .to_owned(),
             ),
             "Assessment" => (
                 format!("{written} can report concerns, so its result has to be used."),
-                "Read its concerns with `….concerns`, or keep the assessment with `let`.".to_owned(),
+                "Read its concerns with `….concerns`, or keep the assessment with `let`."
+                    .to_owned(),
             ),
             _ => return,
         };

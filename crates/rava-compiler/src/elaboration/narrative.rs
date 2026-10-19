@@ -898,7 +898,8 @@ impl Checker<'_> {
                 });
                 if let Some(index) = rule.explanation {
                     // The explanation reads the same subject through its own parameter.
-                    let subject = c.binding("_rule_subject", rule.subject.clone(), rule.declaration.span);
+                    let subject =
+                        c.binding("_rule_subject", rule.subject.clone(), rule.declaration.span);
                     ctx.bindings.insert("it".into(), subject.clone());
                     // A derivation of the rule's own declaration, distinct from its body.
                     ctx.source_origin =
@@ -921,7 +922,8 @@ impl Checker<'_> {
                     });
                 }
                 if let Some(index) = rule.evidence {
-                    let subject = c.binding("_rule_subject", rule.subject.clone(), rule.declaration.span);
+                    let subject =
+                        c.binding("_rule_subject", rule.subject.clone(), rule.declaration.span);
                     ctx.bindings.insert("it".into(), subject.clone());
                     ctx.source_origin =
                         c.derived_origin(&source_origin, false, rule.declaration.span)?;

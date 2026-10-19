@@ -122,7 +122,11 @@ fn amended_forms_run_alike_on_both_engines() {
             "{command}: {}",
             String::from_utf8_lossy(&output.stderr)
         );
-        assert_eq!(String::from_utf8_lossy(&output.stdout), EXPECTED, "{command}");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            EXPECTED,
+            "{command}"
+        );
     }
 }
 
@@ -137,19 +141,41 @@ fn a_number_shows_its_decimal_or_its_exact_fraction() {
     ] {
         let source = format!("def main() ret Number =\n  return {expression}\n");
         let output = folder.run("reference", &source);
-        assert_eq!(String::from_utf8_lossy(&output.stdout), shown, "{expression}");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            shown,
+            "{expression}"
+        );
     }
 }
 
 #[test]
 fn negated_order_phrases_and_count_words_offer_the_phrase_rava_uses() {
     for (phrase, offer) in [
-        ("is not greater than", "Write `is at most` here instead of `is not greater than`."),
-        ("is not less than", "Write `is at least` here instead of `is not less than`."),
-        ("is not at least", "Write `is less than` here instead of `is not at least`."),
-        ("is not at most", "Write `is greater than` here instead of `is not at most`."),
-        ("is more than", "Write `is greater than` to compare two values."),
-        ("is fewer than", "Write `is less than` to compare two values."),
+        (
+            "is not greater than",
+            "Write `is at most` here instead of `is not greater than`.",
+        ),
+        (
+            "is not less than",
+            "Write `is at least` here instead of `is not less than`.",
+        ),
+        (
+            "is not at least",
+            "Write `is less than` here instead of `is not at least`.",
+        ),
+        (
+            "is not at most",
+            "Write `is greater than` here instead of `is not at most`.",
+        ),
+        (
+            "is more than",
+            "Write `is greater than` to compare two values.",
+        ),
+        (
+            "is fewer than",
+            "Write `is less than` to compare two values.",
+        ),
     ] {
         let message = refused(&format!("def main() ret Bool =\n  return 4 {phrase} 3\n"));
         assert!(message.contains(offer), "{phrase}: {message}");
@@ -172,7 +198,9 @@ fn a_condition_list_needs_otherwise_and_a_top_level_underscore_is_explained() {
     let message = refused(
         "def main() ret Int =\n  return when 3\n    is _ where true then\n      yield 1\n    otherwise\n      yield 2\n",
     );
-    assert!(message.contains("Write `is anything` here, or drop the subject and list the conditions."));
+    assert!(
+        message.contains("Write `is anything` here, or drop the subject and list the conditions.")
+    );
 }
 
 #[test]
@@ -197,15 +225,24 @@ fn an_operator_is_named_as_written() {
     for (expression, named) in [
         ("true == 1", "`==` cannot combine Bool with Int."),
         ("true is 1", "`is` cannot combine Bool with Int."),
-        ("true is equal to 1", "`is equal to` cannot combine Bool with Int."),
+        (
+            "true is equal to 1",
+            "`is equal to` cannot combine Bool with Int.",
+        ),
     ] {
         let message = refused(&format!("def main() ret Bool =\n  return {expression}\n"));
         assert!(message.contains(named), "{expression}: {message}");
     }
     let message = refused("def main() ret Int =\n  return \"a\" plus 1\n");
-    assert!(message.contains("`plus` cannot combine String with Int."), "{message}");
+    assert!(
+        message.contains("`plus` cannot combine String with Int."),
+        "{message}"
+    );
     let message = refused("def main() ret Int =\n  return \"a\" + 1\n");
-    assert!(message.contains("`+` cannot combine String with Int."), "{message}");
+    assert!(
+        message.contains("`+` cannot combine String with Int."),
+        "{message}"
+    );
 }
 
 #[test]
@@ -255,7 +292,11 @@ fn sentences_say_only_no_and_percentages_with_a_qualifying_rule() {
     let folder = Folder::new();
     for command in ["reference", "run"] {
         let output = folder.run(command, SENTENCES);
-        assert!(output.status.success(), "{command}: {}", String::from_utf8_lossy(&output.stderr));
+        assert!(
+            output.status.success(),
+            "{command}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         assert_eq!(
             String::from_utf8_lossy(&output.stdout),
             "[[true, false, false, true, true], [false, false, false, true, true], [true, true, true, false, false]]\n",
@@ -267,8 +308,14 @@ fn sentences_say_only_no_and_percentages_with_a_qualifying_rule() {
 #[test]
 fn sentence_forms_that_need_a_qualifier_say_so() {
     for (sentence, form) in [
-        ("A crowded team must have only members", "`only` needs a rule before the members phrase"),
-        ("A crowded team must have at least 50% members", "`50%` needs a rule before the members phrase"),
+        (
+            "A crowded team must have only members",
+            "`only` needs a rule before the members phrase",
+        ),
+        (
+            "A crowded team must have at least 50% members",
+            "`50%` needs a rule before the members phrase",
+        ),
     ] {
         let source = SENTENCES.replace("An empty team must have no members", sentence);
         let message = refused(&source);
@@ -282,7 +329,11 @@ fn a_definition_header_continues_until_its_equals_sign() {
         "reference",
         "def scaled total(\n    of amounts of List of Number,\n    by factor of Number\n)\n    ret Number\n    requires [] =\n  return call total(in: amounts) * factor\n\ndef main() ret Number =\n  return call scaled total(of: [1.5, 2.5], by: 2)\n",
     );
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert_eq!(String::from_utf8_lossy(&output.stdout), "8\n");
     let message = refused("def main()\nret Int =\n  return 1\n");
     assert!(
@@ -337,7 +388,11 @@ fn a_failed_rule_says_what_failed_and_gives_its_evidence() {
     let folder = Folder::new();
     for command in ["reference", "run"] {
         let output = folder.run(command, EVIDENCE);
-        assert!(output.status.success(), "{command}: {}", String::from_utf8_lossy(&output.stderr));
+        assert!(
+            output.status.success(),
+            "{command}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         assert_eq!(
             String::from_utf8_lossy(&output.stdout),
             "(present(Seen { said: \"complete: at least 90% of `it.expenses` must satisfy `expense.receipt`; 3 of 5 do (60%). Positions 3 and 4 do not.\", part: \"at least 90% of it.expenses as expense satisfy expense.receipt\", checked: 5, held: 3, needed: \"at least 90%\", positions: [position(3), position(4)] }), \"usable floor: `it is not 13` is false.\")\n",
@@ -352,7 +407,8 @@ fn one_mistake_gets_one_message() {
         "type Report has\n  total of Number\n\nrule complete for Report =\n  it.total > 0\n\ndef payment(for checked of Validated of Report by complete) ret Number =\n  return checked.value.total\n\ndef money(amount of Number) ret String =\n  return \"paid\"\n\ndef line(report of Report) ret String =\n  return call concatenate(left: \"paid \", right: call money(amount: call payment(for: report)))\n\ndef main() ret String =\n  return call line(report: Report { total: 5 })\n",
     );
     assert!(
-        message.contains("`for:` needs Validated of (Report) by complete. This argument is Report."),
+        message
+            .contains("`for:` needs Validated of (Report) by complete. This argument is Report."),
         "{message}"
     );
     assert!(!message.contains("argument of `money`"), "{message}");
@@ -364,7 +420,10 @@ fn an_ignored_result_says_what_can_happen() {
     let passing = refused(
         "import Rava.Console as Terminal\n\ndef greet(using console of Console) ret Outcome of Unit because Terminal.PrintFailure requires [Console] =\n  perform call Terminal.print line(value: \"hello\", using: console)\n  return perfect with ()\n\ndef main(using console of Console) ret Bool requires [Console] =\n  return true\n",
     );
-    assert!(passing.contains("`print line` can fail, so its result has to be used."), "{passing}");
+    assert!(
+        passing.contains("`print line` can fail, so its result has to be used."),
+        "{passing}"
+    );
     assert!(
         passing.contains("Write `perform (call Terminal.print line(…))?` to pass the failure on"),
         "{passing}"
@@ -376,4 +435,19 @@ fn an_ignored_result_says_what_can_happen() {
         deciding.contains("Decide what happens with `when … is perfect with value then"),
         "{deciding}"
     );
+}
+
+/// F18: a syntax error in a module that imports others is the only message; the imported names
+/// are still found.
+#[test]
+fn a_syntax_error_leaves_imported_names_found() {
+    let message = refused(
+        "import Rava.String as Strings\n\ndef main() ret String =\n  let joined be call Strings.join strings(in: [\"a\"], separator: \",\")\n  let twice be call concatenate(joined, joined)\n  return twice\n",
+    );
+    assert!(
+        message.contains("This part needs `:` before `,`."),
+        "{message}"
+    );
+    assert!(!message.contains("There is no function named"), "{message}");
+    assert!(!message.contains("can reach its end"), "{message}");
 }

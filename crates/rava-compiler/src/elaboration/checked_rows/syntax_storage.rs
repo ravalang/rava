@@ -274,7 +274,9 @@ fn visit_add_rule<'a>(
         } => {
             size.text(members)?;
             match mode {
-                ast::QuantifierMode::Count(_, count) => pending.push(Work::Expr(count), size, false),
+                ast::QuantifierMode::Count(_, count) => {
+                    pending.push(Work::Expr(count), size, false)
+                }
                 ast::QuantifierMode::Percent(_, raw, _) => size.text(raw),
                 _ => Ok(()),
             }

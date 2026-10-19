@@ -1376,8 +1376,9 @@ impl Package {
             let mut errors = self.syntax_diagnostics.clone();
             match self.linked_with_retained(false, None, false, extra_retained_bytes) {
                 Ok((module, calls)) => {
-                    let (semantic, _) =
+                    let (mut semantic, _) =
                         crate::elaboration::diagnostics::analyze_with_standard(module, &calls);
+                    crate::drop_missing_returns_beside_syntax(&mut semantic, &errors);
                     errors.retain(|d| {
                         !semantic.iter().any(|s| {
                             s.explanation.is_some()

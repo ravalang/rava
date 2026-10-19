@@ -1195,12 +1195,22 @@ fn execute_with_arguments(
         };
     }
     let parsed = rava_syntax::parse_recovering(&source);
-    if parsed.complete().is_none() {
+    // A damaged module is analysed with the modules it imports, so a syntax error does not make
+    // every imported name look missing.
+    let imports = if parsed.complete().is_some() {
+        !parsed.module.imports.is_empty()
+    } else {
+        !rava_syntax::parse_for_editor(&source)
+            .module
+            .imports
+            .is_empty()
+    };
+    if parsed.complete().is_none() && !imports {
         let errors = rava_compiler::analyze(&source).diagnostics;
         report(Some(&source), &errors, json_output);
         return 1;
     }
-    let imported = if parsed.module.imports.is_empty() {
+    let imported = if !imports {
         None
     } else {
         match rava_compiler::package::Package::standalone_with_context(

@@ -74,7 +74,7 @@ impl PatternKey {
                         e.span,
                     ));
                 }
-            }
+            },
             ExprKind::String(value) => Self::String(value.clone()),
             ExprKind::Bool(value) => Self::Bool(*value),
             ExprKind::Unit => Self::Unit,
