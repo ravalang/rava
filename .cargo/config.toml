@@ -3,3 +3,9 @@ xtask = "run --frozen --package xtask --"
 
 [build]
 jobs = 4
+
+[env]
+# Rava.Sqlite's compile options: no URI filenames, no extension loading, temporary data in
+# memory, no worker threads or memory maps, untrusted schemas, synchronous EXTRA, and no
+# double-quoted string literals.
+LIBSQLITE3_FLAGS = "-USQLITE_USE_URI -USQLITE_ENABLE_LOAD_EXTENSION -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_TEMP_STORE=3 -DSQLITE_MAX_WORKER_THREADS=0 -DSQLITE_MAX_MMAP_SIZE=0 -DSQLITE_TRUSTED_SCHEMA=0 -DSQLITE_DEFAULT_SYNCHRONOUS=3 -DSQLITE_DQS=0"

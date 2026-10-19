@@ -118,6 +118,10 @@ pub trait ResourceDriver: Send {
     fn secret(&mut self) -> Option<&mut crate::security::Material> {
         None
     }
+    /// A database lease's or cursor's session, which its operations take.
+    fn database(&mut self) -> Option<&mut Option<crate::database::Held>> {
+        None
+    }
     /// An HTTP upload, whose response `finish upload` takes.
     fn http_upload(&mut self) -> Option<&mut crate::http_client::UploadWriter> {
         None

@@ -41,7 +41,7 @@ mod ledger;
 mod mail;
 mod narrowing;
 pub use narrowing::NarrowingIssue;
-mod database;
+pub mod database;
 pub mod database_policy;
 pub mod http_client;
 pub mod http_policy;
