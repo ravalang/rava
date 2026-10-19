@@ -451,3 +451,72 @@ fn a_syntax_error_leaves_imported_names_found() {
     assert!(!message.contains("There is no function named"), "{message}");
     assert!(!message.contains("can reach its end"), "{message}");
 }
+
+const SENTENCE_REASONS: &str = "type Member has
+  administrator of Bool
+  verified of Bool
+
+type Team has
+  members of List of Member
+
+def team members(of team of Team) ret List of Member =
+  return team.members
+
+noun team names Team
+members members of Team use team members
+
+rule administrator for Member =
+  it.administrator
+
+rule unverified for Member =
+  not it.verified
+
+A fully administered team must have only administrator members
+A trusted team must have no unverified members
+A mostly administered team must have at least 70% administrator members
+A well run team must have at least 3 administrator members
+
+def main() ret List of String =
+  let team be Team { members: [Member { administrator: true, verified: true }, Member { administrator: false, verified: true }, Member { administrator: true, verified: false }] }
+  let fully be when team must satisfy fully administered team
+    is perfect with _ then
+      yield \"held\"
+    is imperfect with violation then
+      yield call plain text(from: violation.explanation)
+  let trusted be when team must satisfy trusted team
+    is perfect with _ then
+      yield \"held\"
+    is imperfect with violation then
+      yield call plain text(from: violation.explanation)
+  let mostly be when team must satisfy mostly administered team
+    is perfect with _ then
+      yield \"held\"
+    is imperfect with violation then
+      yield call plain text(from: violation.explanation)
+  let counted be when team must satisfy well run team
+    is perfect with _ then
+      yield \"held\"
+    is imperfect with violation then
+      yield call plain text(from: violation.explanation)
+  return [fully, trusted, mostly, counted]
+";
+
+/// A failed requirement sentence: `only`, `no` and a share say how many of how many and which
+/// members decided; a count says what the sentence counted.
+#[test]
+fn a_failed_sentence_says_how_many_of_how_many() {
+    let folder = Folder::new();
+    for command in ["reference", "run"] {
+        let output = folder.run(command, SENTENCE_REASONS);
+        assert!(
+            output.status.success(),
+            "{command}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "[\"fully administered team: a fully administered team must have only administrator members; 2 of 3 do. Position 2 does not.\", \"trusted team: a trusted team must have no unverified members; 1 of 3 does. Position 3 does.\", \"mostly administered team: a mostly administered team must have at least 70% administrator members; 2 of 3 do. Position 2 does not.\", \"well run team: a well run team must have at least 3 administrator members; it has 2.\"]\n",
+            "{command}"
+        );
+    }
+}

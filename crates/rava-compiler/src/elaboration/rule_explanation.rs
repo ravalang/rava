@@ -309,7 +309,8 @@ impl Checker<'_> {
         Ok(self.joined(vec![lead, detail]))
     }
 
-    /// `a valid team must have at least 2 administrators; it has 1 (distinct values).`
+    /// `a valid team must have at least 2 administrators; it has 1 (distinct values).`, or for
+    /// `only`, `no` and a share, `…; 3 of 5 do (60%). Positions 3 and 4 do not.`
     fn sentence_explanation(
         &mut self,
         shown: &str,
@@ -349,6 +350,30 @@ impl Checker<'_> {
         let collection_ty = self.solver.resolve_checked(&collection.ty, span)?;
         let distinct = self.solver.outer_name(&collection_ty) == Some("Set");
         let qualified = !matches!(quantifier.predicate.kind, ast::ExprKind::Bool(true));
+        // `only`, `no` and a share are answered as a quantity is: how many of how many, and the
+        // members that decided it. A bare count would not say what the share was taken of.
+        let shared = matches!(
+            mode,
+            ast::QuantifierMode::All | ast::QuantifierMode::None | ast::QuantifierMode::Percent(..)
+        );
+        if shared && qualified && self.solver.outer_name(&collection_ty) == Some("List") {
+            let held = self.held_flags(quantifier, span, ctx)?;
+            let deciding = match mode {
+                ast::QuantifierMode::None => true,
+                ast::QuantifierMode::Percent(bound, ..) => {
+                    matches!(bound, ast::CountBound::AtMost | ast::CountBound::FewerThan)
+                }
+                _ => false,
+            };
+            let deciding = self.literal(ast::ExprKind::Bool(deciding), Ty::Bool, span);
+            let detail = self.internal_call(
+                "_collection_401",
+                vec![("held".into(), held), ("deciding".into(), deciding)],
+                Ty::String,
+                0,
+            );
+            return Ok(self.joined(vec![lead, detail]));
+        }
         let count = if !qualified {
             self.internal_call(
                 "size",
