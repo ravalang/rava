@@ -2,6 +2,7 @@
 //! any statement a cursor keeps open, so a cursor needs no self-referential storage and a
 //! deadline or cancellation can interrupt a running step from the caller's thread. The
 //! authorizer checks every statement's rights by what it does.
+use super::sqlite_memory::{self, NativeBudget};
 use super::sqlite_vfs::{self, Context, Root, StorageTotal};
 use super::types::*;
 use crate::database_policy::DatabaseActions;
@@ -142,6 +143,8 @@ pub(crate) struct Opening {
     pub create: bool,
     pub totals: Vec<StorageTotal>,
     pub meter: Arc<Meter>,
+    /// The session's native byte bound.
+    pub native_bytes: u64,
 }
 
 /// Per-statement bounds of a query.
@@ -283,6 +286,7 @@ pub(crate) struct Session {
     interrupt: rusqlite::InterruptHandle,
     meter: Arc<Meter>,
     context: Arc<Context>,
+    native: Arc<NativeBudget>,
     thread: Option<std::thread::JoinHandle<()>>,
     pub database: String,
     pub write: bool,
@@ -561,6 +565,8 @@ impl Session {
     /// are installed.
     pub(crate) fn open(opening: Opening, deadline: Instant) -> Result<Self, DatabaseFailure> {
         let acquire = DatabaseOperation::Acquire;
+        sqlite_memory::install()
+            .map_err(|_| DatabaseFailure::new(acquire, DatabaseIssue::Unavailable))?;
         sqlite_vfs::register()
             .map_err(|_| DatabaseFailure::new(acquire, DatabaseIssue::Unavailable))?;
         let write = opening.rights.write || opening.rights.migrate;
@@ -569,12 +575,15 @@ impl Session {
         let (commands, receiver) = mpsc::channel::<Command>();
         let (ready, opened) = mpsc::sync_channel(1);
         let meter = opening.meter.clone();
+        let native = NativeBudget::new(opening.native_bytes);
+        let owned = native.clone();
         let rights = opening.rights;
         let create = opening.create && write;
         let thread = std::thread::Builder::new()
             .name("rava-sqlite".into())
             .spawn(move || {
                 METER.with(|slot| *slot.borrow_mut() = Some(meter.clone()));
+                sqlite_memory::own(owned);
                 let mut flags = OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_EXRESCODE;
                 flags |= if write {
                     OpenFlags::SQLITE_OPEN_READ_WRITE
@@ -668,6 +677,11 @@ impl Session {
                 if context.take_full() {
                     error.issue = DatabaseIssue::LimitExceeded(DatabaseLimit::Storage);
                 }
+                if error.issue == DatabaseIssue::LimitExceeded(DatabaseLimit::NativeBytes)
+                    && !native.take_refused()
+                {
+                    error.issue = DatabaseIssue::Unavailable;
+                }
                 let _ = thread.join();
                 return Err(error);
             }
@@ -683,6 +697,7 @@ impl Session {
             interrupt,
             meter: opening.meter,
             context,
+            native,
             thread: Some(thread),
             database: opening.database,
             write,
@@ -756,6 +771,13 @@ impl Session {
             Ok(Err(mut failure)) => {
                 if failure.issue == DatabaseIssue::Storage && self.context.take_full() {
                     failure.issue = DatabaseIssue::LimitExceeded(DatabaseLimit::Storage);
+                }
+                // The engine's out-of-memory error is this request's limit only when this
+                // session's bound refused an allocation.
+                if failure.issue == DatabaseIssue::LimitExceeded(DatabaseLimit::NativeBytes)
+                    && !self.native.take_refused()
+                {
+                    failure.issue = DatabaseIssue::Unavailable;
                 }
                 Err(failure)
             }

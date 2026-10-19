@@ -632,3 +632,57 @@ fn migrations_report_status_and_refuse_a_changed_history() {
         MigrationIssue::Database(inner) if inner.issue == DatabaseIssue::Denied
     ));
 }
+
+#[test]
+fn a_session_past_its_native_bytes_gets_the_typed_limit() {
+    let folder = Folder::new();
+    let mut host = host();
+    let store = prepared(&mut host, &folder);
+    let lease = self::lease(&host, store).unwrap();
+    let mut lease = Some(lease);
+    for _ in 0..50 {
+        lease = Some(
+            execute(
+                &host,
+                lease.take().unwrap(),
+                "INSERT INTO items (name) VALUES (?1)",
+                vec![Parameter::Characters("x".repeat(4000))],
+            )
+            .unwrap()
+            .0,
+        );
+    }
+    host.database_release(lease.unwrap(), 1).unwrap();
+    let limits = DatabaseLimits {
+        native_bytes: Some(96 * 1024),
+        ..DatabaseLimits::default()
+    };
+    let small = grant(
+        &mut host,
+        &folder,
+        actions(true, false, false, false),
+        limits,
+    );
+    let small = host
+        .narrow_database(
+            small,
+            DatabaseNarrowing::Select {
+                name: "orders.db".into(),
+                create: false,
+            },
+        )
+        .unwrap();
+    let failure = match self::lease(&host, small) {
+        Err(failure) => failure,
+        Ok(lease) => rows(
+            &host,
+            lease,
+            "SELECT a.name, b.name FROM items a, items b ORDER BY a.name || b.name",
+        )
+        .unwrap_err(),
+    };
+    assert_eq!(
+        failure.issue,
+        DatabaseIssue::LimitExceeded(DatabaseLimit::NativeBytes)
+    );
+}

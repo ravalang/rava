@@ -4,6 +4,7 @@
 //! before it returns.
 pub mod migrations;
 mod sqlite;
+mod sqlite_memory;
 mod sqlite_vfs;
 #[cfg(test)]
 mod tests;
@@ -50,6 +51,9 @@ struct PoolState {
     live: usize,
     waiting: usize,
     idle: Vec<Session>,
+    /// Waiters in arrival order; only the first may take a slot that frees.
+    queue: std::collections::VecDeque<u64>,
+    next_ticket: u64,
 }
 
 impl std::fmt::Debug for Pool {
@@ -436,20 +440,25 @@ impl Host {
         let session = {
             let mut pooled = pool.state.lock().unwrap_or_else(|e| e.into_inner());
             let mut waiting = false;
+            let mut ticket: Option<u64> = None;
             let outcome = loop {
-                if let Some(index) = pooled
+                let turn = match ticket {
+                    Some(mine) => pooled.queue.front() == Some(&mine),
+                    None => pooled.queue.is_empty(),
+                };
+                if !turn {
+                    // Someone arrived first; wait behind them.
+                } else if let Some(index) = pooled
                     .idle
                     .iter()
                     .position(|session| session.database == name && session.write == write)
                 {
                     break Ok(Some(pooled.idle.swap_remove(index)));
-                }
-                if until.is_some() && pooled.live < pool.live_limit {
+                } else if until.is_some() && pooled.live < pool.live_limit {
                     pooled.live += 1;
                     break Ok(None);
-                }
-                // A full pool may close an idle session of another database to make room.
-                if until.is_some() && !pooled.idle.is_empty() {
+                } else if until.is_some() && !pooled.idle.is_empty() {
+                    // A full pool closes an idle session of another database to make room.
                     let evicted = pooled.idle.remove(0);
                     drop(evicted);
                     break Ok(None);
@@ -463,6 +472,10 @@ impl Host {
                     }
                     pooled.waiting += 1;
                     waiting = true;
+                    let mine = pooled.next_ticket;
+                    pooled.next_ticket += 1;
+                    pooled.queue.push_back(mine);
+                    ticket = Some(mine);
                 }
                 if cancellation.is_cancelled() {
                     break Err(DatabaseIssue::Cancelled);
@@ -479,13 +492,22 @@ impl Host {
             if waiting {
                 pooled.waiting -= 1;
             }
+            if let Some(mine) = ticket {
+                pooled.queue.retain(|queued| *queued != mine);
+            }
             drop(pooled);
+            pool.freed.notify_all();
             outcome.map_err(|issue| DatabaseFailure::new(operation, issue))?
         };
         let session = match session {
             Some(session) => session,
             None => {
                 let opening = Opening {
+                    native_bytes: state
+                        .policy
+                        .limits
+                        .native_bytes
+                        .unwrap_or(crate::database_policy::PROFILE_NATIVE_BYTES),
                     root: pool.root.clone(),
                     database: name,
                     rights: actions,
