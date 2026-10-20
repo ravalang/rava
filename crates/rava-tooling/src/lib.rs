@@ -1142,6 +1142,21 @@ def amount of (sale of Sale) ret Int =
     }
 
     #[test]
+    fn a_part_still_too_long_breaks_inside_its_own_parentheses() {
+        let text = "def main() ret Int =\n  return when 1 > 2 then 3 otherwise (when \"a text long enough to fill most of a line\" == \"another text that is also rather long\" then 4 otherwise 5)\n";
+        assert_eq!(
+            formatted(text),
+            "def main() ret Int =\n  return (\n    when 1 > 2\n    then 3\n    otherwise (\n      when \"a text long enough to fill most of a line\" == \"another text that is also rather long\"\n      then 4\n      otherwise 5\n    )\n  )\n"
+        );
+        let call = "def main() ret Int =\n  return when 1 > 2 then (call combined total(first: \"a first argument with a long text\", second: \"a second argument that is long too\", third: 3)) otherwise 0\n";
+        assert_eq!(
+            formatted(call),
+            "def main() ret Int =\n  return (\n    when 1 > 2\n    then (\n      call combined total(\n        first: \"a first argument with a long text\",\n        second: \"a second argument that is long too\",\n        third: 3\n      )\n    )\n    otherwise 0\n  )\n"
+        );
+        assert_eq!(formatted(&formatted(call)), formatted(call));
+    }
+
+    #[test]
     fn a_group_that_fits_is_joined_unless_it_ends_with_a_comma() {
         let input = "def main() ret Int =
   return call add(

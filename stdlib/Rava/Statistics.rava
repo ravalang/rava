@@ -241,7 +241,11 @@ public def most frequent values(in values of List of Number)
         let modes be (
           when length > state.best
           then [head]
-          otherwise (when length is state.best then call Lists.prepend(value: head, to: state.modes) otherwise state.modes)
+          otherwise (
+            when length is state.best
+            then call Lists.prepend(value: head, to: state.modes)
+            otherwise state.modes
+          )
         )
         let best be when length > state.best then length otherwise state.best
         next with Run {

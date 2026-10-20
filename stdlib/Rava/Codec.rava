@@ -960,7 +960,9 @@ def repeated name(in names of List of String, seen of List of String)
       let fresh be all seen as previous satisfy previous is not name
       yield (
         when fresh
-        then (call repeated name(in: remaining, seen: call concatenate lists(left: [name], right: seen)))
+        then (
+          call repeated name(in: remaining, seen: call concatenate lists(left: [name], right: seen))
+        )
         otherwise (present with name)
       )
 
