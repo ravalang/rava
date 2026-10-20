@@ -593,7 +593,9 @@ fn one(
         let marker = root.0.join("revoke-now");
         let stage = stage.to_owned();
         Some(std::thread::spawn(move || {
-            let end = Instant::now() + Duration::from_secs(4);
+            // The wait ends as soon as the stage is reached; the bound only stops a run that never
+            // reaches it, and it includes the program's start on a loaded machine.
+            let end = Instant::now() + Duration::from_secs(60);
             loop {
                 let ready = match stage.as_str() {
                     "speech" => {
