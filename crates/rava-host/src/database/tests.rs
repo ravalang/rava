@@ -2184,3 +2184,169 @@ fn locks_and_recovery_work_across_processes() {
     assert_eq!(found[0].values[0], SqlValue::Integer(0));
     host.database_release(lease, 1).unwrap();
 }
+
+/// DB32: a database file that is damaged or is not a database gives a typed storage failure, and
+/// no session is left behind.
+#[test]
+fn damaged_and_foreign_files_give_a_storage_failure_and_leave_no_session() {
+    type Damage = (&'static str, fn(&std::path::Path));
+    let damages: [Damage; 4] = [
+        ("header overwritten", |path| {
+            let mut bytes = std::fs::read(path).unwrap();
+            bytes[..100].fill(0xA5);
+            std::fs::write(path, bytes).unwrap();
+        }),
+        ("truncated to half", |path| {
+            let bytes = std::fs::read(path).unwrap();
+            std::fs::write(path, &bytes[..bytes.len() / 2]).unwrap();
+        }),
+        ("pages overwritten", |path| {
+            let mut bytes = std::fs::read(path).unwrap();
+            let page = 4096.min(bytes.len() / 4);
+            for (index, byte) in bytes[page..].iter_mut().enumerate() {
+                *byte = (index as u8).wrapping_mul(31).wrapping_add(7);
+            }
+            std::fs::write(path, bytes).unwrap();
+        }),
+        ("random bytes", |path| {
+            let mut state = 0x9E37_79B9_7F4A_7C15u64;
+            let bytes: Vec<u8> = (0..65_536)
+                .map(|_| {
+                    state ^= state << 13;
+                    state ^= state >> 7;
+                    state ^= state << 17;
+                    state as u8
+                })
+                .collect();
+            std::fs::write(path, bytes).unwrap();
+        }),
+    ];
+    for (damage, apply) in damages {
+        let folder = Folder::new();
+        {
+            let mut host = host();
+            let store = prepared(&mut host, &folder);
+            let mut lease = self::lease(&host, store).unwrap();
+            for index in 0..400 {
+                lease = execute(
+                    &host,
+                    lease,
+                    "INSERT INTO items (name, price) VALUES (?1, ?2)",
+                    vec![
+                        Parameter::Characters(format!("item number {index} with a longer name")),
+                        Parameter::Approximate(index as f64),
+                    ],
+                )
+                .unwrap()
+                .0;
+            }
+            host.database_release(lease, 1).unwrap();
+        }
+        apply(&folder.0.join("orders.db"));
+        let mut host = host();
+        let parent = grant(
+            &mut host,
+            &folder,
+            actions(true, true, false, false),
+            DatabaseLimits::default(),
+        );
+        let selected = host
+            .narrow_database(
+                parent,
+                DatabaseNarrowing::Select {
+                    name: "orders.db".into(),
+                    create: false,
+                },
+            )
+            .unwrap();
+        let failure = match self::lease(&host, selected) {
+            Err(failure) => failure,
+            Ok(lease) => rows(&host, lease, "SELECT count(*), sum(price) FROM items")
+                .and_then(|(lease, _)| {
+                    execute(&host, lease, "UPDATE items SET price = price + 1", vec![])
+                })
+                .map(|(lease, _)| {
+                    host.database_release(lease, 1).unwrap();
+                })
+                .unwrap_err(),
+        };
+        assert_eq!(
+            failure.issue,
+            DatabaseIssue::Storage,
+            "{damage}: {failure:?}"
+        );
+        let code = failure.code.as_deref().unwrap_or_default();
+        assert!(
+            code.starts_with("SQLITE_CORRUPT") || code.starts_with("SQLITE_NOTADB"),
+            "{damage}: {failure:?}"
+        );
+        let pool = &host.databases.grants[&parent.index].pool;
+        let state = pool.state.lock().unwrap();
+        assert!(state.live == 0 && state.idle.is_empty(), "{damage}");
+    }
+}
+
+/// DB32: a thousand statements of seeded garbage are each refused or run, with a commitment the
+/// failure can state, and the database still answers afterwards.
+#[test]
+fn a_thousand_garbage_statements_leave_the_database_answering() {
+    const WORDS: [&str; 24] = [
+        "SELECT", "INSERT", "UPDATE", "DELETE", "FROM", "INTO", "VALUES", "WHERE", "items", "name",
+        "price", "id", "(", ")", ",", "*", "=", "'x'", "1", "?1", "NULL", "AND", ";", "--",
+    ];
+    let folder = Folder::new();
+    let mut host = host();
+    let store = prepared(&mut host, &folder);
+    let mut state = 0x2545_F491_4F6C_DD1Du64;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let (mut refused, mut ran) = (0, 0);
+    for _ in 0..1000 {
+        let length = 1 + next() % 9;
+        let sql = (0..length)
+            .map(|_| match next() % 5 {
+                0 => char::from_u32(0x20 + (next() % 0x5F) as u32)
+                    .unwrap()
+                    .to_string(),
+                _ => WORDS[(next() % WORDS.len() as u64) as usize].to_string(),
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        let lease = self::lease(&host, store).unwrap();
+        let parameters = if sql.contains("?1") {
+            vec![Parameter::Integer(1)]
+        } else {
+            vec![]
+        };
+        match execute(&host, lease, &sql, parameters) {
+            Ok((lease, _)) => {
+                ran += 1;
+                host.database_release(lease, 1).unwrap();
+            }
+            Err(failure) => {
+                refused += 1;
+                assert!(
+                    matches!(
+                        failure.commitment,
+                        Commitment::NotSubmitted | Commitment::RolledBack
+                    ),
+                    "{sql:?}: {failure:?}"
+                );
+            }
+        }
+    }
+    assert_eq!(refused + ran, 1000);
+    assert!(refused > 900, "{refused} refused");
+    let lease = self::lease(&host, store).unwrap();
+    let (lease, answer) = rows(&host, lease, "SELECT 1").unwrap();
+    assert_eq!(answer.len(), 1);
+    host.database_release(lease, 1).unwrap();
+    // Every live session is an idle one kept for reuse: no lease holds one.
+    let pool = &host.databases.grants[&store.index].pool;
+    let state = pool.state.lock().unwrap();
+    assert!(state.live == state.idle.len() && state.live <= 1);
+}
