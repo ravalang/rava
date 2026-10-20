@@ -87,15 +87,24 @@ impl Folder {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir_all(&path).unwrap();
+        // The library this test build bundles, not whatever lies beside the executable.
+        rava_stdlib::write_payload(&path.join("standard")).unwrap();
         Self(path)
     }
     fn run(&self, command: &str, source: &str) -> Output {
         let file = self.0.join("program.rava");
         fs::write(&file, source).unwrap();
-        Command::new(env!("CARGO_BIN_EXE_rava"))
+        let mut process = Command::new(env!("CARGO_BIN_EXE_rava"));
+        for (key, _) in std::env::vars_os() {
+            if key.to_string_lossy().starts_with("RAVA_") && key != "RAVA_RUNTIME_LIB" {
+                process.env_remove(key);
+            }
+        }
+        process
             .arg(command)
             .arg(&file)
             .current_dir(&self.0)
+            .env("RAVA_STANDARD_LIBRARY", self.0.join("standard"))
             .output()
             .unwrap()
     }
