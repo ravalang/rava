@@ -529,3 +529,21 @@ fn a_failed_sentence_says_how_many_of_how_many() {
         );
     }
 }
+
+/// The text view shows a rule and a sentence in the writer's words, with no
+/// names the compiler made.
+#[test]
+fn explain_lists_a_rule_and_a_sentence_without_generated_names() {
+    let output = Folder::new().run(
+        "explain",
+        "type Team has\n  ids of List of Int\n\ndef administrators(for team of Team) ret List of Int =\n  return team.ids\n\nnoun team names Team\nmembers administrators of Team use administrators\n\nrule positive for Int =\n  it > 0\n\nA valid team must have at least 2 positive administrators\n\ndef main() ret Bool =\n  return Team { ids: [1, 2] } satisfies valid team\n",
+    );
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("subject it : Int"), "{text}");
+    assert!(text.contains("subject it : Team"), "{text}");
+    assert!(text.contains("rule valid team : Team"), "{text}");
+    for generated in ["_member", "_rule_subject"] {
+        assert!(!text.contains(generated), "{text}");
+    }
+}

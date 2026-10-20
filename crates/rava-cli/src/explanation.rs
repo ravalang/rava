@@ -273,6 +273,9 @@ fn visible_in_human(
             source_text.starts_with("function")
         }
         SemanticFactDetails::Exit { target, .. } if target == "collection callback" => false,
+        // A requirement sentence counts its members through stages the compiler wrote; the
+        // machine-readable explanation keeps them.
+        SemanticFactDetails::QueryStage { row_binding, .. } if row_binding == "_member" => false,
         _ => true,
     }
 }
