@@ -26,6 +26,19 @@
           "bytes": 77483471
         }
       ]
+    },
+    {
+      "version": "0.0.3-rc-2",
+      "candidate": true,
+      "platforms": [
+        {
+          "target": "aarch64-apple-darwin",
+          "name": "macOS on Apple silicon",
+          "archive": "rava-0.0.3-rc-2-aarch64-apple-darwin.tar.gz",
+          "sha256": "145688603f0c75c189583baad7f6938bc0de406ba8a28c251abec2fdf7977b0d",
+          "bytes": 86824296
+        }
+      ]
     }
   ]
 }
