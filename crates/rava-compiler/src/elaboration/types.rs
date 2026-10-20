@@ -25,6 +25,14 @@ pub(super) struct Solver {
     origins: BTreeMap<usize, Vec<diagnostics::Expectation>>,
 }
 impl Solver {
+    /// The number of type variables. A caller that only creates variables returns the solver
+    /// to that state with `forget_variables_from`.
+    pub(super) fn variable_count(&self) -> usize {
+        self.variables.len()
+    }
+    pub(super) fn forget_variables_from(&mut self, count: usize) {
+        self.variables.truncate(count);
+    }
     pub(super) fn discard_inference_history(&mut self) {
         self.expectations = Vec::new();
         self.origins = BTreeMap::new();

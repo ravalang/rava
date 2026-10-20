@@ -1224,9 +1224,14 @@ fn core_operations(
         .first()
         .map(|t| t.span)
         .expect("checked module tokens");
+    // A primitive's signature only adds type variables and requirements, so one copy of the
+    // checker serves every primitive once both are returned to their length before it.
+    let mut c = checker.clone();
+    let variables_before = c.solver.variable_count();
+    let start = c.requirements.len();
     for op in crate::catalog::PRIMITIVES {
-        let mut c = checker.clone();
-        let start = c.requirements.len();
+        c.solver.forget_variables_from(variables_before);
+        c.requirements.truncate(start);
         let sig = c.primitive_signature(op.name, span)?;
         fn variable_slots(ty: &Ty) -> usize {
             match ty {
