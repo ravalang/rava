@@ -17655,7 +17655,7 @@
         "crates/rava-compiler/src/elaboration/normalize/prelude.rs": "93ff458655fec6b011b46d65fdc92050f40e792ab722e1af737b66356323f2d2",
         "crates/rava-compiler/src/elaboration/resources.rs": "d263124ec9ca2b7c839462de37c8adfef23f41b1383fa8b8612b4bb67cc9c43d",
         "crates/rava-compiler/src/elaboration/tree.rs": "4003b85a30b3f071d6ae72c95232ef05d1ec3d4f61879a571f91a1c0f52e8ffc",
-        "crates/rava-compiler/src/elaboration/types.rs": "fea70ad41a848bd0c9fc77edb4f7f4801cbbf6354d90bc6e4e72e3bd089ba009",
+        "crates/rava-compiler/src/elaboration/types.rs": "1cf58d5a2ac284d6b9009dcba032a1d4eee1ba959514b54c041c5069675a5f4f",
         "crates/rava-core/src/concepts/lowering/prelude.rs": "f793d11431f48f98a37e87c4426524554019ca92be13fb5d7a5a550e6f830201",
         "crates/rava-services/src/contracts.rs": "2518acf9586bb403b0429ee61b34a4ecd83868b77c720852c564f78f9a65970a"
       }
