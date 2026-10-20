@@ -71,7 +71,11 @@ struct Delimiter {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct GroupLayout {
     flat_width: usize,
+    /// What follows the group on its source line.
     tail_width: usize,
+    /// What follows the group up to the next comma or the enclosing closing delimiter: all
+    /// that shares its line when the enclosing group is broken.
+    element_tail_width: usize,
     source_has_break: bool,
     /// The last element ends with a comma, which keeps the group one element per line.
     trailing_comma: bool,
@@ -279,6 +283,28 @@ fn delimiter_groups(
                     .find(['\n', '\r'])
                     .map_or(source.text().len(), |position| end + position);
                 let tail = source.text().get(end..line_end).unwrap_or("");
+                let mut depth = 0usize;
+                let mut element_end = line_end;
+                for token in &tokens[index + 1..] {
+                    match token.kind {
+                        Kind::Symbol('(' | '[' | '{') => depth += 1,
+                        Kind::Symbol(')' | ']' | '}') if depth == 0 => {
+                            element_end = token.span.range().start;
+                            break;
+                        }
+                        Kind::Symbol(')' | ']' | '}') => depth -= 1,
+                        Kind::Symbol(',') if depth == 0 => {
+                            element_end = token.span.range().end;
+                            break;
+                        }
+                        Kind::Newline | Kind::Indent | Kind::Dedent | Kind::Eof => {
+                            element_end = token.span.range().start.max(end);
+                            break;
+                        }
+                        _ => {}
+                    }
+                }
+                let element_tail = source.text().get(end..element_end).unwrap_or("");
                 let inner = &tokens[open_index + 1..index];
                 let last = inner
                     .iter()
@@ -287,6 +313,7 @@ fn delimiter_groups(
                 groups[open_index] = Some(GroupLayout {
                     flat_width: flattened_width(text),
                     tail_width: flattened_width(tail),
+                    element_tail_width: flattened_width(element_tail.trim_end()),
                     source_has_break: multiline_prefix[index]
                         .saturating_sub(multiline_prefix[open_index])
                         > 0,
@@ -598,7 +625,13 @@ fn format_once(
                             || layout.has_comment
                             || start_column
                                 .saturating_add(layout.flat_width)
-                                .saturating_add(if type_group { 0 } else { layout.tail_width })
+                                .saturating_add(if type_group {
+                                    0
+                                } else if delimiters.last().is_some_and(|d| d.broken) {
+                                    layout.element_tail_width
+                                } else {
+                                    layout.tail_width
+                                })
                                 > options.line_width
                     });
                     delimiters.push(Delimiter {
@@ -1139,6 +1172,17 @@ def amount of (sale of Sale) ret Int =
         ));
         assert!(output.lines().all(|line| line.chars().count() <= 100));
         assert_eq!(output, formatted(&output));
+    }
+
+    #[test]
+    fn an_element_of_a_broken_group_is_measured_with_what_shares_its_line() {
+        let text = "def main() ret Int =\n  let values be [(66642532223666110388073584791 times (-142353581 minus ((-3371350783 minus 10) plus -3))), (-3439466690 minus 5)]\n  return 0\n";
+        let once = formatted(text);
+        assert_eq!(
+            once,
+            "def main() ret Int =\n  let values be [\n    (66642532223666110388073584791 times (-142353581 minus ((-3371350783 minus 10) plus -3))),\n    (-3439466690 minus 5)\n  ]\n  return 0\n"
+        );
+        assert_eq!(formatted(&once), once);
     }
 
     #[test]
