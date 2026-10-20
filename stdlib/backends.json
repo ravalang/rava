@@ -1729,7 +1729,9 @@
       "evidence": [
         "crates/rava-host/src/database/tests.rs::each_statement_needs_the_rights_for_what_it_does",
         "crates/rava-host/src/database/tests.rs::transactions_commit_roll_back_and_never_commit_on_release",
-        "crates/rava-cli/tests/database.rs::a_program_migrates_writes_and_reads_a_database_on_both_engines"
+        "crates/rava-cli/tests/database.rs::a_program_migrates_writes_and_reads_a_database_on_both_engines",
+        "crates/rava-host/src/database/tests.rs::a_thousand_garbage_statements_leave_the_database_answering",
+        "crates/rava-cli/tests/database.rs::a_program_that_runs_into_failures_leaves_no_session_behind"
       ],
       "authority": "ravalang",
       "maintainer": "ravalang",
@@ -1777,7 +1779,8 @@
       "evidence": [
         "crates/rava-host/src/database/tests.rs::the_vfs_refuses_links_replaced_files_and_unselected_names",
         "crates/rava-host/src/database/tests.rs::a_storage_total_stops_growth_with_a_typed_limit",
-        "crates/rava-host/src/database/tests.rs::a_session_past_its_native_bytes_gets_the_typed_limit"
+        "crates/rava-host/src/database/tests.rs::a_session_past_its_native_bytes_gets_the_typed_limit",
+        "crates/rava-host/src/database/tests.rs::damaged_and_foreign_files_give_a_storage_failure_and_leave_no_session"
       ],
       "authority": "ravalang",
       "maintainer": "ravalang",
