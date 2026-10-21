@@ -224,14 +224,9 @@ impl Staging {
         Ok(result)
     }
 
-    /// The only Cargo configuration a build sees: offline, with crates.io
-    /// replaced by the plan's vendored directory, and SQLite's compile options.
+    /// The only Cargo configuration a build sees (`cargo_configuration_text`).
     pub fn cargo_configuration(&self, vendor: &Path) -> Result<(), NativeError> {
-        let text = format!(
-            "[source.crates-io]\nreplace-with = \"rava-vendored\"\n\n[source.rava-vendored]\ndirectory = {}\n\n[net]\noffline = true\n\n[env]\nLIBSQLITE3_FLAGS = {}\n",
-            toml_string(&vendor.to_string_lossy()),
-            toml_string(crate::database::SQLITE_FLAGS)
-        );
+        let text = cargo_configuration_text(vendor);
         let path = self.cargo_home.join("config.toml");
         let mut file = fs::OpenOptions::new()
             .write(true)
@@ -402,6 +397,16 @@ pub fn tree_size(path: &Path) -> u64 {
                 .sum()
         })
         .unwrap_or(0)
+}
+
+/// The Cargo configuration of every host-run Cargo step, a build's or a composition's
+/// resolution: offline, with crates.io replaced by `vendor`, and SQLite's compile options.
+pub(crate) fn cargo_configuration_text(vendor: &Path) -> String {
+    format!(
+        "[source.crates-io]\nreplace-with = \"rava-vendored\"\n\n[source.rava-vendored]\ndirectory = {}\n\n[net]\noffline = true\n\n[env]\nLIBSQLITE3_FLAGS = {}\n",
+        toml_string(&vendor.to_string_lossy()),
+        toml_string(crate::database::SQLITE_FLAGS)
+    )
 }
 
 fn toml_string(text: &str) -> String {

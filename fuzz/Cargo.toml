@@ -11,6 +11,10 @@ cargo-fuzz = true
 [workspace]
 members = ["."]
 
+# The workspace's SQLite package copy (third-party/libsqlite3-sys/PROVENANCE.md).
+[patch.crates-io]
+libsqlite3-sys = { path = "../third-party/libsqlite3-sys" }
+
 [dependencies]
 rava-format = { path = "../crates/rava-format" }
 rava-diagnostics = { path = "../crates/rava-diagnostics" }

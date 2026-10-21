@@ -682,6 +682,23 @@ impl Host {
         self.security.as_ref()
     }
 
+    /// The slot variables of the installed secret grants that are not revoked.
+    pub(crate) fn secret_slot_variables(&self) -> Vec<String> {
+        let Some(authority) = self.shared_authority() else {
+            return Vec::new();
+        };
+        lock(authority)
+            .grants
+            .values()
+            .filter_map(|state| match state {
+                GrantState::Secret(secret) if !secret.revoked => Some(secret),
+                _ => None,
+            })
+            .flat_map(|secret| secret.request.slots.iter())
+            .map(|slot| slot.credential_env.clone())
+            .collect()
+    }
+
     /// The extension resource table, created with the registered extensions
     /// when a secret grant is installed first.
     fn security_table(&mut self) -> Arc<Mutex<ExtensionResources>> {
@@ -808,6 +825,20 @@ impl Host {
                     "A key slot cannot select a provider credential name.",
                 ));
             }
+        }
+        // A slot's value reaches the program only through a secret-export grant, so its variable
+        // is never also an environment grant's name or an HTTP client credential.
+        if request.slots.iter().any(|slot| {
+            self.environment_selects(&slot.credential_env)
+                || self
+                    .http_credential_names()
+                    .any(|name| *name == slot.credential_env)
+        }) {
+            return Err(HostError::request(
+                &request.name,
+                "credential_env",
+                "A slot's environment variable cannot be selected by an environment grant or be an HTTP client credential.",
+            ));
         }
         let authority = self.authority();
         {

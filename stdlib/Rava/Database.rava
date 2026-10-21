@@ -239,7 +239,7 @@ public alias MigrationFailure to Failures.Failure of (MigrationIssue, MigrationC
 ## @cost
 ## Opening a session runs the profile's setup once; a reused session costs a check of its state.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -285,7 +285,7 @@ public def lease database(using grant of DatabaseGrant, wait of IO.Wait)
 ## @cost
 ## Linear in the SQL and parameter bytes, plus the engine's steps, all charged to the grant's work total.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -335,7 +335,7 @@ public def execute statement(
 ## @cost
 ## Linear in the SQL and parameter bytes; rows are paid as they are read.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -385,7 +385,7 @@ public def query rows(
 ## @cost
 ## Linear in the row's payload and column count.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -431,7 +431,7 @@ public def next row(in cursor of Cursor, wait of IO.Wait)
 ## @cost
 ## Linear in the drained rows' payload.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -477,7 +477,7 @@ public def finish rows(in cursor of Cursor, wait of IO.Wait)
 ## @cost
 ## Constant, plus the rollback.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -522,7 +522,7 @@ public def abandon rows(in cursor of Cursor)
 ## @cost
 ## Constant.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -572,7 +572,7 @@ public def begin transaction(
 ## @cost
 ## Constant, plus the engine's commit.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -618,7 +618,7 @@ public def commit transaction(in lease of Lease, wait of IO.Wait)
 ## @cost
 ## Constant, plus the engine's rollback.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -664,7 +664,7 @@ public def rollback transaction(in lease of Lease, wait of IO.Wait)
 ## @cost
 ## Constant.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -710,7 +710,7 @@ public def release database(in lease of Lease, wait of IO.Wait)
 ## @cost
 ## Constant, plus a rollback.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -1063,7 +1063,7 @@ public def at database column(at index of Index, failure of RowFailure)
 ## @cost
 ## Linear in the plan's SQL, plus the steps' engine work.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification
@@ -1113,7 +1113,7 @@ public def migration status(
 ## @cost
 ## Linear in the plan's SQL, plus the steps' engine work.
 ## @interoperability
-## SQLite 3.53.2 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
+## SQLite 3.54.1 compiled into the toolchain, opened through a pinned-folder VFS with rollback journals, synchronous EXTRA, foreign keys on and untrusted schemas. Placeholders are ?1 to ?n.
 ## @compatibility
 ## The labels, the parameter and result types, the issue cases and their order, and the commitment rules are public.
 ## @verification

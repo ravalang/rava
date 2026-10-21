@@ -86,9 +86,11 @@ pub(crate) const HISTORY_TABLE: &str = "__rava_migration_history";
 pub(crate) const VERSION_TABLE: &str = "__rava_migration_version";
 
 /// Whether a column default reaches clock, randomness or connection history: one of its
-/// identifiers, outside string and blob literals, is a refused function or a `CURRENT_*`
-/// keyword. SQLite codes a default into each insert without asking the authorizer, so such a
-/// table is refused where it is made and where a session first meets it.
+/// identifiers, outside string and blob literals and comments, is a refused function or a
+/// `CURRENT_*` keyword. SQLite codes a default into each insert without asking the authorizer, so
+/// such a table is refused where it is made and where a session first meets it. SQLite keeps a
+/// default's comments in the schema, and text this scanner cannot close (a literal, quoted name
+/// or block comment without its end) is refused rather than read past.
 pub(crate) fn forbidden_default(expression: &str) -> bool {
     let refused = |name: &str| {
         REFUSED_FUNCTIONS
@@ -99,10 +101,38 @@ pub(crate) fn forbidden_default(expression: &str) -> bool {
     while let Some(character) = characters.next() {
         let closing = match character {
             '\'' => {
+                let mut closed = false;
                 while let Some(next) = characters.next() {
                     if next == '\'' && characters.next_if_eq(&'\'').is_none() {
+                        closed = true;
                         break;
                     }
+                }
+                if !closed {
+                    return true;
+                }
+                continue;
+            }
+            '-' if characters.next_if_eq(&'-').is_some() => {
+                for next in characters.by_ref() {
+                    if next == '\n' {
+                        break;
+                    }
+                }
+                continue;
+            }
+            '/' if characters.next_if_eq(&'*').is_some() => {
+                let mut previous = ' ';
+                let mut closed = false;
+                for next in characters.by_ref() {
+                    if previous == '*' && next == '/' {
+                        closed = true;
+                        break;
+                    }
+                    previous = next;
+                }
+                if !closed {
+                    return true;
                 }
                 continue;
             }
@@ -113,11 +143,17 @@ pub(crate) fn forbidden_default(expression: &str) -> bool {
         };
         let mut name = String::new();
         if let Some(closing) = closing {
+            let mut closed = false;
             while let Some(next) = characters.next() {
-                if next == closing && characters.next_if_eq(&closing).is_none() {
+                if next == closing && (closing == ']' || characters.next_if_eq(&closing).is_none())
+                {
+                    closed = true;
                     break;
                 }
                 name.push(next);
+            }
+            if !closed {
+                return true;
             }
         } else if character.is_ascii_alphabetic() || character == '_' {
             name.push(character);
@@ -220,6 +256,10 @@ pub(crate) struct Meter {
     pub reason: AtomicU8,
     /// Set by the progress handler when the work total ran out.
     pub exhausted: AtomicBool,
+    /// Set by the authorizer when it refuses an action of the statement being prepared. SQLite
+    /// reports a refused function as a plain error and a refused read as an authorization
+    /// error; both are `Denied`.
+    pub refused: AtomicBool,
     /// The deadline of the running command, which the busy handler waits within.
     pub deadline: std::sync::Mutex<Option<Instant>>,
 }
@@ -312,6 +352,7 @@ impl Migrator<'_> {
     /// Run one rowless migration statement under the migration subset.
     pub(crate) fn step(&self, sql: &str) -> Result<(), DatabaseFailure> {
         self.mode.store(MIGRATION, Ordering::Release);
+        self.meter.refused.store(false, Ordering::Release);
         let result = (|| {
             let mut statement = self
                 .connection
@@ -532,7 +573,9 @@ fn failure(
         rusqlite::Error::SqliteFailure(failure, _)
         | rusqlite::Error::SqlInputError { error: failure, .. } => {
             let extended = failure.extended_code;
+            let refused = meter.refused.swap(false, Ordering::AcqRel);
             let issue = match extended & 0xff {
+                ffi::SQLITE_ERROR if refused => DatabaseIssue::Denied,
                 ffi::SQLITE_BUSY if extended == ffi::SQLITE_BUSY_SNAPSHOT => {
                     DatabaseIssue::Conflict
                 }
@@ -653,6 +696,7 @@ fn prepare<'c>(
             DatabaseIssue::LimitExceeded(DatabaseLimit::Work),
         ));
     }
+    meter.refused.store(false, Ordering::Release);
     let mut prepared = connection
         .prepare(&statement.sql)
         .map_err(|error| failure(operation, &error, meter))?;
@@ -848,15 +892,20 @@ impl Session {
                         )
                         .map_err(|error| failure(acquire, &error, &meter))?;
                     let decided = mode.clone();
+                    let refusals = meter.clone();
                     let mut created = None;
                     connection
                         .authorizer(Some(move |context: AuthContext<'_>| {
-                            authorize(
+                            let decision = authorize(
                                 context,
                                 decided.load(Ordering::Acquire),
                                 rights,
                                 &mut created,
-                            )
+                            );
+                            if matches!(decision, Authorization::Deny) {
+                                refusals.refused.store(true, Ordering::Release);
+                            }
+                            decision
                         }))
                         .map_err(|error| failure(acquire, &error, &meter))?;
                     if refused_default(&connection)

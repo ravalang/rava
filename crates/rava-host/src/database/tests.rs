@@ -274,13 +274,7 @@ fn each_statement_needs_the_rights_for_what_it_does() {
             true => rows(&host, lease, sql).unwrap_err(),
             false => execute(&host, lease, sql, vec![]).unwrap_err(),
         };
-        assert!(
-            matches!(
-                failure.issue,
-                DatabaseIssue::Denied | DatabaseIssue::InvalidStatement
-            ),
-            "{sql}: {failure:?}"
-        );
+        assert_eq!(failure.issue, DatabaseIssue::Denied, "{sql}: {failure:?}");
     }
     host.database_close(lease, 1).unwrap();
     assert!(
@@ -2452,8 +2446,19 @@ fn a_default_reaching_the_clock_randomness_or_history_is_refused() {
         "(\"datetime\"('now'))",
         "([julianday]('now'))",
         "(abs(changes()))",
+        // SQLite keeps a default's comments, and a quote inside one must not hide what follows.
+        "/* ' */ random()",
+        "-- '\n random()",
+        "/* \" */ random()",
+        "/*[*/ datetime('now')",
+        "/* ` */ (unixepoch())",
+        // Text the scanner cannot close is refused rather than read past.
+        "'unclosed",
+        "/* unclosed",
+        "\"unclosed",
+        "[unclosed",
     ] {
-        assert!(forbidden_default(refused), "{refused}");
+        assert!(forbidden_default(refused), "{refused:?}");
     }
     for admitted in [
         "0",
@@ -2466,6 +2471,8 @@ fn a_default_reaching_the_clock_randomness_or_history_is_refused() {
         "(1 + 2)",
         "(abs(-3))",
         "('a' || 'b')",
+        "(1 /* random() */)",
+        "-- datetime('now')\n 2",
     ] {
         assert!(!forbidden_default(admitted), "{admitted}");
     }
@@ -2483,6 +2490,17 @@ fn a_default_reaching_the_clock_randomness_or_history_is_refused() {
     ]);
     let failure = host
         .database_migrate(store, stamped, true, SOON, &cancellation)
+        .unwrap_err();
+    assert!(format!("{failure:?}").contains("Denied"), "{failure:?}");
+    let commented = plan(&[
+        ITEMS,
+        (
+            "commented",
+            "CREATE TABLE commented (x INTEGER, r INTEGER DEFAULT (/* ' */ random()))",
+        ),
+    ]);
+    let failure = host
+        .database_migrate(store, commented, true, SOON, &cancellation)
         .unwrap_err();
     assert!(format!("{failure:?}").contains("Denied"), "{failure:?}");
     let constant = plan(&[
@@ -2517,6 +2535,26 @@ fn a_default_reaching_the_clock_randomness_or_history_is_refused() {
 #[test]
 fn the_linked_engine_has_the_recorded_compile_options() {
     assert!(super::sqlite_vfs::recorded_engine());
+    // The linked engine is the one the SQLite record names.
+    let record: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../stdlib/backends.json"
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let engine = record["backends"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["crate"] == "libsqlite3-sys")
+        .unwrap()["engine"]
+        .clone();
+    assert_eq!(
+        Some(super::sqlite_vfs::linked_source_id().as_str()),
+        engine["source_id"].as_str()
+    );
     let config = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../.cargo/config.toml"
@@ -2526,4 +2564,43 @@ fn the_linked_engine_has_the_recorded_compile_options() {
         config.contains(&format!("LIBSQLITE3_FLAGS = \"{}\"", super::SQLITE_FLAGS)),
         "the workspace's Cargo configuration carries SQLITE_FLAGS"
     );
+}
+
+/// Every session asks the drive itself to flush a commit (`fullfsync`): on macOS a plain `fsync`
+/// leaves the data in the drive's cache.
+#[test]
+fn every_session_flushes_commits_to_the_drive() {
+    let folder = Folder::new();
+    let mut host = host();
+    let store = prepared(&mut host, &folder);
+    let cancellation = Cancellation::default();
+    let operation = DatabaseOperation::Migrate;
+    let state = host.database_state(store, operation).unwrap();
+    let (name, create) = match (&state.selected, state.policy.single()) {
+        (Some((name, create)), _) => (name.clone(), *create),
+        (None, Some(name)) => (name.to_owned(), false),
+        (None, None) => unreachable!("the grant selects one database"),
+    };
+    let active = host.file_active(store, Kind::Database).unwrap();
+    let mut session = host
+        .database_session(
+            &state,
+            name,
+            create,
+            SOON,
+            &cancellation,
+            &active,
+            operation,
+        )
+        .unwrap();
+    let fullfsync = session
+        .migrate(
+            Instant::now() + Duration::from_secs(10),
+            &|| false,
+            |migrator| migrator.count("PRAGMA fullfsync"),
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(fullfsync, 1);
+    let _ = session.discard(None);
 }

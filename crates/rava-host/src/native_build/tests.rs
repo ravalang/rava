@@ -3,7 +3,7 @@
 use super::{
     identity::OutputRoot,
     run::{BuildRequest, run_build},
-    staging::{InputSources, remove_tree},
+    staging::{InputSources, cargo_configuration_text, remove_tree},
     supervisor::{self, Remaining, StepCommand},
     trust_root::TrustRoot,
 };
@@ -895,4 +895,21 @@ fn steps_see_only_their_declared_environment() {
         "{names:?}"
     );
     assert!(names.contains("DECLARED") && !names.contains("HOME"));
+}
+
+/// Every Cargo step the host runs, a build's and a composition's resolution, compiles SQLite with
+/// Rava.Database's options; a build without them could not open a database.
+#[test]
+fn every_host_cargo_configuration_sets_the_sqlite_compile_options() {
+    let text = cargo_configuration_text(Path::new("/vendor/dir"));
+    let configuration: toml::Value = toml::from_str(&text).unwrap();
+    assert_eq!(
+        configuration["env"]["LIBSQLITE3_FLAGS"].as_str(),
+        Some(crate::database::SQLITE_FLAGS)
+    );
+    assert_eq!(
+        configuration["source"]["rava-vendored"]["directory"].as_str(),
+        Some("/vendor/dir")
+    );
+    assert_eq!(configuration["net"]["offline"].as_bool(), Some(true));
 }

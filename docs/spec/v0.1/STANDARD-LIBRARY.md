@@ -969,7 +969,7 @@ cookies or decompression, and one deadline from the `wait` covers it within phas
 
 ## Databases
 
-`Rava.Database` opens SQLite 3.53.2 databases under a `DatabaseGrant`, which a launch gives
+`Rava.Database` opens SQLite 3.54.1 databases under a `DatabaseGrant`, which a launch gives
 with a `database` grant (`docs/guides/GRANTS.md`). Its effectful operations require
 `[FileRead, FileWrite, Network, State]`, the same ceiling for every driver.
 

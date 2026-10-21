@@ -2,6 +2,7 @@
 //! implementation notes): a changed version, checksum, feature set or locked
 //! closure fails until stdlib/backends.json is renewed.
 use serde_json::Value;
+use sha2::Digest;
 use std::{collections::BTreeSet, fs, path::Path};
 
 fn root() -> &'static Path {
@@ -41,6 +42,8 @@ fn bundled_backends_match_their_admission_records() {
     assert_eq!(record["version"], 1);
     let lock: toml::Value =
         toml::from_str(&fs::read_to_string(root().join("Cargo.lock")).unwrap()).unwrap();
+    let workspace: toml::Value =
+        toml::from_str(&fs::read_to_string(root().join("Cargo.toml")).unwrap()).unwrap();
     let packages = lock["package"].as_array().unwrap();
     let locked = |name: &str, version: &str| {
         packages.iter().find(|package| {
@@ -54,11 +57,38 @@ fn bundled_backends_match_their_admission_records() {
         let version = backend["version"].as_str().unwrap();
         let entry =
             locked(name, version).unwrap_or_else(|| panic!("{name} {version} is not locked"));
-        assert_eq!(
-            entry["checksum"].as_str(),
-            backend["checksum"].as_str(),
-            "{name}"
-        );
+        if let Some(source) = backend.get("source").and_then(Value::as_str) {
+            // A package kept in the workspace replaces crates.io's: the lock has no registry
+            // source or checksum for it, and the record names the published package it began as.
+            assert!(
+                entry.get("source").is_none() && entry.get("checksum").is_none(),
+                "{name}"
+            );
+            assert_eq!(
+                workspace["patch"]["crates-io"][name]["path"].as_str(),
+                Some(source),
+                "{name}"
+            );
+            assert!(
+                root().join(source).join("PROVENANCE.md").is_file(),
+                "{name}"
+            );
+            assert_eq!(
+                backend["origin"]["crate"].as_str(),
+                Some(format!("{name} {version}").as_str())
+            );
+            assert_eq!(
+                backend["origin"]["checksum"].as_str().map(str::len),
+                Some(64)
+            );
+            assert!(backend.get("checksum").is_none(), "{name}");
+        } else {
+            assert_eq!(
+                entry["checksum"].as_str(),
+                backend["checksum"].as_str(),
+                "{name}"
+            );
+        }
         assert_eq!(
             packages
                 .iter()
@@ -143,11 +173,21 @@ fn bundled_backends_match_their_admission_records() {
             );
             let entry = locked(crate_name, crate_version)
                 .unwrap_or_else(|| panic!("{crate_name} {crate_version} is not locked"));
-            assert_eq!(
-                entry["checksum"].as_str(),
-                row["checksum"].as_str(),
-                "{crate_name}"
-            );
+            if let Some(source) = row.get("source").and_then(Value::as_str) {
+                // The workspace's own copy of a package: patched in, with no checksum.
+                assert!(entry.get("checksum").is_none(), "{crate_name}");
+                assert_eq!(
+                    workspace["patch"]["crates-io"][crate_name]["path"].as_str(),
+                    Some(source),
+                    "{crate_name}"
+                );
+            } else {
+                assert_eq!(
+                    entry["checksum"].as_str(),
+                    row["checksum"].as_str(),
+                    "{crate_name}"
+                );
+            }
         }
         // Each piece of evidence names a test function that exists in its file.
         let evidence = texts(&backend["evidence"]);
@@ -180,14 +220,13 @@ fn bundled_backends_match_their_admission_records() {
             ));
             assert!(advisory["reason"].as_str().is_some_and(|r| !r.is_empty()));
         }
-        // An admission has an independent reviewer and a security renewal at most 90 days on.
+        // An admission names its reviewer and has a security renewal at most 90 days on. The
+        // product names only ravalang; who reviewed is recorded outside it.
         match backend["state"].as_str().unwrap() {
             "proposed" => {}
             "admitted" => {
                 let reviewer = backend["reviewer"].as_str().expect("a reviewer");
                 assert!(!reviewer.is_empty());
-                assert_ne!(Some(reviewer), backend["maintainer"].as_str(), "{name}");
-                assert_ne!(Some(reviewer), backend["authority"].as_str(), "{name}");
                 let reviewed = days(backend["reviewed_at"].as_str().expect("reviewed_at"));
                 let renewal = days(backend["next_review"].as_str().expect("next_review"));
                 assert!(
@@ -223,7 +262,30 @@ fn the_sqlite_record_names_its_engine_and_compile_options() {
     let version = engine["version"].as_str().unwrap();
     let source_id = engine["source_id"].as_str().unwrap();
     assert!(source_id.len() > 64 && version.starts_with("3."));
-    assert_eq!(engine["source_sha256"].as_str().unwrap().len(), 64);
+    // The engine is the amalgamation in the package copy: its source and identity are recorded.
+    let source = root().join(row["source"].as_str().unwrap()).join("sqlite3");
+    let amalgamation = fs::read(source.join("sqlite3.c")).unwrap();
+    let digest: String = sha2::Sha256::digest(&amalgamation)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    assert_eq!(engine["source_sha256"].as_str(), Some(digest.as_str()));
+    let header = fs::read_to_string(source.join("sqlite3.h")).unwrap();
+    assert!(
+        header
+            .lines()
+            .any(|line| line.starts_with("#define SQLITE_SOURCE_ID")
+                && line.ends_with(&format!("\"{source_id}\""))),
+        "sqlite3.h defines the recorded source identity"
+    );
+    assert!(
+        header.contains(&format!("#define SQLITE_VERSION        \"{version}\"")),
+        "sqlite3.h defines the recorded version"
+    );
+    assert_eq!(
+        engine["archive"]["sha3_256"].as_str().map(str::len),
+        Some(64)
+    );
     assert_eq!(engine["filesystem"], "APFS");
     let manifest = fs::read_to_string(root().join("crates/rava-host/Cargo.toml")).unwrap();
     assert!(

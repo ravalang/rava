@@ -3,3 +3,5 @@ stdlib/unicode/** whitespace=-blank-at-eof,-blank-at-eol
 # Third-party licence texts and Apple's text stub fixture keep their exact upstream bytes.
 docs/third-party/** whitespace=-blank-at-eof,-blank-at-eol
 tools/fixtures/configuration-host/*.tbd whitespace=-blank-at-eof,-blank-at-eol
+# The SQLite package copy keeps its exact upstream bytes.
+third-party/** whitespace=-blank-at-eof,-blank-at-eol

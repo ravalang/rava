@@ -151,6 +151,17 @@ impl Host {
                 "An environment grant cannot select an HTTP client credential name.",
             ));
         }
+        if self
+            .secret_slot_variables()
+            .iter()
+            .any(|name| request.names.contains(name))
+        {
+            return Err(HostError::request(
+                &request.name,
+                "names",
+                "An environment grant cannot select a secret slot's variable.",
+            ));
+        }
         if let Some((index, entry)) = self.entries.iter().enumerate().find(|(index, entry)| {
             entry.request.name == request.name
                 && entry.active.load(Ordering::Acquire)

@@ -1323,7 +1323,24 @@
         "crates/rava-host/src/http_client.rs::tests::an_upload_streams_with_and_without_a_stated_length",
         "crates/rava-cli/tests/http_client.rs::a_request_round_trips_and_the_host_owns_the_framing_on_both_engines",
         "crates/rava-host/src/policy/tests.rs::an_http_credential_cannot_reach_the_program_through_another_grant",
-        "crates/rava-host/src/http_client.rs::tests::an_environment_grant_and_an_http_credential_never_share_a_variable"
+        "crates/rava-host/src/http_client.rs::tests::environment_grants_secret_slots_and_http_credentials_never_share_a_variable"
+      ],
+      "advisories": [
+        {
+          "id": "RUSTSEC-2026-0338",
+          "verdict": "not affected",
+          "reason": "quinn-proto is locked only through reqwest's weak quinn features, which Rava does not enable; it is compiled for no target."
+        },
+        {
+          "id": "RUSTSEC-2026-0340",
+          "verdict": "not affected",
+          "reason": "quinn-proto is locked only through reqwest's weak quinn features, which Rava does not enable; it is compiled for no target."
+        },
+        {
+          "id": "RUSTSEC-2026-0343",
+          "verdict": "not affected",
+          "reason": "quinn-proto is locked only through reqwest's weak quinn features, which Rava does not enable; it is compiled for no target."
+        }
       ],
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
@@ -1849,7 +1866,7 @@
         {
           "crate": "libsqlite3-sys",
           "version": "0.38.2",
-          "checksum": "f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8"
+          "source": "third-party/libsqlite3-sys"
         },
         {
           "crate": "pkg-config",
@@ -1893,7 +1910,11 @@
     {
       "crate": "libsqlite3-sys",
       "version": "0.38.2",
-      "checksum": "f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8",
+      "source": "third-party/libsqlite3-sys",
+      "origin": {
+        "crate": "libsqlite3-sys 0.38.2",
+        "checksum": "f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8"
+      },
       "dependent": "rava-host",
       "default_features": false,
       "features": [
@@ -1927,19 +1948,27 @@
         }
       ],
       "license": "MIT",
-      "purpose": "SQLite 3.53.2 compiled from the bundled amalgamation with LIBSQLITE3_FLAGS from .cargo/config.toml (no URI filenames, no extension loading, temporary data in memory, no worker threads or memory maps, untrusted schemas, synchronous EXTRA, no double-quoted string literals); the pinned-folder VFS and the paired allocator are written against it",
+      "purpose": "SQLite 3.54.1 compiled from the amalgamation in the workspace's copy of the package (third-party/libsqlite3-sys, PROVENANCE.md there) with LIBSQLITE3_FLAGS from .cargo/config.toml (no URI filenames, no extension loading, temporary data in memory, no worker threads or memory maps, untrusted schemas, synchronous EXTRA, no double-quoted string literals, no full-text, R-Tree, statistics, soundex or column metadata modules); the pinned-folder VFS and the paired allocator are written against it",
       "evidence": [
         "crates/rava-host/src/database/tests.rs::the_vfs_refuses_links_replaced_files_and_unselected_names",
         "crates/rava-host/src/database/tests.rs::a_storage_total_stops_growth_with_a_typed_limit",
         "crates/rava-host/src/database/tests.rs::a_session_past_its_native_bytes_gets_the_typed_limit",
         "crates/rava-host/src/database/tests.rs::damaged_and_foreign_files_give_a_storage_failure_and_leave_no_session",
         "crates/rava-host/src/database/tests.rs::a_discarded_session_leaves_another_sessions_lock_in_place",
-        "crates/rava-host/src/database/tests.rs::the_linked_engine_has_the_recorded_compile_options"
+        "crates/rava-host/src/database/tests.rs::the_linked_engine_has_the_recorded_compile_options",
+        "crates/rava-host/src/database/sqlite_vfs.rs::tests::reading_and_writing_opens_keep_their_own_primary",
+        "crates/rava-host/src/database/tests.rs::every_session_flushes_commits_to_the_drive",
+        "crates/rava-host/src/native_build/tests.rs::every_host_cargo_configuration_sets_the_sqlite_compile_options"
       ],
       "engine": {
-        "version": "3.53.2",
-        "source_id": "2026-06-03 19:12:13 d6e03d8c777cfa2d35e3b60d8ec3e0187f3e9f99d8e2ee9cac695fd6fcdf1a24",
-        "source_sha256": "0a409f1633283fa31a9126b11fbfd64a1991c5d30defad07e5745d4667f5e23d",
+        "version": "3.54.1",
+        "source_id": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+        "source_sha256": "0c657666d819f261cc4007526ad57e1669de9949df7a8ea847aa284a2bf0ee52",
+        "archive": {
+          "name": "sqlite-amalgamation-3540100.zip",
+          "bytes": 2990966,
+          "sha3_256": "92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30"
+        },
         "compile_options": "-USQLITE_USE_URI -USQLITE_ENABLE_LOAD_EXTENSION -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_TEMP_STORE=3 -DSQLITE_MAX_WORKER_THREADS=0 -DSQLITE_MAX_MMAP_SIZE=0 -DSQLITE_TRUSTED_SCHEMA=0 -DSQLITE_DEFAULT_SYNCHRONOUS=3 -DSQLITE_DQS=0 -USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB -USQLITE_ENABLE_STAT4 -USQLITE_SOUNDEX -USQLITE_ENABLE_COLUMN_METADATA",
         "filesystem": "APFS"
       },

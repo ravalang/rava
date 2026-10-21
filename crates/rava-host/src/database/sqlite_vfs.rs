@@ -104,17 +104,14 @@ fn pinned() -> &'static Mutex<BTreeMap<(u64, u64), Pinned>> {
 }
 
 /// Count one more user of `identity`, taking ownership of `fd`, and return the descriptor whose
-/// `/dev/fd` path the unix VFS opens: a writing open needs a writable one, a reading open takes
-/// either.
+/// `/dev/fd` path the unix VFS opens: a writing open takes the writable one and a reading open the
+/// read-only one. Opening `/dev/fd/N` duplicates N with N's access mode, so a reading session
+/// never borrows a writable descriptor.
 fn pin(identity: (u64, u64), fd: c_int, write: bool) -> c_int {
     let mut table = pinned().lock().unwrap_or_else(|e| e.into_inner());
     let entry = table.entry(identity).or_default();
     entry.users += 1;
-    let existing = if write {
-        entry.write
-    } else {
-        entry.read.or(entry.write)
-    };
+    let existing = if write { entry.write } else { entry.read };
     match existing {
         Some(primary) => {
             entry.parked.push(fd);
@@ -245,6 +242,15 @@ pub(crate) fn recorded_engine() -> bool {
     // SAFETY: each option is a valid NUL-terminated string.
     let used = |option: &&CStr| unsafe { ffi::sqlite3_compileoption_used(option.as_ptr()) } != 0;
     PRESENT.iter().all(used) && !ABSENT.iter().any(used)
+}
+
+/// The linked SQLite's `SQLITE_SOURCE_ID`, which names its exact check-in.
+#[cfg(test)]
+pub(crate) fn linked_source_id() -> String {
+    // SAFETY: `sqlite3_sourceid` returns a static NUL-terminated string.
+    unsafe { CStr::from_ptr(ffi::sqlite3_sourceid()) }
+        .to_string_lossy()
+        .into_owned()
 }
 
 /// The context and file a filename names, refusing every other form.
@@ -728,4 +734,45 @@ unsafe extern "C" fn sector_size(file: *mut ffi::sqlite3_file) -> c_int {
 
 unsafe extern "C" fn device_characteristics(file: *mut ffi::sqlite3_file) -> c_int {
     inner!(file, xDeviceCharacteristics)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A reading open never gets a writable descriptor: opening `/dev/fd/N` keeps N's access
+    /// mode, so the read and write primaries stay apart, and the entry ends with the last user.
+    #[test]
+    fn reading_and_writing_opens_keep_their_own_primary() {
+        let folder = std::env::temp_dir().join(format!("rava-vfs-pin-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("one.db");
+        std::fs::write(&path, b"").unwrap();
+        let name = CString::new(path.to_str().unwrap()).unwrap();
+        // SAFETY: `name` is NUL-terminated; each descriptor is handed to `pin`, which owns it.
+        let open = |flags| unsafe { libc::open(name.as_ptr(), flags | libc::O_CLOEXEC) };
+        let writing = open(libc::O_RDWR);
+        let reading = open(libc::O_RDONLY);
+        let later = open(libc::O_RDONLY);
+        // SAFETY: `writing` is open.
+        let stat = unsafe {
+            let mut stat: libc::stat = std::mem::zeroed();
+            assert_eq!(libc::fstat(writing, &mut stat), 0);
+            stat
+        };
+        let identity = (stat.st_dev as u64, stat.st_ino as u64);
+        assert_eq!(pin(identity, writing, true), writing);
+        assert_eq!(pin(identity, reading, false), reading);
+        assert_eq!(pin(identity, later, false), reading);
+        // SAFETY: probing whether a descriptor is still open.
+        let open_now = |fd| unsafe { libc::fcntl(fd, libc::F_GETFD) } != -1;
+        unpin(identity);
+        unpin(identity);
+        assert!(open_now(writing) && open_now(reading) && open_now(later));
+        // The last user closes all three; another test thread may reuse the numbers at once,
+        // so their closing is not probed here.
+        unpin(identity);
+        assert!(!pinned().lock().unwrap().contains_key(&identity));
+        let _ = std::fs::remove_dir_all(&folder);
+    }
 }

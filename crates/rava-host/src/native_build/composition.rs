@@ -225,8 +225,9 @@ fn generate(request: &CompositionRequest<'_>) -> Result<(), NativeError> {
         "\"runtime\"".into(),
         "\"runner\"".into(),
     ];
+    // The SDK's SQLite package copy replaces crates.io's, as in the Rava workspace.
     let mut patches = String::from(
-        "rava-adapter-sdk = { path = \"../dependency/sdk/crates/rava-adapter-sdk\" }\n",
+        "rava-adapter-sdk = { path = \"../dependency/sdk/crates/rava-adapter-sdk\" }\nlibsqlite3-sys = { path = \"../dependency/sdk/third-party/libsqlite3-sys\" }\n",
     );
     let mut set_dependencies = String::from("rava-adapter-sdk = \"1\"\n");
     let mut composed = Vec::with_capacity(request.adapters.len());
@@ -381,11 +382,7 @@ fn resolve(
     fs::create_dir_all(&home).map_err(|error| host_failure(error.to_string()))?;
     fs::write(
         home.join("config.toml"),
-        format!(
-            "[source.crates-io]\nreplace-with = \"rava-vendored\"\n\n[source.rava-vendored]\ndirectory = {}\n\n[net]\noffline = true\n\n[env]\nLIBSQLITE3_FLAGS = {}\n",
-            toml_string(&dependency.join(SDK_ALIAS).join("vendor").to_string_lossy()),
-            toml_string(crate::database::SQLITE_FLAGS)
-        ),
+        super::staging::cargo_configuration_text(&dependency.join(SDK_ALIAS).join("vendor")),
     )
     .map_err(|error| host_failure(error.to_string()))?;
     let manifest = inputs.join("own/Cargo.toml");

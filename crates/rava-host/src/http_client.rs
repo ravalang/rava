@@ -180,6 +180,16 @@ impl Host {
                     "An environment grant selects this credential's variable; a credential's value never reaches the program.",
                 ));
             }
+            if self
+                .secret_slot_variables()
+                .contains(&credential.credential_env)
+            {
+                return Err(HostError::request(
+                    name,
+                    "credentials",
+                    "A secret slot reads this credential's variable; a credential's value never reaches the program.",
+                ));
+            }
             let value = environment(&credential.credential_env).ok_or_else(|| {
                 HostError::request(
                     name,
@@ -247,7 +257,7 @@ impl Host {
     }
 
     /// Whether an active environment grant selects `variable`.
-    fn environment_selects(&self, variable: &str) -> bool {
+    pub(crate) fn environment_selects(&self, variable: &str) -> bool {
         self.environments.iter().any(|(index, snapshot)| {
             self.entries
                 .get(*index)
@@ -2014,7 +2024,7 @@ mod tests {
     }
 
     #[test]
-    fn an_environment_grant_and_an_http_credential_never_share_a_variable() {
+    fn environment_grants_secret_slots_and_http_credentials_never_share_a_variable() {
         let mut policy = local(1);
         policy.credentials = vec![Credential {
             origin: Origin::parse("http://127.0.0.1:1").unwrap(),
@@ -2055,7 +2065,43 @@ mod tests {
         // The environment grant first, then the credential.
         let mut host = io_host();
         host.environment_grant_with(settings(), &values).unwrap();
-        assert!(host.http_grant_with("api", policy, token).is_err());
+        assert!(host.http_grant_with("api", policy.clone(), token).is_err());
+        // A secret slot on the credential's variable is refused in either order, since a
+        // secret-export grant would hand its value to the program.
+        let secrets = || crate::security::SecretRequest {
+            name: "keys".into(),
+            slots: vec![crate::security::SecretSlot {
+                name: "token".into(),
+                purpose: crate::security::Purpose::Secret,
+                credential_env: "TEST_TOKEN".into(),
+                encoding: crate::security::Encoding::Utf8,
+                uses: vec![],
+            }],
+            create: vec![],
+            maximum_live_handles: 8,
+            maximum_live_bytes: 4096,
+            maximum_operations: 100,
+            maximum_password_operations: 4,
+            maximum_in_flight: 4,
+        };
+        let mut host = io_host();
+        host.http_grant_with("api", policy.clone(), token).unwrap();
+        let error = host.secret_grant_with(secrets(), &values).unwrap_err();
+        assert!(
+            format!("{error:?}").contains("HTTP client credential"),
+            "{error:?}"
+        );
+        let mut host = io_host();
+        host.secret_grant_with(secrets(), &values).unwrap();
+        let error = host.http_grant_with("api", policy, token).unwrap_err();
+        assert!(format!("{error:?}").contains("secret slot"), "{error:?}");
+        // And a secret slot and an environment grant never share a variable either.
+        let mut host = io_host();
+        host.secret_grant_with(secrets(), &values).unwrap();
+        assert!(host.environment_grant_with(settings(), &values).is_err());
+        let mut host = io_host();
+        host.environment_grant_with(settings(), &values).unwrap();
+        assert!(host.secret_grant_with(secrets(), &values).is_err());
     }
 
     #[test]
