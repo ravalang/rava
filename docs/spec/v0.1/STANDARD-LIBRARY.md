@@ -334,7 +334,9 @@ immutable sharing, task transfer and equality. Their storage remains opaque.
 or `InvalidEncoding(index(N))`, with the zero-based index N in ungrouped decimal.
 
 `Rava.Failure` exports `Failure with any E, C`, an ordinary record with fields
-`reason of E` and `context of C`. It adds no automatic printing, retry or authority.
+`reason of E` and `context of C`, and `Origin`, a record of `source of String`, `line of Nat`
+and `column of Nat` that names where in the program's own source a failing call came from. It
+adds no automatic printing, retry or authority.
 Library and tooling diagnostics project registered typed evidence through the
 shared bounded diagnostic model. Public functions continue to return their
 ordinary typed values and Outcomes.
@@ -980,7 +982,11 @@ with a `database` grant (`docs/guides/GRANTS.md`). Its effectful operations requ
   and `close database` discards it, rolling back an open transaction and never committing.
 - Every one of these consumes its lease or cursor and returns a fresh one, and a failure
   settles the session before it returns, keeping what is known of commitment: `NotSubmitted`,
-  `InTransaction`, `Committed`, `RolledBack` or `Unknown`.
+  `InTransaction`, `Committed`, `RolledBack` or `Unknown`. Its `DatabaseContext` also gives
+  SQLite's symbolic `code`, the `sql_offset` where SQLite found an error in the statement's text
+  when it gives one, the `origin` of the call (a `Rava.Failure.Origin`: the program's own source,
+  line and column of the nearest call outside the bundled library) and its cleanup failures. It
+  never holds the SQL, a bound value or the database's path.
 - `column value`, `named column`, `column integer`, `column string`, `column bytes`,
   `column decimal` and `at database column` read rows without any effect.
 - `migration status` and `apply migrations` run a plan of named steps, each step with its

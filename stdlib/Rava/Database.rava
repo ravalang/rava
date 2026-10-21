@@ -171,6 +171,8 @@ public type DatabaseContext has
   commitment of Commitment
   delivered_rows of Nat
   code of Option of String
+  sql_offset of Option of Nat
+  origin of Failures.Origin
   cleanup of List of CleanupFailure
 
 public alias DatabaseFailure to Failures.Failure of (DatabaseIssue, DatabaseContext)

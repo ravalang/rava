@@ -194,6 +194,8 @@ struct Machine<'a> {
     input: Vec<Vec<u8>>,
     /// Stack depths where nested evaluations (adapter callbacks) return.
     nested: Vec<usize>,
+    /// Whether each function is the program's own rather than the bundled library's.
+    own: Vec<bool>,
 }
 fn invalid(check: checks::Check) -> Failure {
     Failure::InvalidCore(check)
@@ -371,7 +373,8 @@ fn prepare_machine<'a>(
         program,
         runtime: Runtime::with_heap_budget(config.runtime, config.heap_bytes)
             .with_task_limits(config.tasks)
-            .with_budgets(config.budgets),
+            .with_budgets(config.budgets)
+            .with_program_sources(program.sources().to_vec()),
         config,
         stack: Vec::new(),
         register_count: 0,
@@ -379,6 +382,11 @@ fn prepare_machine<'a>(
         location: None,
         input,
         nested: Vec::new(),
+        own: program
+            .functions()
+            .iter()
+            .map(|function| !program.is_bundled(function.span))
+            .collect(),
     };
     machine
         .runtime
@@ -677,17 +685,20 @@ impl Machine<'_> {
                     callback_result: program.functions()[dispatcher.0].result_type.native_kind(),
                     until_imperfect: *until_imperfect,
                 };
+                let own = self.own.clone();
                 self.runtime.run_task_batch(call, |runtime, closure| {
                     let mut machine = Machine {
                         program,
                         config,
-                        runtime: std::mem::take(runtime),
+                        runtime: std::mem::take(runtime)
+                            .with_program_sources(program.sources().to_vec()),
                         stack: vec![],
                         register_count: 0,
                         statistics: Statistics::default(),
                         location: None,
                         input: Vec::new(),
                         nested: Vec::new(),
+                        own: own.clone(),
                     };
                     let result = (|| {
                         machine.new_frame(dispatcher, &[closure], None)?;
@@ -737,17 +748,20 @@ impl Machine<'_> {
                     ports: callee.parameters[1].ty.native_kind(),
                     callback_result: callee.result_type.native_kind(),
                 };
+                let own = self.own.clone();
                 self.runtime.run_workers(call, |runtime, closure, ports| {
                     let mut machine = Machine {
                         program,
                         config,
-                        runtime: std::mem::take(runtime),
+                        runtime: std::mem::take(runtime)
+                            .with_program_sources(program.sources().to_vec()),
                         stack: vec![],
                         register_count: 0,
                         statistics: Statistics::default(),
                         location: None,
                         input: Vec::new(),
                         nested: Vec::new(),
+                        own: own.clone(),
                     };
                     let result = (|| {
                         machine.new_frame(dispatcher, &[closure, ports], None)?;
@@ -1145,6 +1159,14 @@ impl Machine<'_> {
                 .ok_or_else(|| invalid(checks::Check::BlockIndex))?;
             if let Some(instruction) = b.instructions.get(position) {
                 self.stack[index].instruction += 1;
+                // The program's own call into the bundled library names where a failure it
+                // leads to came from.
+                if let Operation::Call { function, .. } = &instruction.operation
+                    && self.own.get(id.0).copied().unwrap_or(false)
+                    && !self.own.get(function.0).copied().unwrap_or(true)
+                {
+                    self.runtime.at_program_span(instruction.span);
+                }
                 if let Operation::Call {
                     function,
                     arguments,

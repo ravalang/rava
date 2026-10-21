@@ -166,6 +166,8 @@ struct Options {
 static TABLE: OnceLock<Table> = OnceLock::new();
 static OPTIONS: OnceLock<Options> = OnceLock::new();
 thread_local! { static SITE: Cell<u32> = const {Cell::new(0)}; }
+// The site of the program's last call into the bundled library: where a failure's call came from.
+thread_local! { static PROGRAM_SITE: Cell<u32> = const {Cell::new(0)}; }
 pub(crate) fn current() -> u32 {
     SITE.with(Cell::get)
 }
@@ -178,6 +180,32 @@ pub(crate) fn set(site: u32) -> Result<(), &'static str> {
     }
     replace(site);
     Ok(())
+}
+/// The program's own call into the bundled library that is running now.
+pub(crate) fn set_program(site: u32) -> Result<(), &'static str> {
+    if TABLE.get().and_then(|t| t.site(site)).is_none() {
+        return Err("The native diagnostic site is absent from the registered table.");
+    }
+    PROGRAM_SITE.with(|value| value.set(site));
+    Ok(())
+}
+/// The program's own source, line and column of its last call into the bundled library.
+pub(crate) fn program_origin() -> Option<FailureOrigin> {
+    let site = PROGRAM_SITE.with(Cell::get);
+    let table = TABLE.get()?;
+    let found = table.site(site)?;
+    Some(FailureOrigin {
+        source: table.sources.get(found.source)?.name.clone(),
+        line: found.start.line,
+        column: found.start.scalar_column,
+    })
+}
+/// Where the call that led to a failure came from, in the program's own source.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FailureOrigin {
+    pub source: String,
+    pub line: usize,
+    pub column: usize,
 }
 fn options() -> Result<Options, rava_source::diagnostic::configuration::ConfigurationError> {
     use rava_source::diagnostic::configuration::ConfigurationError;

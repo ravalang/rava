@@ -647,6 +647,7 @@ fn bridge_contract() -> Value {
                                 record("Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>", &[
                                     ("reason", "Rava.HttpClient.HttpIssue"), ("context", "Rava.HttpClient.HttpContext"),
                                 ]),
+                                record("Rava.Failure.Origin", &[("source", "String"), ("line", "Nat"), ("column", "Nat")]),
                             ],
                         },
                         {
@@ -854,7 +855,7 @@ fn bridge_contract() -> Value {
     variant("Rava.Database.Commitment", &[("NotSubmitted", None), ("InTransaction", None), ("Committed", None), ("RolledBack", None), ("Unknown", None)]),
     record("Rava.Database.Cursor", &[("handle", "Int")]),
     variant("Rava.Database.DatabaseAction", &[("Read", None), ("Write", None), ("Create", None), ("Migrate", None)]),
-    record("Rava.Database.DatabaseContext", &[("operation", "Rava.Database.DatabaseOperation"), ("driver", "Rava.Database.Driver"), ("commitment", "Rava.Database.Commitment"), ("delivered_rows", "Nat"), ("code", "Option<String>"), ("cleanup", "List<Rava.Database.CleanupFailure>")]),
+    record("Rava.Database.DatabaseContext", &[("operation", "Rava.Database.DatabaseOperation"), ("driver", "Rava.Database.Driver"), ("commitment", "Rava.Database.Commitment"), ("delivered_rows", "Nat"), ("code", "Option<String>"), ("sql_offset", "Option<Nat>"), ("origin", "Rava.Failure.Origin"), ("cleanup", "List<Rava.Database.CleanupFailure>")]),
     {"kind": "opaque", "name": "Rava.Database.DatabaseGrant", "binding": "KernelDatabaseGrant"},
     variant("Rava.Database.DatabaseIssue", &[("Denied", None), ("Unavailable", None), ("InvalidWait", None), ("WouldBlock", None), ("DeadlineExceeded", None), ("Cancelled", None), ("InvalidState", None), ("InvalidStatement", None), ("UnsupportedStatement", None), ("ParameterCount", None), ("ParameterType", Some("Index")), ("OutOfRange", Some("Index")), ("UnsupportedType", Some("Index")), ("InvalidEncoding", Some("Index")), ("LimitExceeded", Some("Rava.Database.DatabaseLimit")), ("Busy", None), ("Conflict", None), ("Constraint", None), ("Authentication", None), ("Transport", None), ("Protocol", None), ("Storage", None)]),
     variant("Rava.Database.DatabaseLimit", &[("SqlBytes", None), ("Parameters", None), ("Columns", None), ("ValueBytes", None), ("RowBytes", None), ("Rows", None), ("ResultBytes", None), ("NativeBytes", None), ("Work", None), ("Pool", None), ("Migrations", None), ("Storage", None)]),

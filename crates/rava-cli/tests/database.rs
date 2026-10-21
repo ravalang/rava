@@ -255,6 +255,51 @@ def main(store of Database.DatabaseGrant) ret Outcome of String because Database
   return perfect with \"inserted twice\"
 ";
 
+/// A statement SQLite cannot read, made through a helper, and a constraint failure made
+/// directly: each failure names the program's own line, and the first SQLite's byte.
+const ORIGINS: &str = "domain Origins
+import Rava.Database as Database
+import Rava.IO as IO
+
+def plan() ret Database.MigrationPlan =
+  return Database.MigrationPlan { namespace: \"shop\", steps: [Database.Migration { id: \"create_items\", statements: [\"CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)\"] }] }
+
+def misspelt(in lease of Database.Lease) ret Outcome of Database.Executed because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+  return call Database.execute statement(value: Database.Statement { sql: \"SELECT name FRM items\", parameters: [] }, in: lease, wait: IO.Wait.Unbounded)
+
+def place(of failure of Database.DatabaseFailure) ret List of Nat =
+  let offset be when failure.context.sql_offset
+    is present with byte then
+      yield byte
+    is absent then
+      yield 0
+  return [failure.context.origin.line, failure.context.origin.column, offset]
+
+def main(store of Database.DatabaseGrant) ret Outcome of (List of (List of Nat)) because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+  let selected be (call Database.select database(named: \"shop.db\", create: true, from: store))?
+  let migrated be when call Database.apply migrations(in: call plan(), using: selected, wait: IO.Wait.Unbounded)
+    is perfect with _ then
+      yield true
+    is imperfect with _ then
+      yield false
+  let lease be (call Database.lease database(using: selected, wait: IO.Wait.Unbounded))?
+  let first be when call misspelt(in: lease)
+    is perfect with done then
+      let released be (call Database.release database(in: done.lease, wait: IO.Wait.Unbounded))?
+      yield []
+    is imperfect with failure then
+      yield call place(of: failure)
+  let again be (call Database.lease database(using: selected, wait: IO.Wait.Unbounded))?
+  let insert be Database.Statement { sql: \"INSERT INTO items (name) VALUES (NULL)\", parameters: [] }
+  let second be when call Database.execute statement(value: insert, in: again, wait: IO.Wait.Unbounded)
+    is perfect with done then
+      let released be (call Database.release database(in: done.lease, wait: IO.Wait.Unbounded))?
+      yield []
+    is imperfect with failure then
+      yield call place(of: failure)
+  return perfect with [first, second]
+";
+
 /// A program that runs into a constraint, a missing table, a denied write, a row limit and a
 /// transaction left open, and then still finds the one live lease its grant allows.
 const FAULTS: &str = "domain Faults
@@ -433,6 +478,7 @@ impl Fixture {
         fs::write(root.join("reader.rava"), READ_ONLY).unwrap();
         fs::write(root.join("rows.rava"), ROWS).unwrap();
         fs::write(root.join("failing.rava"), FAILING).unwrap();
+        fs::write(root.join("origins.rava"), ORIGINS).unwrap();
         fs::write(root.join("faults.rava"), FAULTS).unwrap();
         fs::write(root.join("tenants.rava"), TENANTS).unwrap();
         let grant = "schema = 2\nprofile = \"local-v1\"\n[bindings]\nstore = \"store\"\n[grants.store]\nkind = \"database\"\ndriver = \"sqlite-v1\"\nroot = \"data\"\n";
@@ -526,6 +572,8 @@ fn a_failure_shows_what_happened_and_keeps_sql_and_values_out() {
             "commitment: Rava.Database.Commitment.RolledBack",
             "code: present(\"SQLITE_CONSTRAINT_UNIQUE\")",
             "cleanup: []",
+            "sql_offset: absent",
+            "origin: Rava.Failure.Origin { source: \"failing.rava\", line: 18, column: 17 }",
         ] {
             assert!(shown.contains(part), "{action}: {part} in {shown}");
         }
@@ -535,6 +583,18 @@ fn a_failure_shows_what_happened_and_keeps_sql_and_values_out() {
                 "{action}: {protected} in {shown}"
             );
         }
+    }
+}
+
+#[test]
+fn a_failure_names_the_program_line_of_its_call_and_where_sqlite_stopped() {
+    for action in ["reference", "run"] {
+        let fixture = Fixture::new();
+        assert_eq!(
+            run(&fixture, action, "origins.rava"),
+            "perfect([[9, 10, 16], [35, 22, 0]])",
+            "{action}"
+        );
     }
 }
 

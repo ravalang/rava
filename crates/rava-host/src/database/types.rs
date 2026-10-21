@@ -166,6 +166,8 @@ pub struct DatabaseFailure {
     pub commitment: Commitment,
     pub delivered_rows: u64,
     pub code: Option<String>,
+    /// The byte of the statement's SQL text where SQLite located the error, when it gives one.
+    pub sql_offset: Option<u64>,
     pub cleanup: Vec<CleanupFailure>,
 }
 
@@ -177,6 +179,7 @@ impl DatabaseFailure {
             commitment: Commitment::NotSubmitted,
             delivered_rows: 0,
             code: None,
+            sql_offset: None,
             cleanup: Vec::new(),
         }
     }

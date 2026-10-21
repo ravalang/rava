@@ -390,6 +390,8 @@ pub struct VerifiedProgram {
     example_evidence: Option<example_evidence::CheckedExampleEvidence>,
     concepts: Option<concepts::VerifiedConcepts>,
     sources: Vec<std::sync::Arc<rava_source::SourceSnapshot>>,
+    /// The files of the bundled library's modules; every other source is the program's own.
+    bundled_files: Vec<rava_source::FileId>,
     metadata: Vec<TypeMetadata>,
     rules: Vec<RuleMetadata>,
     explanations: Vec<NarrativeExplanation>,
@@ -456,6 +458,24 @@ impl VerifiedProgram {
         self.semantic_facts.capacity()
     }
 
+    /// Mark the files that hold the bundled library's modules. A failure records the nearest
+    /// line outside them as where its call came from.
+    pub fn with_bundled_files(
+        mut self,
+        files: impl IntoIterator<Item = rava_source::FileId>,
+    ) -> Self {
+        self.bundled_files = files.into_iter().collect();
+        self.bundled_files
+            .sort_unstable_by_key(|file| file.number());
+        self.bundled_files.dedup();
+        self
+    }
+    /// Whether `span` lies in a bundled module rather than in the program's own source.
+    pub fn is_bundled(&self, span: Span) -> bool {
+        self.bundled_files
+            .binary_search_by_key(&span.file().number(), |file| file.number())
+            .is_ok()
+    }
     pub fn with_semantic_facts(
         mut self,
         values: Vec<SemanticFact>,
@@ -741,6 +761,7 @@ fn verify_data_structure_sources_for(
         example_evidence: None,
         concepts: None,
         sources: sources.to_vec(),
+        bundled_files: Vec::new(),
         metadata: Vec::new(),
         rules: Vec::new(),
         explanations: Vec::new(),

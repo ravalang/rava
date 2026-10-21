@@ -537,7 +537,7 @@ fn complete_projection_is_admitted_by_independent_core_contracts() {
         .iter()
         .enumerate()
         .map(|(i, f)| {
-            crate::lower_function(f, &signatures[i], &signatures, &names, &types).unwrap()
+            crate::lower_function(f, &signatures[i], &signatures, &names, &types, (&[], i)).unwrap()
         })
         .collect();
     let program = rava_core::concepts::verify_with_concepts(

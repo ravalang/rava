@@ -301,6 +301,10 @@ pub struct Runtime {
     steps: u64,
     heap_budget: usize,
     charged_bytes: usize,
+    /// The reference engine's last instruction in the program's own source and the sources that
+    /// name it; native code keeps the same as its last program site.
+    program_span: Option<rava_source::Span>,
+    program_sources: Vec<std::sync::Arc<rava_source::SourceSnapshot>>,
     #[cfg(test)]
     renewal_counts: (usize, usize, usize),
 }
@@ -321,6 +325,35 @@ impl Runtime {
     pub fn budgets(&self) -> Budgets {
         self.budgets
     }
+    /// The sources an interpreting engine resolves its program spans against.
+    pub fn with_program_sources(
+        mut self,
+        sources: Vec<std::sync::Arc<rava_source::SourceSnapshot>>,
+    ) -> Self {
+        self.program_sources = sources;
+        self
+    }
+    /// An interpreting engine's instruction in the program's own source.
+    pub fn at_program_span(&mut self, span: rava_source::Span) {
+        self.program_span = Some(span);
+    }
+    /// Where the call that led to a failure came from: the last instruction outside the bundled
+    /// library.
+    pub(crate) fn failure_origin(&self) -> Option<diagnostics::FailureOrigin> {
+        let Some(span) = self.program_span else {
+            return diagnostics::program_origin();
+        };
+        let source = self
+            .program_sources
+            .iter()
+            .find(|s| s.file() == span.file() && s.revision() == span.revision())?;
+        let position = source.position(span.range().start).ok()?;
+        Some(diagnostics::FailureOrigin {
+            source: source.name().to_owned(),
+            line: position.line,
+            column: position.scalar_column,
+        })
+    }
     /// The record traversal edges this runtime admits.
     pub(crate) fn traversal_limit(&self) -> usize {
         self.budgets.traversal_limit(self.heap_budget)
@@ -328,6 +361,8 @@ impl Runtime {
     pub fn with_heap_budget(limits: Limits, heap_budget: usize) -> Self {
         Self {
             task_limits: TaskLimits::default(),
+            program_span: None,
+            program_sources: Vec::new(),
             task_context: None,
             execution_cancellation: None,
             execution_cleanup: std::sync::atomic::AtomicUsize::new(0),
@@ -1254,6 +1289,14 @@ mod abi {
     #[unsafe(no_mangle)]
     pub extern "C-unwind" fn rava_diagnostics_site_v1(site: u32) {
         if let Err(message) = diagnostics::set(site) {
+            fatal("register diagnostic metadata", message);
+        }
+    }
+    /// The program's own call into the bundled library at `site`: where a failure that the
+    /// call leads to came from.
+    #[unsafe(no_mangle)]
+    pub extern "C-unwind" fn rava_program_site_v1(site: u32) {
+        if let Err(message) = diagnostics::set_program(site) {
             fatal("register diagnostic metadata", message);
         }
     }

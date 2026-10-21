@@ -58,6 +58,9 @@ struct Lowerer<'a> {
     in_guard: bool,
     repeats: Vec<control::RepeatTarget>,
     span: Span,
+    /// Whether each function is the bundled library's, and whether this one is the program's own.
+    library: &'a [bool],
+    own: bool,
 }
 enum BranchValue<'a> {
     Expression(&'a Expr),
@@ -549,10 +552,22 @@ impl Lowerer<'_> {
                     self.signatures[function.0].result,
                     e.span,
                 )?;
-                self.finish(Terminator::TailCall {
-                    function,
-                    arguments,
-                });
+                if self.own && self.library.get(function.0).copied().unwrap_or(false) {
+                    let value = self.emit(
+                        Operation::Call {
+                            function,
+                            arguments,
+                        },
+                        self.signatures[function.0].result,
+                        e.span,
+                    )?;
+                    self.finish(Terminator::Return(value));
+                } else {
+                    self.finish(Terminator::TailCall {
+                        function,
+                        arguments,
+                    });
+                }
             }
             ExprKind::Binary(op @ (Binary::And | Binary::Or), left, right) => {
                 self.require(Type::Bool, self.signature.result, e.span)?;
@@ -905,7 +920,7 @@ fn compile_module_for(
 ) -> Result<VerifiedProgram, Vec<Diagnostic>> {
     let mut calls = standalone_calls(source, &module);
     calls.profile = profile;
-    compile_module_with_standard(source, module, sources, &calls)
+    compile_module_with_standard(source, module, sources, &calls, &[])
 }
 fn standalone_calls(
     source: &SourceSnapshot,
@@ -1002,6 +1017,7 @@ fn compile_module_with_standard(
     module: rava_syntax::Module,
     sources: &[std::sync::Arc<SourceSnapshot>],
     standard_intrinsics: &standard_intrinsics::Calls,
+    bundled: &[rava_source::FileId],
 ) -> Result<VerifiedProgram, Vec<Diagnostic>> {
     let prepared = elaboration::prepare_with_standard(module, standard_intrinsics)?;
     standard_intrinsics
@@ -1154,6 +1170,28 @@ fn compile_module_with_standard(
         })
         .collect::<Result<Vec<_>, Diagnostic>>()
         .map_err(|e| vec![e])?;
+    // Whether each function is the bundled library's. A tail call from the program's own code
+    // into the library is lowered as a call and a return, so the call keeps its place in the
+    // source for a failure it leads to.
+    let library = module
+        .functions
+        .iter()
+        .map(|function| {
+            bundled.contains(&function.span.file())
+                || standard_intrinsics
+                    .symbols
+                    .get(&(
+                        rava_source::identity::SymbolKind::Function,
+                        function.name.clone(),
+                    ))
+                    .is_some_and(|origin| {
+                        matches!(
+                            origin.key.module,
+                            rava_source::identity::ModuleIdentity::Standard { .. }
+                        )
+                    })
+        })
+        .collect::<Vec<_>>();
     let mut functions = Vec::new();
     for (index, function) in module.functions.iter().enumerate() {
         if core::primitive(&function.name).is_some() {
@@ -1165,7 +1203,14 @@ fn compile_module_with_standard(
                 function.span,
             ));
         }
-        match lower_function(function, &signatures[index], &signatures, &names, &types) {
+        match lower_function(
+            function,
+            &signatures[index],
+            &signatures,
+            &names,
+            &types,
+            (&library, index),
+        ) {
             Ok(f) => functions.push(f),
             Err(e) => diagnostics.push(e),
         }
@@ -1256,12 +1301,15 @@ fn lower_function(
     signatures: &[Signature],
     names: &BTreeMap<String, FunctionId>,
     types: &records::Types,
+    (library, index): (&[bool], usize),
 ) -> Result<core::Function, Diagnostic> {
     let mut lower = Lowerer {
         types,
         signatures,
         names,
         signature,
+        library,
+        own: !library.get(index).copied().unwrap_or(false),
         registers: vec![],
         blocks: vec![],
         current: BlockId(0),

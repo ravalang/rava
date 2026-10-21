@@ -2350,3 +2350,31 @@ fn a_thousand_garbage_statements_leave_the_database_answering() {
     let state = pool.state.lock().unwrap();
     assert!(state.live == state.idle.len() && state.live <= 1);
 }
+
+/// A statement SQLite cannot read reports the byte where it found the error; a constraint
+/// failure has no such byte.
+#[test]
+fn a_refused_statement_reports_where_sqlite_found_the_error() {
+    let folder = Folder::new();
+    let mut host = host();
+    let store = prepared(&mut host, &folder);
+    let lease = self::lease(&host, store).unwrap();
+    let failure = execute(&host, lease, "SELECT name FRM items", vec![]).unwrap_err();
+    assert_eq!(
+        failure.issue,
+        DatabaseIssue::InvalidStatement,
+        "{failure:?}"
+    );
+    // `FRM` reads as an alias of `name`, so SQLite stops at `items`.
+    assert_eq!(failure.sql_offset, Some(16), "{failure:?}");
+    let lease = self::lease(&host, store).unwrap();
+    let failure = execute(
+        &host,
+        lease,
+        "INSERT INTO items (name) VALUES (NULL)",
+        vec![],
+    )
+    .unwrap_err();
+    assert_eq!(failure.issue, DatabaseIssue::Constraint, "{failure:?}");
+    assert_eq!(failure.sql_offset, None);
+}

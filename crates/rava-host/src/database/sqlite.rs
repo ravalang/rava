@@ -498,8 +498,13 @@ fn failure(
         rusqlite::Error::Utf8Error(index, _) => (DatabaseIssue::InvalidEncoding(*index), None),
         _ => (DatabaseIssue::Unavailable, None),
     };
+    let sql_offset = match error {
+        rusqlite::Error::SqlInputError { offset, .. } => u64::try_from(*offset).ok(),
+        _ => None,
+    };
     DatabaseFailure {
         code,
+        sql_offset,
         ..DatabaseFailure::new(operation, issue)
     }
 }

@@ -1150,6 +1150,14 @@ fn emit_function(
                             task_frame_allowance(&program.functions()[function.0], arity)
                         )
                         .expect("String write");
+                        // The program's own call into the bundled library names where a failure
+                        // it leads to came from.
+                        if !program.is_bundled(f.span)
+                            && program.is_bundled(program.functions()[function.0].span)
+                        {
+                            writeln!(ir, "  call void @rava_program_site_v1(i32 {site})")
+                                .expect("String write");
+                        }
                         writeln!(
                             ir,
                             "  %r{r} = call fastcc i64 @rava_fn_{}({})",

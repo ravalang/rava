@@ -1601,8 +1601,28 @@ impl Package {
         if let Some(example) = example {
             sources.push(example.source().clone());
         }
-        super::compile_module_with_standard(&self.manifest_source, module, &sources, &calls)
-            .map_err(|d| self.finish_errors(d))
+        let bundled = self
+            .modules
+            .values()
+            .filter(|unit| unit.role == SourceRole::Standard)
+            .map(|unit| unit.source.file())
+            .chain(self.resolved_sources.iter().flat_map(|graph| {
+                graph
+                    .sources()
+                    .iter()
+                    .filter(|source| source.role() == SourceRole::Standard)
+                    .map(|source| source.snapshot().file())
+            }))
+            .collect::<Vec<_>>();
+        super::compile_module_with_standard(
+            &self.manifest_source,
+            module,
+            &sources,
+            &calls,
+            &bundled,
+        )
+        .map(|program| program.with_bundled_files(bundled))
+        .map_err(|d| self.finish_errors(d))
     }
 }
 
@@ -1739,5 +1759,100 @@ mod trial_input_work_tests {
         let mut remaining = needed;
         assert!(!padded.charge_trial_inputs(&mut remaining));
         assert_eq!(remaining, 0);
+    }
+}
+
+/// A failure's origin is the nearest call outside the bundled library: a local dependency's
+/// source is the program's own, and its tail call into the library keeps its place.
+#[cfg(test)]
+mod origin_tests {
+    use crate::package::local::{LocalIdentityContext, capture, identify_local, materialize_local};
+    use crate::standard::StandardContext;
+    use rava_core::{Operation, Terminator};
+    use rava_source::package_identity::Digest;
+    use std::{fs, sync::Arc};
+
+    const PROJECT: &str = "[project]\nname='origins'\nlanguage='0.0.3'\nunicode='16.0.0'\nmarkdown='commonmark-0.31.2-safe'\n[standard]\nmodules=['Rava.List']\n[grants]\n";
+
+    #[test]
+    fn a_dependency_is_the_programs_own_and_its_call_into_the_library_keeps_its_place() {
+        let root = std::env::temp_dir().join(format!("rava-origin-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        for directory in ["app", "lib"] {
+            fs::create_dir_all(root.join(directory)).unwrap();
+        }
+        fs::write(
+            root.join("app/rava.toml"),
+            format!(
+                "{PROJECT}[modules]\nApp='main.rava'\n[dependencies.Lib]\npath='../lib/rava.toml'\n"
+            ),
+        )
+        .unwrap();
+        fs::write(
+            root.join("app/main.rava"),
+            "domain App\nimport Lib.Helper as Helper\ndef main() ret List of Int =\n  return call Helper.added(to: [])\n",
+        )
+        .unwrap();
+        fs::write(root.join("lib/rava.toml"), format!("{PROJECT}[package]\nname='helper'\nversion='1.0.0'\nexports=['Helper']\n[modules]\nHelper='helper.rava'\n")).unwrap();
+        fs::write(
+            root.join("lib/helper.rava"),
+            "domain Helper\nimport Rava.List as Lists\npublic def added(to items of List of Int) ret List of Int =\n  return call Lists.prepend(value: 1, to: items)\n",
+        )
+        .unwrap();
+        let standard = root.join("standard");
+        rava_stdlib::write_payload(&standard).unwrap();
+        let discovery = Arc::new(capture(&root.join("app/rava.toml")).unwrap());
+        let identities = identify_local(
+            &discovery,
+            &LocalIdentityContext::new(
+                "0.1/M06-04-tasks",
+                Digest::parse(rava_stdlib::BUNDLE_DIGEST).unwrap(),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let context = StandardContext::from_root(&standard);
+        let package = materialize_local(discovery, identities, &context)
+            .unwrap()
+            .into_package(&context)
+            .unwrap();
+        let program = package.compile(None).unwrap();
+        // Resolved packages give functions linked names; their sources tell them apart.
+        let from = |file: &str| {
+            program
+                .functions()
+                .iter()
+                .find(|function| {
+                    program
+                        .source(function.span)
+                        .is_some_and(|source| source.name().ends_with(file))
+                })
+                .unwrap_or_else(|| panic!("{file}"))
+        };
+        let helper = from("helper.rava");
+        let prepend = from("List.rava");
+        assert!(!program.is_bundled(from("main.rava").span));
+        assert!(!program.is_bundled(helper.span));
+        assert!(program.is_bundled(prepend.span));
+        // The helper's `return call` into the library is a call with its own place, then a return.
+        assert!(
+            helper
+                .blocks
+                .iter()
+                .all(|block| !matches!(block.terminator, Terminator::TailCall { .. }))
+        );
+        assert!(
+            helper
+                .blocks
+                .iter()
+                .flat_map(|block| &block.instructions)
+                .any(|instruction| {
+                    matches!(instruction.operation, Operation::Call { .. })
+                        && program
+                            .source(instruction.span)
+                            .is_some_and(|source| source.name().ends_with("helper.rava"))
+                })
+        );
+        let _ = fs::remove_dir_all(&root);
     }
 }

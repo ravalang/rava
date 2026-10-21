@@ -2016,6 +2016,14 @@
               "type": "Option<String>"
             },
             {
+              "name": "sql_offset",
+              "type": "Option<Nat>"
+            },
+            {
+              "name": "origin",
+              "type": "Rava.Failure.Origin"
+            },
+            {
               "name": "cleanup",
               "type": "List<Rava.Database.CleanupFailure>"
             }
@@ -2739,6 +2747,24 @@
           ],
           "kind": "record",
           "name": "Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>"
+        },
+        {
+          "fields": [
+            {
+              "name": "source",
+              "type": "String"
+            },
+            {
+              "name": "line",
+              "type": "Nat"
+            },
+            {
+              "name": "column",
+              "type": "Nat"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Failure.Origin"
         }
       ]
     },

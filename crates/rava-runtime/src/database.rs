@@ -183,7 +183,26 @@ impl Runtime {
             }
             None => self.new_variant(code_kind, 1, 0, NO_PAYLOAD)?,
         };
-        let cleanup_kind = self.field_kind(context_kind, 5)?;
+        let offset_kind = self.field_kind(context_kind, 5)?;
+        let sql_offset = match failure.sql_offset {
+            Some(offset) => {
+                let offset = self.natural(self.payload_kind(offset_kind, 0)?, offset as usize)?;
+                self.tagged(offset_kind, 0, offset)?
+            }
+            None => self.new_variant(offset_kind, 1, 0, NO_PAYLOAD)?,
+        };
+        // A failure whose call has no line in the program's own source (none is known before
+        // the program's first instruction) names no source and line zero.
+        let origin_kind = self.field_kind(context_kind, 6)?;
+        let found = self.failure_origin();
+        let (source, line, column) = found.map_or((String::new(), 0, 0), |found| {
+            (found.source, found.line, found.column)
+        });
+        let source = self.allocate_string(source)?;
+        let line = self.natural(self.field_kind(origin_kind, 1)?, line)?;
+        let column = self.natural(self.field_kind(origin_kind, 2)?, column)?;
+        let origin = self.build_record(origin_kind, &[source, line, column])?;
+        let cleanup_kind = self.field_kind(context_kind, 7)?;
         let cleanup_element = self.list_shape(cleanup_kind)?.1;
         let mut cleanups = Vec::new();
         for item in &failure.cleanup {
@@ -198,7 +217,9 @@ impl Runtime {
         let cleanup = self.build_list(cleanup_kind, &cleanups)?;
         let context = self.build_record(
             context_kind,
-            &[operation, driver, commitment, delivered, code, cleanup],
+            &[
+                operation, driver, commitment, delivered, code, sql_offset, origin, cleanup,
+            ],
         )?;
         self.build_record(kind, &[issue, context])
     }

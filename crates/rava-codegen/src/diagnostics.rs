@@ -177,7 +177,7 @@ impl Sites {
         Ok(Self { bytes, functions })
     }
     pub fn emit_table(&self, ir: &mut String) {
-        ir.push_str("declare void @rava_diagnostics_register_v1(ptr, i64)\ndeclare void @rava_diagnostics_site_v1(i32)\n");
+        ir.push_str("declare void @rava_diagnostics_register_v1(ptr, i64)\ndeclare void @rava_diagnostics_site_v1(i32)\ndeclare void @rava_program_site_v1(i32)\n");
         write!(
             ir,
             "@rava_diagnostic_table = private unnamed_addr constant [{} x i8] c\"",
