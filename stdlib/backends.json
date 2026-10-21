@@ -80,10 +80,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "ring",
@@ -279,10 +279,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "ed25519-dalek",
@@ -427,10 +427,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "chacha20poly1305",
@@ -538,10 +538,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "argon2",
@@ -625,10 +625,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "reqwest",
@@ -1345,10 +1345,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "rustls",
@@ -1599,10 +1599,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "webpki-roots",
@@ -1726,10 +1726,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "tokio",
@@ -1821,10 +1821,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "rusqlite",
@@ -1902,10 +1902,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     },
     {
       "crate": "libsqlite3-sys",
@@ -1975,10 +1975,10 @@
       "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
-      "reviewer": null,
-      "reviewed_at": null,
-      "next_review": null,
-      "state": "proposed"
+      "reviewer": "ravalang",
+      "reviewed_at": "2026-10-21",
+      "next_review": "2027-01-19",
+      "state": "admitted"
     }
   ]
 }
