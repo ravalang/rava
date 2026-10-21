@@ -105,7 +105,7 @@ def unique(values, message):
 # The accepted Design 69 closed schema-2 ABI. This is the canonical signature-table digest,
 # independently pinned beside the Rust build_support::bridge_contract table.
 # Formatting of bridge-signatures.json does not change this contract identity.
-BRIDGE_SIGNATURE_SHA256 = '6f8e6e82bbdd25b55d08dc7199ccd45012355c48644de20bb660f04f351aa670'
+BRIDGE_SIGNATURE_SHA256 = '8c33a58d8f65560a41b7715e0b77b272210a1ef75be263c474311a66f0c8ed6a'
 BRIDGE_CODES = {'Rava.Arguments': range(133, 136), 'Rava.Binary': range(279, 287), 'Rava.Bytes': range(226, 235),
                 'Rava.Codec': range(136, 138), 'Rava.Csv': range(324, 326), 'Rava.Files': [*range(328, 352), *range(381, 387), *range(394, 399)], 'Rava.Console': [*range(352, 358), *range(388, 394)], 'Rava.Time': range(358, 381), 'Rava.Toml': range(326, 328),
                 'Rava.Environment': [142, 387], 'Rava.Failure': range(0),
