@@ -451,9 +451,20 @@ impl Protected {
     }
 }
 
-/// Destinations refused under every grant of every launch (`protected-v1`): cloud metadata
-/// addresses and names. A launch policy may add its own; it can remove none.
-pub const PROTECTED_ADDRESSES: [&str; 2] = ["169.254.169.254", "fd00:ec2::254"];
+/// Destinations refused under every grant of every launch (`protected-v1`): the addresses and
+/// names that hand out cloud instance and container credentials (AWS instance, ECS and EKS Pod
+/// Identity; Azure WireServer; Google; Alibaba; Oracle). A launch policy may add its own; it
+/// can remove none.
+pub const PROTECTED_ADDRESSES: [&str; 8] = [
+    "169.254.169.254",
+    "fd00:ec2::254",
+    "169.254.170.2",
+    "169.254.170.23",
+    "fd00:ec2::23",
+    "168.63.129.16",
+    "100.100.100.200",
+    "192.0.0.192",
+];
 pub const PROTECTED_NAMES: [&str; 1] = ["metadata.google.internal"];
 
 #[cfg(test)]

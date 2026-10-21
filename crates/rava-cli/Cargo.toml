@@ -33,7 +33,7 @@ rava-stdlib.workspace = true
 [dev-dependencies]
 rava-services.workspace = true
 rava-media.workspace = true
-rustls = { version = "=0.23.45", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 base64 = "=0.22.1"
 sha2 = "=0.10.9"
 rava-adapter-sdk = { path = "../rava-adapter-sdk" }

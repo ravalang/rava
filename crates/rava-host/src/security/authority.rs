@@ -2236,6 +2236,14 @@ fn check_credentials(
                             .iter()
                             .any(|name| name.as_str() == Some(slot.credential_env.as_str()))
                     }),
+                Some("http-client") => table
+                    .get("credential_envs")
+                    .and_then(|names| names.as_array())
+                    .is_some_and(|names| {
+                        names
+                            .iter()
+                            .any(|name| name.as_str() == Some(slot.credential_env.as_str()))
+                    }),
                 Some("secret") if other != &request.name => {
                     secret_request(other, table).is_ok_and(|other| {
                         other.slots.iter().any(|candidate| {
@@ -2251,7 +2259,7 @@ fn check_credentials(
                 return Err(HostError::request(
                     &request.name,
                     "credential_env",
-                    "A slot's environment variable cannot be selected by an environment grant, and a key's cannot be a provider credential or another purpose's slot.",
+                    "A slot's environment variable cannot be selected by an environment grant or be an HTTP client credential, and a key's cannot be a provider credential or another purpose's slot.",
                 ));
             }
         }

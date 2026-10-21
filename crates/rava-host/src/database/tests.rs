@@ -2058,6 +2058,11 @@ fn child_a_peer_process() {
             println!("ready");
             std::thread::sleep(Duration::from_secs(60));
         }
+        "try" => {
+            connection.busy_timeout(Duration::ZERO).unwrap();
+            let took = connection.execute_batch("BEGIN IMMEDIATE").is_ok();
+            println!("{}", if took { "took" } else { "refused" });
+        }
         "crash" => {
             connection
                 .execute_batch(
@@ -2377,4 +2382,148 @@ fn a_refused_statement_reports_where_sqlite_found_the_error() {
     .unwrap_err();
     assert_eq!(failure.issue, DatabaseIssue::Constraint, "{failure:?}");
     assert_eq!(failure.sql_offset, None);
+}
+
+/// Closing one session's file must not release the locks another session of the same process
+/// holds on that file: POSIX locks belong to the process, and closing any descriptor of the file
+/// drops them all.
+#[test]
+fn a_discarded_session_leaves_another_sessions_lock_in_place() {
+    let folder = Folder::new();
+    let mut host = host();
+    let store = prepared(&mut host, &folder);
+    let database = folder.0.join("orders.db");
+    let cancellation = Cancellation::default();
+    let writing = TransactionOptions {
+        isolation: Isolation::Serializable,
+        read_only: false,
+    };
+    let holding = self::lease(&host, store).unwrap();
+    let holding = host
+        .database_begin(
+            holding,
+            writing,
+            SOON,
+            &cancellation,
+            1,
+            &mut budget(&cancellation),
+        )
+        .unwrap();
+    let (holding, _) = execute(
+        &host,
+        holding,
+        "INSERT INTO items (name) VALUES ('held')",
+        vec![],
+    )
+    .unwrap();
+    let peer_takes_the_lock = || {
+        let output = peer("try", &database).wait_with_output().unwrap();
+        let text = String::from_utf8_lossy(&output.stdout).into_owned();
+        assert!(text.contains("refused") || text.contains("took"), "{text}");
+        text.contains("took")
+    };
+    assert!(!peer_takes_the_lock());
+    // A second session on the same file opens, fails a statement and is discarded.
+    let other = self::lease(&host, store).unwrap();
+    assert!(execute(&host, other, "SELECT nothing FROM nowhere", vec![]).is_err());
+    assert!(!peer_takes_the_lock());
+    let (holding, _) = host
+        .database_end_transaction(
+            holding,
+            false,
+            SOON,
+            &cancellation,
+            1,
+            &mut budget(&cancellation),
+        )
+        .unwrap();
+    host.database_close(holding, 1).unwrap();
+}
+
+#[test]
+fn a_default_reaching_the_clock_randomness_or_history_is_refused() {
+    use super::sqlite::forbidden_default;
+    for refused in [
+        "CURRENT_TIMESTAMP",
+        "current_date",
+        "(random())",
+        "(  RandomBlob (4))",
+        "(last_insert_rowid())",
+        "(\"datetime\"('now'))",
+        "([julianday]('now'))",
+        "(abs(changes()))",
+    ] {
+        assert!(forbidden_default(refused), "{refused}");
+    }
+    for admitted in [
+        "0",
+        "-1.5",
+        "'date'",
+        "'it''s random()'",
+        "x'00ff'",
+        "NULL",
+        "TRUE",
+        "(1 + 2)",
+        "(abs(-3))",
+        "('a' || 'b')",
+    ] {
+        assert!(!forbidden_default(admitted), "{admitted}");
+    }
+    // A migration that makes such a default is refused, and nothing of it remains.
+    let folder = Folder::new();
+    let mut host = host();
+    let store = prepared(&mut host, &folder);
+    let cancellation = Cancellation::default();
+    let stamped = plan(&[
+        ITEMS,
+        (
+            "stamped",
+            "CREATE TABLE stamped (x INTEGER, at TEXT DEFAULT CURRENT_TIMESTAMP)",
+        ),
+    ]);
+    let failure = host
+        .database_migrate(store, stamped, true, SOON, &cancellation)
+        .unwrap_err();
+    assert!(format!("{failure:?}").contains("Denied"), "{failure:?}");
+    let constant = plan(&[
+        ITEMS,
+        (
+            "constant",
+            "CREATE TABLE constant (x INTEGER, label TEXT DEFAULT 'random')",
+        ),
+    ]);
+    host.database_migrate(store, constant, true, SOON, &cancellation)
+        .unwrap()
+        .unwrap_err();
+    // A database made elsewhere with such a default is refused when a session opens on it.
+    let foreign = rusqlite::Connection::open(folder.0.join("foreign.db")).unwrap();
+    foreign
+        .execute_batch("CREATE TABLE t (x INTEGER, r INTEGER DEFAULT (random()))")
+        .unwrap();
+    drop(foreign);
+    let (_, selected) = existing(
+        &mut host,
+        &folder,
+        "foreign.db",
+        actions(true, true, false, false),
+        DatabaseLimits::default(),
+    );
+    assert_eq!(
+        self::lease(&host, selected).unwrap_err().issue,
+        DatabaseIssue::Denied
+    );
+}
+
+#[test]
+fn the_linked_engine_has_the_recorded_compile_options() {
+    assert!(super::sqlite_vfs::recorded_engine());
+    let config = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../.cargo/config.toml"
+    ))
+    .unwrap();
+    assert!(
+        config.contains(&format!("LIBSQLITE3_FLAGS = \"{}\"", super::SQLITE_FLAGS)),
+        "the workspace's Cargo configuration carries SQLITE_FLAGS"
+    );
 }

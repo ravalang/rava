@@ -9,7 +9,7 @@ use libsqlite3_sys as ffi;
 use std::{
     collections::BTreeMap,
     ffi::{CStr, CString, c_char, c_int, c_void},
-    os::fd::{AsRawFd, FromRawFd, IntoRawFd, OwnedFd},
+    os::fd::{AsRawFd, FromRawFd, OwnedFd},
     path::Path,
     ptr,
     sync::{
@@ -85,6 +85,88 @@ impl Root {
     }
 }
 
+/// The descriptors the process holds on one file, by (device, inode). POSIX locks belong to the
+/// process and the file, and closing any descriptor of a file releases every lock the process
+/// holds on it, so no descriptor of a file is closed while a connection still uses that file:
+/// every connection hands the unix VFS the same `/dev/fd/N`, a later open's own descriptor is
+/// parked, and all of them close together when the last file using them closes.
+#[derive(Debug, Default)]
+struct Pinned {
+    read: Option<c_int>,
+    write: Option<c_int>,
+    parked: Vec<c_int>,
+    users: usize,
+}
+
+fn pinned() -> &'static Mutex<BTreeMap<(u64, u64), Pinned>> {
+    static PINNED: OnceLock<Mutex<BTreeMap<(u64, u64), Pinned>>> = OnceLock::new();
+    PINNED.get_or_init(Mutex::default)
+}
+
+/// Count one more user of `identity`, taking ownership of `fd`, and return the descriptor whose
+/// `/dev/fd` path the unix VFS opens: a writing open needs a writable one, a reading open takes
+/// either.
+fn pin(identity: (u64, u64), fd: c_int, write: bool) -> c_int {
+    let mut table = pinned().lock().unwrap_or_else(|e| e.into_inner());
+    let entry = table.entry(identity).or_default();
+    entry.users += 1;
+    let existing = if write {
+        entry.write
+    } else {
+        entry.read.or(entry.write)
+    };
+    match existing {
+        Some(primary) => {
+            entry.parked.push(fd);
+            primary
+        }
+        None => {
+            if write {
+                entry.write = Some(fd);
+            } else {
+                entry.read = Some(fd);
+            }
+            fd
+        }
+    }
+}
+
+/// One user of `identity` is done; the last one closes every descriptor of the file.
+fn unpin(identity: (u64, u64)) {
+    let mut table = pinned().lock().unwrap_or_else(|e| e.into_inner());
+    let Some(entry) = table.get_mut(&identity) else {
+        return;
+    };
+    entry.users -= 1;
+    if entry.users == 0
+        && let Some(entry) = table.remove(&identity)
+    {
+        for fd in entry
+            .read
+            .into_iter()
+            .chain(entry.write)
+            .chain(entry.parked)
+        {
+            // SAFETY: each descriptor was handed to `pin`, which owns it from then on.
+            drop(unsafe { OwnedFd::from_raw_fd(fd) });
+        }
+    }
+}
+
+/// Releases a pinned use unless the open it belongs to succeeds.
+struct PinGuard {
+    identity: (u64, u64),
+    armed: bool,
+}
+
+impl Drop for PinGuard {
+    fn drop(&mut self) {
+        if self.armed {
+            unpin(self.identity);
+        }
+    }
+}
+
 /// Live contexts by number; a context ends when its connection drops it.
 fn contexts() -> &'static Mutex<BTreeMap<u64, Weak<Context>>> {
     static CONTEXTS: OnceLock<Mutex<BTreeMap<u64, Weak<Context>>>> = OnceLock::new();
@@ -148,6 +230,23 @@ impl Context {
     }
 }
 
+/// Whether the linked SQLite was built with Rava.Database's compile options (`SQLITE_FLAGS`):
+/// a build that missed them, such as one whose Cargo configuration lacked the `[env]` table,
+/// never opens a database.
+pub(crate) fn recorded_engine() -> bool {
+    const PRESENT: [&CStr; 5] = [
+        c"OMIT_LOAD_EXTENSION",
+        c"DQS=0",
+        c"TEMP_STORE=3",
+        c"MAX_MMAP_SIZE=0",
+        c"DEFAULT_SYNCHRONOUS=3",
+    ];
+    const ABSENT: [&CStr; 4] = [c"USE_URI", c"ENABLE_FTS3", c"ENABLE_FTS5", c"ENABLE_RTREE"];
+    // SAFETY: each option is a valid NUL-terminated string.
+    let used = |option: &&CStr| unsafe { ffi::sqlite3_compileoption_used(option.as_ptr()) } != 0;
+    PRESENT.iter().all(used) && !ABSENT.iter().any(used)
+}
+
 /// The context and file a filename names, refusing every other form.
 fn resolve(name: *const c_char) -> Option<(Arc<Context>, String)> {
     if name.is_null() {
@@ -176,7 +275,8 @@ struct PinnedFile {
     /// The `/dev/fd/N` path the unix VFS keeps a pointer to while the file is open. It checks
     /// that the file has not moved by that path, so descriptor N stays open until `close`.
     path: [c_char; 32],
-    descriptor: c_int,
+    /// The file's (device, inode), whose pinned descriptors this file uses.
+    identity: (u64, u64),
     inner: *mut ffi::sqlite3_file,
 }
 
@@ -252,11 +352,12 @@ static METHODS: ffi::sqlite3_io_methods = ffi::sqlite3_io_methods {
     xUnfetch: None,
 };
 
-fn sync_directory(context: &Context) {
+/// Make a directory entry durable: `F_FULLFSYNC` reaches the drive's own cache on macOS, and
+/// plain `fsync` is the fallback where the file system refuses it.
+fn sync_directory(context: &Context) -> bool {
+    let dir = context.root.dir.as_raw_fd();
     // SAFETY: the folder descriptor is open for the context's lifetime.
-    unsafe {
-        libc::fsync(context.root.dir.as_raw_fd());
-    }
+    unsafe { libc::fcntl(dir, libc::F_FULLFSYNC) == 0 || libc::fsync(dir) == 0 }
 }
 
 unsafe extern "C" fn open(
@@ -301,22 +402,27 @@ unsafe extern "C" fn open(
     if fd < 0 {
         return ffi::SQLITE_CANTOPEN;
     }
-    // SAFETY: `fd` was just opened and is owned here.
-    let owned = unsafe { OwnedFd::from_raw_fd(fd) };
     // SAFETY: `fd` is open.
     let stat = unsafe {
         let mut stat: libc::stat = std::mem::zeroed();
         if libc::fstat(fd, &mut stat) != 0 {
+            // The file is unknown, so it may be one the process holds locks on: the descriptor
+            // is left open rather than closed.
             return ffi::SQLITE_CANTOPEN;
         }
         stat
+    };
+    let identity = (stat.st_dev as u64, stat.st_ino as u64);
+    let primary = pin(identity, fd, write);
+    let mut guard = PinGuard {
+        identity,
+        armed: true,
     };
     // SAFETY: `geteuid` has no preconditions.
     let owner = unsafe { libc::geteuid() };
     if stat.st_mode & libc::S_IFMT != libc::S_IFREG || stat.st_nlink != 1 || stat.st_uid != owner {
         return ffi::SQLITE_CANTOPEN;
     }
-    let identity = (stat.st_dev as u64, stat.st_ino as u64);
     if !journal {
         let mut state = context.root.state();
         match state.identities.get(&file_name) {
@@ -330,11 +436,11 @@ unsafe extern "C" fn open(
     if !context.resize(&file_name, stat.st_size as u64) {
         return ffi::SQLITE_FULL;
     }
-    if !existed {
-        sync_directory(&context);
+    if !existed && !sync_directory(&context) {
+        return ffi::SQLITE_IOERR_DIR_FSYNC;
     }
     let mut path = [0 as c_char; 32];
-    let text = format!("/dev/fd/{fd}");
+    let text = format!("/dev/fd/{primary}");
     for (slot, byte) in path.iter_mut().zip(text.bytes()) {
         *slot = byte as c_char;
     }
@@ -362,14 +468,14 @@ unsafe extern "C" fn open(
     if code != ffi::SQLITE_OK {
         return code;
     }
-    let descriptor = owned.into_raw_fd();
+    guard.armed = false;
     // SAFETY: `file` is SQLite's buffer and the inner file is open.
     unsafe {
         let pinned = file.cast::<PinnedFile>();
         (*pinned).context = Arc::into_raw(context);
         (*pinned).name = Box::into_raw(Box::new(file_name));
         (*pinned).inner = inner;
-        (*pinned).descriptor = descriptor;
+        (*pinned).identity = identity;
         (*pinned).base.pMethods = &METHODS;
     }
     ffi::SQLITE_OK
@@ -399,8 +505,8 @@ unsafe extern "C" fn delete(
         };
     }
     context.root.state().sizes.remove(&file_name);
-    if sync_dir != 0 {
-        sync_directory(&context);
+    if sync_dir != 0 && !sync_directory(&context) {
+        return ffi::SQLITE_IOERR_DIR_FSYNC;
     }
     ffi::SQLITE_OK
 }
@@ -532,7 +638,7 @@ unsafe extern "C" fn close(file: *mut ffi::sqlite3_file) -> c_int {
         let pinned = &mut *file.cast::<PinnedFile>();
         drop(Arc::from_raw(pinned.context));
         drop(Box::from_raw(pinned.name));
-        drop(OwnedFd::from_raw_fd(pinned.descriptor));
+        unpin(pinned.identity);
         pinned.base.pMethods = ptr::null();
     }
     code

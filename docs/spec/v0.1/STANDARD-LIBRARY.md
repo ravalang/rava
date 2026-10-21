@@ -437,7 +437,7 @@ maximum_bytes = 64
 The launch captures the selected names once. An unset variable is perfect absent and a set but
 empty one is perfect `""`. A revoked, foreign or wrong-kind grant, or a name the grant did not
 select, is `Denied`; a malformed name is `InvalidName`; a value that is not UTF-8 is
-`InvalidEncoding`. A grant whose names overlap a provider's `credential_env` is refused at launch.
+`InvalidEncoding`. A grant whose names overlap a provider's `credential_env`, a secret slot's or an HTTP client credential's is refused at launch.
 
 ### Rava.IO
 
@@ -998,6 +998,10 @@ Characters and Binary parameters and their typed NULLs; Boolean and Decimal are 
 application. Cells keep SQLite's actual storage class, and a REAL that is not finite is
 `OutOfRange`. Application SQL cannot call SQLite's clock and randomness functions or its
 connection-history functions, and pragmas, attachment and transaction statements are refused.
+A column default that calls one of those functions or names `CURRENT_DATE`, `CURRENT_TIME` or
+`CURRENT_TIMESTAMP` is `Denied` in a migration, and a database that already has one is `Denied`
+when a session opens on it. A build whose SQLite lacks the recorded compile options cannot open
+a database (`Unavailable`).
 
 ## CSV rows and codecs
 

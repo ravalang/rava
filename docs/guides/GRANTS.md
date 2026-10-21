@@ -171,9 +171,12 @@ credentials = [{ origin = "https://api.example.com", methods = ["POST"], header 
   public roots. The server's name is always checked, and nothing falls back to plain HTTP.
 - A credential is read from its environment variable at launch. The host adds its header only to
   requests whose origin, method and path all match, the program never sees it and cannot set that
-  header, and a credential for an `http` origin is refused.
+  header, and a credential for an `http` origin is refused. A launch whose environment grant or
+  secret slot names the same variable is refused too, so the value cannot reach the program
+  another way.
 - The top-level `protected_destinations` lists addresses and host names that no grant of the
-  launch may reach, beside the cloud metadata addresses and names the host always refuses.
+  launch may reach. The host always refuses the cloud addresses that hand out instance and
+  container credentials (AWS, Azure, Google, Alibaba and Oracle), whatever their address class.
 
 The host makes every check that needs no network before it looks up the name, then checks each
 address the name resolves to and connects only to those. Each call is one attempt over HTTP/1.1,
@@ -203,6 +206,11 @@ actions = ["read", "write", "create"]
   needs `write`, and schema changes run only through `apply migrations`, which needs `migrate`.
   An `INSERT` with `RETURNING` needs both `write` and `read`, and a grant without `write`
   opens its files read-only.
+- Statements cannot read the clock, draw random values or ask for the connection's history
+  (`random()`, `datetime('now')`, `last_insert_rowid()` and the like). The program binds such
+  values itself. A column default that calls one of them is refused too, both in a migration
+  and in a database made elsewhere, since SQLite would otherwise run it on every insert.
+- A commit reaches the disk itself before it returns, including the drive's own cache on macOS.
 - Every grant narrowed from a launch grant shares its pool of sessions, so a thousand selected
   tenants still use at most `maximum_live_leases` connections.
 

@@ -42,4 +42,4 @@ webpki-roots = { version = "=1.0.9", default-features = true }
 # authorizer, progress handler and limits; the system SQLite is never loaded.
 rusqlite = { version = "=0.40.2", default-features = false, features = ["bundled", "hooks", "limits"] }
 libsqlite3-sys = { version = "=0.38.2", default-features = false, features = ["bundled"] }
-rustls = { version = "=0.23.45", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }

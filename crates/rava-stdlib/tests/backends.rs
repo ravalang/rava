@@ -2,10 +2,26 @@
 //! implementation notes): a changed version, checksum, feature set or locked
 //! closure fails until stdlib/backends.json is renewed.
 use serde_json::Value;
-use std::{fs, path::Path};
+use std::{collections::BTreeSet, fs, path::Path};
 
 fn root() -> &'static Path {
     Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+}
+
+/// The days since 1970-01-01 of a `YYYY-MM-DD` date.
+fn days(date: &str) -> i64 {
+    let parts: Vec<i64> = date.split('-').map(|part| part.parse().unwrap()).collect();
+    let (year, month, day) = (parts[0], parts[1], parts[2]);
+    assert!(
+        (1..=12).contains(&month) && (1..=31).contains(&day),
+        "{date}"
+    );
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(400);
+    let of_era = year - era * 400;
+    let of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let of_era_days = of_era * 365 + of_era / 4 - of_era / 100 + of_year;
+    era * 146_097 + of_era_days - 719_468
 }
 
 fn texts(value: &Value) -> Vec<&str> {
@@ -74,6 +90,51 @@ fn bundled_backends_match_their_admission_records() {
             .map(|feature| feature.as_str().unwrap())
             .collect();
         assert_eq!(features, texts(&backend["features"]), "{name} features");
+        // The closure is the lock's transitive dependency list of the crate, no more and no
+        // less, so a dependency update that brings a new crate fails here.
+        let mut computed = BTreeSet::new();
+        let mut pending: Vec<&str> = entry["dependencies"].as_array().map_or(Vec::new(), |list| {
+            list.iter().map(|d| d.as_str().unwrap()).collect()
+        });
+        while let Some(dependency) = pending.pop() {
+            let mut parts = dependency.split(' ');
+            let dependency_name = parts.next().unwrap();
+            let dependency_version = parts.next();
+            let matching: Vec<&toml::Value> = packages
+                .iter()
+                .filter(|package| {
+                    package["name"].as_str() == Some(dependency_name)
+                        && dependency_version.is_none_or(|v| package["version"].as_str() == Some(v))
+                })
+                .collect();
+            assert_eq!(matching.len(), 1, "{dependency}");
+            let key = (
+                dependency_name.to_owned(),
+                matching[0]["version"].as_str().unwrap().to_owned(),
+            );
+            if computed.insert(key) {
+                pending.extend(
+                    matching[0]
+                        .get("dependencies")
+                        .and_then(|list| list.as_array())
+                        .map_or(Vec::new(), |list| {
+                            list.iter().map(|d| d.as_str().unwrap()).collect()
+                        }),
+                );
+            }
+        }
+        let recorded: BTreeSet<(String, String)> = backend["closure"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| {
+                (
+                    row["crate"].as_str().unwrap().to_owned(),
+                    row["version"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect();
+        assert_eq!(recorded, computed, "{name} closure");
         // Every crate the backend brings is locked as recorded.
         for row in backend["closure"].as_array().unwrap() {
             let (crate_name, crate_version) = (
@@ -88,11 +149,85 @@ fn bundled_backends_match_their_admission_records() {
                 "{crate_name}"
             );
         }
-        assert!(!texts(&backend["evidence"]).is_empty());
+        // Each piece of evidence names a test function that exists in its file.
+        let evidence = texts(&backend["evidence"]);
+        assert!(!evidence.is_empty());
+        for cited in evidence {
+            let (file, path) = cited.split_once("::").unwrap();
+            let function = path.rsplit("::").next().unwrap();
+            let source = fs::read_to_string(root().join(file))
+                .unwrap_or_else(|_| panic!("{name}: {file} is missing"));
+            assert!(
+                source.contains(&format!("fn {function}(")),
+                "{name}: {cited} names no test"
+            );
+        }
+        assert_eq!(backend["target"], "aarch64-apple-darwin", "{name}");
+        // An advisory assessment names its advisory, its verdict and why.
+        for advisory in backend
+            .get("advisories")
+            .and_then(Value::as_array)
+            .map_or(&[][..], Vec::as_slice)
+        {
+            assert!(
+                advisory["id"]
+                    .as_str()
+                    .is_some_and(|id| id.starts_with("RUSTSEC-"))
+            );
+            assert!(matches!(
+                advisory["verdict"].as_str(),
+                Some("not affected" | "affected")
+            ));
+            assert!(advisory["reason"].as_str().is_some_and(|r| !r.is_empty()));
+        }
+        // An admission has an independent reviewer and a security renewal at most 90 days on.
         match backend["state"].as_str().unwrap() {
             "proposed" => {}
-            "admitted" => assert!(backend["reviewer"].is_string()),
+            "admitted" => {
+                let reviewer = backend["reviewer"].as_str().expect("a reviewer");
+                assert!(!reviewer.is_empty());
+                assert_ne!(Some(reviewer), backend["maintainer"].as_str(), "{name}");
+                assert_ne!(Some(reviewer), backend["authority"].as_str(), "{name}");
+                let reviewed = days(backend["reviewed_at"].as_str().expect("reviewed_at"));
+                let renewal = days(backend["next_review"].as_str().expect("next_review"));
+                assert!(
+                    (1..=90).contains(&(renewal - reviewed)),
+                    "{name}: next_review within 90 days"
+                );
+            }
             state => panic!("{name}: unknown state {state}"),
         }
     }
+}
+
+/// The SQLite record names the bundled engine and the compile options the workspace builds it
+/// with.
+#[test]
+fn the_sqlite_record_names_its_engine_and_compile_options() {
+    let record: Value =
+        serde_json::from_slice(&fs::read(root().join("stdlib/backends.json")).unwrap()).unwrap();
+    let row = record["backends"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["crate"] == "libsqlite3-sys")
+        .unwrap();
+    let engine = &row["engine"];
+    let config = fs::read_to_string(root().join(".cargo/config.toml")).unwrap();
+    let flags = config
+        .lines()
+        .find_map(|line| line.strip_prefix("LIBSQLITE3_FLAGS = "))
+        .unwrap()
+        .trim_matches('"');
+    assert_eq!(engine["compile_options"].as_str(), Some(flags));
+    let version = engine["version"].as_str().unwrap();
+    let source_id = engine["source_id"].as_str().unwrap();
+    assert!(source_id.len() > 64 && version.starts_with("3."));
+    assert_eq!(engine["source_sha256"].as_str().unwrap().len(), 64);
+    assert_eq!(engine["filesystem"], "APFS");
+    let manifest = fs::read_to_string(root().join("crates/rava-host/Cargo.toml")).unwrap();
+    assert!(
+        manifest.contains(&format!("SQLite {version} ")),
+        "the host manifest names the bundled SQLite version"
+    );
 }

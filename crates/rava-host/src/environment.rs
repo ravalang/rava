@@ -128,7 +128,8 @@ impl Host {
     ) -> Result<Grant, HostError> {
         self.require_io_work("install environment grant")?;
         request.validate()?;
-        // A provider's credential name never leaves through an Environment grant.
+        // A provider's or an HTTP client's credential name never leaves through an
+        // Environment grant.
         for entry in &self.entries {
             if let Some(provider) = &entry.request.provider
                 && request.names.contains(&provider.credential_env)
@@ -139,6 +140,16 @@ impl Host {
                     "An environment grant cannot select a provider credential name.",
                 ));
             }
+        }
+        if self
+            .http_credential_names()
+            .any(|name| request.names.contains(name))
+        {
+            return Err(HostError::request(
+                &request.name,
+                "names",
+                "An environment grant cannot select an HTTP client credential name.",
+            ));
         }
         if let Some((index, entry)) = self.entries.iter().enumerate().find(|(index, entry)| {
             entry.request.name == request.name
@@ -278,9 +289,16 @@ pub(crate) fn manifest_request(
     };
     request.validate()?;
     // Design 54: overlap with any credential_env in this manifest fails,
-    // including a secret slot's (Design 64 section 3).
+    // including a secret slot's (Design 64 section 3) and an HTTP client credential's.
     for table in grants.values().filter_map(|value| value.as_table()) {
         let credentials: Vec<&str> = match table.get("kind").and_then(|value| value.as_str()) {
+            Some("http-client") => table
+                .get("credential_envs")
+                .and_then(|names| names.as_array())
+                .into_iter()
+                .flatten()
+                .filter_map(|name| name.as_str())
+                .collect(),
             Some("provider") => table
                 .get("credential_env")
                 .and_then(|value| value.as_str())
@@ -303,7 +321,7 @@ pub(crate) fn manifest_request(
             return Err(HostError::request(
                 name,
                 "names",
-                "An environment grant cannot select a provider credential or secret slot name.",
+                "An environment grant cannot select a provider credential, secret slot or HTTP client credential name.",
             ));
         }
     }
@@ -548,7 +566,8 @@ mod tests {
         let manifest = "[grants.settings]\nkind = \"environment\"\nnames = [\"APP_MODE\", \"SERVICE_KEY\"]\nmaximum_bytes = 8\n[grants.service]\nkind = \"provider\"\ncredential_env = \"SERVICE_KEY\"\n";
         let error = select(manifest, GRANT).unwrap_err();
         assert!(
-            format!("{error:?}").contains("provider credential or secret slot name"),
+            format!("{error:?}")
+                .contains("provider credential, secret slot or HTTP client credential name"),
             "{error:?}"
         );
         let other = manifest.replace(
@@ -562,6 +581,12 @@ mod tests {
             "kind = \"secret\"\nslots = [{ name = \"key\", purpose = \"secret\", credential_env = \"SERVICE_KEY\", encoding = \"utf8\", uses = [] }]",
         );
         assert!(select(&slot, GRANT).is_err());
+        // So is an HTTP client credential's.
+        let http = manifest.replace(
+            "kind = \"provider\"\ncredential_env = \"SERVICE_KEY\"",
+            "kind = \"http-client\"\ncredential_envs = [\"SERVICE_KEY\"]",
+        );
+        assert!(select(&http, GRANT).is_err());
     }
 
     #[test]

@@ -12,6 +12,11 @@ pub mod types;
 
 pub use types::*;
 
+/// The SQLite compile options of Rava.Database, as `LIBSQLITE3_FLAGS`. The workspace's
+/// `.cargo/config.toml` carries the same text, and every build configuration the host writes
+/// for a native build sets it.
+pub const SQLITE_FLAGS: &str = "-USQLITE_USE_URI -USQLITE_ENABLE_LOAD_EXTENSION -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_TEMP_STORE=3 -DSQLITE_MAX_WORKER_THREADS=0 -DSQLITE_MAX_MMAP_SIZE=0 -DSQLITE_TRUSTED_SCHEMA=0 -DSQLITE_DEFAULT_SYNCHRONOUS=3 -DSQLITE_DQS=0 -USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB -USQLITE_ENABLE_STAT4 -USQLITE_SOUNDEX -USQLITE_ENABLE_COLUMN_METADATA";
+
 use crate::{
     EffectiveWait, Grant, Host, HostError, Kind, Persistence, Request,
     database_policy::{DatabaseActions, DatabasePolicy, Databases as Names, valid_name},

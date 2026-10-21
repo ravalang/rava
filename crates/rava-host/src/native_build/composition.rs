@@ -382,8 +382,9 @@ fn resolve(
     fs::write(
         home.join("config.toml"),
         format!(
-            "[source.crates-io]\nreplace-with = \"rava-vendored\"\n\n[source.rava-vendored]\ndirectory = {}\n\n[net]\noffline = true\n",
-            toml_string(&dependency.join(SDK_ALIAS).join("vendor").to_string_lossy())
+            "[source.crates-io]\nreplace-with = \"rava-vendored\"\n\n[source.rava-vendored]\ndirectory = {}\n\n[net]\noffline = true\n\n[env]\nLIBSQLITE3_FLAGS = {}\n",
+            toml_string(&dependency.join(SDK_ALIAS).join("vendor").to_string_lossy()),
+            toml_string(crate::database::SQLITE_FLAGS)
         ),
     )
     .map_err(|error| host_failure(error.to_string()))?;

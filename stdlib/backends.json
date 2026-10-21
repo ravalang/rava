@@ -73,13 +73,16 @@
       "purpose": "Rava.Random's RFC 8439 ChaCha20 stream (Design 64 section 7; Design 112, WP08)",
       "evidence": [
         "crates/rava-runtime/src/random.rs::tests::the_stream_is_rfc_8439_chacha20_with_a_zero_nonce",
-        "crates/rava-runtime/src/random.rs::tests::the_last_block_of_the_counter_is_reachable",
+        "crates/rava-runtime/src/random.rs::tests::the_final_blocks_and_the_final_byte_are_rfc_8439",
         "crates/rava-runtime/src/random.rs::tests::too_large_comes_before_exhausted_and_both_admit_their_maximum",
         "crates/rava-cli/tests/random_generators.rs::a_seeded_generator_replays_and_advances_on_both_engines"
       ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
@@ -90,6 +93,11 @@
       "default_features": false,
       "features": [],
       "closure": [
+        {
+          "crate": "bumpalo",
+          "version": "3.20.3",
+          "checksum": "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
+        },
         {
           "crate": "cc",
           "version": "1.4.7",
@@ -106,9 +114,29 @@
           "checksum": "ef25905e51abafe4dcea6c15fec58c57b601cdbd0ee53d22ea1d3016c587d39b"
         },
         {
+          "crate": "futures-core",
+          "version": "0.3.34",
+          "checksum": "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+        },
+        {
+          "crate": "futures-task",
+          "version": "0.3.34",
+          "checksum": "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd"
+        },
+        {
+          "crate": "futures-util",
+          "version": "0.3.34",
+          "checksum": "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
+        },
+        {
           "crate": "getrandom",
           "version": "0.2.17",
           "checksum": "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
+        },
+        {
+          "crate": "js-sys",
+          "version": "0.3.105",
+          "checksum": "ce57d20d1ea864ce2ac172ab472d409214f4fd359f0b2a2775abdf522e2af99e"
         },
         {
           "crate": "libc",
@@ -116,9 +144,49 @@
           "checksum": "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
         },
         {
+          "crate": "once_cell",
+          "version": "1.21.4",
+          "checksum": "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+        },
+        {
+          "crate": "pin-project-lite",
+          "version": "0.2.17",
+          "checksum": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+        },
+        {
+          "crate": "proc-macro2",
+          "version": "1.0.107",
+          "checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+        },
+        {
+          "crate": "quote",
+          "version": "1.0.47",
+          "checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+        },
+        {
+          "crate": "rustversion",
+          "version": "1.0.23",
+          "checksum": "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+        },
+        {
           "crate": "shlex",
           "version": "2.0.1",
           "checksum": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+        },
+        {
+          "crate": "slab",
+          "version": "0.4.12",
+          "checksum": "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+        },
+        {
+          "crate": "syn",
+          "version": "3.0.5",
+          "checksum": "12df2e0110f65b775f769bb17ef989067a1d931b2eb822bd4346631eeada89f9"
+        },
+        {
+          "crate": "unicode-ident",
+          "version": "1.0.24",
+          "checksum": "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
         },
         {
           "crate": "untrusted",
@@ -129,6 +197,26 @@
           "crate": "wasi",
           "version": "0.11.1+wasi-snapshot-preview1",
           "checksum": "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
+        },
+        {
+          "crate": "wasm-bindgen",
+          "version": "0.2.128",
+          "checksum": "aecb87a33d3b0c5e3b7aa46336eaf486cffafbd281b195e4c8b80d50df2351bf"
+        },
+        {
+          "crate": "wasm-bindgen-macro",
+          "version": "0.2.128",
+          "checksum": "a690d511e3c1a8b3a55e33511e3c2c00c78415cd23650f32b808627f5696b9ed"
+        },
+        {
+          "crate": "wasm-bindgen-macro-support",
+          "version": "0.2.128",
+          "checksum": "411e4887f0071ef2d2164a9d5fdf2d20efbef78fccd3a78b0c10a1dc5295e48a"
+        },
+        {
+          "crate": "wasm-bindgen-shared",
+          "version": "0.2.128",
+          "checksum": "81941cd78d0c92026c33e5e01312845a4cb1e9af3407f9134b100dd03144103e"
         },
         {
           "crate": "windows-sys",
@@ -185,11 +273,15 @@
       "purpose": "Rava.Security's SHA-256 digests, and in increment 7 HMAC-SHA256 and system entropy (Design 64 section 7; Design 112, WP07); already rava-host's TLS backend",
       "evidence": [
         "crates/rava-host/src/security/tests.rs::digests_are_sha256_of_the_exact_content",
-        "crates/rava-cli/tests/security_values.rs::digests_and_exact_values_round_trip_on_both_engines"
+        "crates/rava-cli/tests/security_values.rs::digests_and_exact_values_round_trip_on_both_engines",
+        "crates/rava-host/src/security/authority/tests.rs::the_mac_backend_is_rfc_4231_hmac_sha256"
       ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
@@ -332,9 +424,12 @@
         "crates/rava-host/src/security/tests.rs::signatures_verify_strictly_over_the_frame",
         "crates/rava-cli/tests/security_values.rs::signatures_verify_strictly_over_the_frame_on_both_engines"
       ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
@@ -413,6 +508,11 @@
           "checksum": "6e2d0073b297041425c7c3df6eb4792d598a15323fe63346852b092eca02904c"
         },
         {
+          "crate": "rand_core",
+          "version": "0.10.1",
+          "checksum": "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
+        },
+        {
           "crate": "typenum",
           "version": "1.20.1",
           "checksum": "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
@@ -431,11 +531,16 @@
       "license": "Apache-2.0 OR MIT",
       "purpose": "Rava.Security's XChaCha20-Poly1305 sealed envelopes, used from increment 7 (Design 64 sections 4 and 7; Design 112, WP07)",
       "evidence": [
-        "crates/rava-host/src/security/tests.rs::the_sealing_backend_is_xchacha20_poly1305"
+        "crates/rava-host/src/security/tests.rs::the_sealing_backend_is_xchacha20_poly1305",
+        "crates/rava-host/src/security/authority/tests.rs::sealed_bytes_open_only_with_the_same_key_and_context",
+        "crates/rava-cli/tests/security_keys.rs::generated_keys_sign_seal_and_authenticate_on_both_engines"
       ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
@@ -512,11 +617,17 @@
       "license": "MIT OR Apache-2.0",
       "purpose": "Rava.Security's Argon2id password records, used from increment 7 with caller-allocated memory (Design 64 sections 4 and 7; Design 112, WP07)",
       "evidence": [
-        "crates/rava-host/src/security/tests.rs::the_password_backend_is_rfc_9106_argon2id"
+        "crates/rava-host/src/security/tests.rs::the_password_backend_is_rfc_9106_argon2id",
+        "crates/rava-host/src/security/authority/tests.rs::argon2id_at_the_production_parameters_matches_an_independent_answer",
+        "crates/rava-host/src/security/authority/tests.rs::password_records_verify_the_same_password_only",
+        "crates/rava-cli/tests/security_keys.rs::password_records_derive_and_verify_with_a_large_heap_on_both_engines"
       ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
@@ -851,8 +962,8 @@
         },
         {
           "crate": "rustls",
-          "version": "0.23.45",
-          "checksum": "0d41d731c7d2f962d1ccc364cec258de3c0e93b38c2fb3ba97ac74513048d634"
+          "version": "0.23.46",
+          "checksum": "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
         },
         {
           "crate": "rustls-pki-types",
@@ -1210,17 +1321,22 @@
       "evidence": [
         "crates/rava-host/src/http_client.rs::tests::a_granted_request_round_trips_and_the_host_owns_the_framing",
         "crates/rava-host/src/http_client.rs::tests::an_upload_streams_with_and_without_a_stated_length",
-        "crates/rava-cli/tests/http_client.rs::a_request_round_trips_and_the_host_owns_the_framing_on_both_engines"
+        "crates/rava-cli/tests/http_client.rs::a_request_round_trips_and_the_host_owns_the_framing_on_both_engines",
+        "crates/rava-host/src/policy/tests.rs::an_http_credential_cannot_reach_the_program_through_another_grant",
+        "crates/rava-host/src/http_client.rs::tests::an_environment_grant_and_an_http_credential_never_share_a_variable"
       ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
       "crate": "rustls",
-      "version": "0.23.45",
-      "checksum": "0d41d731c7d2f962d1ccc364cec258de3c0e93b38c2fb3ba97ac74513048d634",
+      "version": "0.23.46",
+      "checksum": "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf",
       "dependent": "rava-host",
       "default_features": false,
       "features": [
@@ -1438,11 +1554,37 @@
       "license": "Apache-2.0 OR ISC OR MIT",
       "purpose": "Rava.HttpClient's TLS, always verifying the server name, with the grant's own certificates when it names them",
       "evidence": [
-        "crates/rava-host/src/http_client.rs::tests::checks_before_the_network_send_nothing"
+        "crates/rava-host/src/http_client.rs::tests::checks_before_the_network_send_nothing",
+        "crates/rava-host/src/http_client.rs::tests::a_private_ca_is_trusted_only_where_granted_and_the_name_is_checked"
       ],
+      "advisories": [
+        {
+          "id": "RUSTSEC-2026-0346",
+          "verdict": "not affected",
+          "reason": "Only a custom ClientSessionStore that logs its values exposes secrets; Rava has none."
+        },
+        {
+          "id": "RUSTSEC-2026-0347",
+          "verdict": "not affected",
+          "reason": "Needs EchMode::Enable, which Rava does not use."
+        },
+        {
+          "id": "RUSTSEC-2026-0348",
+          "verdict": "not affected",
+          "reason": "Needs the brotli feature, which the unified feature graph does not enable."
+        },
+        {
+          "id": "RUSTSEC-2026-0349",
+          "verdict": "not affected",
+          "reason": "Needs a stored key-share prediction and a hybrid post-quantum group; the ring provider offers none and each request builds a new client."
+        }
+      ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
@@ -1562,11 +1704,14 @@
       "license": "CDLA-Permissive-2.0",
       "purpose": "The public WebPKI roots an HTTP grant trusts by default, pinned so results do not depend on the machine",
       "evidence": [
-        "crates/rava-host/src/policy/tests.rs::http_client_grants_refuse_each_omitted_field"
+        "crates/rava-host/src/http_client.rs::tests::a_private_ca_is_trusted_only_where_granted_and_the_name_is_checked"
       ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
@@ -1656,9 +1801,12 @@
         "crates/rava-host/src/http_client.rs::tests::a_streamed_response_reads_past_the_buffered_bound",
         "crates/rava-cli/tests/http_client.rs::an_upload_streams_and_its_response_is_read_through_a_reader_on_both_engines"
       ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
@@ -1731,11 +1879,15 @@
         "crates/rava-host/src/database/tests.rs::transactions_commit_roll_back_and_never_commit_on_release",
         "crates/rava-cli/tests/database.rs::a_program_migrates_writes_and_reads_a_database_on_both_engines",
         "crates/rava-host/src/database/tests.rs::a_thousand_garbage_statements_leave_the_database_answering",
-        "crates/rava-cli/tests/database.rs::a_program_that_runs_into_failures_leaves_no_session_behind"
+        "crates/rava-cli/tests/database.rs::a_program_that_runs_into_failures_leaves_no_session_behind",
+        "crates/rava-host/src/database/tests.rs::a_default_reaching_the_clock_randomness_or_history_is_refused"
       ],
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     },
     {
@@ -1780,11 +1932,23 @@
         "crates/rava-host/src/database/tests.rs::the_vfs_refuses_links_replaced_files_and_unselected_names",
         "crates/rava-host/src/database/tests.rs::a_storage_total_stops_growth_with_a_typed_limit",
         "crates/rava-host/src/database/tests.rs::a_session_past_its_native_bytes_gets_the_typed_limit",
-        "crates/rava-host/src/database/tests.rs::damaged_and_foreign_files_give_a_storage_failure_and_leave_no_session"
+        "crates/rava-host/src/database/tests.rs::damaged_and_foreign_files_give_a_storage_failure_and_leave_no_session",
+        "crates/rava-host/src/database/tests.rs::a_discarded_session_leaves_another_sessions_lock_in_place",
+        "crates/rava-host/src/database/tests.rs::the_linked_engine_has_the_recorded_compile_options"
       ],
+      "engine": {
+        "version": "3.53.2",
+        "source_id": "2026-06-03 19:12:13 d6e03d8c777cfa2d35e3b60d8ec3e0187f3e9f99d8e2ee9cac695fd6fcdf1a24",
+        "source_sha256": "0a409f1633283fa31a9126b11fbfd64a1991c5d30defad07e5745d4667f5e23d",
+        "compile_options": "-USQLITE_USE_URI -USQLITE_ENABLE_LOAD_EXTENSION -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_TEMP_STORE=3 -DSQLITE_MAX_WORKER_THREADS=0 -DSQLITE_MAX_MMAP_SIZE=0 -DSQLITE_TRUSTED_SCHEMA=0 -DSQLITE_DEFAULT_SYNCHRONOUS=3 -DSQLITE_DQS=0 -USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB -USQLITE_ENABLE_STAT4 -USQLITE_SOUNDEX -USQLITE_ENABLE_COLUMN_METADATA",
+        "filesystem": "APFS"
+      },
+      "target": "aarch64-apple-darwin",
       "authority": "ravalang",
       "maintainer": "ravalang",
       "reviewer": null,
+      "reviewed_at": null,
+      "next_review": null,
       "state": "proposed"
     }
   ]

@@ -173,6 +173,13 @@ impl Host {
     ) -> Result<Grant, HostError> {
         let mut credentials = Vec::with_capacity(policy.credentials.len());
         for credential in &policy.credentials {
+            if self.environment_selects(&credential.credential_env) {
+                return Err(HostError::request(
+                    name,
+                    "credentials",
+                    "An environment grant selects this credential's variable; a credential's value never reaches the program.",
+                ));
+            }
             let value = environment(&credential.credential_env).ok_or_else(|| {
                 HostError::request(
                     name,
@@ -237,6 +244,30 @@ impl Host {
             }),
         );
         Ok(grant)
+    }
+
+    /// Whether an active environment grant selects `variable`.
+    fn environment_selects(&self, variable: &str) -> bool {
+        self.environments.iter().any(|(index, snapshot)| {
+            self.entries
+                .get(*index)
+                .is_some_and(|entry| entry.active.load(Ordering::Acquire))
+                && snapshot.request.names.iter().any(|name| name == variable)
+        })
+    }
+
+    /// The credential variables of the active HTTP client grants.
+    pub(crate) fn http_credential_names(&self) -> impl Iterator<Item = &String> {
+        self.http
+            .grants
+            .iter()
+            .filter(|(index, _)| {
+                self.entries
+                    .get(**index)
+                    .is_some_and(|entry| entry.active.load(Ordering::Acquire))
+            })
+            .flat_map(|(_, state)| state.policy.credentials.iter())
+            .map(|credential| &credential.credential_env)
     }
 
     /// The launch policy's own protected destinations, beside the pinned table.
@@ -794,15 +825,15 @@ fn tls_error(error: &reqwest::Error) -> bool {
         if current.downcast_ref::<rustls::Error>().is_some() {
             return true;
         }
-        // An I/O error's `source` skips the error it wraps, so that one is read directly.
-        if let Some(inner) = current
+        // An I/O error's `source` skips the error it wraps, and the connector wraps the TLS
+        // stream's I/O error in another, so the wrapped error is read next instead.
+        source = match current
             .downcast_ref::<std::io::Error>()
             .and_then(|io| io.get_ref())
-            && inner.downcast_ref::<rustls::Error>().is_some()
         {
-            return true;
-        }
-        source = current.source();
+            Some(inner) => Some(inner as &(dyn std::error::Error + 'static)),
+            None => current.source(),
+        };
     }
     false
 }
@@ -1777,6 +1808,114 @@ mod tests {
 
     const HELLO: &str = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello";
 
+    /// A local HTTPS server on `address` with the transport fixtures' certificate, which names
+    /// `provider.test`, `localhost` and `127.0.0.1` and is signed by the fixture CA. It answers
+    /// each completed handshake with `HELLO`.
+    fn tls_server(address: &str, connections: usize) -> u16 {
+        let certificate = rustls::pki_types::CertificateDer::from(
+            include_bytes!("../tests/tls/server.der").to_vec(),
+        );
+        let key =
+            rustls::pki_types::PrivateKeyDer::Pkcs8(rustls::pki_types::PrivatePkcs8KeyDer::from(
+                include_bytes!("../tests/tls/server-key.der").to_vec(),
+            ));
+        let config = Arc::new(
+            rustls::ServerConfig::builder()
+                .with_no_client_auth()
+                .with_single_cert(vec![certificate], key)
+                .unwrap(),
+        );
+        let listener = TcpListener::bind(format!("{address}:0")).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().take(connections) {
+                let Ok(stream) = stream else { continue };
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                let connection = rustls::ServerConnection::new(config.clone()).unwrap();
+                let mut stream = rustls::StreamOwned::new(connection, stream);
+                let mut head = Vec::new();
+                let mut byte = [0u8; 1];
+                while !head.ends_with(b"\r\n\r\n") {
+                    match stream.read(&mut byte) {
+                        Ok(1) => head.push(byte[0]),
+                        _ => break,
+                    }
+                }
+                if head.ends_with(b"\r\n\r\n") {
+                    let _ = stream.write_all(HELLO.as_bytes());
+                    let _ = stream.flush();
+                }
+            }
+        });
+        port
+    }
+
+    #[test]
+    fn a_private_ca_is_trusted_only_where_granted_and_the_name_is_checked() {
+        let directory = std::env::temp_dir().join(format!("rava-http-tls-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let ca = directory.join("ca.pem");
+        std::fs::write(&ca, include_bytes!("../tests/tls/ca.pem")).unwrap();
+        let https = |authority: String, trust: TlsTrust| {
+            let mut policy =
+                HttpPolicy::site(Origin::parse(&format!("https://{authority}")).unwrap());
+            policy.address_classes = vec![AddressClass::Loopback];
+            policy.tls_trust = trust;
+            policy
+        };
+        let before = |issue| HttpFailure {
+            issue,
+            commitment: Commitment::NotSubmitted,
+        };
+        let mut host = Host::memory();
+        // The granted CA verifies the certificate for 127.0.0.1.
+        let port = tls_server("127.0.0.1", 1);
+        let trusted = host
+            .http_grant(
+                "trusted",
+                https(
+                    format!("127.0.0.1:{port}"),
+                    TlsTrust::Certificates(ca.clone()),
+                ),
+            )
+            .unwrap();
+        let response = send(&host, trusted, get(format!("https://127.0.0.1:{port}/"))).unwrap();
+        assert_eq!(
+            (response.status, response.body.as_slice()),
+            (200, &b"hello"[..])
+        );
+        // Nothing falls back to http: the same origin over http is not granted.
+        assert_eq!(
+            send(&host, trusted, get(format!("http://127.0.0.1:{port}/"))).unwrap_err(),
+            before(HttpIssue::SchemeNotGranted)
+        );
+        // The public roots do not know the fixture CA.
+        let port = tls_server("127.0.0.1", 1);
+        let public = host
+            .http_grant(
+                "public",
+                https(format!("127.0.0.1:{port}"), TlsTrust::Public),
+            )
+            .unwrap();
+        assert_eq!(
+            send(&host, public, get(format!("https://127.0.0.1:{port}/"))).unwrap_err(),
+            before(HttpIssue::TlsFailure)
+        );
+        // The certificate does not name ::1, though the granted CA signed it.
+        let port = tls_server("[::1]", 1);
+        let unnamed = host
+            .http_grant(
+                "unnamed",
+                https(format!("[::1]:{port}"), TlsTrust::Certificates(ca)),
+            )
+            .unwrap();
+        assert_eq!(
+            send(&host, unnamed, get(format!("https://[::1]:{port}/"))).unwrap_err(),
+            before(HttpIssue::TlsFailure)
+        );
+        let _ = std::fs::remove_dir_all(directory);
+    }
+
     #[test]
     fn a_granted_request_round_trips_and_the_host_owns_the_framing() {
         let (port, heads) = server(HELLO, 1);
@@ -1872,6 +2011,51 @@ mod tests {
             HttpFailure::before(HttpIssue::AddressRefused)
         );
         assert!(heads.recv_timeout(Duration::from_millis(200)).is_err());
+    }
+
+    #[test]
+    fn an_environment_grant_and_an_http_credential_never_share_a_variable() {
+        let mut policy = local(1);
+        policy.credentials = vec![Credential {
+            origin: Origin::parse("http://127.0.0.1:1").unwrap(),
+            methods: None,
+            paths: None,
+            header: "authorization".into(),
+            prefix: "Bearer ".into(),
+            credential_env: "TEST_TOKEN".into(),
+        }];
+        let settings = || crate::EnvironmentRequest {
+            name: "settings".into(),
+            names: vec!["APP_MODE".into(), "TEST_TOKEN".into()],
+            maximum_bytes: 64,
+        };
+        let values = [
+            ("APP_MODE".to_owned(), Some(b"live".to_vec())),
+            ("TEST_TOKEN".to_owned(), Some(b"t0k".to_vec())),
+        ];
+        let token = |name: &str| (name == "TEST_TOKEN").then(|| "t0k".to_owned());
+        let io_host = || {
+            let mut host = Host::memory();
+            host.install_io_work(
+                crate::IOWorkPolicy::release(crate::RELEASE_CLEANUP_GRACE).unwrap(),
+            )
+            .unwrap();
+            host
+        };
+        // The credential first, then the environment grant.
+        let mut host = io_host();
+        host.http_grant_with("api", policy.clone(), token).unwrap();
+        let error = host
+            .environment_grant_with(settings(), &values)
+            .unwrap_err();
+        assert!(
+            format!("{error:?}").contains("HTTP client credential"),
+            "{error:?}"
+        );
+        // The environment grant first, then the credential.
+        let mut host = io_host();
+        host.environment_grant_with(settings(), &values).unwrap();
+        assert!(host.http_grant_with("api", policy, token).is_err());
     }
 
     #[test]

@@ -1151,3 +1151,26 @@ fn a_decrypt_only_slot_opens_old_envelopes_and_cannot_seal() {
     host.destroy_material(TASK, reader, Purpose::EncryptionKey)
         .unwrap();
 }
+
+/// Password records derive with Argon2id v=0x13 at m = 65,536 KiB, t = 3, p = 4 and 32 bytes; a
+/// change of any parameter would leave every stored record unverifiable. The answer was computed
+/// independently with OpenSSL 3.6's ARGON2ID (`openssl kdf -keylen 32 -kdfopt
+/// pass:"a long and memorable passphrase" -kdfopt hexsalt:000102030405060708090a0b0c0d0e0f
+/// -kdfopt iter:3 -kdfopt memcost:65536 -kdfopt lanes:4 -kdfopt version:19 ARGON2ID`).
+#[test]
+fn argon2id_at_the_production_parameters_matches_an_independent_answer() {
+    let salt: [u8; 16] = std::array::from_fn(|index| index as u8);
+    let derived = derive_password(b"a long and memorable passphrase", &salt).unwrap();
+    let expected: Vec<u8> = (0..64)
+        .step_by(2)
+        .map(|index| {
+            u8::from_str_radix(
+                &"8713deeefed90bfec8941fb4068ff47bb52d35cfa504a9594cb1e28ea0a49499"
+                    [index..index + 2],
+                16,
+            )
+            .unwrap()
+        })
+        .collect();
+    assert_eq!(derived.as_slice(), expected.as_slice());
+}

@@ -777,6 +777,44 @@ fn http_credentials_bind_to_https_origins_the_grant_allows() {
 }
 
 #[test]
+fn an_http_credential_cannot_reach_the_program_through_another_grant() {
+    let folder = Folder::new();
+    let grant = format!(
+        "{WEB}credentials = [{{ origin = \"https://api.example.com\", header = \"authorization\", prefix = \"Bearer \", credential_env = \"APP_API_TOKEN\" }}]\n"
+    );
+    // An environment grant selecting the credential's variable.
+    let environment = format!(
+        "{}[grants.env]\nkind = \"environment\"\nnames = [\"APP_MODE\", \"APP_API_TOKEN\"]\n",
+        web(&grant).replace("[bindings]\n", "[bindings]\nsettings = \"env\"\n")
+    );
+    let p = params(&[
+        ("web", "Rava.HttpClient.HttpGrant"),
+        ("settings", "Rava.Environment.EnvironmentGrant"),
+    ]);
+    let error = format!(
+        "{:?}",
+        evaluate(&with_document(&folder, &environment), &p).unwrap_err()
+    );
+    assert!(error.contains("HTTP client credential"), "{error}");
+    let unrelated = environment.replace(", \"APP_API_TOKEN\"]", "]");
+    assert!(evaluate(&with_document(&folder, &unrelated), &p).is_ok());
+    // A secret slot reading the credential's variable.
+    let secret = format!(
+        "{}[grants.keys]\nkind = \"secret\"\nslots = [{{ name = \"token\", purpose = \"secret\", credential_env = \"APP_API_TOKEN\", encoding = \"utf8\", uses = [] }}]\ncreate = []\nlimits = {{ maximum_live_handles = 8, maximum_live_bytes = 4096, maximum_operations = 100, maximum_password_operations = 0, maximum_in_flight = 4 }}\n",
+        web(&grant).replace("[bindings]\n", "[bindings]\nkeys = \"keys\"\n")
+    );
+    let p = params(&[
+        ("web", "Rava.HttpClient.HttpGrant"),
+        ("keys", "Rava.Security.SecretGrant"),
+    ]);
+    let error = format!(
+        "{:?}",
+        evaluate(&with_document(&folder, &secret), &p).unwrap_err()
+    );
+    assert!(error.contains("HTTP client credential"), "{error}");
+}
+
+#[test]
 fn a_site_flag_equals_its_document_form_in_the_plan() {
     let folder = Folder::new();
     let p = params(&[("web", "Rava.HttpClient.HttpGrant")]);
@@ -835,7 +873,20 @@ fn protected_destinations_join_the_pinned_table_in_the_plan() {
     let protected = &evaluated.selections.protected;
     assert_eq!(protected.names, vec!["vault.internal".to_owned()]);
     assert!(protected.address("10.1.2.3".parse().unwrap()));
-    assert!(protected.address("169.254.169.254".parse().unwrap()));
+    // Every credential endpoint of the pinned table, whatever class it falls in.
+    for address in [
+        "169.254.169.254",
+        "fd00:ec2::254",
+        "169.254.170.2",
+        "169.254.170.23",
+        "fd00:ec2::23",
+        "168.63.129.16",
+        "100.100.100.200",
+        "192.0.0.192",
+        "::ffff:168.63.129.16",
+    ] {
+        assert!(protected.address(address.parse().unwrap()), "{address}");
+    }
     let rendered = evaluated.plan.render();
     assert!(
         rendered.contains("protected destinations, refused under every grant:"),
@@ -843,6 +894,7 @@ fn protected_destinations_join_the_pinned_table_in_the_plan() {
     );
     assert!(rendered.contains("vault.internal"), "{rendered}");
     assert!(rendered.contains("169.254.169.254"), "{rendered}");
+    assert!(rendered.contains("168.63.129.16"), "{rendered}");
     let wrong = text.replace("\"vault.internal\"", "\"not a name\"");
     assert!(evaluate(&with_document(&folder, &wrong), &p).is_err());
 }

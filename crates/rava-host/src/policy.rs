@@ -451,8 +451,8 @@ fn resolved_table(mut raw: toml::Table, entry: &PlanEntry) -> toml::Table {
     raw
 }
 
-/// The document's environment, Security and provider grants in the existing manifest form,
-/// for the checks that compare grants with one another.
+/// The document's environment, Security, provider and HTTP client grants in the existing
+/// manifest form, for the checks that compare grants with one another.
 fn flattened(document: &Document) -> toml::Table {
     let mut flat = toml::Table::new();
     for (name, spec) in &document.grants {
@@ -469,6 +469,23 @@ fn flattened(document: &Document) -> toml::Table {
                 table.insert(
                     "maximum_bytes".into(),
                     toml::Value::Integer(i64::try_from(bytes).unwrap_or(i64::MAX)),
+                );
+                table
+            }
+            Body::HttpClient(policy) => {
+                let mut table = toml::Table::new();
+                table.insert("kind".into(), toml::Value::String("http-client".into()));
+                table.insert(
+                    "credential_envs".into(),
+                    toml::Value::Array(
+                        policy
+                            .credentials
+                            .iter()
+                            .map(|credential| {
+                                toml::Value::String(credential.credential_env.clone())
+                            })
+                            .collect(),
+                    ),
                 );
                 table
             }

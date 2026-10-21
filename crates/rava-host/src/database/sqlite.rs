@@ -85,6 +85,72 @@ const REFUSED_FUNCTIONS: [&str; 15] = [
 pub(crate) const HISTORY_TABLE: &str = "__rava_migration_history";
 pub(crate) const VERSION_TABLE: &str = "__rava_migration_version";
 
+/// Whether a column default reaches clock, randomness or connection history: one of its
+/// identifiers, outside string and blob literals, is a refused function or a `CURRENT_*`
+/// keyword. SQLite codes a default into each insert without asking the authorizer, so such a
+/// table is refused where it is made and where a session first meets it.
+pub(crate) fn forbidden_default(expression: &str) -> bool {
+    let refused = |name: &str| {
+        REFUSED_FUNCTIONS
+            .iter()
+            .any(|refused| refused.eq_ignore_ascii_case(name))
+    };
+    let mut characters = expression.chars().peekable();
+    while let Some(character) = characters.next() {
+        let closing = match character {
+            '\'' => {
+                while let Some(next) = characters.next() {
+                    if next == '\'' && characters.next_if_eq(&'\'').is_none() {
+                        break;
+                    }
+                }
+                continue;
+            }
+            '"' => Some('"'),
+            '`' => Some('`'),
+            '[' => Some(']'),
+            _ => None,
+        };
+        let mut name = String::new();
+        if let Some(closing) = closing {
+            while let Some(next) = characters.next() {
+                if next == closing && characters.next_if_eq(&closing).is_none() {
+                    break;
+                }
+                name.push(next);
+            }
+        } else if character.is_ascii_alphabetic() || character == '_' {
+            name.push(character);
+            while let Some(next) = characters
+                .next_if(|next| next.is_ascii_alphanumeric() || *next == '_' || *next == '$')
+            {
+                name.push(next);
+            }
+        } else {
+            continue;
+        }
+        if refused(&name) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether any table of the database has a forbidden column default. Run with host rights.
+fn refused_default(connection: &Connection) -> rusqlite::Result<bool> {
+    let mut defaults = connection.prepare(
+        "SELECT c.dflt_value FROM sqlite_schema AS s, pragma_table_xinfo(s.name) AS c \
+         WHERE s.type = 'table' AND c.dflt_value IS NOT NULL",
+    )?;
+    let mut rows = defaults.query([])?;
+    while let Some(row) = rows.next()? {
+        if forbidden_default(&row.get::<_, String>(0)?) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 fn journal_table(table: &str) -> bool {
     table.eq_ignore_ascii_case(HISTORY_TABLE) || table.eq_ignore_ascii_case(VERSION_TABLE)
 }
@@ -259,8 +325,18 @@ impl Migrator<'_> {
             }
             statement
                 .raw_execute()
-                .map(|_| ())
-                .map_err(|error| failure(DatabaseOperation::Migrate, &error, self.meter))
+                .map_err(|error| failure(DatabaseOperation::Migrate, &error, self.meter))?;
+            drop(statement);
+            self.mode.store(HOST, Ordering::Release);
+            if refused_default(self.connection)
+                .map_err(|error| failure(DatabaseOperation::Migrate, &error, self.meter))?
+            {
+                return Err(DatabaseFailure::new(
+                    DatabaseOperation::Migrate,
+                    DatabaseIssue::Denied,
+                ));
+            }
+            Ok(())
         })();
         self.mode.store(ORDINARY, Ordering::Release);
         result
@@ -690,6 +766,9 @@ impl Session {
             .map_err(|_| DatabaseFailure::new(acquire, DatabaseIssue::Unavailable))?;
         sqlite_vfs::register()
             .map_err(|_| DatabaseFailure::new(acquire, DatabaseIssue::Unavailable))?;
+        if !sqlite_vfs::recorded_engine() {
+            return Err(DatabaseFailure::new(acquire, DatabaseIssue::Unavailable));
+        }
         let write = opening.rights.write || opening.rights.migrate;
         let context = Context::new(opening.root.clone(), !write, opening.totals.clone());
         let filename = context.filename(&opening.database);
@@ -727,7 +806,7 @@ impl Session {
                     connection
                         .execute_batch(&format!(
                             "PRAGMA journal_mode = DELETE; PRAGMA synchronous = EXTRA; \
-                             PRAGMA locking_mode = NORMAL; PRAGMA foreign_keys = ON; \
+                             PRAGMA fullfsync = ON; PRAGMA locking_mode = NORMAL; PRAGMA foreign_keys = ON; \
                              PRAGMA trusted_schema = OFF; PRAGMA temp_store = MEMORY; \
                              PRAGMA mmap_size = 0; PRAGMA query_only = {};",
                             if write { "OFF" } else { "ON" }
@@ -780,6 +859,11 @@ impl Session {
                             )
                         }))
                         .map_err(|error| failure(acquire, &error, &meter))?;
+                    if refused_default(&connection)
+                        .map_err(|error| failure(acquire, &error, &meter))?
+                    {
+                        return Err(DatabaseFailure::new(acquire, DatabaseIssue::Denied));
+                    }
                     mode.store(ORDINARY, Ordering::Release);
                     Ok(connection)
                 })();
