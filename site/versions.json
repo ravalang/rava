@@ -2,7 +2,8 @@
   "releases": [
     { "version": "0.0.2-rc-5", "candidate": true, "language": "0.0.2" },
     { "version": "0.0.3-rc-1", "candidate": true, "language": "0.0.3" },
-    { "version": "0.0.3-rc-2", "candidate": true, "language": "0.0.3" }
+    { "version": "0.0.3-rc-2", "candidate": true, "language": "0.0.3" },
+    { "version": "0.0.3-rc-3", "candidate": true, "language": "0.0.3" }
   ],
   "languages": ["0.0.2", "0.0.3"]
 }

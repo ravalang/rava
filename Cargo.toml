@@ -11,7 +11,7 @@ resolver = "3"
 libsqlite3-sys = { path = "third-party/libsqlite3-sys" }
 
 [workspace.package]
-version = "0.0.3-rc-2"
+version = "0.0.3-rc-3"
 edition = "2024"
 rust-version = "1.96"
 publish = false
