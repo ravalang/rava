@@ -253,6 +253,15 @@ case. The block means the match of `()` whose arms are `is anything where condit
 so it adds no construct after parsing:
 
 ```rava
+type Expense has
+  amount of Number
+  receipt of Bool
+
+type Approval is either
+  Automatic
+  or Manager
+  or Director
+
 def approval(for expense of Expense) ret Approval =
   return when
     not expense.receipt then
