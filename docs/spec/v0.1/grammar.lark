@@ -72,12 +72,16 @@ suite: _NL _INDENT statement+ _DEDENT
 ?block_expr: match_block | condition_block | take_block | query_block | repeat_block | lambda_block
 match_block: "when" inline_expr _NL _INDENT match_arm+ otherwise_arm? _DEDENT
 condition_block: "when" _NL _INDENT condition_arm+ otherwise_arm _DEDENT
-condition_arm: or_expr "then" condition_suite
+condition_arm: or_expr "then" (condition_suite | arm_line)
 // A suite of its own, so that the parser state that ends it is not shared with a match arm's,
 // where `is` begins the next pattern rather than a comparison.
 condition_suite: _NL _INDENT statement+ _DEDENT -> suite
-match_arm: pattern ["where" inline_expr] "then" suite
-otherwise_arm: "otherwise" suite
+match_arm: pattern ["where" inline_expr] "then" (suite | arm_line)
+otherwise_arm: "otherwise" (suite | arm_line)
+// One `yield` or `return` on the arm's own line; a value with a block of its own
+// starts on the next line instead.
+arm_line: "yield" inline_expr _NL -> yield_stmt
+        | "return" inline_expr _NL -> return_stmt
 ?pattern: "is" inner_pattern
         | "has" "first" "as" NAME "and" "rest" "as" NAME -> list_cons_pattern
         | "has" "fields" "(" field_pattern ("," field_pattern)* ")" -> record_pattern
@@ -150,7 +154,7 @@ add_op: "+" | "-" | "plus" | "minus"
 ?product: unary (mul_op unary)*
 mul_op: "*" | "/" | "times" | "divided" "by"
 ?unary: "-" unary -> negate | "+" unary -> positive | postfix
-?postfix: atom projection* ["?" ["because" capital_path]]
+?postfix: atom projection* ["?" ["because" capital_path | "otherwise" unary]]
 projection: "'s" NAME | "." NAME
 ?atom: literal | NAME | SHARED_IS -> is_binding
      | "it" -> subject

@@ -13,6 +13,7 @@ rava-source.workspace = true
 rava-syntax.workspace = true
 rava-compiler.workspace = true
 rava-core.workspace = true
+rava-stdlib.workspace = true
 serde_json.workspace = true
 serde.workspace = true
 sha2 = "=0.10.9"
@@ -20,6 +21,3 @@ url = "=2.5.8"
 
 [lints]
 workspace = true
-
-[dev-dependencies]
-rava-stdlib.workspace = true

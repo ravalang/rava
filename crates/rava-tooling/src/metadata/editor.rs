@@ -103,6 +103,60 @@ pub fn hover_documentation(analysis: &Analysis, fact: &Fact) -> Option<String> {
     }
 }
 
+/// What a writer needs from a library function's documentation in hover: its
+/// summary, when it fails, and its first example. The engineering sections stay in the file.
+pub struct WriterDocumentation {
+    pub summary: Option<String>,
+    pub failure: Option<String>,
+    pub example: Option<String>,
+}
+pub fn hover_writer(analysis: &Analysis, fact: &Fact) -> Option<WriterDocumentation> {
+    let export = analysis.metadata().ok()?;
+    let at = fact.definition.as_ref().unwrap_or(&fact.location);
+    let original = analysis.sources.get(&at.uri)?;
+    let original_id = (original.file(), original.revision());
+    let symbol = export.document()["symbols"]
+        .as_array()?
+        .iter()
+        .filter_map(|symbol| {
+            let span = export
+                .sources
+                .resolve_at(&symbol["declaration"], original_id)?;
+            let declaration = location(original, span)?;
+            (declaration.uri == at.uri
+                && declaration.bytes.start <= at.bytes.start
+                && declaration.bytes.end >= at.bytes.end)
+                .then_some((declaration.bytes.len(), symbol))
+        })
+        .min_by_key(|(len, _)| *len)?
+        .1;
+    let summary = symbol["documentation"]["markdown"]
+        .as_str()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(safe_plaintext);
+    let failure = export.document()["operations"]
+        .as_array()
+        .and_then(|operations| operations.iter().find(|op| op["symbol"]["key"] == symbol["key"]))
+        .and_then(|operation| operation["sections"]["failure"]["text"].as_str())
+        .filter(|text| !text.starts_with("There is no declared Outcome"))
+        .map(safe_plaintext);
+    let example = export.document()["examples"]
+        .as_array()
+        .and_then(|examples| {
+            examples.iter().find(|example| {
+                example["owner"] == symbol["key"] || example["owner"]["key"] == symbol["key"]
+            })
+        })
+        .and_then(|example| example["text"].as_str())
+        .map(|text| text.trim_end().to_owned());
+    Some(WriterDocumentation {
+        summary,
+        failure,
+        example,
+    })
+}
+
 /// Guarantees are joined through checked declaration spans and exact named forms.
 /// Public wording contains neither the representation nor a selected key name.
 pub fn hover_contract(analysis: &Analysis, fact: &Fact) -> Option<String> {

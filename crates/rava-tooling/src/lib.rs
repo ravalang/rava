@@ -374,8 +374,10 @@ fn needs_space(
         Previous::Open | Previous::Symbol('.') => false,
         Previous::Symbol(',') | Previous::Symbol(':') | Previous::Compare => true,
         Previous::Symbol('%') => true,
-        // `(step)? because Case`: the reason follows the propagation mark as a word.
-        Previous::Symbol('?') => matches!(current, Kind::Word(word) if word == "because"),
+        // `(step)? because Case` and `(step)? otherwise value`: a word follows the mark.
+        Previous::Symbol('?') => {
+            matches!(current, Kind::Word(word) if word == "because" || word == "otherwise")
+        }
         Previous::Symbol(value) if is_operator_symbol(value) => !previous_was_unary,
         Previous::WordLike | Previous::Prefix | Previous::Possessive | Previous::Close => true,
         Previous::Symbol(_) => false,
@@ -659,11 +661,55 @@ fn format_once(
         output.pop();
     }
     output.push('\n');
+    let output = sorted_imports(&output);
 
     Ok(FormatResult {
         changed: output != source.text(),
         text: output,
     })
+}
+
+/// The import block in module-path order, `Rava.` modules first, each comment kept with the
+/// import below it. Only a block of import lines and their comments moves.
+fn sorted_imports(text: &str) -> String {
+    let lines = text.split_inclusive('\n').collect::<Vec<_>>();
+    let Some(first) = lines.iter().position(|line| line.starts_with("import ")) else {
+        return text.to_owned();
+    };
+    let mut start = first;
+    while start > 0 && lines[start - 1].starts_with('#') {
+        start -= 1;
+    }
+    let mut end = first;
+    let mut groups: Vec<(String, Vec<&str>)> = Vec::new();
+    let mut pending = lines[start..first].to_vec();
+    while end < lines.len() {
+        let line = lines[end];
+        if line.starts_with("import ") {
+            let path = line["import ".len()..]
+                .split_whitespace()
+                .next()
+                .unwrap_or("")
+                .to_owned();
+            pending.push(line);
+            groups.push((path, std::mem::take(&mut pending)));
+        } else if line.starts_with('#') {
+            pending.push(line);
+        } else {
+            break;
+        }
+        end += 1;
+    }
+    let end = end - pending.len();
+    groups.sort_by(|(a, _), (b, _)| {
+        (!a.starts_with("Rava."), a.as_str()).cmp(&(!b.starts_with("Rava."), b.as_str()))
+    });
+    let mut out = lines[..start].concat();
+    for (_, group) in groups {
+        out.push_str(&group.concat());
+    }
+    out.push_str(&lines[end..].concat());
+    out
 }
 
 /// Canonical layout closes width-driven breaks before publication.

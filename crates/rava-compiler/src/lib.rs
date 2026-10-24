@@ -453,6 +453,8 @@ impl Lowerer<'_> {
                             e.span,
                         ));
                     }
+                    // `+` joins two Strings.
+                    Binary::Add if at == Type::String => (Operation::Concatenate(a, b), at),
                     Binary::Add | Binary::Subtract | Binary::Multiply => {
                         require_numeric(at, left.span)?;
                         (
@@ -1665,7 +1667,7 @@ mod pipeline_checks {
     #[test]
     fn string_operations_have_specific_types() {
         for expr in [
-            "\"hello\" + \"world\"",
+            "\"hello\" + 1",
             "-\"hi\"",
             "call concatenate(left: 4, right: \"hi\")",
             "\"hi\" is 1",
@@ -1680,6 +1682,12 @@ mod pipeline_checks {
             );
         }
         assert!(compile(&source("def main() ret Bool =\n  return \"α\" < \"β\"\n")).is_ok());
+        // `+` joins two Strings.
+        let joined = compile(&source("def main() ret String =\n  return \"hello\" + \"world\"\n")).unwrap();
+        assert!(matches!(
+            joined.functions()[0].blocks[0].instructions.last().unwrap().operation,
+            Operation::Concatenate(Register(0), Register(1))
+        ));
     }
     #[test]
     fn primitive_signature_drives_label_order() {

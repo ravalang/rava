@@ -426,6 +426,16 @@ fn token_storage(values: &Vec<ast::Token>, size: &mut RetainedSize) -> Result {
             | ast::Kind::Integer(value)
             | ast::Kind::Number(value)
             | ast::Kind::String(value) => size.text(value)?,
+            ast::Kind::Template(parts) => {
+                size.vector(parts)?;
+                for part in parts {
+                    match part {
+                        ast::TemplatePart::Text(value) | ast::TemplatePart::Hole(value, _) => {
+                            size.text(value)?
+                        }
+                    }
+                }
+            }
             ast::Kind::Symbol(_)
             | ast::Kind::Possessive
             | ast::Kind::Compare(_)

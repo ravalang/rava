@@ -397,13 +397,33 @@ impl Parser {
                     "R007",
                 ));
             }
-            let Kind::String(value) = value.kind else {
-                return Err(self.grammar_at(
-                    diagnostics::Grammar::TextLiteral,
-                    value.span,
-                    "E_PARSE",
-                    "R007",
-                ));
+            let value = match value.kind {
+                Kind::String(text) => text,
+                // `text"Hello, ${name}."` is the plain Text of the joined String.
+                Kind::Template(parts) => {
+                    let joined_text = self.template_expression(parts, value.span)?;
+                    let span = joined(start, value.span);
+                    return Ok(Expr::new(
+                        ExprKind::Call {
+                            name: "make plain text".into(),
+                            name_span: Box::new(start),
+                            arguments: vec![Argument {
+                                label: "from".into(),
+                                span: value.span,
+                                value: joined_text,
+                            }],
+                        },
+                        span,
+                    ));
+                }
+                _ => {
+                    return Err(self.grammar_at(
+                        diagnostics::Grammar::TextLiteral,
+                        value.span,
+                        "E_PARSE",
+                        "R007",
+                    ));
+                }
             };
             NarrativeExpr::Text(value)
         } else if word == "a" {

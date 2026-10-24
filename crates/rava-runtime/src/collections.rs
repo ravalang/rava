@@ -338,7 +338,7 @@ impl Runtime {
             22 => 3,
             63..=68 => 1,
             // A failed rule's evidence: its count, quantity text and positions.
-            33..=62 | 69..=116 | 400..=402 => rava_core::resources::OPERATIONS
+            33..=62 | 69..=116 | 400..=402 | 441 => rava_core::resources::OPERATIONS
                 .iter()
                 .find(|o| o.code == operation)
                 .ok_or(RuntimeError::InvalidKind)?
@@ -464,6 +464,12 @@ impl Runtime {
                     }
                 }
                 self.build_list(out, &positions)
+            }
+            // A Number in a string hole is written as results show it.
+            441 => {
+                let text = crate::number_text(self.get_number(a)?);
+                self.temporary(text.len(), 1)?;
+                self.allocate_string(text)
             }
             // `3 of 5 do (60%). Positions 3 and 4 do not.`: the members whose answer equals
             // `deciding` are the ones that decided the quantity.

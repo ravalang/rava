@@ -3132,8 +3132,25 @@
           "name": "body",
           "content": {
             "type": "SYMBOL",
-            "name": "suite"
+            "name": "_arm_body"
           }
+        }
+      ]
+    },
+    "_arm_body": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "suite"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "return_statement"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "yield_statement"
         }
       ]
     },
@@ -3209,7 +3226,7 @@
           "name": "body",
           "content": {
             "type": "SYMBOL",
-            "name": "suite"
+            "name": "_arm_body"
           }
         }
       ]
@@ -3226,7 +3243,7 @@
           "name": "body",
           "content": {
             "type": "SYMBOL",
-            "name": "suite"
+            "name": "_arm_body"
           }
         }
       ]
@@ -5469,19 +5486,41 @@
                     "type": "CHOICE",
                     "members": [
                       {
-                        "type": "SEQ",
+                        "type": "CHOICE",
                         "members": [
                           {
-                            "type": "STRING",
-                            "value": "because"
+                            "type": "SEQ",
+                            "members": [
+                              {
+                                "type": "STRING",
+                                "value": "because"
+                              },
+                              {
+                                "type": "FIELD",
+                                "name": "reason",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "capital_path"
+                                }
+                              }
+                            ]
                           },
                           {
-                            "type": "FIELD",
-                            "name": "reason",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "capital_path"
-                            }
+                            "type": "SEQ",
+                            "members": [
+                              {
+                                "type": "STRING",
+                                "value": "otherwise"
+                              },
+                              {
+                                "type": "FIELD",
+                                "name": "replacement",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "unary_expression"
+                                }
+                              }
+                            ]
                           }
                         ]
                       },

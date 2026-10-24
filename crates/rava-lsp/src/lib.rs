@@ -25,6 +25,11 @@ pub struct Server {
     shutdown: bool,
     published: BTreeSet<String>,
     inlay_hints: bool,
+    /// What the editor declared it supports: snippet completions, definition
+    /// links and Markdown hover.
+    snippets: bool,
+    definition_links: bool,
+    markdown_hover: bool,
 }
 impl Server {
     fn notifications(&mut self) -> Vec<Value> {
@@ -87,6 +92,14 @@ impl Server {
             self.inlay_hints = params["initializationOptions"]["inlayHints"]
                 .as_bool()
                 .unwrap_or(false);
+            let text = &params["capabilities"]["textDocument"];
+            self.snippets = text["completion"]["completionItem"]["snippetSupport"]
+                .as_bool()
+                .unwrap_or(false);
+            self.definition_links = text["definition"]["linkSupport"].as_bool().unwrap_or(false);
+            self.markdown_hover = text["hover"]["contentFormat"]
+                .as_array()
+                .is_some_and(|formats| formats.iter().any(|f| f == "markdown"));
             return Ok(json!({"capabilities":{
                 "workspace":{"workspaceFolders":{"supported":true,"changeNotifications":true}},
                 "positionEncoding":"utf-16","textDocumentSync":{"openClose":true,"change":1},
@@ -210,11 +223,20 @@ impl Server {
             "textDocument/documentHighlight" => {
                 rava_tooling::editor::document_highlights(&analysis, &uri, position)
             }
+            "textDocument/hover" if self.markdown_hover => analysis.hover_markdown(&uri, position),
             "textDocument/hover" => analysis.hover(&uri, position),
-            "textDocument/definition" => analysis.definition(&uri, position),
-            "textDocument/completion" => {
-                rava_tooling::editor::completion(&analysis, &uri, position)
+            "textDocument/definition" if self.definition_links => {
+                analysis.definition_link(&uri, position)
             }
+            "textDocument/definition" => analysis.definition(&uri, position),
+            "textDocument/completion" => rava_tooling::editor::completion_with(
+                &analysis,
+                &uri,
+                position,
+                rava_tooling::editor::CompletionOptions {
+                    snippets: self.snippets,
+                },
+            ),
             "textDocument/signatureHelp" => {
                 rava_tooling::editor::signature_help(&analysis, &uri, position)
             }

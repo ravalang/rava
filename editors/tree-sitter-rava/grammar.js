@@ -247,7 +247,9 @@ module.exports = grammar({
       repeat($._newline),
       $._dedent,
     ),
-    match_arm: $ => seq(field('pattern', $.pattern), optional(seq('where', field('guard', $.expression))), 'then', field('body', $.suite)),
+    match_arm: $ => seq(field('pattern', $.pattern), optional(seq('where', field('guard', $.expression))), 'then', field('body', $._arm_body)),
+    // An indented block, or one `yield` or `return` on the arm's own line.
+    _arm_body: $ => choice($.suite, $.return_statement, $.yield_statement),
     condition_block: $ => seq(
       'when',
       $._newline,
@@ -258,8 +260,8 @@ module.exports = grammar({
       repeat($._newline),
       $._dedent,
     ),
-    condition_arm: $ => seq(field('condition', $.expression), 'then', field('body', $.suite)),
-    otherwise_arm: $ => seq('otherwise', field('body', $.suite)),
+    condition_arm: $ => seq(field('condition', $.expression), 'then', field('body', $._arm_body)),
+    otherwise_arm: $ => seq('otherwise', field('body', $._arm_body)),
 
     pattern: $ => choice(
       seq('is', $.inner_pattern),
@@ -377,7 +379,7 @@ module.exports = grammar({
       prec.right(PREC.unary, seq(choice('-', '+'), $.unary_expression)),
       $.postfix_expression,
     ),
-    postfix_expression: $ => prec.left(PREC.postfix, seq($.atom, repeat($.projection), optional(seq('?', optional(seq('because', field('reason', $.capital_path))))))),
+    postfix_expression: $ => prec.left(PREC.postfix, seq($.atom, repeat($.projection), optional(seq('?', optional(choice(seq('because', field('reason', $.capital_path)), seq('otherwise', field('replacement', $.unary_expression)))))))),
     projection: $ => choice(seq("'s", field('field', $.identifier)), seq('.', field('field', $.identifier))),
 
     atom: $ => choice(

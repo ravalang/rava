@@ -4,6 +4,7 @@ use rava_source::diagnostic::{Explanation, FactValue, Reason};
 pub(super) enum Lexical {
     UnterminatedString,
     StringLineBreak,
+    Hole,
     UnterminatedEscape,
     UnicodeBraces,
     UnicodeDigits,
@@ -31,6 +32,12 @@ pub(super) fn lexical(
             "This String literal needs its closing quote.",
             &["\""],
             "Close the String with a double quote.",
+        ),
+        Hole => (
+            Reason::SourceString,
+            "`${` starts a hole, which holds one binding name and closes with `}`.",
+            &["${name}", "$$"],
+            "Write the name of a binding, as in `\"Hello, ${name}.\"`, or `$$` for a dollar sign. Bind a field or a call with `let` first.",
         ),
         StringLineBreak => (
             Reason::SourceString,
@@ -185,7 +192,7 @@ fn token_name(kind: &Kind) -> String {
         Kind::Compare(op) => format!("`{op}`"),
         Kind::Integer(_) => "an Int literal".into(),
         Kind::Number(_) => "a Number literal".into(),
-        Kind::String(_) => "a String literal".into(),
+        Kind::String(_) | Kind::Template(_) => "a String literal".into(),
         Kind::Deferred(literal) => format!("a {} literal", literal.kind),
         Kind::Newline => "a line break".into(),
         Kind::Indent => "an indented block".into(),
@@ -286,6 +293,9 @@ pub(super) enum Grammar {
     LiteralPath,
     RepeatedPropagation,
     BecauseCase,
+    InlineArmBlock,
+    ImperfectWith,
+    ConstructorWith,
     OrdinaryName,
     CapitalName,
     ConstructorOperand,
@@ -560,6 +570,21 @@ impl Parser {
                     "when (no subject) ⟨condition⟩ then",
                 ],
                 "`_` stands for a value inside a pattern, such as `is Paid with _`, while a whole arm that matches any subject is `is anything`, and a list of conditions is written as `when` on its own line followed by each condition and `then`.",
+            ),
+            Grammar::ImperfectWith => (
+                "`imperfect` needs `with` before its reason.",
+                &["imperfect with ⟨reason⟩"],
+                "A failure is written `imperfect with` and then the reason, as in `imperfect with SummaryAppIssue.Location with issue`.",
+            ),
+            Grammar::ConstructorWith => (
+                "A case and its value are joined by `with`.",
+                &["⟨Case⟩ with ⟨value⟩"],
+                "Write `with` between the case and the value it carries, as in `perfect with value` or `Issue.Reading with issue`.",
+            ),
+            Grammar::InlineArmBlock => (
+                "Move this value to its own lines under `then`; only a value that fits on one line can share the arm's line.",
+                &["is ⟨pattern⟩ then", "  yield ⟨value with its block⟩"],
+                "An arm may keep one `yield` or `return` on its own line, as in `is perfect with value then yield value`. A value with an indented block of its own, such as `when` with arms, starts on the next line, indented under `then`.",
             ),
             Grammar::BecauseCase => (
                 "Name the case of this function's reason after `because`.",

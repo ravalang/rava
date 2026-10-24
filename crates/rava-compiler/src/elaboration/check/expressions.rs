@@ -282,6 +282,20 @@ impl<'a> Checker<'a> {
             }
             ast::ExprKind::Call {
                 name,
+                arguments,
+                ..
+            } if name == ast::HOLE_TEXT => {
+                let hole = &arguments[0].value;
+                let value = self.expr(hole, ctx, None)?;
+                let written = match &hole.kind {
+                    ast::ExprKind::Name(written) => written.as_str(),
+                    _ => "",
+                };
+                let value = self.hole_text(value, written)?;
+                (value.kind, Ty::String, value.exits)
+            }
+            ast::ExprKind::Call {
+                name,
                 name_span,
                 arguments,
             } => {
@@ -1028,6 +1042,19 @@ impl<'a> Checker<'a> {
                 .find(|h| h.syntax.hole == *hole && h.syntax.anchor == right.span)
         {
             gap.other_operand = Some(binding.id);
+        }
+        // `+` joins two Strings.
+        if *op == ast::Binary::Add
+            && matches!(self.solver.resolve_checked(&left.ty, span)?, Ty::String)
+        {
+            let flow = sequence(&left.exits, &right.exits);
+            let joined = self.internal_call(
+                "concatenate",
+                vec![("left".into(), left), ("right".into(), right)],
+                Ty::String,
+                0,
+            );
+            return self.complete_expression(joined.kind, Ty::String, flow, span, expected);
         }
         let ty = match op {
             ast::Binary::Add | ast::Binary::Subtract | ast::Binary::Multiply => {

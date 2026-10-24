@@ -56,7 +56,7 @@ def main() ret Bool =
 
 This program prints `true`. A Number result of `0.1 + 0.2` prints `0.3`, a whole Number prints without a decimal point, and a Number whose decimal expansion never ends, such as `1.0 / 3.0`, prints as its exact fraction, `1/3`. Int prints decimal digits, Bool prints `true` or `false`, and String prints its contents. Each receives a final newline. Unit has empty standard output.
 
-Strings preserve Unicode scalar sequences. Concatenation uses `call concatenate(left: ..., right: ...)`. Comparisons use scalar order; composed and decomposed Unicode sequences remain distinct values.
+Strings preserve Unicode scalar sequences. A hole puts a binding's value in a String: `"Olá, ${name}! You have ${count} messages."`. A hole takes a String, a Text, an Int, a Nat, a Number (shown as results show it) or a Bool; `$$` writes a dollar sign. `+` and `plus` join two Strings, and `call concatenate(left: ..., right: ...)` joins computed pieces. A String never joins another type directly: `"Total: " + count` is refused, and `"Total: ${count}"` is the form. Comparisons use scalar order; composed and decomposed Unicode sequences remain distinct values.
 
 ## Nominal records
 

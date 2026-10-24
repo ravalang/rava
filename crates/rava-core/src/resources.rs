@@ -1380,6 +1380,13 @@ pub const OPERATIONS: &[Operation] = &[
         effects: 0,
     },
     Operation {
+        name: "_number_text",
+        code: 441,
+        parameters: &[("value", "Number")],
+        result: "String",
+        effects: 0,
+    },
+    Operation {
         name: "_quantity_text",
         code: 401,
         parameters: &[("held", "List<Bool>"), ("deciding", "Bool")],

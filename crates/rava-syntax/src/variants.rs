@@ -180,6 +180,34 @@ impl Parser {
             self.bump();
             Some(self.expr(0, nesting + 1)?)
         } else {
+            // `imperfect Issue.Case with issue`: a value right after a case lacks its `with`.
+            let value_follows = match &self.current().kind {
+                Kind::Word(word) => {
+                    records::capital(word)
+                        || !matches!(
+                            word.as_str(),
+                            "then" | "is" | "and" | "or" | "otherwise" | "plus" | "minus"
+                                | "times" | "divided" | "with" | "satisfies" | "must"
+                                | "should" | "where" | "as" | "of" | "be" | "because"
+                                | "not" | "to" | "at" | "from" | "in" | "by" | "for"
+                        )
+                }
+                Kind::String(_) | Kind::Template(_) | Kind::Integer(_) | Kind::Number(_) => true,
+                Kind::Symbol('(') | Kind::Symbol('[') => true,
+                _ => false,
+            };
+            if value_follows {
+                return Err(self.grammar_at(
+                    if name == "imperfect" {
+                        diagnostics::Grammar::ImperfectWith
+                    } else {
+                        diagnostics::Grammar::ConstructorWith
+                    },
+                    joined(name_span, self.current().span),
+                    "E_PARSE",
+                    "R013",
+                ));
+            }
             None
         };
         let depth = payload.as_ref().map_or(1, |e| e.depth + 1);

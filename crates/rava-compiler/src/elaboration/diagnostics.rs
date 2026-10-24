@@ -326,8 +326,28 @@ pub(super) fn type_mismatch(
     explanation.causes.push((observed, expectation));
     let wanted = rendered!(p.ty(expected));
     let found = rendered!(p.ty(actual));
+    // A bare reason or value where an Outcome is expected: say which constructor is missing.
+    let wrap = match expected {
+        Ty::Named(name, args) if name == "Outcome" && args.len() == 2 => {
+            if *actual == args[1] {
+                Some(("imperfect", "a failure", "reason"))
+            } else if *actual == args[0] {
+                Some(("perfect", "a result", "value"))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    };
     let headline = if path.is_empty() {
         match origins.last().map(|e| &e.reason) {
+            Some(ExpectationReason::Return(name)) if wrap.is_some() => {
+                let name = rendered!(p.name(name));
+                let (word, what, part) = wrap.expect("checked above");
+                rendered!(p.text(format_args!(
+                    "`{name}` returns {wanted}, so {what} is written `{word} with` and then the {part}. This expression is the {part} alone."
+                )))
+            }
             Some(ExpectationReason::Return(name)) => {
                 let name = rendered!(p.name(name));
                 rendered!(p.text(format_args!("`{name}` returns {wanted}. This expression is {found}.")))
@@ -418,6 +438,10 @@ pub(super) fn type_mismatch(
         } else {
             diagnostic.notes.push(message);
         }
+    }
+    if let Some((word, _, part)) = wrap {
+        diagnostic.notes.push(format!("Write `{word} with` before the {part}."));
+        explanation.proposals.push(Proposal { kind: ProposalKind::Template, preferred: true, needs_ownership_check: false, message: format!("Put `{word} with` before the {part}:"), preview: format!("{word} with ⟨{part}⟩"), preview_changes: vec![], assumption: None, edits: vec![], evidence: vec![expectation, observed], validation: None });
     }
     if *expected == Ty::Bool && matches!(actual, Ty::Named(name, _) if name == "Outcome") {
         diagnostic.notes.push("This predicate needs a decision for both the perfect value and the imperfect reason. Handle the Outcome locally and produce Bool on each path.".into());

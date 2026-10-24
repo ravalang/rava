@@ -418,3 +418,44 @@ pub(super) fn unconsumed(
     }
     p.finish(d.explained(e))
 }
+
+/// `? otherwise` after a value that is neither an Outcome nor an Option.
+pub(super) fn replacement_subject(
+    presentation: presentation::Context<'_>,
+    actual: &Ty,
+    span: Span,
+) -> Diagnostic {
+    let p = rendered!(Presentation::prepare(presentation, span, &[actual], &[]));
+    let mut d = issue(
+        "E_TYPE",
+        "R026",
+        rendered!(p.text(format_args!(
+            "`? otherwise` replaces a failed Outcome or an absent Option, but this value is {}.",
+            rendered!(p.ty(actual))
+        ))),
+        span,
+    );
+    d.notes.push("Write `? otherwise` after a value that can fail or be absent, such as a call that returns an Outcome; choose between other values with `when`.".into());
+    d
+}
+
+/// A hole in a string literal whose binding has no text form.
+pub(super) fn hole_type(
+    presentation: presentation::Context<'_>,
+    name: &str,
+    actual: &Ty,
+    span: Span,
+) -> Diagnostic {
+    let p = rendered!(Presentation::prepare(presentation, span, &[actual], &[]));
+    let mut d = issue(
+        "E_TYPE",
+        "R012",
+        rendered!(p.text(format_args!(
+            "The hole `${{{name}}}` holds {}, which has no text form.",
+            rendered!(p.ty(actual))
+        ))),
+        span,
+    );
+    d.notes.push("A hole takes a String, a Text, an Int, a Nat, a Number or a Bool. Bind the part you want to show with `let` first, such as one field of a record.".into());
+    d
+}

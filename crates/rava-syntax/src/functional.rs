@@ -705,6 +705,111 @@ impl Parser {
         result.depth = depth;
         Ok(result)
     }
+    /// `(step)? otherwise replacement` is the step's value when it succeeded and the
+    /// replacement when it did not. It reads as the match `when step is
+    /// perfect with value then yield value; is anything then yield replacement`, where the
+    /// checker reads the first arm as `perfect` for an Outcome and `present` for an Option.
+    /// The replacement is evaluated only in its arm.
+    fn replaced_otherwise(&mut self, step: Expr, mark: Span) -> Result<Expr, Diagnostic> {
+        let otherwise = self.bump().span;
+        let replacement = self.expr(11, step.depth + 1)?;
+        let span = joined(step.span, replacement.span);
+        let depth = step.depth.max(replacement.depth) + 3;
+        let value = ("_replaced_value".to_owned(), mark);
+        let success = MatchArm {
+            pattern: Pattern {
+                kind: PatternKind::Constructor(variants::ConstructorPattern::binding(
+                    REPLACED_SUCCESS.into(),
+                    mark,
+                    Some(value.clone()),
+                )),
+                span: mark,
+            },
+            guard: None,
+            statements: vec![Statement::Yield(Expr::new(ExprKind::Name(value.0), mark))],
+            span: mark,
+        };
+        let failure = MatchArm {
+            pattern: Pattern {
+                kind: PatternKind::Anything,
+                span: otherwise,
+            },
+            guard: None,
+            statements: vec![Statement::Yield(replacement)],
+            span: joined(otherwise, span),
+        };
+        if depth >= MAX_DEPTH {
+            return Err(self.limit("postfix expression levels", MAX_DEPTH - 1, depth));
+        }
+        let mut result = Expr::new(
+            ExprKind::Match {
+                subject: Box::new(step),
+                arms: vec![success, failure],
+            },
+            span,
+        );
+        result.depth = depth;
+        Ok(result)
+    }
+    /// A string literal with holes is the `concatenate` of its pieces in order, each hole
+    /// written as text by the checker.
+    pub(super) fn template_expression(
+        &mut self,
+        parts: Vec<TemplatePart>,
+        span: Span,
+    ) -> Result<Expr, Diagnostic> {
+        let mut pieces = parts.into_iter().map(|part| match part {
+            TemplatePart::Text(text) => Expr::new(ExprKind::String(text), span),
+            TemplatePart::Hole(name, place) => {
+                let mut value = Expr::new(
+                    ExprKind::Call {
+                        name: HOLE_TEXT.into(),
+                        name_span: Box::new(place),
+                        arguments: vec![Argument {
+                            label: "value".into(),
+                            span: place,
+                            value: Expr::new(ExprKind::Name(name), place),
+                        }],
+                    },
+                    place,
+                );
+                value.depth = 2;
+                value
+            }
+        });
+        let mut joined_value = pieces
+            .next()
+            .unwrap_or_else(|| Expr::new(ExprKind::String(String::new()), span));
+        for piece in pieces {
+            let depth = joined_value.depth.max(piece.depth) + 1;
+            if depth >= MAX_DEPTH {
+                return Err(self.limit("string hole pieces", MAX_DEPTH - 1, depth));
+            }
+            joined_value = Expr {
+                depth,
+                ..Expr::new(
+                    ExprKind::Call {
+                        name: "concatenate".into(),
+                        name_span: Box::new(span),
+                        arguments: vec![
+                            Argument {
+                                label: "left".into(),
+                                span,
+                                value: joined_value,
+                            },
+                            Argument {
+                                label: "right".into(),
+                                span,
+                                value: piece,
+                            },
+                        ],
+                    },
+                    span,
+                )
+            };
+        }
+        Ok(joined_value)
+    }
     pub(super) fn postfix_expression(&mut self, value: Expr) -> Result<Expr, Diagnostic> {
         let mut value = self.projection(value)?;
         if self.symbol('?') {
@@ -712,6 +817,9 @@ impl Parser {
             let depth = value.depth + 1;
             if depth >= MAX_DEPTH {
                 return Err(self.limit("postfix expression levels", MAX_DEPTH - 1, depth));
+            }
+            if self.word("otherwise") {
+                return self.replaced_otherwise(value, end);
             }
             if self.word("because") {
                 value = self.passed_on_because(value, end)?;

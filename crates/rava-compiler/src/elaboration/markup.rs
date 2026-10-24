@@ -173,6 +173,67 @@ impl Checker<'_> {
         value.span = span;
         value
     }
+    /// A hole in a string literal: a String as it is, a Text's plain text, a
+    /// whole number in decimal, a Number as results show it, a Bool as `true` or `false`.
+    pub(super) fn hole_text(&mut self, value: Expr, name: &str) -> Result<Expr, Diagnostic> {
+        let span = value.span;
+        let ty = self.solver.resolve_checked(&value.ty, span)?;
+        let number = |checker: &Self, value: Expr| {
+            let mut out = checker.internal_call(
+                "_collection_441",
+                vec![("value".into(), value)],
+                Ty::String,
+                0,
+            );
+            out.span = span;
+            out
+        };
+        Ok(match ty {
+            Ty::String => value,
+            Ty::Named(ref n, _) if n == "Text" => self.markup_call(71, vec![value], Ty::String, span),
+            Ty::Number => number(self, value),
+            Ty::Int => {
+                let value = self.internal_call(
+                    "as number",
+                    vec![("value".into(), value)],
+                    Ty::Number,
+                    0,
+                );
+                number(self, value)
+            }
+            Ty::Named(ref n, _) if n == "Nat" => {
+                let mut out = self.internal_call(
+                    "_collection_400",
+                    vec![("value".into(), value)],
+                    Ty::String,
+                    0,
+                );
+                out.span = span;
+                out
+            }
+            Ty::Bool => {
+                let exits = value.exits.clone();
+                Expr {
+                    kind: Kind::Conditional(
+                        Box::new(value),
+                        Box::new(text("true", span)),
+                        Box::new(text("false", span)),
+                    ),
+                    ty: Ty::String,
+                    span,
+                    exits,
+                }
+            }
+            other => {
+                return Err(control_diagnostics::hole_type(
+                    self.presentation_context(),
+                    name,
+                    &other,
+                    span,
+                ));
+            }
+        })
+    }
     fn markup_hole(
         &mut self,
         h: &m::Hole,

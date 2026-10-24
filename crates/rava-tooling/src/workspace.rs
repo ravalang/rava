@@ -565,10 +565,72 @@ impl Analysis {
             json!({"contents":{"kind":"plaintext","value":text},"range":fact.presentation(&self.sources[uri]).range()})
         })
     }
+    /// Hover as Markdown for a writer: the signature in a `rava` block, the
+    /// summary, when it fails and its first example.
+    pub fn hover_markdown(&self, uri: &str, position: Position) -> Value {
+        self.fact_at(uri, position).map_or(Value::Null, |fact| {
+            let mut text = format!("```rava\n{}\n```", fact.description());
+            if let Some(contract) = crate::metadata::editor::hover_contract(self, fact) {
+                text.push_str("\n\n");
+                text.push_str(&contract);
+            }
+            if let Some(docs) = crate::metadata::editor::hover_writer(self, fact) {
+                if let Some(summary) = docs.summary {
+                    text.push_str("\n\n");
+                    text.push_str(&summary);
+                }
+                if let Some(failure) = docs.failure {
+                    text.push_str("\n\n**When it fails:** ");
+                    text.push_str(&failure);
+                }
+                if let Some(example) = docs.example {
+                    text.push_str("\n\n**Example**\n\n```rava\n");
+                    text.push_str(&example);
+                    text.push_str("\n```");
+                }
+            }
+            json!({"contents":{"kind":"markdown","value":text},"range":fact.presentation(&self.sources[uri]).range()})
+        })
+    }
     pub fn definition(&self, uri: &str, position: Position) -> Value {
         self.fact_at(uri, position)
             .and_then(|f| f.definition.as_ref())
             .map_or(Value::Null, Location::json)
+    }
+    /// A definition link whose origin covers the whole name under the pointer, so that an
+    /// editor underlines `read file` or `Strings.trim whitespace` whole.
+    pub fn definition_link(&self, uri: &str, position: Position) -> Value {
+        let Some(fact) = self.fact_at(uri, position) else {
+            return Value::Null;
+        };
+        let Some(target) = fact.definition.as_ref() else {
+            return Value::Null;
+        };
+        let range = target.json()["range"].clone();
+        let source = &self.sources[uri];
+        let mut origin = fact.presentation(source);
+        // A call's origin is its name, `Strings.trim whitespace`, not the whole call.
+        if fact.kind == "call" {
+            let text = &source.text()[origin.bytes.clone()];
+            let start = text.strip_prefix("call").map_or(0, |rest| {
+                text.len() - rest.trim_start().len()
+            });
+            let end = text[start..].find('(').map_or(text.len(), |at| start + at);
+            let name = text[start..end].trim_end();
+            if let Some(narrowed) = source
+                .span(origin.bytes.start + start..origin.bytes.start + start + name.len())
+                .ok()
+                .and_then(|span| location(source, span))
+            {
+                origin = narrowed;
+            }
+        }
+        json!([{
+            "originSelectionRange": origin.range(),
+            "targetUri": target.uri,
+            "targetRange": range,
+            "targetSelectionRange": range,
+        }])
     }
 }
 

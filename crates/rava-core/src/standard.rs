@@ -240,6 +240,44 @@ pub const MODULE_PROFILES: &[(&str, crate::LanguageProfile)] = &[
     ("Rava.Time", crate::LanguageProfile::V0_2),
     ("Rava.Work", crate::LanguageProfile::V0_2),
 ];
+/// The one alias each standard module is imported under: the library's own
+/// examples, the guides and the editor's automatic imports all use it. A test holds this table
+/// to `stdlib/modules.json`.
+pub const MODULE_ALIASES: &[(&str, &str)] = &[
+    ("Rava.Arguments", "Args"),
+    ("Rava.Binary", "Binary"),
+    ("Rava.Bytes", "Bytes"),
+    ("Rava.Codec", "Codecs"),
+    ("Rava.Console", "Console"),
+    ("Rava.Csv", "Csv"),
+    ("Rava.Database", "Database"),
+    ("Rava.Environment", "Environment"),
+    ("Rava.Failure", "Failures"),
+    ("Rava.Files", "Files"),
+    ("Rava.Http", "Http"),
+    ("Rava.HttpClient", "HttpClient"),
+    ("Rava.IO", "IO"),
+    ("Rava.Json", "Jsons"),
+    ("Rava.List", "Lists"),
+    ("Rava.Mathematics", "Math"),
+    ("Rava.Pattern", "Patterns"),
+    ("Rava.Random", "Random"),
+    ("Rava.Security", "Security"),
+    ("Rava.Statistics", "Stats"),
+    ("Rava.String", "Strings"),
+    ("Rava.Text", "Texts"),
+    ("Rava.Time", "Times"),
+    ("Rava.Toml", "Tomls"),
+    ("Rava.Url", "Urls"),
+    ("Rava.Work", "Work"),
+];
+/// The alias standard module `domain` is imported under.
+pub fn module_alias(domain: &str) -> Option<&'static str> {
+    MODULE_ALIASES
+        .iter()
+        .find(|(module, _)| *module == domain)
+        .map(|(_, alias)| *alias)
+}
 /// The earliest language profile that may admit standard module `domain`.
 pub fn module_profile(domain: &str) -> crate::LanguageProfile {
     MODULE_PROFILES
@@ -787,5 +825,34 @@ mod tests {
                 Some(entry.public)
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod alias_tests {
+    /// Every standard module has exactly one alias, and every alias names a module.
+    #[test]
+    fn every_standard_module_has_one_alias() {
+        let registry: serde_json::Value = serde_json::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../stdlib/modules.json"
+        )))
+        .unwrap();
+        let domains = registry["modules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|module| module["domain"].as_str().unwrap())
+            .collect::<std::collections::BTreeSet<_>>();
+        let aliased = super::MODULE_ALIASES
+            .iter()
+            .map(|(domain, _)| *domain)
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(domains, aliased);
+        let aliases = super::MODULE_ALIASES
+            .iter()
+            .map(|(_, alias)| *alias)
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(aliases.len(), super::MODULE_ALIASES.len());
     }
 }

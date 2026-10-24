@@ -89,7 +89,9 @@
     {
       "domain": "Rava.Json",
       "path": "Rava/Json.rava",
-      "dependencies": []
+      "dependencies": [
+        "Rava.String"
+      ]
     },
     {
       "domain": "Rava.List",

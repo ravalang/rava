@@ -1144,7 +1144,25 @@ impl<'a> Checker<'a> {
         Ok(match &pattern.kind {
             ast::PatternKind::Anything => (Pattern::Any(pattern.span), None),
             ast::PatternKind::Constructor(constructor) => {
-                let (ty, case) = self.constructor(&constructor.name, constructor.name_span)?;
+                // `? otherwise`: its first arm keeps the value of a perfect
+                // Outcome or a present Option.
+                let name = if constructor.name == ast::REPLACED_SUCCESS {
+                    match self.solver.resolve_checked(subject, constructor.name_span)? {
+                        Ty::Named(name, _) if name == "Option" => "present",
+                        Ty::Named(name, _) if name == "Outcome" => "perfect",
+                        Ty::Var(_) => "perfect",
+                        other => {
+                            return Err(control_diagnostics::replacement_subject(
+                                self.presentation_context(),
+                                &other,
+                                constructor.name_span,
+                            ));
+                        }
+                    }
+                } else {
+                    constructor.name.as_str()
+                };
+                let (ty, case) = self.constructor(name, constructor.name_span)?;
                 self.constructor_origin(&ty, case, constructor.name_span)?;
                 self.solver.unify(subject, &ty, constructor.name_span)?;
                 let payload_type = self.cases(&ty, constructor.name_span)?[case].1.clone();
@@ -1156,7 +1174,7 @@ impl<'a> Checker<'a> {
                     _ => {
                         return Err(type_diagnostics::pattern_payload(
                             self.presentation_context(),
-                            &constructor.name,
+                            name,
                             &ty,
                             payload_type.as_ref(),
                             constructor.payload.is_some(),

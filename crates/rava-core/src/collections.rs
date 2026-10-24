@@ -303,6 +303,8 @@ pub enum CollectionOp {
     DatabaseSelectDatabase = 438,
     DatabaseRestrictDatabase = 439,
     DatabaseLimitDatabaseStorage = 440,
+    /// A Number in its shown form, for a hole in a string.
+    NumberText = 441,
 
     StatisticsApproximateTotal = 271,
     StatisticsApproximateAverage = 272,
@@ -740,6 +742,7 @@ impl CollectionOp {
             438 => Self::DatabaseSelectDatabase,
             439 => Self::DatabaseRestrictDatabase,
             440 => Self::DatabaseLimitDatabaseStorage,
+            441 => Self::NumberText,
 
             271 => Self::StatisticsApproximateTotal,
             272 => Self::StatisticsApproximateAverage,

@@ -283,7 +283,15 @@
         "required": true,
         "types": [
           {
+            "type": "return_statement",
+            "named": true
+          },
+          {
             "type": "suite",
+            "named": true
+          },
+          {
+            "type": "yield_statement",
             "named": true
           }
         ]
@@ -1188,7 +1196,15 @@
         "required": true,
         "types": [
           {
+            "type": "return_statement",
+            "named": true
+          },
+          {
             "type": "suite",
+            "named": true
+          },
+          {
+            "type": "yield_statement",
             "named": true
           }
         ]
@@ -1472,7 +1488,15 @@
         "required": true,
         "types": [
           {
+            "type": "return_statement",
+            "named": true
+          },
+          {
             "type": "suite",
+            "named": true
+          },
+          {
+            "type": "yield_statement",
             "named": true
           }
         ]
@@ -1615,6 +1639,16 @@
         "types": [
           {
             "type": "capital_path",
+            "named": true
+          }
+        ]
+      },
+      "replacement": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "unary_expression",
             "named": true
           }
         ]

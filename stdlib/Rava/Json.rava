@@ -1,4 +1,5 @@
 domain Rava.Json
+import Rava.String as Strings
 
 ## @rava 1
 ## Expose eagerly checked public DataNode values from a validated Json document.
@@ -86,3 +87,252 @@ public def json tree(from value of Json) ret DataTree =
 ## ```
 public def make json(from value of DataTree) ret Json =
   return call _rava_json_make_json(from: value)
+
+## @rava 1
+## Read the value a JSON Pointer names in a document.
+## @capabilities ["FMT-02"]
+## @since "0.0.3"
+## @profiles ["Rava.Json/1"]
+## @meaning
+## Follow a JSON Pointer (RFC 6901), such as `/choices/0/message/content`, from the document's root: each token after a `/` names an object member or, as a decimal position counted from 0, a list item. `~1` stands for `/` and `~0` for `~` in a token. The empty pointer names the root.
+## @origin
+## The caller supplies the pointer and the document; nothing else selects behavior.
+## @absence
+## A pointer that does not start with `/`, a missing member, a position past the end, or a token used on a value that is neither an object nor a list gives `absent`.
+## @failure
+## There is no declared Outcome family: a pointer that names nothing gives `absent`.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants.
+## @lifecycle
+## The result shares the document's immutable storage.
+## @cancellation
+## No external commitment, retry or resource-close protocol.
+## @cost
+## One step per pointer token: an object lookup or a walk to the list position.
+## @interoperability
+## Reference and native execution walk the same tree and give the same result.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## The executable example exercises this operation on both engines.
+## @example node-at test
+## ```rava
+## domain JsonExampleNodeAt
+## import Rava.Json as Jsons
+##
+## def main() ret Bool =
+##   return when call parse json(from: "{\"choices\":[{\"text\":\"hi\"}]}")
+##     is perfect with document then
+##       yield call Jsons.node at(pointer: "/choices/0/text", in: document) is present with DataNode.StringNode with "hi"
+##     is imperfect with _ then
+##       yield false
+## ```
+public def node at(pointer of String, in document of Json) ret Option of DataNode =
+  let root be (call json tree(from: document)).root
+  return when pointer == ""
+    is true then
+      yield present with root
+    is false then
+      yield when call Strings.remove prefix(from: pointer, prefix: "/")
+        is present with rest then
+          yield call pointer node(path: call Strings.split string(of: rest, separator: "/"), in: root)
+        is absent then
+          yield absent
+
+## @rava 1
+## Read the String a JSON Pointer names in a document.
+## @capabilities ["FMT-02"]
+## @since "0.0.3"
+## @profiles ["Rava.Json/1"]
+## @meaning
+## As `node at`, keeping the value only when it is a JSON string.
+## @origin
+## The caller supplies the pointer and the document; nothing else selects behavior.
+## @absence
+## Anything `node at` gives as absent, and a value that is not a string, gives `absent`.
+## @failure
+## There is no declared Outcome family: a pointer that names nothing gives `absent`.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants.
+## @lifecycle
+## The result shares the document's immutable storage.
+## @cancellation
+## No external commitment, retry or resource-close protocol.
+## @cost
+## One step per pointer token: an object lookup or a walk to the list position.
+## @interoperability
+## Reference and native execution walk the same tree and give the same result.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## The executable example exercises this operation on both engines.
+## @example string-at test
+## ```rava
+## domain JsonExampleStringAt
+## import Rava.Json as Jsons
+##
+## def main() ret Bool =
+##   return when call parse json(from: "{\"choices\":[{\"message\":{\"content\":\"Yes\"}}]}")
+##     is perfect with document then
+##       yield call Jsons.string at(pointer: "/choices/0/message/content", in: document) is present with "Yes"
+##     is imperfect with _ then
+##       yield false
+## ```
+public def string at(pointer of String, in document of Json) ret Option of String =
+  return when call node at(pointer: pointer, in: document)
+    is present with DataNode.StringNode with value then
+      yield present with value
+    otherwise
+      yield absent
+
+## @rava 1
+## Read the Number a JSON Pointer names in a document.
+## @capabilities ["FMT-02"]
+## @since "0.0.3"
+## @profiles ["Rava.Json/1"]
+## @meaning
+## As `node at`, keeping the value only when it is a JSON number, as an exact Number.
+## @origin
+## The caller supplies the pointer and the document; nothing else selects behavior.
+## @absence
+## Anything `node at` gives as absent, and a value that is not a number, gives `absent`.
+## @failure
+## There is no declared Outcome family: a pointer that names nothing gives `absent`.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants.
+## @lifecycle
+## The result shares the document's immutable storage.
+## @cancellation
+## No external commitment, retry or resource-close protocol.
+## @cost
+## One step per pointer token: an object lookup or a walk to the list position.
+## @interoperability
+## Reference and native execution walk the same tree and give the same result.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## The executable example exercises this operation on both engines.
+## @example number-at test
+## ```rava
+## domain JsonExampleNumberAt
+## import Rava.Json as Jsons
+##
+## def main() ret Bool =
+##   return when call parse json(from: "{\"order\":{\"total\":12.75}}")
+##     is perfect with document then
+##       yield call Jsons.number at(pointer: "/order/total", in: document) is present with 12.75
+##     is imperfect with _ then
+##       yield false
+## ```
+public def number at(pointer of String, in document of Json) ret Option of Number =
+  return when call node at(pointer: pointer, in: document)
+    is present with DataNode.NumberNode with value then
+      yield present with value.value
+    otherwise
+      yield absent
+
+## @rava 1
+## Read the Bool a JSON Pointer names in a document.
+## @capabilities ["FMT-02"]
+## @since "0.0.3"
+## @profiles ["Rava.Json/1"]
+## @meaning
+## As `node at`, keeping the value only when it is `true` or `false`.
+## @origin
+## The caller supplies the pointer and the document; nothing else selects behavior.
+## @absence
+## Anything `node at` gives as absent, and a value that is not a Boolean, gives `absent`.
+## @failure
+## There is no declared Outcome family: a pointer that names nothing gives `absent`.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants.
+## @lifecycle
+## The result shares the document's immutable storage.
+## @cancellation
+## No external commitment, retry or resource-close protocol.
+## @cost
+## One step per pointer token: an object lookup or a walk to the list position.
+## @interoperability
+## Reference and native execution walk the same tree and give the same result.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## The executable example exercises this operation on both engines.
+## @example boolean-at test
+## ```rava
+## domain JsonExampleBooleanAt
+## import Rava.Json as Jsons
+##
+## def main() ret Bool =
+##   return when call parse json(from: "{\"ready\":true,\"a/b\":false}")
+##     is perfect with document then
+##       yield call Jsons.boolean at(pointer: "/a~1b", in: document) is present with false
+##     is imperfect with _ then
+##       yield false
+## ```
+public def boolean at(pointer of String, in document of Json) ret Option of Bool =
+  return when call node at(pointer: pointer, in: document)
+    is present with DataNode.BoolNode with value then
+      yield present with value
+    otherwise
+      yield absent
+
+def pointer node(path of List of String, in node of DataNode) ret Option of DataNode =
+  return when path
+    is empty then
+      yield present with node
+    has first as token and rest as others then
+      let name be call Strings.replace all(
+        in: call Strings.replace all(in: token, matching: "~1", with: "/"),
+        matching: "~0",
+        with: "~"
+      )
+      yield when call child node(named: name, in: node)
+        is present with child then
+          yield call pointer node(path: others, in: child)
+        is absent then
+          yield absent
+
+def child node(named name of String, in node of DataNode) ret Option of DataNode =
+  return when node
+    is DataNode.ObjectNode with fields then
+      yield extract value for name from fields
+    is DataNode.ListNode with items then
+      yield when call list position(of: name)
+        is present with position then
+          yield call item numbered(position: position, in: items)
+        is absent then
+          yield absent
+    otherwise
+      yield absent
+
+# RFC 6901 positions are decimal digits with no leading zero, except `0` itself.
+def list position(of token of String) ret Option of Int =
+  return when token != "0" and call Strings.has prefix(in: token, prefix: "0")
+    is true then
+      yield absent
+    is false then
+      yield when call Strings.parse natural(from: token)
+        is perfect with value then
+          yield present with call as integer(value: value)
+        is imperfect with _ then
+          yield absent
+
+def item numbered(position of Int, in items of List of DataNode) ret Option of DataNode =
+  return when items
+    is empty then
+      yield absent
+    has first as item and rest as others then
+      yield when position == 0
+        is true then
+          yield present with item
+        is false then
+          yield call item numbered(position: position - 1, in: others)

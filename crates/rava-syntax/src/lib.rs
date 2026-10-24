@@ -20,6 +20,11 @@ pub const MAX_DEPTH: usize = 128;
 pub const MAX_LITERAL_DIGITS: usize = 4096;
 pub const MAX_DIAGNOSTICS: usize = 100;
 pub const MAX_MATCH_ARMS: usize = 128;
+/// The constructor name `? otherwise` gives its first arm; the checker reads it as `perfect`
+/// for an Outcome subject and `present` for an Option subject.
+pub const REPLACED_SUCCESS: &str = "?success";
+/// The call a string hole becomes; the checker writes its value as text by type.
+pub const HOLE_TEXT: &str = "?hole text";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeferredLiteral {
@@ -29,6 +34,12 @@ pub struct DeferredLiteral {
     pub kind: String,
     pub value: String,
 }
+/// A piece of a string literal with holes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TemplatePart {
+    Text(String),
+    Hole(String, Span),
+}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Kind {
     Deferred(Box<DeferredLiteral>),
@@ -37,6 +48,9 @@ pub enum Kind {
     Integer(String),
     Number(String),
     String(String),
+    /// A string literal with holes: its text pieces and the binding names
+    /// between them.
+    Template(Vec<TemplatePart>),
     Symbol(char),
     Possessive,
     Compare(&'static str),
@@ -433,10 +447,16 @@ fn valid_decimal(raw: &str) -> bool {
     pieces.next().is_none()
 }
 
-fn string_literal(source: &SourceSnapshot, start: usize) -> Result<(String, usize), Diagnostic> {
+/// A string literal's text and end, with each hole's place in the text, its binding name and
+/// its span. `$$` writes one `$`.
+fn string_literal(
+    source: &SourceSnapshot,
+    start: usize,
+) -> Result<(String, usize, Vec<(usize, String, Span)>), Diagnostic> {
     let text = source.text();
     let bytes = text.as_bytes();
     let mut i = start + 1;
+    let mut holes = Vec::new();
     let mut value = String::new();
     loop {
         if value.len() > MAX_STRING_BYTES {
@@ -457,7 +477,7 @@ fn string_literal(source: &SourceSnapshot, start: usize) -> Result<(String, usiz
             ));
         };
         match byte {
-            b'"' => return Ok((value, i + 1)),
+            b'"' => return Ok((value, i + 1, holes)),
             b'\r' | b'\n' => {
                 return Err(error(
                     source,
@@ -528,6 +548,29 @@ fn string_literal(source: &SourceSnapshot, start: usize) -> Result<(String, usiz
                 };
                 value.push(ch);
                 i += 1;
+            }
+            b'$' if bytes.get(i + 1) == Some(&b'$') => {
+                value.push('$');
+                i += 2;
+            }
+            b'$' if bytes.get(i + 1) == Some(&b'{') => {
+                let name_start = i + 2;
+                let mut end = name_start;
+                while bytes
+                    .get(end)
+                    .is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_')
+                {
+                    end += 1;
+                }
+                let name = &text[name_start..end];
+                if !identifier(name) || bytes.get(end) != Some(&b'}') {
+                    let close = text[i..]
+                        .find(['}', '"', '\n'])
+                        .map_or(end, |at| i + at + usize::from(bytes[i + at] == b'}'));
+                    return Err(error(source, i, close.max(i + 2), diagnostics::Lexical::Hole));
+                }
+                holes.push((value.len(), name.to_owned(), span(source, i, end + 1)));
+                i = end + 1;
             }
             _ => {
                 let ch = text[i..].chars().next().expect("literal character");
@@ -924,9 +967,25 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
                 Kind::Possessive
             }
             b'"' => {
-                let (value, end) = string_literal(source, start)?;
+                let (value, end, holes) = string_literal(source, start)?;
                 i = end;
-                Kind::String(value)
+                if holes.is_empty() {
+                    Kind::String(value)
+                } else {
+                    let mut parts = Vec::new();
+                    let mut from = 0;
+                    for (at, name, place) in holes {
+                        if at > from {
+                            parts.push(TemplatePart::Text(value[from..at].to_owned()));
+                        }
+                        parts.push(TemplatePart::Hole(name, place));
+                        from = at;
+                    }
+                    if from < value.len() {
+                        parts.push(TemplatePart::Text(value[from..].to_owned()));
+                    }
+                    Kind::Template(parts)
+                }
             }
             _ => {
                 let end = i + text[i..]
@@ -1666,6 +1725,44 @@ impl Parser {
         self.match_arms(start, subject, nesting, false)
     }
 
+    /// An arm's body: an indented block, or one `yield` or `return` on the arm's own line
+    /// when its value has no block of its own.
+    fn arm_body(&mut self, nesting: usize) -> Result<(Vec<Statement>, Span), Diagnostic> {
+        if !self.word("yield") && !self.word("return") {
+            return self.suite(nesting);
+        }
+        if nesting >= MAX_DEPTH {
+            return Err(self.limit("statement nesting levels", MAX_DEPTH - 1, nesting));
+        }
+        let returns = self.word("return");
+        self.bump();
+        let first = self.current().span;
+        let value = self.rhs(nesting)?;
+        // A value whose block ended the arm (`yield when …` with indented arms) closed
+        // with a dedent; that block goes under `then` on its own lines.
+        if self.tokens[..self.pos]
+            .iter()
+            .rev()
+            .find(|t| !matches!(t.kind, Kind::Space | Kind::Comment | Kind::Newline))
+            .is_some_and(|t| t.kind == Kind::Dedent)
+        {
+            return Err(self.grammar_at(
+                diagnostics::Grammar::InlineArmBlock,
+                first,
+                "E_PARSE",
+                "R023",
+            ));
+        }
+        let end = value.span;
+        Ok((
+            vec![if returns {
+                Statement::Return(value)
+            } else {
+                Statement::Yield(value)
+            }],
+            end,
+        ))
+    }
     fn match_arms(
         &mut self,
         start: Span,
@@ -1717,7 +1814,7 @@ impl Parser {
                 self.expect_word("then")?;
                 (pattern, guard, false)
             };
-            let (statements, end) = self.suite(nesting + 1)?;
+            let (statements, end) = self.arm_body(nesting + 1)?;
             let arm_span = joined(pattern.span, end);
             arms.push(MatchArm {
                 pattern,
@@ -1896,6 +1993,7 @@ impl Parser {
         let left = match t.kind {
             Kind::Deferred(literal) => Ok(Expr::new(ExprKind::Deferred(literal), start)),
             Kind::String(value) => Ok(Expr::new(ExprKind::String(value), start)),
+            Kind::Template(parts) => self.template_expression(parts, start),
             Kind::Integer(raw) => Ok(Expr::new(ExprKind::Integer(raw), start)),
             Kind::Number(raw) => Ok(Expr::new(ExprKind::Number(raw), start)),
             Kind::Word(s) if s == "true" || s == "false" => {
@@ -1907,7 +2005,8 @@ impl Parser {
                 ]
                 .contains(&s.as_str())
                     || s == "a" && (self.word("set") || self.word("dictionary"))
-                    || s == "text" && matches!(self.current().kind, Kind::String(_)) =>
+                    || s == "text"
+                        && matches!(self.current().kind, Kind::String(_) | Kind::Template(_)) =>
             {
                 self.narrative_atom(&s, start, min, nesting)
             }

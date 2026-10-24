@@ -274,7 +274,7 @@ impl Resolver<'_> {
             }
             return Ok(format!("{}.{name}", self.qualify(&owners[0], "type")?));
         }
-        if !["present", "absent", "perfect", "imperfect"].contains(&name) {
+        if !["present", "absent", "perfect", "imperfect", rava_syntax::REPLACED_SUCCESS].contains(&name) {
             self.admit(own.cases.len())?;
             for (case, owners) in &own.cases {
                 self.admit(case.len() + owners.len())?;
@@ -592,7 +592,7 @@ impl Resolver<'_> {
                     self.standard_calls
                         .borrow_mut()
                         .push((**name_span, intrinsic));
-                } else if !self.contains(locals, name)? {
+                } else if name != rava_syntax::HOLE_TEXT && !self.contains(locals, name)? {
                     *name = self.resolve(name, "value", **name_span)?;
                 }
                 for a in arguments {

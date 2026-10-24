@@ -1024,10 +1024,10 @@ fn needs_elaboration(module: &ast::Module) -> bool {
             ast::ExprKind::Constructor(c)=>["present","absent","perfect","imperfect"].contains(&c.name.as_str())||c.name.starts_with("RangeIssue.")||c.name.starts_with("ArithmeticIssue.")||c.payload.as_ref().is_some_and(expr),
             ast::ExprKind::Record(r)=>r.fields.iter().any(|a|expr(&a.value)),ast::ExprKind::Projection(p)=>expr(&p.value),
             ast::ExprKind::Repeat(r)=>expr(&r.initial)||r.statements.iter().any(statement),
-            ast::ExprKind::Match{subject,arms}=>expr(subject)||arms.iter().any(|a|matches!(a.pattern.kind,ast::PatternKind::Empty|ast::PatternKind::Cons{..}|ast::PatternKind::Pair{..})||matches!(&a.pattern.kind,ast::PatternKind::Constructor(c) if ["present","absent","perfect","imperfect"].contains(&c.name.as_str()))||a.guard.as_ref().is_some_and(expr)||a.statements.iter().any(statement)),
+            ast::ExprKind::Match{subject,arms}=>expr(subject)||arms.iter().any(|a|matches!(a.pattern.kind,ast::PatternKind::Empty|ast::PatternKind::Cons{..}|ast::PatternKind::Pair{..})||matches!(&a.pattern.kind,ast::PatternKind::Constructor(c) if ["present","absent","perfect","imperfect",ast::REPLACED_SUCCESS].contains(&c.name.as_str()))||a.guard.as_ref().is_some_and(expr)||a.statements.iter().any(statement)),
             ast::ExprKind::Pipeline{initial,stages,result}=>expr(initial)||stages.iter().any(expr)||expr(result),
             ast::ExprKind::Unary(_,e)=>expr(e),ast::ExprKind::Binary(op,a,b)=>*op==ast::Binary::Divide||expr(a)||expr(b),
-            ast::ExprKind::Call{name,arguments,..}=>primitive_name(name)&&!["as number","concatenate"].contains(&name.as_str())||arguments.iter().any(|a|expr(&a.value)),
+            ast::ExprKind::Call{name,arguments,..}=>name==ast::HOLE_TEXT||primitive_name(name)&&!["as number","concatenate"].contains(&name.as_str())||arguments.iter().any(|a|expr(&a.value)),
             ast::ExprKind::Conditional{condition,yes,no}=>expr(condition)||expr(yes)||expr(no),_=>false,
         }
     }

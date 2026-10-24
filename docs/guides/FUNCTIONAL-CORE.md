@@ -105,7 +105,40 @@ def main() ret Int =
       yield 42
 ```
 
-Postfix `?` extracts a perfect value locally. An imperfect value returns from the enclosing function with the same reason type. The successful result type may change between the operation and its enclosing function. Converting a reason to a different domain requires an explicit match and constructor.
+Postfix `?` extracts a perfect value locally. An imperfect value returns from the enclosing function with the same reason type. The successful result type may change between the operation and its enclosing function.
+
+Most steps call an operation whose reason has another type. `? because Case` passes the failure on as one case of the function's own reason, so each step stays one line:
+
+```rava
+type ReportIssue is either
+  Location with PathIssue
+  or Reading with FileReadIssue
+  or Decoding with DecodeIssue
+
+def report(using notes of FileRead) ret Outcome of String because ReportIssue requires [FileRead] =
+  let file be (call path(value: "meeting.txt"))? because Location
+  let bytes be (call read file(from: file, using: notes))? because Reading
+  let written be (call decode utf8(from: bytes))? because Decoding
+  return perfect with written
+```
+
+`? otherwise replacement` keeps going with a replacement instead of failing: the value when the step is a perfect Outcome or a present Option, and the replacement otherwise. The replacement is evaluated only when it is used.
+
+```rava
+let label be (call decode utf8(from: bytes))? otherwise "?"
+let first be (extract first from values)? otherwise 0
+let closed be (call Console.close console reader(reader: reader))? otherwise ()
+```
+
+An arm whose body is one `yield` or `return` can stay on the arm's line, which keeps small matches short:
+
+```rava
+return when result
+  is perfect with value then yield value
+  is imperfect with reason then yield 42
+```
+
+A full match remains the form for arms that do real work, and for a value with an indented block of its own, which starts on the next line under `then`.
 
 Matching can provide a replacement value and continue with the surrounding computation. Each locally yielding arm supplies the same type. A `return` arm exits its function and can coexist with value-producing arms.
 
