@@ -190,15 +190,13 @@ impl Checker<'_> {
         };
         Ok(match ty {
             Ty::String => value,
-            Ty::Named(ref n, _) if n == "Text" => self.markup_call(71, vec![value], Ty::String, span),
+            Ty::Named(ref n, _) if n == "Text" => {
+                self.markup_call(71, vec![value], Ty::String, span)
+            }
             Ty::Number => number(self, value),
             Ty::Int => {
-                let value = self.internal_call(
-                    "as number",
-                    vec![("value".into(), value)],
-                    Ty::Number,
-                    0,
-                );
+                let value =
+                    self.internal_call("as number", vec![("value".into(), value)], Ty::Number, 0);
                 number(self, value)
             }
             Ty::Named(ref n, _) if n == "Nat" => {

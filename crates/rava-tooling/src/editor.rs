@@ -683,43 +683,93 @@ fn call_snippet(name: &str, parameters: &[(String, String)]) -> String {
     format!("{}({arguments})$0", escape(name))
 }
 /// The edit that adds `import domain as alias` at its place in the sorted import block.
-fn import_edit(source: &SourceSnapshot, module: &rava_syntax::Module, domain: &str, alias: &str) -> Option<Value> {
+fn import_edit(
+    source: &SourceSnapshot,
+    module: &rava_syntax::Module,
+    domain: &str,
+    alias: &str,
+) -> Option<Value> {
     let text = format!("import {domain} as {alias}\n");
-    let line_of = |span: Span| location(source, span).map(|l| l.range()["start"]["line"].as_u64().unwrap_or(0));
-    let line = match module.imports.iter().find(|import| import.domain.as_str() > domain) {
+    let line_of = |span: Span| {
+        location(source, span).map(|l| l.range()["start"]["line"].as_u64().unwrap_or(0))
+    };
+    let line = match module
+        .imports
+        .iter()
+        .find(|import| import.domain.as_str() > domain)
+    {
         Some(next) => line_of(next.span)?,
         None => match module.imports.last() {
             Some(last) => line_of(last.span)? + 1,
-            None => module.domain_span.and_then(line_of).map_or(0, |line| line + 1),
+            None => module
+                .domain_span
+                .and_then(line_of)
+                .map_or(0, |line| line + 1),
         },
     };
-    Some(json!({"range":{"start":{"line":line,"character":0},"end":{"line":line,"character":0}},"newText":text}))
+    Some(
+        json!({"range":{"start":{"line":line,"character":0},"end":{"line":line,"character":0}},"newText":text}),
+    )
 }
 /// Keywords that may come next where the cursor stands, from the words before it on its line.
 fn keywords(before: &str, at_margin: bool) -> &'static [&'static str] {
     let trimmed = before.trim_end();
-    let last = trimmed.rsplit(|c: char| c.is_whitespace() || c == '(').next().unwrap_or("");
+    let last = trimmed
+        .rsplit(|c: char| c.is_whitespace() || c == '(')
+        .next()
+        .unwrap_or("");
     let header = {
         let line = before.trim_start();
         (line.starts_with("def ") || line.starts_with("public def ")) && !line.contains('=')
     };
     if header {
-        return &["ret", "requires", "of", "because", "Outcome of", "Option of", "List of"];
+        return &[
+            "ret",
+            "requires",
+            "of",
+            "because",
+            "Outcome of",
+            "Option of",
+            "List of",
+        ];
     }
     if trimmed.is_empty() {
         return if at_margin {
             &["def", "public", "type", "import", "rule", "alias", "domain"]
         } else {
-            &["let", "return", "yield", "when", "for", "perform", "is", "has", "otherwise"]
+            &[
+                "let",
+                "return",
+                "yield",
+                "when",
+                "for",
+                "perform",
+                "is",
+                "has",
+                "otherwise",
+            ]
         };
     }
     match last {
         "be" | "return" | "yield" | "then" => &[
-            "call", "when", "take", "perfect with", "imperfect with", "present with", "absent",
-            "not", "extract", "text",
+            "call",
+            "when",
+            "take",
+            "perfect with",
+            "imperfect with",
+            "present with",
+            "absent",
+            "not",
+            "extract",
+            "text",
         ],
         "is" if before.trim_start().starts_with("is") => &[
-            "perfect with", "imperfect with", "present with", "absent", "anything", "empty",
+            "perfect with",
+            "imperfect with",
+            "present with",
+            "absent",
+            "anything",
+            "empty",
         ],
         "?" => &["because", "otherwise"],
         _ => &[],
@@ -921,12 +971,20 @@ pub fn completion_with(
         }
     }
     // Keywords for the place the cursor stands.
-    let line_start = source.text()[..context.start].rfind('\n').map_or(0, |at| at + 1);
+    let line_start = source.text()[..context.start]
+        .rfind('\n')
+        .map_or(0, |at| at + 1);
     let before = &source.text()[line_start..context.start];
     if qualifier.is_none() && call.is_none() {
         let at_margin = !before.starts_with([' ', '\t']);
         for keyword in keywords(before, at_margin) {
-            add((*keyword).into(), format!("{keyword} "), "keyword".into(), 14, 6);
+            add(
+                (*keyword).into(),
+                format!("{keyword} "),
+                "keyword".into(),
+                14,
+                6,
+            );
         }
     }
     // After `call`, an accepted function writes its labels as tab stops.
@@ -953,9 +1011,15 @@ pub fn completion_with(
             }
         }
         if qualifier.is_none() || qualifier == Some("Core") {
-            for p in rava_compiler::catalog::PRIMITIVES.iter().filter(|p| p.available) {
+            for p in rava_compiler::catalog::PRIMITIVES
+                .iter()
+                .filter(|p| p.available)
+            {
                 parameters.entry(p.name.to_owned()).or_insert_with(|| {
-                    p.parameters.iter().map(|(l, t)| ((*l).to_owned(), catalog_type(t))).collect()
+                    p.parameters
+                        .iter()
+                        .map(|(l, t)| ((*l).to_owned(), catalog_type(t)))
+                        .collect()
                 });
             }
         }
@@ -972,8 +1036,16 @@ pub fn completion_with(
     // Functions of bundled modules the file does not import yet; accepting one adds the
     // import at its place in the sorted block.
     if let Some(module) = analysis.modules.get(uri) {
-        let imported = module.imports.iter().map(|i| i.domain.as_str()).collect::<BTreeSet<_>>();
-        let taken = module.imports.iter().map(|i| i.alias.as_str()).collect::<BTreeSet<_>>();
+        let imported = module
+            .imports
+            .iter()
+            .map(|i| i.domain.as_str())
+            .collect::<BTreeSet<_>>();
+        let taken = module
+            .imports
+            .iter()
+            .map(|i| i.alias.as_str())
+            .collect::<BTreeSet<_>>();
         for function in library_functions() {
             if imported.contains(function.domain.as_str()) || taken.contains(function.alias) {
                 continue;
@@ -984,7 +1056,10 @@ pub fn completion_with(
                 None if after_call => format!("{}.{}", function.alias, function.name),
                 None => continue,
             };
-            if !prefix.is_empty() && !function.name.starts_with(prefix) && !label.starts_with(prefix) {
+            if !prefix.is_empty()
+                && !function.name.starts_with(prefix)
+                && !label.starts_with(prefix)
+            {
                 continue;
             }
             let Some(edit) = import_edit(source, module, &function.domain, function.alias) else {
@@ -993,7 +1068,12 @@ pub fn completion_with(
             let detail = format!(
                 "{}({}) ret {} · {}",
                 function.name,
-                function.parameters.iter().map(|(l, t)| format!("{l}: {t}")).collect::<Vec<_>>().join(", "),
+                function
+                    .parameters
+                    .iter()
+                    .map(|(l, t)| format!("{l}: {t}"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
                 function.result,
                 function.domain
             );
@@ -1582,7 +1662,15 @@ mod library_completion_tests {
     #[test]
     fn library_functions_cover_the_bundled_modules() {
         let functions = super::library_functions();
-        assert!(functions.iter().any(|f| f.domain == "Rava.Text" && f.name == "make paragraph text"));
-        assert!(functions.iter().any(|f| f.domain == "Rava.Json" && f.name == "string at"));
+        assert!(
+            functions
+                .iter()
+                .any(|f| f.domain == "Rava.Text" && f.name == "make paragraph text")
+        );
+        assert!(
+            functions
+                .iter()
+                .any(|f| f.domain == "Rava.Json" && f.name == "string at")
+        );
     }
 }

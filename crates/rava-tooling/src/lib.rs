@@ -685,12 +685,8 @@ fn sorted_imports(text: &str) -> String {
     let mut pending = lines[start..first].to_vec();
     while end < lines.len() {
         let line = lines[end];
-        if line.starts_with("import ") {
-            let path = line["import ".len()..]
-                .split_whitespace()
-                .next()
-                .unwrap_or("")
-                .to_owned();
+        if let Some(rest) = line.strip_prefix("import ") {
+            let path = rest.split_whitespace().next().unwrap_or("").to_owned();
             pending.push(line);
             groups.push((path, std::mem::take(&mut pending)));
         } else if line.starts_with('#') {

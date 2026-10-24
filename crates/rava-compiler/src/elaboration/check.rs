@@ -1147,7 +1147,10 @@ impl<'a> Checker<'a> {
                 // `? otherwise`: its first arm keeps the value of a perfect
                 // Outcome or a present Option.
                 let name = if constructor.name == ast::REPLACED_SUCCESS {
-                    match self.solver.resolve_checked(subject, constructor.name_span)? {
+                    match self
+                        .solver
+                        .resolve_checked(subject, constructor.name_span)?
+                    {
                         Ty::Named(name, _) if name == "Option" => "present",
                         Ty::Named(name, _) if name == "Outcome" => "perfect",
                         Ty::Var(_) => "perfect",

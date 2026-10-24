@@ -440,8 +440,21 @@ pub(super) fn type_mismatch(
         }
     }
     if let Some((word, _, part)) = wrap {
-        diagnostic.notes.push(format!("Write `{word} with` before the {part}."));
-        explanation.proposals.push(Proposal { kind: ProposalKind::Template, preferred: true, needs_ownership_check: false, message: format!("Put `{word} with` before the {part}:"), preview: format!("{word} with ⟨{part}⟩"), preview_changes: vec![], assumption: None, edits: vec![], evidence: vec![expectation, observed], validation: None });
+        diagnostic
+            .notes
+            .push(format!("Write `{word} with` before the {part}."));
+        explanation.proposals.push(Proposal {
+            kind: ProposalKind::Template,
+            preferred: true,
+            needs_ownership_check: false,
+            message: format!("Put `{word} with` before the {part}:"),
+            preview: format!("{word} with ⟨{part}⟩"),
+            preview_changes: vec![],
+            assumption: None,
+            edits: vec![],
+            evidence: vec![expectation, observed],
+            validation: None,
+        });
     }
     if *expected == Ty::Bool && matches!(actual, Ty::Named(name, _) if name == "Outcome") {
         diagnostic.notes.push("This predicate needs a decision for both the perfect value and the imperfect reason. Handle the Outcome locally and produce Bool on each path.".into());

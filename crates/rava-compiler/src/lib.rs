@@ -1683,9 +1683,16 @@ mod pipeline_checks {
         }
         assert!(compile(&source("def main() ret Bool =\n  return \"α\" < \"β\"\n")).is_ok());
         // `+` joins two Strings.
-        let joined = compile(&source("def main() ret String =\n  return \"hello\" + \"world\"\n")).unwrap();
+        let joined = compile(&source(
+            "def main() ret String =\n  return \"hello\" + \"world\"\n",
+        ))
+        .unwrap();
         assert!(matches!(
-            joined.functions()[0].blocks[0].instructions.last().unwrap().operation,
+            joined.functions()[0].blocks[0]
+                .instructions
+                .last()
+                .unwrap()
+                .operation,
             Operation::Concatenate(Register(0), Register(1))
         ));
     }

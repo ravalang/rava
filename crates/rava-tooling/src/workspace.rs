@@ -612,9 +612,9 @@ impl Analysis {
         // A call's origin is its name, `Strings.trim whitespace`, not the whole call.
         if fact.kind == "call" {
             let text = &source.text()[origin.bytes.clone()];
-            let start = text.strip_prefix("call").map_or(0, |rest| {
-                text.len() - rest.trim_start().len()
-            });
+            let start = text
+                .strip_prefix("call")
+                .map_or(0, |rest| text.len() - rest.trim_start().len());
             let end = text[start..].find('(').map_or(text.len(), |at| start + at);
             let name = text[start..end].trim_end();
             if let Some(narrowed) = source

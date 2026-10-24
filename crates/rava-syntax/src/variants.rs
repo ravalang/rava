@@ -186,10 +186,31 @@ impl Parser {
                     records::capital(word)
                         || !matches!(
                             word.as_str(),
-                            "then" | "is" | "and" | "or" | "otherwise" | "plus" | "minus"
-                                | "times" | "divided" | "with" | "satisfies" | "must"
-                                | "should" | "where" | "as" | "of" | "be" | "because"
-                                | "not" | "to" | "at" | "from" | "in" | "by" | "for"
+                            "then"
+                                | "is"
+                                | "and"
+                                | "or"
+                                | "otherwise"
+                                | "plus"
+                                | "minus"
+                                | "times"
+                                | "divided"
+                                | "with"
+                                | "satisfies"
+                                | "must"
+                                | "should"
+                                | "where"
+                                | "as"
+                                | "of"
+                                | "be"
+                                | "because"
+                                | "not"
+                                | "to"
+                                | "at"
+                                | "from"
+                                | "in"
+                                | "by"
+                                | "for"
                         )
                 }
                 Kind::String(_) | Kind::Template(_) | Kind::Integer(_) | Kind::Number(_) => true,

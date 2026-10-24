@@ -137,7 +137,11 @@ pub fn hover_writer(analysis: &Analysis, fact: &Fact) -> Option<WriterDocumentat
         .map(safe_plaintext);
     let failure = export.document()["operations"]
         .as_array()
-        .and_then(|operations| operations.iter().find(|op| op["symbol"]["key"] == symbol["key"]))
+        .and_then(|operations| {
+            operations
+                .iter()
+                .find(|op| op["symbol"]["key"] == symbol["key"])
+        })
         .and_then(|operation| operation["sections"]["failure"]["text"].as_str())
         .filter(|text| !text.starts_with("There is no declared Outcome"))
         .map(safe_plaintext);

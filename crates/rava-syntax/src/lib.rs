@@ -447,12 +447,15 @@ fn valid_decimal(raw: &str) -> bool {
     pieces.next().is_none()
 }
 
+/// A hole's place in a string literal's text, its binding name and its span.
+type StringHole = (usize, String, Span);
+
 /// A string literal's text and end, with each hole's place in the text, its binding name and
 /// its span. `$$` writes one `$`.
 fn string_literal(
     source: &SourceSnapshot,
     start: usize,
-) -> Result<(String, usize, Vec<(usize, String, Span)>), Diagnostic> {
+) -> Result<(String, usize, Vec<StringHole>), Diagnostic> {
     let text = source.text();
     let bytes = text.as_bytes();
     let mut i = start + 1;
@@ -567,7 +570,12 @@ fn string_literal(
                     let close = text[i..]
                         .find(['}', '"', '\n'])
                         .map_or(end, |at| i + at + usize::from(bytes[i + at] == b'}'));
-                    return Err(error(source, i, close.max(i + 2), diagnostics::Lexical::Hole));
+                    return Err(error(
+                        source,
+                        i,
+                        close.max(i + 2),
+                        diagnostics::Lexical::Hole,
+                    ));
                 }
                 holes.push((value.len(), name.to_owned(), span(source, i, end + 1)));
                 i = end + 1;

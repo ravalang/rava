@@ -274,7 +274,15 @@ impl Resolver<'_> {
             }
             return Ok(format!("{}.{name}", self.qualify(&owners[0], "type")?));
         }
-        if !["present", "absent", "perfect", "imperfect", rava_syntax::REPLACED_SUCCESS].contains(&name) {
+        if ![
+            "present",
+            "absent",
+            "perfect",
+            "imperfect",
+            rava_syntax::REPLACED_SUCCESS,
+        ]
+        .contains(&name)
+        {
             self.admit(own.cases.len())?;
             for (case, owners) in &own.cases {
                 self.admit(case.len() + owners.len())?;

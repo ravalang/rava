@@ -281,9 +281,7 @@ impl<'a> Checker<'a> {
                 (Kind::Unary(*op, Box::new(value)), ty, flow)
             }
             ast::ExprKind::Call {
-                name,
-                arguments,
-                ..
+                name, arguments, ..
             } if name == ast::HOLE_TEXT => {
                 let hole = &arguments[0].value;
                 let value = self.expr(hole, ctx, None)?;
