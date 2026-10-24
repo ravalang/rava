@@ -123,9 +123,12 @@ fn bundled_backends_match_their_admission_records() {
         // The closure is the lock's transitive dependency list of the crate, no more and no
         // less, so a dependency update that brings a new crate fails here.
         let mut computed = BTreeSet::new();
-        let mut pending: Vec<&str> = entry["dependencies"].as_array().map_or(Vec::new(), |list| {
-            list.iter().map(|d| d.as_str().unwrap()).collect()
-        });
+        let mut pending: Vec<&str> = entry
+            .get("dependencies")
+            .and_then(toml::Value::as_array)
+            .map_or(Vec::new(), |list| {
+                list.iter().map(|d| d.as_str().unwrap()).collect()
+            });
         while let Some(dependency) = pending.pop() {
             let mut parts = dependency.split(' ');
             let dependency_name = parts.next().unwrap();

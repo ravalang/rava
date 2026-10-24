@@ -131,7 +131,7 @@ class E02Tests(unittest.TestCase):
         self.assertEqual(len(self.case['application']), 8)
         self.assertEqual({row['assertion'] for row in self.case['tests']}, {'bool', 'rule', 'assessment'})
         self.assertEqual({domain: len(names) for domain, names in c.OPERATIONS.items()},
-                         {'Rava.Arguments': 4, 'Rava.Codec': 15, 'Rava.Json': 6, 'Rava.String': 46})
+                         {'Rava.Arguments': 4, 'Rava.Codec': 15, 'Rava.Json': 7, 'Rava.String': 46})
         self.assertEqual(len(self.check_metadata(self.metadata)), OPERATION_COUNT)
         self.assertIn(b'\xff', [bytes.fromhex(arg) for row in self.case['application'] for arg in row['arguments_hex']])
 

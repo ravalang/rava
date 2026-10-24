@@ -33,7 +33,7 @@ OPERATIONS = {
                    'validate representation', 'record fields', 'required field', 'decode string',
                    'decode boolean', 'decode number', 'decode integer', 'decode natural',
                    'at codec field', 'at codec element', 'check tree limits'),
-    'Rava.Json': ('json tree', 'make json', 'node at', 'string at', 'number at', 'boolean at'),
+    'Rava.Json': ('json tree', 'make json', 'node at', 'string at', 'number at', 'integer at', 'boolean at'),
     'Rava.String': ('utf8 byte count', 'scalar count', 'grapheme count', 'scalar at',
                     'grapheme at', 'slice scalars', 'slice graphemes', 'scalars', 'graphemes',
                     'word segments', 'words', 'find substring', 'normalize string',

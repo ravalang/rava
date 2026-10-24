@@ -7,6 +7,7 @@
   development example uses a relative fixture path.
 - `src/mcu.rs`, `src/mcu_prog.rs`: inherit the decoder strict-mode option and
   require every scan row before accepting its ending marker.
+- `Benches.md`: describe the unbundled benchmark image as a path rather than a broken image link.
 
 Regression coverage lives in `crates/rava-media/tests/images.rs`, including early
 EOI, complete baseline/progressive JPEGs and every truncated fixture prefix.
