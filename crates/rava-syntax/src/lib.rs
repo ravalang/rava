@@ -472,20 +472,37 @@ fn multiline_literal(
     let text = source.text();
     let after_open = start + 3;
     let Some(open_end) = text[after_open..].find('\n').map(|at| after_open + at) else {
-        return Err(error(source, start, text.len(), diagnostics::Lexical::UnterminatedMultiline));
+        return Err(error(
+            source,
+            start,
+            text.len(),
+            diagnostics::Lexical::UnterminatedMultiline,
+        ));
     };
     let rest = text[after_open..open_end].trim_end_matches('\r').trim();
     if !rest.is_empty() && !rest.starts_with('#') {
-        return Err(error(source, after_open, open_end, diagnostics::Lexical::MultilineOpening));
+        return Err(error(
+            source,
+            after_open,
+            open_end,
+            diagnostics::Lexical::MultilineOpening,
+        ));
     }
     // The content lines, as source ranges, up to the line that closes the literal.
     let mut lines = Vec::new();
     let mut line_start = open_end + 1;
     let (close_start, close_end) = loop {
         if line_start > text.len() {
-            return Err(error(source, start, text.len(), diagnostics::Lexical::UnterminatedMultiline));
+            return Err(error(
+                source,
+                start,
+                text.len(),
+                diagnostics::Lexical::UnterminatedMultiline,
+            ));
         }
-        let line_end = text[line_start..].find('\n').map_or(text.len(), |at| line_start + at);
+        let line_end = text[line_start..]
+            .find('\n')
+            .map_or(text.len(), |at| line_start + at);
         let line = text[line_start..line_end].trim_end_matches('\r');
         let trimmed = line.trim_start_matches([' ', '\t']);
         if trimmed == "\"\"\"" {
@@ -509,13 +526,23 @@ fn multiline_literal(
         }
         lines.push((line_start, line_start + line.len()));
         if line_end == text.len() {
-            return Err(error(source, start, text.len(), diagnostics::Lexical::UnterminatedMultiline));
+            return Err(error(
+                source,
+                start,
+                text.len(),
+                diagnostics::Lexical::UnterminatedMultiline,
+            ));
         }
         line_start = line_end + 1;
     };
     let margin_text = &text[close_start..close_end - 3];
     if let Some(tab) = margin_text.find('\t') {
-        return Err(error(source, close_start + tab, close_start + tab + 1, diagnostics::Lexical::MultilineTab));
+        return Err(error(
+            source,
+            close_start + tab,
+            close_start + tab + 1,
+            diagnostics::Lexical::MultilineTab,
+        ));
     }
     let margin = margin_text.len();
     let mut value = String::new();
@@ -530,12 +557,29 @@ fn multiline_literal(
         }
         let indent = line.len() - line.trim_start_matches([' ', '\t']).len();
         if let Some(tab) = line[..indent.min(margin)].find('\t') {
-            return Err(error(source, from + tab, from + tab + 1, diagnostics::Lexical::MultilineTab));
+            return Err(error(
+                source,
+                from + tab,
+                from + tab + 1,
+                diagnostics::Lexical::MultilineTab,
+            ));
         }
         if indent < margin {
-            return Err(error(source, from, from + indent, diagnostics::Lexical::MultilineMargin));
+            return Err(error(
+                source,
+                from,
+                from + indent,
+                diagnostics::Lexical::MultilineMargin,
+            ));
         }
-        decode_string(source, start, from + margin, Some(to), &mut value, &mut holes)?;
+        decode_string(
+            source,
+            start,
+            from + margin,
+            Some(to),
+            &mut value,
+            &mut holes,
+        )?;
     }
     Ok((value, close_end, holes))
 }
@@ -774,7 +818,12 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
                 .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
                 .next()
                 .unwrap_or_default();
-            if !blank && matches!(first, "let" | "return" | "yield" | "when" | "perform" | "for") {
+            if !blank
+                && matches!(
+                    first,
+                    "let" | "return" | "yield" | "when" | "perform" | "for"
+                )
+            {
                 let end = text[..start].trim_end().len();
                 return Err(error(
                     source,

@@ -232,6 +232,7 @@ pub const CARRIERS: &[Carrier] = &[
 pub const MODULE_PROFILES: &[(&str, crate::LanguageProfile)] = &[
     ("Rava.Console", crate::LanguageProfile::V0_2),
     ("Rava.Database", crate::LanguageProfile::V0_2),
+    ("Rava.Decisions", crate::LanguageProfile::V0_2),
     ("Rava.Environment", crate::LanguageProfile::V0_2),
     ("Rava.Files", crate::LanguageProfile::V0_2),
     ("Rava.HttpClient", crate::LanguageProfile::V0_2),
@@ -251,6 +252,7 @@ pub const MODULE_ALIASES: &[(&str, &str)] = &[
     ("Rava.Console", "Console"),
     ("Rava.Csv", "Csv"),
     ("Rava.Database", "Database"),
+    ("Rava.Decisions", "Decisions"),
     ("Rava.Environment", "Environment"),
     ("Rava.Failure", "Failures"),
     ("Rava.Files", "Files"),

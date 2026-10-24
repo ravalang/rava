@@ -17,6 +17,7 @@ pub mod console;
 pub mod csv;
 mod data;
 pub mod database;
+pub mod decisions;
 pub mod entry;
 pub mod environment;
 pub mod example_evidence;

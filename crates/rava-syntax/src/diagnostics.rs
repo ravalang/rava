@@ -317,12 +317,12 @@ impl Parser {
         let current = &self.current().kind;
         let previous = self.previous_token().map(|t| &t.kind);
         let following = self.following_token().map(|t| &t.kind);
-        let ordinary = |kind: Option<&Kind>| {
-            matches!(kind, Some(Kind::Word(w)) if !records::capital(w) && !KEYWORDS.contains(&w.as_str()))
-        };
+        let ordinary = |kind: Option<&Kind>| matches!(kind, Some(Kind::Word(w)) if !records::capital(w) && !KEYWORDS.contains(&w.as_str()));
         // `name: value name: value` inside a call: a comma is missing before the second label.
-        if matches!(wanted, Kind::Symbol(')') | Kind::Symbol(']') | Kind::Symbol('}'))
-            && matches!(current, Kind::Word(_))
+        if matches!(
+            wanted,
+            Kind::Symbol(')') | Kind::Symbol(']') | Kind::Symbol('}')
+        ) && matches!(current, Kind::Word(_))
             && matches!(following, Some(Kind::Symbol(':')))
         {
             let Kind::Word(label) = current else {
@@ -357,10 +357,10 @@ impl Parser {
             .filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment))
             .nth(1)
             .map(|t| &t.kind);
-        let opens_value =
-            |kind: Option<&Kind>| matches!(kind, Some(Kind::Word(w)) if matches!(w.as_str(), "return" | "yield" | "be" | "then"));
+        let opens_value = |kind: Option<&Kind>| matches!(kind, Some(Kind::Word(w)) if matches!(w.as_str(), "return" | "yield" | "be" | "then"));
         if (matches!(current, Kind::Word(w) if w == "with") && opens_value(previous))
-            || (matches!(previous, Some(Kind::Word(w)) if w == "with") && opens_value(before_previous))
+            || (matches!(previous, Some(Kind::Word(w)) if w == "with")
+                && opens_value(before_previous))
         {
             return Some((
                 "`with` follows a case here.".into(),
@@ -368,9 +368,7 @@ impl Parser {
             ));
         }
         // Two ordinary names side by side, as in `when configure text(using: grant)`: a call.
-        if ordinary(previous)
-            && (ordinary(Some(current)) || matches!(current, Kind::Symbol('(')))
-        {
+        if ordinary(previous) && (ordinary(Some(current)) || matches!(current, Kind::Symbol('('))) {
             let Some(Kind::Word(first)) = previous else {
                 return None;
             };
@@ -437,11 +435,58 @@ impl Parser {
 }
 /// Words the grammar reserves, which never start a call's name.
 const KEYWORDS: &[&str] = &[
-    "let", "be", "return", "yield", "when", "is", "has", "then", "otherwise", "call", "with", "of",
-    "as", "def", "ret", "requires", "type", "either", "or", "and", "not", "perfect", "imperfect",
-    "present", "absent", "because", "take", "for", "each", "in", "from", "public", "import",
-    "domain", "rule", "alias", "function", "extract", "anything", "empty", "where", "repeat",
-    "perform", "skip", "stop", "next", "finish", "true", "false", "it", "its", "their",
+    "let",
+    "be",
+    "return",
+    "yield",
+    "when",
+    "is",
+    "has",
+    "then",
+    "otherwise",
+    "call",
+    "with",
+    "of",
+    "as",
+    "def",
+    "ret",
+    "requires",
+    "type",
+    "either",
+    "or",
+    "and",
+    "not",
+    "perfect",
+    "imperfect",
+    "present",
+    "absent",
+    "because",
+    "take",
+    "for",
+    "each",
+    "in",
+    "from",
+    "public",
+    "import",
+    "domain",
+    "rule",
+    "alias",
+    "function",
+    "extract",
+    "anything",
+    "empty",
+    "where",
+    "repeat",
+    "perform",
+    "skip",
+    "stop",
+    "next",
+    "finish",
+    "true",
+    "false",
+    "it",
+    "its",
+    "their",
 ];
 
 #[derive(Clone, Copy)]

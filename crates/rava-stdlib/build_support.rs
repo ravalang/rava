@@ -181,6 +181,7 @@ pub fn signatures(value: &Value) {
             "Rava.Console",
             "Rava.Csv",
             "Rava.Database",
+            "Rava.Decisions",
             "Rava.Environment",
             "Rava.Failure",
             "Rava.Files",
@@ -230,6 +231,7 @@ pub fn signatures(value: &Value) {
             "Rava.Http" => (315..=323).collect(),
             "Rava.HttpClient" => (403..=417).collect(),
             "Rava.Database" => (418..=440).collect(),
+            "Rava.Decisions" => (442..=443).collect(),
             "Rava.Random" => (140..=141).collect(),
             "Rava.Environment" => vec![142, 387],
             "Rava.IO" => [143].into_iter().chain(149..=154).collect(),
@@ -361,8 +363,8 @@ pub fn signatures(value: &Value) {
             }
         }
     }
-    // 148 is `run workers`, which lowers to a Core operation of its own; 400 to 402 are
-    // internal operations with no bundled signature.
+    // 148 is `run workers`, which lowers to a Core operation of its own; 400 to 402 and 441
+    // are internal operations with no bundled signature.
     assert_eq!(
         codes,
         (117..=147)
@@ -370,6 +372,7 @@ pub fn signatures(value: &Value) {
             .chain(158..=199)
             .chain(200..=399)
             .chain(403..=440)
+            .chain(442..=443)
             .collect()
     );
     /// Each generic layout's base name and parameter count: a layout named
@@ -439,7 +442,8 @@ pub fn signatures(value: &Value) {
                 | "RelativePath" | "PathIssue" | "FileRead" | "FileWrite" | "FileReadIssue"
                 | "FileWriteIssue" | "CloseIssue" | "WriteReceipt" | "Persistence" | "Instant"
                 | "Console" | "CivilTime" | "CalendarContext" | "CalendarIssue" | "GapPolicy"
-                | "OverlapPolicy" | "MonthEndPolicy" => 0,
+                | "OverlapPolicy" | "MonthEndPolicy" | "ProviderGrant" | "ServiceProvenance"
+                | "RetryAdvice" | "CommitState" => 0,
                 // A type variable of a generic operation (Design 112).
                 variable if variable.len() == 1 && variable.as_bytes()[0].is_ascii_uppercase() => 0,
                 "Option" | "List" | "DuplicateKey" => 1,
@@ -881,6 +885,29 @@ fn bridge_contract() -> Value {
     variant("Rava.Database.SqlValue", &[("Null", None), ("Boolean", Some("Bool")), ("Integer", Some("Int")), ("Decimal", Some("FiniteDecimal")), ("Approximate", Some("Float64")), ("Characters", Some("String")), ("Binary", Some("Bytes"))]),
     record("Rava.Database.Statement", &[("sql", "String"), ("parameters", "List<Rava.Database.Parameter>")]),
     record("Rava.Database.TransactionOptions", &[("isolation", "Rava.Database.Isolation"), ("read_only", "Bool")])
+    ]},
+                    { "module": "Rava.Decisions", "operations": [
+    requiring(op!(442, "Decisions", "decide", ["questions" => "List<Rava.Decisions.Question>", "from" => "List<Rava.Decisions.Evidence>", "using" => "ProviderGrant"], "Outcome<Rava.Decisions.Decisions,Rava.Decisions.DecisionIssue>"), &["Network"]),
+    op!(443, "Decisions", "decode image", ["from" => "Bytes"], "Outcome<Rava.Decisions.Image,Rava.Decisions.ImageIssue>")
+    ], "types": [
+    variant("Rava.Decisions.Answer", &[("Probability", Some("Rava.Decisions.PredicateAnswer")), ("Chosen", Some("Rava.Decisions.ChoiceAnswer")), ("Scored", Some("Rava.Decisions.ScoreAnswer")), ("Declined", Some("String"))]),
+    record("Rava.Decisions.Choice", &[("value", "String"), ("meaning", "String")]),
+    record("Rava.Decisions.ChoiceAnswer", &[("name", "String"), ("choice", "String"), ("probabilities", "List<Rava.Decisions.Likelihood>"), ("confidence", "Number")]),
+    record("Rava.Decisions.ChoiceQuestion", &[("name", "String"), ("ask", "String"), ("choices", "List<Rava.Decisions.Choice>"), ("image", "Option<Rava.Decisions.Image>")]),
+    variant("Rava.Decisions.DecisionIssue", &[("InvalidQuestion", Some("Rava.Decisions.QuestionProblem")), ("InvalidCredential", None), ("Denied", None), ("RateLimited", Some("RetryAdvice")), ("QuotaExhausted", None), ("Unavailable", None), ("DeadlineExceeded", Some("CommitState")), ("Cancelled", Some("CommitState")), ("InvalidResponse", None), ("Other", Some("SafeDiagnostic")), ("MissingCredential", None), ("InvalidConfiguration", None)]),
+    record("Rava.Decisions.Decisions", &[("answers", "List<Rava.Decisions.Answer>"), ("provenance", "ServiceProvenance")]),
+    variant("Rava.Decisions.Evidence", &[("Words", Some("Text")), ("Picture", Some("Rava.Decisions.Image")), ("Data", Some("Json"))]),
+    record("Rava.Decisions.Image", &[("format", "Rava.Decisions.ImageFormat"), ("width", "Nat"), ("height", "Nat"), ("bytes", "Bytes")]),
+    variant("Rava.Decisions.ImageFormat", &[("Png", None), ("Jpeg", None), ("Gif", None), ("Webp", None)]),
+    variant("Rava.Decisions.ImageIssue", &[("UnsupportedFormat", None), ("Damaged", None), ("TooLarge", None)]),
+    record("Rava.Decisions.Level", &[("label", "String"), ("meaning", "String")]),
+    record("Rava.Decisions.Likelihood", &[("value", "String"), ("probability", "Number")]),
+    record("Rava.Decisions.PredicateAnswer", &[("name", "String"), ("probability", "Number")]),
+    record("Rava.Decisions.PredicateQuestion", &[("name", "String"), ("ask", "String"), ("image", "Option<Rava.Decisions.Image>")]),
+    variant("Rava.Decisions.Question", &[("Predicate", Some("Rava.Decisions.PredicateQuestion")), ("Choice", Some("Rava.Decisions.ChoiceQuestion")), ("Score", Some("Rava.Decisions.ScoreQuestion"))]),
+    record("Rava.Decisions.QuestionProblem", &[("name", "String"), ("problem", "String")]),
+    record("Rava.Decisions.ScoreAnswer", &[("name", "String"), ("score", "Number"), ("probabilities", "List<Rava.Decisions.Likelihood>"), ("confidence", "Number")]),
+    record("Rava.Decisions.ScoreQuestion", &[("name", "String"), ("ask", "String"), ("levels", "List<Rava.Decisions.Level>"), ("image", "Option<Rava.Decisions.Image>")])
     ]},
                     { "module": "Rava.HttpClient", "operations": [
     requiring(op!(403, "HttpClient", "send request", ["request" => "Rava.HttpClient.Request", "using" => "Rava.HttpClient.HttpGrant", "wait" => "Rava.IO.Wait"], "Outcome<Rava.HttpClient.Response,Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>>"), &["Network"]),

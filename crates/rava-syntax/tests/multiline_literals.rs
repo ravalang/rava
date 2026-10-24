@@ -25,7 +25,10 @@ fn the_closing_delimiter_sets_the_margin() {
     let value = returned(
         "  let body be \"\"\"\n    Dear team,\n\n    the release tests pass.\n      Indented.\n    \"\"\"\n  return body\n",
     );
-    assert_eq!(value.unwrap(), "Dear team,\n\nthe release tests pass.\n  Indented.");
+    assert_eq!(
+        value.unwrap(),
+        "Dear team,\n\nthe release tests pass.\n  Indented."
+    );
 }
 
 #[test]
@@ -43,10 +46,19 @@ fn escapes_quotes_and_three_quotes() {
 #[test]
 fn refusals_name_the_line() {
     for (body, expected) in [
-        ("  return \"\"\"text\n    \"\"\"\n", "starts on the line after"),
-        ("  return \"\"\"\n  less\n    \"\"\"\n", "indented less than its closing"),
+        (
+            "  return \"\"\"text\n    \"\"\"\n",
+            "starts on the line after",
+        ),
+        (
+            "  return \"\"\"\n  less\n    \"\"\"\n",
+            "indented less than its closing",
+        ),
         ("  return \"\"\"\n\ttab\n    \"\"\"\n", "made of spaces"),
-        ("  return \"\"\"\n    text \"\"\"\n", "stands alone on its own line"),
+        (
+            "  return \"\"\"\n    text \"\"\"\n",
+            "stands alone on its own line",
+        ),
         ("  return \"\"\"\n    never closed\n", "needs its closing"),
     ] {
         let message = returned(body).unwrap_err();

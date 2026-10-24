@@ -1,0 +1,342 @@
+domain Rava.Decisions
+
+public type Question is either
+  Predicate with PredicateQuestion
+  or Choice with ChoiceQuestion
+  or Score with ScoreQuestion
+
+public type PredicateQuestion has
+  name of String
+  ask of String
+  image of Option of Image
+
+public type ChoiceQuestion has
+  name of String
+  ask of String
+  choices of List of Choice
+  image of Option of Image
+
+public type ScoreQuestion has
+  name of String
+  ask of String
+  levels of List of Level
+  image of Option of Image
+
+public type Choice has
+  value of String
+  meaning of String
+
+public type Level has
+  label of String
+  meaning of String
+
+public type ImageFormat is either
+  Png
+  or Jpeg
+  or Gif
+  or Webp
+
+public closed type Image has
+  format of ImageFormat
+  width of Nat
+  height of Nat
+  bytes of Bytes
+
+public type ImageIssue is either
+  UnsupportedFormat
+  or Damaged
+  or TooLarge
+
+public type Evidence is either
+  Words with Text
+  or Picture with Image
+  or Data with Json
+
+public type Likelihood has
+  value of String
+  probability of Number
+
+public type PredicateAnswer has
+  name of String
+  probability of Number
+
+public type ChoiceAnswer has
+  name of String
+  choice of String
+  probabilities of List of Likelihood
+  confidence of Number
+
+public type ScoreAnswer has
+  name of String
+  score of Number
+  probabilities of List of Likelihood
+  confidence of Number
+
+public type Answer is either
+  Probability with PredicateAnswer
+  or Chosen with ChoiceAnswer
+  or Scored with ScoreAnswer
+  or Declined with String
+
+public type Decisions has
+  answers of List of Answer
+  provenance of ServiceProvenance
+
+public type QuestionProblem has
+  name of String
+  problem of String
+
+public type DecisionIssue is either
+  InvalidQuestion with QuestionProblem
+  or InvalidCredential
+  or Denied
+  or RateLimited with RetryAdvice
+  or QuotaExhausted
+  or Unavailable
+  or DeadlineExceeded with CommitState
+  or Cancelled with CommitState
+  or InvalidResponse
+  or Other with SafeDiagnostic
+  or MissingCredential
+  or InvalidConfiguration
+
+## @rava 1
+## Ask questions about text, images and JSON, and get typed answers with their probabilities.
+## @capabilities ["EXT-02"]
+## @since "0.0.3"
+## @profiles ["rava-0.0.3"]
+## @meaning
+## `questions` are what to decide: a yes-or-no `Predicate`, a `Choice` among named values, or a `Score` on 2 to 10 ordered levels. `from` is the shared evidence, sent in order. `using` is a provider grant whose adapter decides. Each answer keeps its question's name.
+## @origin
+## The provider grant names the adapter, its model and its credential; the questions and the evidence come from the caller.
+## @absence
+## An empty evidence list sends no shared evidence; questions may still carry their own images.
+## @failure
+## `InvalidQuestion` names a question that cannot be sent (no name, a name used twice, fewer than two choices, a level count outside 2 to 10, more than 400 questions) before anything is sent. `QuotaExhausted` means the account has no credit left; `RateLimited` carries the provider's retry advice; `InvalidResponse` means the reply did not answer the questions asked. A question the model declines is a `Declined` answer, not a failure.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Needs `Network` and a provider grant listing the operation `decide`; the credential stays in the host.
+## @lifecycle
+## One request per call; nothing is retained after it returns.
+## @cancellation
+## The grant's timeout covers the call; cancellation is checked before sending and while the request runs.
+## @cost
+## One request; the provider bills input tokens only.
+## @interoperability
+## Reference and native execution send the same request and check the reply the same way.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## Request building and reply checks against recorded replies; a live run with a funded key.
+## @example decide check
+## ```rava
+## domain DecisionsExampleDecide
+## import Rava.Decisions as Decisions
+##
+## def ask(about notes of Text, using grant of ProviderGrant) ret Outcome of Decisions.Decisions because Decisions.DecisionIssue requires [Network] =
+##   let budget be Decisions.Question.Predicate with Decisions.PredicateQuestion {name: "budget", ask: "Does the text contain a budget with amounts?", image: absent}
+##   return call Decisions.decide(questions: [budget], from: [Decisions.Evidence.Words with notes], using: grant)
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def decide(
+    questions of List of Question,
+    from evidence of List of Evidence,
+    using grant of ProviderGrant
+)
+    ret Outcome of Decisions because DecisionIssue
+    requires [Network] =
+  return call _rava_decisions_decide(questions: questions, from: evidence, using: grant)
+
+## @rava 1
+## Check that bytes are a PNG, JPEG, GIF or WebP image, and read its size.
+## @capabilities ["EXT-02"]
+## @since "0.0.3"
+## @profiles ["rava-0.0.3"]
+## @meaning
+## `from` is the image file's bytes, such as those `read file` returns. The result knows its format, width and height, and can be sent as evidence or with a question.
+## @origin
+## The caller supplies the bytes.
+## @absence
+## Empty bytes are `Damaged`.
+## @failure
+## `UnsupportedFormat` for bytes that are no PNG, JPEG, GIF or WebP; `Damaged` when the header is cut short or inconsistent; `TooLarge` above 20 MiB.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants.
+## @lifecycle
+## The image shares the bytes it was decoded from.
+## @cancellation
+## No external commitment, retry or resource-close protocol.
+## @cost
+## Reads the header only.
+## @interoperability
+## Reference and native execution accept and refuse the same bytes.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## Each accepted format, a truncated header, a text file and the size limit.
+## @example decode-image test
+## ```rava
+## domain DecisionsExampleDecodeImage
+## import Rava.Decisions as Decisions
+##
+## def main() ret Bool =
+##   return when call Decisions.decode image(from: call encode utf8(from: "not an image"))
+##     is perfect with _ then
+##       yield false
+##     is imperfect with issue then
+##       yield issue is Decisions.ImageIssue.UnsupportedFormat
+## ```
+public def decode image(from bytes of Bytes) ret Outcome of Image because ImageIssue =
+  return call _rava_decisions_decode_image(from: bytes)
+
+## @rava 1
+## The probability a yes-or-no question was given, by its name.
+## @capabilities ["EXT-02"]
+## @since "0.0.3"
+## @profiles ["rava-0.0.3"]
+## @meaning
+## `name` is the question's name; `in` is what `decide` returned. The probability that the statement is true, from 0 to 1.
+## @origin
+## The caller supplies both.
+## @absence
+## `absent` when no predicate answer has that name, or the model declined it.
+## @failure
+## There is no declared Outcome family.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants.
+## @lifecycle
+## Shares the answer's value.
+## @cancellation
+## No external commitment, retry or resource-close protocol.
+## @cost
+## One pass over the answers.
+## @interoperability
+## Reference and native execution give the same result.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## The executable example exercises this operation on both engines.
+## @example probability-of test
+## ```rava
+## domain DecisionsExampleProbabilityOf
+## import Rava.Decisions as Decisions
+##
+## def main() ret Bool =
+##   let answers be [Decisions.Answer.Probability with Decisions.PredicateAnswer {name: "car", probability: 0.92}]
+##   return call Decisions.probability of(name: "car", in: answers) is present with 0.92
+## ```
+public def probability of(name of String, in answers of List of Answer) ret Option of Number =
+  return when answers
+    is empty then
+      yield absent
+    has first as answer and rest as others then
+      yield when answer
+        is Answer.Probability with found where found.name == name then
+          yield present with found.probability
+        otherwise
+          yield call probability of(name: name, in: others)
+
+## @rava 1
+## The value a choice question was given, by its name.
+## @capabilities ["EXT-02"]
+## @since "0.0.3"
+## @profiles ["rava-0.0.3"]
+## @meaning
+## `name` is the question's name; `in` is what `decide` returned. The chosen value, one of the question's choices.
+## @origin
+## The caller supplies both.
+## @absence
+## `absent` when no choice answer has that name, or the model declined it.
+## @failure
+## There is no declared Outcome family.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants.
+## @lifecycle
+## Shares the answer's value.
+## @cancellation
+## No external commitment, retry or resource-close protocol.
+## @cost
+## One pass over the answers.
+## @interoperability
+## Reference and native execution give the same result.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## The executable example exercises this operation on both engines.
+## @example choice-of test
+## ```rava
+## domain DecisionsExampleChoiceOf
+## import Rava.Decisions as Decisions
+##
+## def main() ret Bool =
+##   let answers be [Decisions.Answer.Chosen with Decisions.ChoiceAnswer {name: "department", choice: "billing", probabilities: [], confidence: 1}]
+##   return call Decisions.choice of(name: "department", in: answers) is present with "billing"
+## ```
+public def choice of(name of String, in answers of List of Answer) ret Option of String =
+  return when answers
+    is empty then
+      yield absent
+    has first as answer and rest as others then
+      yield when answer
+        is Answer.Chosen with found where found.name == name then
+          yield present with found.choice
+        otherwise
+          yield call choice of(name: name, in: others)
+
+## @rava 1
+## The score a score question was given, by its name.
+## @capabilities ["EXT-02"]
+## @since "0.0.3"
+## @profiles ["rava-0.0.3"]
+## @meaning
+## `name` is the question's name; `in` is what `decide` returned. The score is a position from 0 (the first level) to the last level, and can fall between levels.
+## @origin
+## The caller supplies both.
+## @absence
+## `absent` when no score answer has that name, or the model declined it.
+## @failure
+## There is no declared Outcome family.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants.
+## @lifecycle
+## Shares the answer's value.
+## @cancellation
+## No external commitment, retry or resource-close protocol.
+## @cost
+## One pass over the answers.
+## @interoperability
+## Reference and native execution give the same result.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## The executable example exercises this operation on both engines.
+## @example score-of test
+## ```rava
+## domain DecisionsExampleScoreOf
+## import Rava.Decisions as Decisions
+##
+## def main() ret Bool =
+##   let answers be [Decisions.Answer.Scored with Decisions.ScoreAnswer {name: "urgency", score: 1.3, probabilities: [], confidence: 0.55}]
+##   return call Decisions.score of(name: "urgency", in: answers) is present with 1.3
+## ```
+public def score of(name of String, in answers of List of Answer) ret Option of Number =
+  return when answers
+    is empty then
+      yield absent
+    has first as answer and rest as others then
+      yield when answer
+        is Answer.Scored with found where found.name == name then
+          yield present with found.score
+        otherwise
+          yield call score of(name: name, in: others)

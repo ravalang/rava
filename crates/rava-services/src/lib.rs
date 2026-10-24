@@ -290,7 +290,10 @@ pub fn configure(
         };
         let optional: &[&str] = if matches!(implementation, "resend-mail" | "smtp-mail") {
             &["allowed_recipients"]
-        } else if matches!(implementation, "openai-speech" | "openai-text" | "openai-decisions") {
+        } else if matches!(
+            implementation,
+            "openai-speech" | "openai-text" | "openai-decisions"
+        ) {
             &[]
         } else {
             &["reported_models"]

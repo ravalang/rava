@@ -8,11 +8,11 @@ pub use recorded::{
 mod decisions;
 mod summary;
 mod text_providers;
-pub use decisions::{
-    DecisionAnswer, DecisionContext, DecisionEvidence, DecisionImage, DecisionIssue, DecisionQuestion,
-    DecisionsValue, MAXIMUM_QUESTIONS, decisions_response, prepare_decisions,
-};
 use crate::{Configuration, contracts::*};
+pub use decisions::{
+    DecisionAnswer, DecisionContext, DecisionEvidence, DecisionImage, DecisionIssue,
+    DecisionQuestion, DecisionsValue, MAXIMUM_QUESTIONS, decisions_response, prepare_decisions,
+};
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{Signed, ToPrimitive, Zero};
@@ -556,7 +556,13 @@ mod quota_tests {
         let body = r#"{"error":{"message":"You have no credits remaining.","type":"insufficient_quota","param":null,"code":"credit_balance_exhausted"}}"#;
         assert!(matches!(failure(429, body), Some(HttpFailure::Quota)));
         assert!(matches!(failure(402, "{}"), Some(HttpFailure::Quota)));
-        assert!(matches!(failure(429, r#"{"error":{"type":"requests","code":"rate_limit_exceeded"}}"#), Some(HttpFailure::Rate(_))));
+        assert!(matches!(
+            failure(
+                429,
+                r#"{"error":{"type":"requests","code":"rate_limit_exceeded"}}"#
+            ),
+            Some(HttpFailure::Rate(_))
+        ));
         assert!(matches!(failure(429, ""), Some(HttpFailure::Rate(_))));
         assert!(matches!(
             failure(429, body).unwrap().summary(),

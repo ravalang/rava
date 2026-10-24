@@ -305,6 +305,8 @@ pub enum CollectionOp {
     DatabaseLimitDatabaseStorage = 440,
     /// A Number in its shown form, for a hole in a string.
     NumberText = 441,
+    DecisionsDecide = 442,
+    DecisionsDecodeImage = 443,
 
     StatisticsApproximateTotal = 271,
     StatisticsApproximateAverage = 272,
@@ -743,6 +745,8 @@ impl CollectionOp {
             439 => Self::DatabaseRestrictDatabase,
             440 => Self::DatabaseLimitDatabaseStorage,
             441 => Self::NumberText,
+            442 => Self::DecisionsDecide,
+            443 => Self::DecisionsDecodeImage,
 
             271 => Self::StatisticsApproximateTotal,
             272 => Self::StatisticsApproximateAverage,
@@ -919,6 +923,7 @@ impl CollectionOp {
             .chain(crate::console::OPERATIONS)
             .chain(crate::httpclient::OPERATIONS)
             .chain(crate::database::OPERATIONS)
+            .chain(crate::decisions::OPERATIONS)
             .chain(crate::time::OPERATIONS)
             .chain(crate::texts::OPERATIONS)
             .chain(crate::lists::OPERATIONS)
@@ -1159,6 +1164,14 @@ impl Shapes<'_> {
                 &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
                 out.native_kind(),
             )?,
+            op if crate::decisions::is_operation(op as u32) => {
+                crate::decisions::validate_operation(
+                    self.program,
+                    op as u32,
+                    &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
+                    out.native_kind(),
+                )?
+            }
             op if crate::httpclient::is_operation(op as u32) => {
                 crate::httpclient::validate_operation(
                     self.program,

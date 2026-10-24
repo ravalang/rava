@@ -312,6 +312,10 @@ impl Runtime {
                 .iter()
                 .find(|op| op.code == operation)
                 .map_or(0, |op| op.parameters.len()),
+            442..=443 => rava_core::decisions::OPERATIONS
+                .iter()
+                .find(|op| op.code == operation)
+                .map_or(0, |op| op.parameters.len()),
             300..=323 => rava_core::protocols::OPERATIONS[(operation - 300) as usize]
                 .parameters
                 .len(),
@@ -433,6 +437,7 @@ impl Runtime {
             387 => self.environment_operation(operation, args, out),
             403..=417 => self.http_operation(operation, args, out),
             418..=440 => self.database_operation(operation, args, out),
+            442..=443 => self.decisions_operation(operation, args, out),
             326..=327 => self.toml_operation(operation, args, out),
             324..=325 => self.csv_operation(operation, args, out),
             300..=323 => self.protocol_operation(operation, args, out),

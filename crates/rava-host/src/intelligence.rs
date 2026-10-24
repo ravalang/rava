@@ -65,7 +65,52 @@ fn summary_failure(e: TransportError) -> SummaryError {
         _ => summary_other(error_code(e.issue)),
     }
 }
+fn decision_failure(e: TransportError) -> DecisionIssue {
+    use TransportIssue::*;
+    match e.issue {
+        Denied => DecisionIssue::Denied,
+        Cancelled | Revoked => DecisionIssue::Cancelled(e.commitment),
+        DeadlineExceeded => DecisionIssue::DeadlineExceeded(e.commitment),
+        Unavailable | Busy => DecisionIssue::Unavailable,
+        InvalidResponse => DecisionIssue::InvalidResponse,
+        _ => match summary_other(error_code(e.issue)) {
+            TextServiceIssue::Other(diagnostic) => DecisionIssue::Other(diagnostic),
+            _ => DecisionIssue::InvalidResponse,
+        },
+    }
+}
 impl Host {
+    /// Ask a provider grant's decisions adapter the questions about the evidence: the
+    /// questions are checked before anything is sent and the reply against the questions.
+    pub fn decide(
+        &self,
+        provider: ProviderHandle,
+        questions: &[DecisionQuestion],
+        evidence: &[DecisionEvidence],
+        limits: ServiceLimits,
+        cancel: Cancellation,
+    ) -> Result<DecisionsValue, DecisionIssue> {
+        let start = Instant::now();
+        if provider.kind() != ServiceKind::Decision {
+            return Err(DecisionIssue::Denied);
+        }
+        let (config, limits, _deadline) = self
+            .service_context(provider, limits, start)
+            .map_err(|_| DecisionIssue::Denied)?;
+        if cancel.is_cancelled() {
+            return Err(DecisionIssue::Cancelled(CommitState::NotSubmitted));
+        }
+        let (prepared, context) = prepare_decisions(&config, questions, evidence, limits)?;
+        let wire = WireRequest {
+            body: prepared.body,
+            content_type: prepared.content_type,
+            idempotency_key: None,
+        };
+        match self.dispatch_provider_bounded(provider, wire, cancel, start, limits.response_bytes) {
+            Ok(reply) => decisions_response(&context, response(&reply)),
+            Err(error) => Err(decision_failure(error)),
+        }
+    }
     fn service_context(
         &self,
         handle: ProviderHandle,
@@ -267,6 +312,7 @@ fn pending_job(id: &str, error: SpeechError) -> SpeechError {
         SpeechIssue::Unavailable => PendingSpeechIssue::Unavailable,
         SpeechIssue::InvalidResponse => PendingSpeechIssue::InvalidResponse,
         SpeechIssue::Other(value) => PendingSpeechIssue::Other(value),
+        SpeechIssue::QuotaExhausted => PendingSpeechIssue::QuotaExhausted,
         SpeechIssue::Denied => PendingSpeechIssue::Other(SafeDiagnostic {
             code: "provider_denied".into(),
         }),

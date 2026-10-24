@@ -142,10 +142,16 @@ fn entries(
     let mut seen = BTreeSet::new();
     for (value, meaning) in entries {
         if value.trim().is_empty() || meaning.trim().is_empty() {
-            return Err(invalid(name, &format!("a {what} needs a value and its meaning")));
+            return Err(invalid(
+                name,
+                &format!("a {what} needs a value and its meaning"),
+            ));
         }
         if !seen.insert(value.as_str()) {
-            return Err(invalid(name, &format!("the {what} `{value}` appears twice")));
+            return Err(invalid(
+                name,
+                &format!("the {what} `{value}` appears twice"),
+            ));
         }
     }
     Ok(entries.iter().map(|(value, _)| value.clone()).collect())
@@ -159,7 +165,9 @@ pub fn prepare_decisions(
     limits: ServiceLimits,
 ) -> Result<(PreparedRequest, DecisionContext), DecisionIssue> {
     if c.descriptor.is_none_or(|d| d.operation != "decide") {
-        return Err(DecisionIssue::Other(summary_other_diagnostic("unsupported_feature")));
+        return Err(DecisionIssue::Other(summary_other_diagnostic(
+            "unsupported_feature",
+        )));
     }
     if questions.is_empty() || questions.len() > MAXIMUM_QUESTIONS {
         return Err(invalid(
@@ -199,7 +207,10 @@ pub fn prepare_decisions(
                     return Err(invalid(name, "the question asks nothing"));
                 }
                 if choices.len() < 2 {
-                    return Err(invalid(name, "a choice question offers at least two choices"));
+                    return Err(invalid(
+                        name,
+                        "a choice question offers at least two choices",
+                    ));
                 }
                 let values = entries(name, choices, "choice")?;
                 checked.push((name.to_owned(), Kind::Choice, values));
@@ -213,7 +224,10 @@ pub fn prepare_decisions(
                     return Err(invalid(name, "the question asks nothing"));
                 }
                 if !(2..=10).contains(&levels.len()) {
-                    return Err(invalid(name, "a score question has between 2 and 10 levels"));
+                    return Err(invalid(
+                        name,
+                        "a score question has between 2 and 10 levels",
+                    ));
                 }
                 let labels = entries(name, levels, "level")?;
                 checked.push((name.to_owned(), Kind::Score, labels));
@@ -301,7 +315,10 @@ fn distribution(
         if !allowed.contains(&label) {
             return Err(Validation::Invalid);
         }
-        out.push((label, probability(field(row, "probability").ok_or(Validation::Invalid)?)?));
+        out.push((
+            label,
+            probability(field(row, "probability").ok_or(Validation::Invalid)?)?,
+        ));
     }
     Ok(out)
 }

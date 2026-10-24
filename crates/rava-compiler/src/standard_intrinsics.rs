@@ -190,6 +190,7 @@ pub(crate) fn operations(domain: &str) -> &'static [Operation] {
         "Rava.Console" => rava_core::console::OPERATIONS,
         "Rava.Files" => rava_core::files::OPERATIONS,
         "Rava.HttpClient" => rava_core::httpclient::OPERATIONS,
+        "Rava.Decisions" => rava_core::decisions::OPERATIONS,
         "Rava.Database" => rava_core::database::OPERATIONS,
         "Rava.Toml" => rava_core::toml::OPERATIONS,
         "Rava.Csv" => rava_core::csv::OPERATIONS,

@@ -48,6 +48,11 @@
       ]
     },
     {
+      "domain": "Rava.Decisions",
+      "path": "Rava/Decisions.rava",
+      "dependencies": []
+    },
+    {
       "domain": "Rava.Environment",
       "path": "Rava/Environment.rava",
       "dependencies": []

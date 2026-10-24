@@ -29,7 +29,11 @@ fn case(body: &str, expected: &str, line: usize) {
 
 #[test]
 fn a_missing_because_after_the_mark_is_named() {
-    case("  let value be (call f(x: 1))? Reading\n  return perfect with value\n", "joined by `because`", 7);
+    case(
+        "  let value be (call f(x: 1))? Reading\n  return perfect with value\n",
+        "joined by `because`",
+        7,
+    );
 }
 
 #[test]
@@ -39,32 +43,56 @@ fn a_missing_case_before_with_is_named() {
 
 #[test]
 fn a_missing_imperfect_with_is_named() {
-    case("  return imperfect AppIssue.Reading with \"x\"\n", "`imperfect` needs `with`", 7);
+    case(
+        "  return imperfect AppIssue.Reading with \"x\"\n",
+        "`imperfect` needs `with`",
+        7,
+    );
 }
 
 #[test]
 fn a_missing_call_is_named() {
-    case("  let value be configure text(using: grant)\n  return perfect with 1\n", "without `call`", 7);
+    case(
+        "  let value be configure text(using: grant)\n  return perfect with 1\n",
+        "without `call`",
+        7,
+    );
 }
 
 #[test]
 fn a_missing_comma_is_named() {
-    case("  let value be call f(left: 1 right: 2)\n  return perfect with value\n", "comma is missing before `right:`", 7);
+    case(
+        "  let value be call f(left: 1 right: 2)\n  return perfect with value\n",
+        "comma is missing before `right:`",
+        7,
+    );
 }
 
 #[test]
 fn a_missing_let_is_named() {
-    case("  value be 1\n  return perfect with value\n", "starts with `let`", 7);
+    case(
+        "  value be 1\n  return perfect with value\n",
+        "starts with `let`",
+        7,
+    );
 }
 
 #[test]
 fn a_value_on_its_own_line_is_named() {
-    case("  call f(x: 1)\n  return perfect with 1\n", "needs `yield` or `return`", 7);
+    case(
+        "  call f(x: 1)\n  return perfect with 1\n",
+        "needs `yield` or `return`",
+        7,
+    );
 }
 
 #[test]
 fn an_arm_without_when_is_named() {
-    case("  is perfect with value then\n    return perfect with value\n", "has no `when` above it", 7);
+    case(
+        "  is perfect with value then\n    return perfect with value\n",
+        "has no `when` above it",
+        7,
+    );
 }
 
 #[test]
@@ -87,7 +115,8 @@ fn a_header_without_equals_is_reported_on_the_header() {
 
 #[test]
 fn a_parameter_without_of_is_named() {
-    let (message, line) = first_error("domain Missing\n\ndef main(notes FileRead) ret Int =\n  return 1\n");
+    let (message, line) =
+        first_error("domain Missing\n\ndef main(notes FileRead) ret Int =\n  return 1\n");
     assert!(message.contains("`of` is missing"), "{message}");
     assert_eq!(line, 3);
 }

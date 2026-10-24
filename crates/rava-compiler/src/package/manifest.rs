@@ -188,7 +188,9 @@ impl Invalid {
             if missing {
                 format!("The manifest is missing `{display}`.")
             } else if let Some(name) = &nearest {
-                format!("`{display}` is not a name this manifest accepts here; did you mean `{name}`?")
+                format!(
+                    "`{display}` is not a name this manifest accepts here; did you mean `{name}`?"
+                )
             } else {
                 format!("`{display}` needs {}.", self.expected)
             },

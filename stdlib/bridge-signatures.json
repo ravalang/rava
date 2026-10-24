@@ -2607,6 +2607,413 @@
       ]
     },
     {
+      "module": "Rava.Decisions",
+      "operations": [
+        {
+          "code": 442,
+          "effects": [
+            "Network"
+          ],
+          "intrinsic": "_rava_decisions_decide",
+          "name": "decide",
+          "parameters": [
+            {
+              "label": "questions",
+              "type": "List<Rava.Decisions.Question>"
+            },
+            {
+              "label": "from",
+              "type": "List<Rava.Decisions.Evidence>"
+            },
+            {
+              "label": "using",
+              "type": "ProviderGrant"
+            }
+          ],
+          "result": "Outcome<Rava.Decisions.Decisions,Rava.Decisions.DecisionIssue>"
+        },
+        {
+          "code": 443,
+          "effects": [],
+          "intrinsic": "_rava_decisions_decode_image",
+          "name": "decode image",
+          "parameters": [
+            {
+              "label": "from",
+              "type": "Bytes"
+            }
+          ],
+          "result": "Outcome<Rava.Decisions.Image,Rava.Decisions.ImageIssue>"
+        }
+      ],
+      "types": [
+        {
+          "cases": [
+            {
+              "name": "Probability",
+              "payload": "Rava.Decisions.PredicateAnswer"
+            },
+            {
+              "name": "Chosen",
+              "payload": "Rava.Decisions.ChoiceAnswer"
+            },
+            {
+              "name": "Scored",
+              "payload": "Rava.Decisions.ScoreAnswer"
+            },
+            {
+              "name": "Declined",
+              "payload": "String"
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Decisions.Answer"
+        },
+        {
+          "fields": [
+            {
+              "name": "value",
+              "type": "String"
+            },
+            {
+              "name": "meaning",
+              "type": "String"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.Choice"
+        },
+        {
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            },
+            {
+              "name": "choice",
+              "type": "String"
+            },
+            {
+              "name": "probabilities",
+              "type": "List<Rava.Decisions.Likelihood>"
+            },
+            {
+              "name": "confidence",
+              "type": "Number"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.ChoiceAnswer"
+        },
+        {
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            },
+            {
+              "name": "ask",
+              "type": "String"
+            },
+            {
+              "name": "choices",
+              "type": "List<Rava.Decisions.Choice>"
+            },
+            {
+              "name": "image",
+              "type": "Option<Rava.Decisions.Image>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.ChoiceQuestion"
+        },
+        {
+          "cases": [
+            {
+              "name": "InvalidQuestion",
+              "payload": "Rava.Decisions.QuestionProblem"
+            },
+            {
+              "name": "InvalidCredential",
+              "payload": null
+            },
+            {
+              "name": "Denied",
+              "payload": null
+            },
+            {
+              "name": "RateLimited",
+              "payload": "RetryAdvice"
+            },
+            {
+              "name": "QuotaExhausted",
+              "payload": null
+            },
+            {
+              "name": "Unavailable",
+              "payload": null
+            },
+            {
+              "name": "DeadlineExceeded",
+              "payload": "CommitState"
+            },
+            {
+              "name": "Cancelled",
+              "payload": "CommitState"
+            },
+            {
+              "name": "InvalidResponse",
+              "payload": null
+            },
+            {
+              "name": "Other",
+              "payload": "SafeDiagnostic"
+            },
+            {
+              "name": "MissingCredential",
+              "payload": null
+            },
+            {
+              "name": "InvalidConfiguration",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Decisions.DecisionIssue"
+        },
+        {
+          "fields": [
+            {
+              "name": "answers",
+              "type": "List<Rava.Decisions.Answer>"
+            },
+            {
+              "name": "provenance",
+              "type": "ServiceProvenance"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.Decisions"
+        },
+        {
+          "cases": [
+            {
+              "name": "Words",
+              "payload": "Text"
+            },
+            {
+              "name": "Picture",
+              "payload": "Rava.Decisions.Image"
+            },
+            {
+              "name": "Data",
+              "payload": "Json"
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Decisions.Evidence"
+        },
+        {
+          "fields": [
+            {
+              "name": "format",
+              "type": "Rava.Decisions.ImageFormat"
+            },
+            {
+              "name": "width",
+              "type": "Nat"
+            },
+            {
+              "name": "height",
+              "type": "Nat"
+            },
+            {
+              "name": "bytes",
+              "type": "Bytes"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.Image"
+        },
+        {
+          "cases": [
+            {
+              "name": "Png",
+              "payload": null
+            },
+            {
+              "name": "Jpeg",
+              "payload": null
+            },
+            {
+              "name": "Gif",
+              "payload": null
+            },
+            {
+              "name": "Webp",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Decisions.ImageFormat"
+        },
+        {
+          "cases": [
+            {
+              "name": "UnsupportedFormat",
+              "payload": null
+            },
+            {
+              "name": "Damaged",
+              "payload": null
+            },
+            {
+              "name": "TooLarge",
+              "payload": null
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Decisions.ImageIssue"
+        },
+        {
+          "fields": [
+            {
+              "name": "label",
+              "type": "String"
+            },
+            {
+              "name": "meaning",
+              "type": "String"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.Level"
+        },
+        {
+          "fields": [
+            {
+              "name": "value",
+              "type": "String"
+            },
+            {
+              "name": "probability",
+              "type": "Number"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.Likelihood"
+        },
+        {
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            },
+            {
+              "name": "probability",
+              "type": "Number"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.PredicateAnswer"
+        },
+        {
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            },
+            {
+              "name": "ask",
+              "type": "String"
+            },
+            {
+              "name": "image",
+              "type": "Option<Rava.Decisions.Image>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.PredicateQuestion"
+        },
+        {
+          "cases": [
+            {
+              "name": "Predicate",
+              "payload": "Rava.Decisions.PredicateQuestion"
+            },
+            {
+              "name": "Choice",
+              "payload": "Rava.Decisions.ChoiceQuestion"
+            },
+            {
+              "name": "Score",
+              "payload": "Rava.Decisions.ScoreQuestion"
+            }
+          ],
+          "kind": "variant",
+          "name": "Rava.Decisions.Question"
+        },
+        {
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            },
+            {
+              "name": "problem",
+              "type": "String"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.QuestionProblem"
+        },
+        {
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            },
+            {
+              "name": "score",
+              "type": "Number"
+            },
+            {
+              "name": "probabilities",
+              "type": "List<Rava.Decisions.Likelihood>"
+            },
+            {
+              "name": "confidence",
+              "type": "Number"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.ScoreAnswer"
+        },
+        {
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            },
+            {
+              "name": "ask",
+              "type": "String"
+            },
+            {
+              "name": "levels",
+              "type": "List<Rava.Decisions.Level>"
+            },
+            {
+              "name": "image",
+              "type": "Option<Rava.Decisions.Image>"
+            }
+          ],
+          "kind": "record",
+          "name": "Rava.Decisions.ScoreQuestion"
+        }
+      ]
+    },
+    {
       "module": "Rava.Environment",
       "operations": [
         {
