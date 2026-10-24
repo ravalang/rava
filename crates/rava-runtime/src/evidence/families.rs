@@ -299,6 +299,7 @@ pub(super) const FAMILIES: &[FamilyDescriptor] = &[
             case("Other", Some("SafeDiagnostic")),
             case("UnsupportedFeature", None),
             case("IdempotencyConflict", None),
+            case("QuotaExhausted", None),
         ]),
     },
     FamilyDescriptor {
@@ -322,6 +323,7 @@ pub(super) const FAMILIES: &[FamilyDescriptor] = &[
             case("Unavailable", None),
             case("InvalidResponse", None),
             case("Other", Some("SafeDiagnostic")),
+            case("QuotaExhausted", None),
         ]),
     },
     FamilyDescriptor {
@@ -408,6 +410,7 @@ pub(super) const FAMILIES: &[FamilyDescriptor] = &[
             case("InvalidResponse", None),
             case("Other", Some("SafeDiagnostic")),
             case("Pending", Some("PendingTranscription")),
+            case("QuotaExhausted", None),
         ]),
     },
     FamilyDescriptor {
@@ -459,6 +462,7 @@ pub(super) const FAMILIES: &[FamilyDescriptor] = &[
             case("Refused", None),
             case("InvalidResponse", None),
             case("Other", Some("SafeDiagnostic")),
+            case("QuotaExhausted", None),
         ]),
     },
     FamilyDescriptor {

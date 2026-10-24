@@ -379,9 +379,12 @@ impl Analysis {
                 || json!({"start":{"line":0,"character":0},"end":{"line":0,"character":0}}),
                 Location::range,
             );
+            // The error's own place and labels without words are not repeated as related
+            // information, so an editor shows each place once.
             let related = diagnostic
                 .labels
                 .iter()
+                .filter(|label| !label.primary && !label.message.is_empty())
                 .filter_map(|label| {
                     Some(
                         json!({"location":self.locate(label.span)?.json(),"message":label.message}),
@@ -584,9 +587,27 @@ impl Analysis {
                     text.push_str(&failure);
                 }
                 if let Some(example) = docs.example {
-                    text.push_str("\n\n**Example**\n\n```rava\n");
-                    text.push_str(&example);
-                    text.push_str("\n```");
+                    // A test-shaped example, `return (call …) == (value)`, is shown as the call
+                    // and what it gives.
+                    let shown = example.lines().find_map(|line| {
+                        let body = line.trim().strip_prefix("return (")?.strip_suffix(')')?;
+                        let (call, value) = body.split_once(") == (")?;
+                        call.starts_with("call ").then(|| (call.to_owned(), value.to_owned()))
+                    });
+                    match shown {
+                        Some((call, value)) => {
+                            text.push_str("\n\n**Example**\n\n```rava\n");
+                            text.push_str(&call);
+                            text.push_str("\n```\ngives `");
+                            text.push_str(&value);
+                            text.push('`');
+                        }
+                        None => {
+                            text.push_str("\n\n**Example**\n\n```rava\n");
+                            text.push_str(&example);
+                            text.push_str("\n```");
+                        }
+                    }
                 }
             }
             json!({"contents":{"kind":"markdown","value":text},"range":fact.presentation(&self.sources[uri]).range()})

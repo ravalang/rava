@@ -5,6 +5,11 @@ pub(super) enum Lexical {
     UnterminatedString,
     StringLineBreak,
     Hole,
+    UnterminatedMultiline,
+    MultilineOpening,
+    MultilineClosing,
+    MultilineMargin,
+    MultilineTab,
     UnterminatedEscape,
     UnicodeBraces,
     UnicodeDigits,
@@ -18,6 +23,7 @@ pub(super) enum Lexical {
     InvalidPhrase,
     Character,
     HeaderContinuation,
+    HeaderEquals,
 }
 
 pub(super) fn lexical(
@@ -32,6 +38,36 @@ pub(super) fn lexical(
             "This String literal needs its closing quote.",
             &["\""],
             "Close the String with a double quote.",
+        ),
+        UnterminatedMultiline => (
+            Reason::SourceString,
+            "This multi-line literal needs its closing `\"\"\"` on a line of its own.",
+            &["\"\"\""],
+            "Close the literal with `\"\"\"` alone on its own line; its column sets the margin removed from every line.",
+        ),
+        MultilineOpening => (
+            Reason::SourceString,
+            "A multi-line literal's text starts on the line after `\"\"\"`.",
+            &["a line break after \"\"\""],
+            "Move this text to the next line; only spaces or a comment may follow the opening `\"\"\"`.",
+        ),
+        MultilineClosing => (
+            Reason::SourceString,
+            "The closing `\"\"\"` of a multi-line literal stands alone on its own line.",
+            &["\\\"\"\"", "\"\"\" on its own line"],
+            "Write `\\\"\"\"` for three quotes inside the text, or put the closing `\"\"\"` on a line of its own.",
+        ),
+        MultilineMargin => (
+            Reason::SourceIndentation,
+            "This line of the literal is indented less than its closing `\"\"\"`.",
+            &["at least the closing delimiter's indentation"],
+            "The closing `\"\"\"` sets the margin: indent every line of the text at least as far, or move the closing delimiter left.",
+        ),
+        MultilineTab => (
+            Reason::SourceIndentation,
+            "The margin of a multi-line literal is made of spaces.",
+            &["spaces"],
+            "Replace this tab with spaces; a tab after the margin is part of the text.",
         ),
         Hole => (
             Reason::SourceString,
@@ -113,6 +149,12 @@ pub(super) fn lexical(
             "This escaped function phrase needs lowercase words separated by spaces.",
             &["lowercase identifiers separated by spaces"],
             "Remove leading or trailing spaces and use the same words as the function declaration.",
+        ),
+        HeaderEquals => (
+            Reason::ExpectedSyntax,
+            "This function header ends without the `=` that begins its body.",
+            &["="],
+            "Put `=` at the end of the header's last line; the body starts on the next line.",
         ),
         HeaderContinuation => (
             Reason::SourceIndentation,
@@ -223,6 +265,7 @@ impl Parser {
             format!("This part needs {expected} before {found}."),
             current.span.start_anchor(),
         );
+        let hint = self.missing_word(&kind);
         match &kind {
             Kind::Word(word) => {
                 e.fact(
@@ -243,14 +286,163 @@ impl Parser {
             Kind::Indent => d
                 .notes
                 .push("Indent the following statement under this declaration or branch.".into()),
-            Kind::Newline => d
+            Kind::Newline if hint.is_none() => d
                 .notes
                 .push("Continue the next statement on a new line.".into()),
             _ => {}
         }
+        if let Some((message, note)) = hint {
+            d.message = message.into();
+            d.notes.push(note);
+        }
         d.explained(e)
     }
+    /// The token before the current one, skipping spaces and comments.
+    fn previous_token(&self) -> Option<&Token> {
+        self.tokens[..self.pos]
+            .iter()
+            .rev()
+            .find(|t| !matches!(t.kind, Kind::Space | Kind::Comment))
+    }
+    /// The token after the current one, skipping spaces and comments.
+    fn following_token(&self) -> Option<&Token> {
+        self.tokens
+            .get(self.pos + 1..)?
+            .iter()
+            .find(|t| !matches!(t.kind, Kind::Space | Kind::Comment))
+    }
+    /// When a token is out of place because a word or comma is missing before it, the message
+    /// names what is missing instead of the token the grammar wanted next.
+    fn missing_word(&self, wanted: &Kind) -> Option<(String, String)> {
+        let current = &self.current().kind;
+        let previous = self.previous_token().map(|t| &t.kind);
+        let following = self.following_token().map(|t| &t.kind);
+        let ordinary = |kind: Option<&Kind>| {
+            matches!(kind, Some(Kind::Word(w)) if !records::capital(w) && !KEYWORDS.contains(&w.as_str()))
+        };
+        // `name: value name: value` inside a call: a comma is missing before the second label.
+        if matches!(wanted, Kind::Symbol(')') | Kind::Symbol(']') | Kind::Symbol('}'))
+            && matches!(current, Kind::Word(_))
+            && matches!(following, Some(Kind::Symbol(':')))
+        {
+            let Kind::Word(label) = current else {
+                return None;
+            };
+            return Some((
+                format!("A comma is missing before `{label}:`."),
+                "Separate the arguments of a call, and the fields of a record, with `,`.".into(),
+            ));
+        }
+        if matches!(wanted, Kind::Symbol('=')) && matches!(current, Kind::Symbol('[')) {
+            return Some((
+                "An effect list follows `requires`.".into(),
+                "Write `requires [Network]` before the `=` that begins the body.".into(),
+            ));
+        }
+        if matches!(previous, Some(Kind::Symbol('?')))
+            && matches!(current, Kind::Word(w) if records::capital(w))
+        {
+            let Kind::Word(case) = current else {
+                return None;
+            };
+            return Some((
+                "`?` and the case it passes the failure on as are joined by `because`.".into(),
+                format!("Write `? because {case}`."),
+            ));
+        }
+        // `return with 1`: `with` right after `return`, `yield`, `be` or `then` lacks its case.
+        let before_previous = self.tokens[..self.pos]
+            .iter()
+            .rev()
+            .filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment))
+            .nth(1)
+            .map(|t| &t.kind);
+        let opens_value =
+            |kind: Option<&Kind>| matches!(kind, Some(Kind::Word(w)) if matches!(w.as_str(), "return" | "yield" | "be" | "then"));
+        if (matches!(current, Kind::Word(w) if w == "with") && opens_value(previous))
+            || (matches!(previous, Some(Kind::Word(w)) if w == "with") && opens_value(before_previous))
+        {
+            return Some((
+                "`with` follows a case here.".into(),
+                "Write `perfect with …` for a result, `imperfect with …` for a failure, or a case such as `Issue.Reading with …`.".into(),
+            ));
+        }
+        // Two ordinary names side by side, as in `when configure text(using: grant)`: a call.
+        if ordinary(previous)
+            && (ordinary(Some(current)) || matches!(current, Kind::Symbol('(')))
+        {
+            let Some(Kind::Word(first)) = previous else {
+                return None;
+            };
+            let name = match current {
+                Kind::Word(second) => format!("{first} {second}"),
+                _ => first.clone(),
+            };
+            return Some((
+                format!("`{name}` reads as a call without `call`."),
+                format!("A call is written `call {name}(…)`."),
+            ));
+        }
+        if matches!(wanted, Kind::Newline) {
+            // `Case Payload` in a type's list of cases.
+            if matches!(previous, Some(Kind::Word(w)) if records::capital(w))
+                && matches!(current, Kind::Word(w) if records::capital(w))
+            {
+                let (Some(Kind::Word(case)), Kind::Word(payload)) = (previous, current) else {
+                    return None;
+                };
+                return Some((
+                    "A case and the value it carries are joined by `with`.".into(),
+                    format!("Write `{case} with {payload}`."),
+                ));
+            }
+            let after = previous.map_or_else(|| "the start".to_owned(), token_name);
+            return Some((
+                format!(
+                    "Rava read a complete line up to {after}, and {} has nothing to attach to.",
+                    token_name(current)
+                ),
+                format!(
+                    "A word may be missing before {}, such as `with`, `because`, `of` or `call`; or the rest belongs on its own line.",
+                    token_name(current)
+                ),
+            ));
+        }
+        None
+    }
+    /// A line that is not a statement, named by what it looks like.
+    pub(super) fn statement_hint(&self) -> Option<(String, String)> {
+        let current = &self.current().kind;
+        let following = self.following_token().map(|t| &t.kind);
+        match (current, following) {
+            (Kind::Word(name), Some(Kind::Word(be))) if be == "be" && !records::capital(name) => Some((
+                "A binding starts with `let`.".into(),
+                format!("Write `let {name} be …`."),
+            )),
+            (Kind::Word(word), _) if word == "is" || word == "has" => Some((
+                format!("This `{word}` arm has no `when` above it."),
+                "An arm belongs under `when value`, `let name be when value` or `return when value`.".into(),
+            )),
+            (Kind::Word(word), _) if word == "call" || !KEYWORDS.contains(&word.as_str()) => Some((
+                "A value on its own line needs `yield` or `return` before it.".into(),
+                "Write `yield …` inside an arm, `return …` to end the function, or `let name be …` to keep it.".into(),
+            )),
+            (Kind::String(_) | Kind::Template(_) | Kind::Integer(_) | Kind::Number(_), _) => Some((
+                "A value on its own line needs `yield` or `return` before it.".into(),
+                "Write `yield …` inside an arm, `return …` to end the function, or `let name be …` to keep it.".into(),
+            )),
+            _ => None,
+        }
+    }
 }
+/// Words the grammar reserves, which never start a call's name.
+const KEYWORDS: &[&str] = &[
+    "let", "be", "return", "yield", "when", "is", "has", "then", "otherwise", "call", "with", "of",
+    "as", "def", "ret", "requires", "type", "either", "or", "and", "not", "perfect", "imperfect",
+    "present", "absent", "because", "take", "for", "each", "in", "from", "public", "import",
+    "domain", "rule", "alias", "function", "extract", "anything", "empty", "where", "repeat",
+    "perform", "skip", "stop", "next", "finish", "true", "false", "it", "its", "their",
+];
 
 #[derive(Clone, Copy)]
 pub(super) enum Grammar {
@@ -295,6 +487,7 @@ pub(super) enum Grammar {
     BecauseCase,
     InlineArmBlock,
     ImperfectWith,
+    ParameterOf,
     ConstructorWith,
     OrdinaryName,
     CapitalName,
@@ -570,6 +763,11 @@ impl Parser {
                     "when (no subject) ⟨condition⟩ then",
                 ],
                 "`_` stands for a value inside a pattern, such as `is Paid with _`, while a whole arm that matches any subject is `is anything`, and a list of conditions is written as `when` on its own line followed by each condition and `then`.",
+            ),
+            Grammar::ParameterOf => (
+                "`of` is missing before this type.",
+                &["⟨name⟩ of ⟨Type⟩", "⟨label⟩ ⟨name⟩ of ⟨Type⟩"],
+                "A parameter is written `name of Type`, or `label name of Type`, as in `notes of FileRead` or `using grant of ProviderGrant`.",
             ),
             Grammar::ImperfectWith => (
                 "`imperfect` needs `with` before its reason.",

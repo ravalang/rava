@@ -9,6 +9,23 @@ use rava_source::{
 use std::path::Path;
 
 pub(crate) fn import_context(domain: &str, span: Span) -> Diagnostic {
+    // `RavaCodec` for `Rava.Codec`: a bundled module written without its dots.
+    let squeezed = |name: &str| name.replace('.', "");
+    if let Some((module, _)) = rava_core::standard::MODULE_ALIASES
+        .iter()
+        .find(|(module, _)| *module != domain && squeezed(module) == squeezed(domain))
+    {
+        let mut e = Explanation::new(Reason::ImportContext);
+        name(&mut e, domain, "imported domain", Some(span));
+        return finish(
+            "E_IMPORT",
+            "R065",
+            format!("There is no module `{domain}`; did you mean `{module}`?"),
+            Some(span),
+            e,
+            format!("Bundled modules are named with dots, as in `import {module} as …`."),
+        );
+    }
     let mut e = Explanation::new(Reason::ImportContext);
     name(&mut e, domain, "imported domain", Some(span));
     requirement(

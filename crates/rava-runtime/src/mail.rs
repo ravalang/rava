@@ -265,6 +265,7 @@ impl Runtime {
             InvalidResponse => self.service_case(kind, "InvalidResponse", 0),
             UnsupportedFeature => self.service_case(kind, "UnsupportedFeature", 0),
             IdempotencyConflict => self.service_case(kind, "IdempotencyConflict", 0),
+            QuotaExhausted => self.service_case(kind, "QuotaExhausted", 0),
             RateLimited(value) => {
                 let k = self.service_case_kind(kind, "RateLimited")?;
                 let v = self.import_retry(k, &value)?;

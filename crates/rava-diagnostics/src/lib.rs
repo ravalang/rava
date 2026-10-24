@@ -448,10 +448,17 @@ pub fn human_located(
     for other in secondary.iter().take(3) {
         out.push('\n');
         if let Some(at) = sources.get(other.span).and_then(|s| locate(s, other.span)) {
+            // A related place is headed by where it is; only the error's own place gets the
+            // closing footer, so the last location a reader sees is the error's.
+            let place = if located.is_some_and(|primary| primary.source == at.source) {
+                format!("Line {}:", at.first.line)
+            } else {
+                format!("{}, line {}:", text(&at.source), at.first.line)
+            };
+            let _ = writeln!(out, "{place}");
             if show_source {
                 label(&mut out, &at, &other.message, color, warning, None);
             }
-            let _ = writeln!(out, "{}", footer(&at));
         } else {
             let _ = writeln!(
                 out,

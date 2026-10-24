@@ -158,6 +158,14 @@ impl Parser {
                     ));
                 }
                 (label.clone(), t.span)
+            } else if matches!(&self.current().kind, Kind::Word(w) if records::capital(w)) {
+                // `notes FileRead`: the type came where the name or `of` belongs.
+                return Err(self.grammar_at(
+                    diagnostics::Grammar::ParameterOf,
+                    self.current().span,
+                    "E_PARSE",
+                    "R016",
+                ));
             } else {
                 self.ordinary()?
             };

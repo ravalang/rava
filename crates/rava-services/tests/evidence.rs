@@ -193,12 +193,19 @@ fn all_47_service_reason_cases_have_exact_typed_roots_and_protected_payloads() {
     );
     checked(
         "PendingSpeechIssue",
-        &["RateLimited", "Unavailable", "InvalidResponse", "Other"],
+        &[
+            "RateLimited",
+            "Unavailable",
+            "InvalidResponse",
+            "Other",
+            "QuotaExhausted",
+        ],
         &[
             PendingSpeechIssue::RateLimited(advice()),
             PendingSpeechIssue::Unavailable,
             PendingSpeechIssue::InvalidResponse,
             PendingSpeechIssue::Other(safe()),
+            PendingSpeechIssue::QuotaExhausted,
         ],
         |v, i, b| evidence::pending(v, i, b, None),
     );
@@ -217,6 +224,7 @@ fn all_47_service_reason_cases_have_exact_typed_roots_and_protected_payloads() {
             "InvalidResponse",
             "Other",
             "Pending",
+            "QuotaExhausted",
         ],
         &[
             SpeechIssue::UnsupportedFeature,
@@ -234,6 +242,7 @@ fn all_47_service_reason_cases_have_exact_typed_roots_and_protected_payloads() {
                 receipt: receipt(),
                 issue: PendingSpeechIssue::Other(safe()),
             })),
+            SpeechIssue::QuotaExhausted,
         ],
         |v, i, b| evidence::speech(v, ids(i), b, None),
     );
@@ -252,6 +261,7 @@ fn all_47_service_reason_cases_have_exact_typed_roots_and_protected_payloads() {
             "Refused",
             "InvalidResponse",
             "Other",
+            "QuotaExhausted",
         ],
         &[
             TextServiceIssue::UnsupportedFeature,
@@ -266,6 +276,7 @@ fn all_47_service_reason_cases_have_exact_typed_roots_and_protected_payloads() {
             TextServiceIssue::Refused,
             TextServiceIssue::InvalidResponse,
             TextServiceIssue::Other(safe()),
+            TextServiceIssue::QuotaExhausted,
         ],
         |v, i, b| evidence::text(v, ids(i), b, None),
     );
@@ -285,6 +296,7 @@ fn all_47_service_reason_cases_have_exact_typed_roots_and_protected_payloads() {
             "Other",
             "UnsupportedFeature",
             "IdempotencyConflict",
+            "QuotaExhausted",
         ],
         &[
             MailIssue::InvalidRecipient,
@@ -300,6 +312,7 @@ fn all_47_service_reason_cases_have_exact_typed_roots_and_protected_payloads() {
             MailIssue::Other(safe()),
             MailIssue::UnsupportedFeature,
             MailIssue::IdempotencyConflict,
+            MailIssue::QuotaExhausted,
         ],
         |v, i, b| evidence::mail(v, ids(i), b, None),
     );
@@ -355,6 +368,7 @@ fn retained_commitment_is_independent_from_reason_names_and_receipts_are_protect
         "Other",
         "UnsupportedFeature",
         "IdempotencyConflict",
+        "QuotaExhausted",
     ];
     let (ty, cases) = identity("MailIssue", &names);
     let mut report = EvidenceBuilder::new(Reason::LibraryFailure).unwrap();

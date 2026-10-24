@@ -106,6 +106,8 @@ pub enum SpeechIssue<Text, Duration, Instant> {
     InvalidResponse,
     Other(SafeDiagnostic),
     Pending(Box<PendingTranscription<Duration, Instant>>),
+    /// The account has no credit or quota left; its owner must act, so retrying will not help.
+    QuotaExhausted,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PendingTranscription<Duration, Instant> {
@@ -118,6 +120,7 @@ pub enum PendingSpeechIssue<Duration, Instant> {
     Unavailable,
     InvalidResponse,
     Other(SafeDiagnostic),
+    QuotaExhausted,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TextServiceIssue<Text, Duration, Instant> {
@@ -133,6 +136,7 @@ pub enum TextServiceIssue<Text, Duration, Instant> {
     Refused,
     InvalidResponse,
     Other(SafeDiagnostic),
+    QuotaExhausted,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MailObservation {
@@ -181,6 +185,7 @@ pub enum MailIssue<Duration, Instant> {
     Other(SafeDiagnostic),
     UnsupportedFeature,
     IdempotencyConflict,
+    QuotaExhausted,
 }
 impl ServiceProvenance {
     pub fn valid(&self) -> bool {

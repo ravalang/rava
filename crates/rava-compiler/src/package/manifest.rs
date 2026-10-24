@@ -140,6 +140,15 @@ impl Invalid {
             );
         }
         let missing = self.reason == Reason::ManifestMissing;
+        // The nearest accepted name, for a name that is close to one: `grant` → `grants`.
+        let nearest = self.path.last().filter(|_| !missing).and_then(|written| {
+            self.alternatives
+                .iter()
+                .map(|name| (edit_distance(written, name), name))
+                .filter(|(distance, _)| *distance > 0 && *distance <= (written.len() / 3).max(1))
+                .min()
+                .map(|(_, name)| name.clone())
+        });
         let help = if missing {
             format!(
                 "Add `{}` to this section as {}.",
@@ -157,7 +166,10 @@ impl Invalid {
             detail
         } else if !self.alternatives.is_empty() {
             format!(
-                "Accepted here: {}.",
+                "{}Accepted here: {}.",
+                nearest
+                    .as_ref()
+                    .map_or_else(String::new, |name| format!("Did you mean `{name}`? ")),
                 self.alternatives
                     .iter()
                     .map(|s| format!("`{s}`"))
@@ -175,6 +187,8 @@ impl Invalid {
             "R065",
             if missing {
                 format!("The manifest is missing `{display}`.")
+            } else if let Some(name) = &nearest {
+                format!("`{display}` is not a name this manifest accepts here; did you mean `{name}`?")
             } else {
                 format!("`{display}` needs {}.", self.expected)
             },
@@ -194,6 +208,21 @@ impl Invalid {
         }
         diagnostic
     }
+}
+/// The number of single-character insertions, deletions and substitutions between two names.
+fn edit_distance(a: &str, b: &str) -> usize {
+    let b = b.chars().collect::<Vec<_>>();
+    let mut row = (0..=b.len()).collect::<Vec<_>>();
+    for (i, x) in a.chars().enumerate() {
+        let mut previous = row[0];
+        row[0] = i + 1;
+        for (j, y) in b.iter().enumerate() {
+            let substitution = previous + usize::from(x != *y);
+            previous = row[j + 1];
+            row[j + 1] = substitution.min(row[j] + 1).min(row[j + 1] + 1);
+        }
+    }
+    row[b.len()]
 }
 fn child(path: &[String], key: &str) -> Vec<String> {
     let mut p = path.to_vec();

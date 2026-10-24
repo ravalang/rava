@@ -456,12 +456,106 @@ fn string_literal(
     source: &SourceSnapshot,
     start: usize,
 ) -> Result<(String, usize, Vec<StringHole>), Diagnostic> {
-    let text = source.text();
-    let bytes = text.as_bytes();
-    let mut i = start + 1;
     let mut holes = Vec::new();
     let mut value = String::new();
+    let end = decode_string(source, start, start + 1, None, &mut value, &mut holes)?;
+    Ok((value, end, holes))
+}
+/// A multi-line literal: `"""` ends its line, the content starts on the next one, and the
+/// closing `"""` stands alone on its own line. Its column is removed from every content line,
+/// lines are joined with LF, and the line break before the closing delimiter is not part of
+/// the value. Escapes and holes are those of single-line literals.
+fn multiline_literal(
+    source: &SourceSnapshot,
+    start: usize,
+) -> Result<(String, usize, Vec<StringHole>), Diagnostic> {
+    let text = source.text();
+    let after_open = start + 3;
+    let Some(open_end) = text[after_open..].find('\n').map(|at| after_open + at) else {
+        return Err(error(source, start, text.len(), diagnostics::Lexical::UnterminatedMultiline));
+    };
+    let rest = text[after_open..open_end].trim_end_matches('\r').trim();
+    if !rest.is_empty() && !rest.starts_with('#') {
+        return Err(error(source, after_open, open_end, diagnostics::Lexical::MultilineOpening));
+    }
+    // The content lines, as source ranges, up to the line that closes the literal.
+    let mut lines = Vec::new();
+    let mut line_start = open_end + 1;
+    let (close_start, close_end) = loop {
+        if line_start > text.len() {
+            return Err(error(source, start, text.len(), diagnostics::Lexical::UnterminatedMultiline));
+        }
+        let line_end = text[line_start..].find('\n').map_or(text.len(), |at| line_start + at);
+        let line = text[line_start..line_end].trim_end_matches('\r');
+        let trimmed = line.trim_start_matches([' ', '\t']);
+        if trimmed == "\"\"\"" {
+            break (line_start, line_start + line.len());
+        }
+        // An unescaped `"""` anywhere else in a line: the closing delimiter stands alone.
+        let mut escaped = false;
+        for (at, byte) in line.bytes().enumerate() {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if line[at..].starts_with("\"\"\"") {
+                return Err(error(
+                    source,
+                    line_start + at,
+                    line_start + at + 3,
+                    diagnostics::Lexical::MultilineClosing,
+                ));
+            }
+        }
+        lines.push((line_start, line_start + line.len()));
+        if line_end == text.len() {
+            return Err(error(source, start, text.len(), diagnostics::Lexical::UnterminatedMultiline));
+        }
+        line_start = line_end + 1;
+    };
+    let margin_text = &text[close_start..close_end - 3];
+    if let Some(tab) = margin_text.find('\t') {
+        return Err(error(source, close_start + tab, close_start + tab + 1, diagnostics::Lexical::MultilineTab));
+    }
+    let margin = margin_text.len();
+    let mut value = String::new();
+    let mut holes = Vec::new();
+    for (index, (from, to)) in lines.iter().copied().enumerate() {
+        if index > 0 {
+            value.push('\n');
+        }
+        let line = &text[from..to];
+        if line.trim_matches([' ', '\t']).is_empty() {
+            continue;
+        }
+        let indent = line.len() - line.trim_start_matches([' ', '\t']).len();
+        if let Some(tab) = line[..indent.min(margin)].find('\t') {
+            return Err(error(source, from + tab, from + tab + 1, diagnostics::Lexical::MultilineTab));
+        }
+        if indent < margin {
+            return Err(error(source, from, from + indent, diagnostics::Lexical::MultilineMargin));
+        }
+        decode_string(source, start, from + margin, Some(to), &mut value, &mut holes)?;
+    }
+    Ok((value, close_end, holes))
+}
+/// Decode a string literal's characters from `i`: escapes, holes and `$$`. A single-line literal
+/// (`segment` is `None`) ends at its closing quote and returns the index after it; a line of a
+/// multi-line literal ends at `segment`, and a quote inside it is an ordinary character.
+fn decode_string(
+    source: &SourceSnapshot,
+    start: usize,
+    mut i: usize,
+    segment: Option<usize>,
+    value: &mut String,
+    holes: &mut Vec<StringHole>,
+) -> Result<usize, Diagnostic> {
+    let text = source.text();
+    let bytes = text.as_bytes();
     loop {
+        if segment.is_some_and(|end| i >= end) {
+            return Ok(i);
+        }
         if value.len() > MAX_STRING_BYTES {
             return Err(diagnostics::limit(
                 span(source, start, i),
@@ -480,7 +574,7 @@ fn string_literal(
             ));
         };
         match byte {
-            b'"' => return Ok((value, i + 1, holes)),
+            b'"' if segment.is_none() => return Ok(i + 1),
             b'\r' | b'\n' => {
                 return Err(error(
                     source,
@@ -672,6 +766,21 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
                     start,
                     i + width,
                     diagnostics::Lexical::HeaderContinuation,
+                ));
+            }
+            // A statement never continues a header, so a header that reaches one has lost its
+            // `=`: the error is at the end of the header, not at the next declaration.
+            let first = text[i + width..]
+                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                .next()
+                .unwrap_or_default();
+            if !blank && matches!(first, "let" | "return" | "yield" | "when" | "perform" | "for") {
+                let end = text[..start].trim_end().len();
+                return Err(error(
+                    source,
+                    end.saturating_sub(1),
+                    end,
+                    diagnostics::Lexical::HeaderEquals,
                 ));
             }
         }
@@ -975,7 +1084,11 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
                 Kind::Possessive
             }
             b'"' => {
-                let (value, end, holes) = string_literal(source, start)?;
+                let (value, end, holes) = if text[i..].starts_with("\"\"\"") {
+                    multiline_literal(source, start)?
+                } else {
+                    string_literal(source, start)?
+                };
                 i = end;
                 if holes.is_empty() {
                     Kind::String(value)
@@ -1529,7 +1642,12 @@ impl Parser {
                         span: token.span,
                     }
                 } else {
-                    return Err(self.grammar(diagnostics::Grammar::StatementProfile));
+                    let mut diagnostic = self.grammar(diagnostics::Grammar::StatementProfile);
+                    if let Some((message, note)) = self.statement_hint() {
+                        diagnostic.message = message.into();
+                        diagnostic.notes.insert(0, note);
+                    }
+                    return Err(diagnostic);
                 };
                 Ok(statement)
             })();

@@ -439,8 +439,9 @@ module.exports = grammar({
     number: _ => token(prec(3, /[0-9]+(?:_[0-9]+)*\.[0-9]+(?:_[0-9]+)*(?:[eE][+-]?[0-9]+)?/)),
     percent: _ => token(prec(4, /[0-9]+(?:\.[0-9]+)?%/)),
     duration: _ => token(prec(4, /[0-9]+(?:_[0-9]+)* (?:nanoseconds|nanosecond|microseconds|microsecond|milliseconds|millisecond|seconds|second|minutes|minute|hours|hour|days|day|weeks|week)/)),
-    string: _ => token(/"([^"\\\n]|\\.)*"/),
-    text_literal: _ => token(seq('text', /"([^"\\\n]|\\.)*"/)),
+    // A multi-line literal is `"""`, a line break, its lines and `"""`; three quotes inside are escaped.
+    string: _ => token(choice(/"([^"\\\n]|\\.)*"/, /"""[^\n]*\n([^"\\]|\\.|"[^"]|""[^"])*"""/)),
+    text_literal: _ => token(seq('text', choice(/"([^"\\\n]|\\.)*"/, /"""[^\n]*\n([^"\\]|\\.|"[^"]|""[^"])*"""/))),
 
     native_literal: $ => seq(
       field('format', choice('json', 'html', 'markdown', 'jsx')),

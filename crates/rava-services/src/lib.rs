@@ -129,6 +129,14 @@ pub const ADAPTERS: &[AdapterDescriptor] = &[
         idempotency_seconds: None,
     },
     AdapterDescriptor {
+        implementation: "openai-decisions",
+        version: "1.0.0",
+        schema: "1",
+        operation: "decide",
+        availability: Availability::Executable,
+        idempotency_seconds: None,
+    },
+    AdapterDescriptor {
         implementation: "smtp-mail",
         version: "1.0.0",
         schema: "1",
@@ -264,6 +272,7 @@ pub fn configure(
                 "output_mode",
             ],
             "resend-mail" => &["sender"],
+            "openai-decisions" => &["model"],
             "smtp-mail" => &[
                 "sender",
                 "security",
@@ -281,7 +290,7 @@ pub fn configure(
         };
         let optional: &[&str] = if matches!(implementation, "resend-mail" | "smtp-mail") {
             &["allowed_recipients"]
-        } else if matches!(implementation, "openai-speech" | "openai-text") {
+        } else if matches!(implementation, "openai-speech" | "openai-text" | "openai-decisions") {
             &[]
         } else {
             &["reported_models"]
@@ -417,6 +426,15 @@ pub fn configure(
                             }
                             _ => "This model requires timestamps and diarization to be false.",
                         },
+                    ));
+                }
+            }
+            "openai-decisions" => {
+                if string("model")?.chars().any(char::is_whitespace) {
+                    return Err(ConfigError::constraint(
+                        "config.model",
+                        "model-identity",
+                        "Use an explicit model identifier without whitespace, such as `gpt-6-luna`.",
                     ));
                 }
             }

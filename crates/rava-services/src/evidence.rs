@@ -103,6 +103,7 @@ pub fn pending<Duration, Instant>(
         PendingSpeechIssue::Unavailable => (1, "Unavailable"),
         PendingSpeechIssue::InvalidResponse => (2, "InvalidResponse"),
         PendingSpeechIssue::Other(_) => (3, "Other"),
+        PendingSpeechIssue::QuotaExhausted => (4, "QuotaExhausted"),
     };
     let root = identity.project_case(report, case, name, source)?;
     if root.is_none() {
@@ -113,7 +114,9 @@ pub fn pending<Duration, Instant>(
         PendingSpeechIssue::Other(code) => {
             report.public_name(&code.code, "safe service code", source)?;
         }
-        PendingSpeechIssue::Unavailable | PendingSpeechIssue::InvalidResponse => {}
+        PendingSpeechIssue::Unavailable
+        | PendingSpeechIssue::InvalidResponse
+        | PendingSpeechIssue::QuotaExhausted => {}
     }
     Ok(root.filter(|&index| index < report.fact_count()))
 }
@@ -140,6 +143,7 @@ pub fn speech<Text, Duration, Instant>(
         SpeechIssue::InvalidResponse => (9, "InvalidResponse"),
         SpeechIssue::Other(_) => (10, "Other"),
         SpeechIssue::Pending(_) => (11, "Pending"),
+        SpeechIssue::QuotaExhausted => (12, "QuotaExhausted"),
     };
     let Some(root) = identities.reason.project_case(report, case, name, source)? else {
         return Ok(None);
@@ -188,7 +192,8 @@ pub fn speech<Text, Duration, Instant>(
         | SpeechIssue::InvalidCredential
         | SpeechIssue::Denied
         | SpeechIssue::Unavailable
-        | SpeechIssue::InvalidResponse => {}
+        | SpeechIssue::InvalidResponse
+        | SpeechIssue::QuotaExhausted => {}
     }
     Ok((root < report.fact_count()).then_some(root))
 }
@@ -215,6 +220,7 @@ pub fn text<Text, Duration, Instant>(
         TextServiceIssue::Refused => (9, "Refused"),
         TextServiceIssue::InvalidResponse => (10, "InvalidResponse"),
         TextServiceIssue::Other(_) => (11, "Other"),
+        TextServiceIssue::QuotaExhausted => (12, "QuotaExhausted"),
     };
     let Some(root) = identities.reason.project_case(report, case, name, source)? else {
         return Ok(None);
@@ -249,7 +255,8 @@ pub fn text<Text, Duration, Instant>(
         | TextServiceIssue::Denied
         | TextServiceIssue::Unavailable
         | TextServiceIssue::Refused
-        | TextServiceIssue::InvalidResponse => {}
+        | TextServiceIssue::InvalidResponse
+        | TextServiceIssue::QuotaExhausted => {}
     }
     Ok((root < report.fact_count()).then_some(root))
 }
@@ -277,6 +284,7 @@ pub fn mail<Duration, Instant>(
         MailIssue::Other(_) => (10, "Other"),
         MailIssue::UnsupportedFeature => (11, "UnsupportedFeature"),
         MailIssue::IdempotencyConflict => (12, "IdempotencyConflict"),
+        MailIssue::QuotaExhausted => (13, "QuotaExhausted"),
     };
     let Some(root) = identities.reason.project_case(report, case, name, source)? else {
         return Ok(None);
@@ -312,7 +320,8 @@ pub fn mail<Duration, Instant>(
         | MailIssue::Unavailable
         | MailIssue::InvalidResponse
         | MailIssue::UnsupportedFeature
-        | MailIssue::IdempotencyConflict => {}
+        | MailIssue::IdempotencyConflict
+        | MailIssue::QuotaExhausted => {}
     }
     Ok((root < report.fact_count()).then_some(root))
 }

@@ -368,6 +368,11 @@ pub(super) fn type_mismatch(
             Some(ExpectationReason::Condition(context)) => {
                 rendered!(p.text(format_args!("{context} needs Bool, but this expression is {found}.")))
             }
+            // A `when` standing alone as a statement whose arms produce values: usually a
+            // missing `return` or `let … be`.
+            Some(ExpectationReason::Branch(_)) if *expected == Ty::Unit => rendered!(p.text(format_args!(
+                "This `when` stands alone as a statement, so its arms produce nothing, but this arm produces {found}. Did you mean `return when …` or `let … be when …`?"
+            ))),
             Some(ExpectationReason::Branch(name)) => rendered!(p.text(format_args!(
                 "The branches producing {name} disagree: this is {found}, while another path needs {wanted}."
             ))),
@@ -440,9 +445,6 @@ pub(super) fn type_mismatch(
         }
     }
     if let Some((word, _, part)) = wrap {
-        diagnostic
-            .notes
-            .push(format!("Write `{word} with` before the {part}."));
         explanation.proposals.push(Proposal {
             kind: ProposalKind::Template,
             preferred: true,

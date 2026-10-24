@@ -391,10 +391,14 @@ impl Runtime {
                         self.service_case(issue_kind, "InvalidResponse", 0)?
                     }
                     PendingSpeechIssue::Other(d) => self.service_other(issue_kind, &d)?,
+                    PendingSpeechIssue::QuotaExhausted => {
+                        self.service_case(issue_kind, "QuotaExhausted", 0)?
+                    }
                 };
                 let payload = self.build_record(payload_kind, &[receipt, issue])?;
                 self.service_case(kind, "Pending", payload)
             }
+            QuotaExhausted => self.service_case(kind, "QuotaExhausted", 0),
             Other(d) => self.service_other(kind, &d),
         }
     }
@@ -412,6 +416,7 @@ impl Runtime {
             Unavailable => self.service_case(kind, "Unavailable", 0),
             InvalidResponse => self.service_case(kind, "InvalidResponse", 0),
             Refused => self.service_case(kind, "Refused", 0),
+            QuotaExhausted => self.service_case(kind, "QuotaExhausted", 0),
             RateLimited(advice) => {
                 let k = self.service_case_kind(kind, "RateLimited")?;
                 let p = self.import_retry(k, &advice)?;

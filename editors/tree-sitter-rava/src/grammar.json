@@ -6577,8 +6577,17 @@
     "string": {
       "type": "TOKEN",
       "content": {
-        "type": "PATTERN",
-        "value": "\"([^\"\\\\\\n]|\\\\.)*\""
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "PATTERN",
+            "value": "\"([^\"\\\\\\n]|\\\\.)*\""
+          },
+          {
+            "type": "PATTERN",
+            "value": "\"\"\"[^\\n]*\\n([^\"\\\\]|\\\\.|\"[^\"]|\"\"[^\"])*\"\"\""
+          }
+        ]
       }
     },
     "text_literal": {
@@ -6591,8 +6600,17 @@
             "value": "text"
           },
           {
-            "type": "PATTERN",
-            "value": "\"([^\"\\\\\\n]|\\\\.)*\""
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "PATTERN",
+                "value": "\"([^\"\\\\\\n]|\\\\.)*\""
+              },
+              {
+                "type": "PATTERN",
+                "value": "\"\"\"[^\\n]*\\n([^\"\\\\]|\\\\.|\"[^\"]|\"\"[^\"])*\"\"\""
+              }
+            ]
           }
         ]
       }

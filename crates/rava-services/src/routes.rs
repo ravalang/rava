@@ -49,7 +49,7 @@ pub fn valid_segment(value: &str) -> bool {
 }
 pub fn provider_name(implementation: &str) -> Option<&'static str> {
     Some(match implementation {
-        "openai-speech" | "openai-text" => "openai",
+        "openai-speech" | "openai-text" | "openai-decisions" => "openai",
         "assemblyai-speech" => "assemblyai",
         "deepgram-speech" => "deepgram",
         "xai-text" => "xai",
@@ -90,6 +90,7 @@ pub fn target(c: &Configuration, step: &ProtocolStep) -> Result<Target, String> 
         match name {
             "openai-speech" => "/v1/audio/transcriptions".into(),
             "openai-text" => "/v1/responses".into(),
+            "openai-decisions" => "/v1/decisions".into(),
             "resend-mail" => "/emails".into(),
             "xai-text" => "/v1/chat/completions".into(),
             "groq-text" => "/openai/v1/chat/completions".into(),

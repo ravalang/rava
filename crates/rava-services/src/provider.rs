@@ -9,6 +9,7 @@ pub enum ServiceKind {
     Speech,
     Text,
     Mail,
+    Decision,
 }
 impl ServiceKind {
     pub fn operation(self) -> &'static str {
@@ -16,6 +17,7 @@ impl ServiceKind {
             Self::Speech => "transcribe",
             Self::Text => "summarize",
             Self::Mail => "send",
+            Self::Decision => "decide",
         }
     }
     pub fn route(self) -> &'static str {
@@ -23,6 +25,7 @@ impl ServiceKind {
             Self::Speech => "/v1/audio/transcriptions",
             Self::Text => "/v1/responses",
             Self::Mail => "/emails",
+            Self::Decision => "/v1/decisions",
         }
     }
     pub fn source(self) -> &'static str {
@@ -30,6 +33,7 @@ impl ServiceKind {
             Self::Speech => "SpeechProvider",
             Self::Text => "TextProvider",
             Self::Mail => "MailProvider",
+            Self::Decision => "DecisionProvider",
         }
     }
 }
@@ -161,10 +165,10 @@ impl ProviderRequest {
         let mut seen = BTreeSet::new();
         for (i, operation) in self.operations.iter().enumerate() {
             let path = format!("operations.{i}");
-            if !["transcribe", "summarize", "send"].contains(&operation.as_str()) {
+            if !["transcribe", "summarize", "send", "decide"].contains(&operation.as_str()) {
                 return Err(ConfigError::choice(
                     &path,
-                    &["transcribe", "summarize", "send"],
+                    &["transcribe", "summarize", "send", "decide"],
                 ));
             }
             if !seen.insert(operation) {

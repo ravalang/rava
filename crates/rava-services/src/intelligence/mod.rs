@@ -5,8 +5,13 @@ pub use recorded::{
     AssemblyState, RecordedContext, assembly_response, assembly_submit_request,
     assembly_upload_response, deepgram_response, prepare_recorded,
 };
+mod decisions;
 mod summary;
 mod text_providers;
+pub use decisions::{
+    DecisionAnswer, DecisionContext, DecisionEvidence, DecisionImage, DecisionIssue, DecisionQuestion,
+    DecisionsValue, MAXIMUM_QUESTIONS, decisions_response, prepare_decisions,
+};
 use crate::{Configuration, contracts::*};
 use num_bigint::BigInt;
 use num_rational::BigRational;
@@ -394,6 +399,7 @@ pub fn retry_advice(r: &Response<'_>) -> RetryAdvice<u128, i128> {
 pub(super) enum HttpFailure {
     Credential,
     Denied,
+    Quota,
     Rate(RetryAdvice<u128, i128>),
     Unavailable,
     Language,
@@ -403,6 +409,11 @@ pub(super) enum HttpFailure {
 pub(super) fn http_failure(r: &Response<'_>, limits: ServiceLimits) -> Option<HttpFailure> {
     if r.status == 200 {
         return None;
+    }
+    // An account out of credit is named by the provider's own error, never by the status
+    // alone: a plain 429 stays a rate limit with its retry advice.
+    if r.status == 402 || matches!(r.status, 400 | 403 | 429) && quota_error(r, limits) {
+        return Some(HttpFailure::Quota);
     }
     Some(match r.status {
         401 => HttpFailure::Credential,
@@ -430,11 +441,28 @@ pub(super) fn http_failure(r: &Response<'_>, limits: ServiceLimits) -> Option<Ht
         _ => HttpFailure::Other,
     })
 }
+/// Whether the body names an exhausted quota or credit balance: OpenAI's `insufficient_quota`
+/// type or code and `credit_balance_exhausted` code, verified live on 24 October 2026.
+fn quota_error(r: &Response<'_>, limits: ServiceLimits) -> bool {
+    let Ok(parsed) = parse(r.body, limits) else {
+        return false;
+    };
+    let Some(error) = field(&parsed, "error") else {
+        return false;
+    };
+    let named = |key| field(error, key).and_then(|v| string(v).ok());
+    matches!(named("type"), Some("insufficient_quota"))
+        || matches!(
+            named("code"),
+            Some("insufficient_quota" | "credit_balance_exhausted" | "billing_hard_limit_reached")
+        )
+}
 impl HttpFailure {
     fn speech(self) -> SpeechError {
         match self {
             Self::Credential => SpeechIssue::InvalidCredential,
             Self::Denied => SpeechIssue::Denied,
+            Self::Quota => SpeechIssue::QuotaExhausted,
             Self::Rate(a) => SpeechIssue::RateLimited(a),
             Self::Unavailable => SpeechIssue::Unavailable,
             Self::Language => SpeechIssue::UnsupportedLanguage,
@@ -446,6 +474,7 @@ impl HttpFailure {
         match self {
             Self::Credential => TextServiceIssue::InvalidCredential,
             Self::Denied => TextServiceIssue::Denied,
+            Self::Quota => TextServiceIssue::QuotaExhausted,
             Self::Rate(a) => TextServiceIssue::RateLimited(a),
             Self::Unavailable => TextServiceIssue::Unavailable,
             Self::Language => TextServiceIssue::UnsupportedLanguage,
@@ -502,5 +531,36 @@ pub(super) fn acknowledgement(p: &ServiceProvenance, fallback: Option<&str>) -> 
             identity: id.into(),
         }),
         None => CommitState::Unknown,
+    }
+}
+
+#[cfg(test)]
+mod quota_tests {
+    use super::*;
+
+    fn failure(status: u16, body: &str) -> Option<HttpFailure> {
+        let headers = BTreeMap::new();
+        http_failure(
+            &Response {
+                status,
+                headers: &headers,
+                body: body.as_bytes(),
+            },
+            ServiceLimits::default(),
+        )
+    }
+
+    /// The reply OpenAI gave on 24 October 2026 for an account with no credit.
+    #[test]
+    fn an_account_out_of_credit_is_quota_exhausted_not_rate_limited() {
+        let body = r#"{"error":{"message":"You have no credits remaining.","type":"insufficient_quota","param":null,"code":"credit_balance_exhausted"}}"#;
+        assert!(matches!(failure(429, body), Some(HttpFailure::Quota)));
+        assert!(matches!(failure(402, "{}"), Some(HttpFailure::Quota)));
+        assert!(matches!(failure(429, r#"{"error":{"type":"requests","code":"rate_limit_exceeded"}}"#), Some(HttpFailure::Rate(_))));
+        assert!(matches!(failure(429, ""), Some(HttpFailure::Rate(_))));
+        assert!(matches!(
+            failure(429, body).unwrap().summary(),
+            TextServiceIssue::QuotaExhausted
+        ));
     }
 }

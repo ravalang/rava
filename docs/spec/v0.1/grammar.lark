@@ -154,7 +154,9 @@ add_op: "+" | "-" | "plus" | "minus"
 ?product: unary (mul_op unary)*
 mul_op: "*" | "/" | "times" | "divided" "by"
 ?unary: "-" unary -> negate | "+" unary -> positive | postfix
-?postfix: atom projection* ["?" ["because" capital_path | "otherwise" unary]]
+// `? otherwise` is one token, so in `when c then x? otherwise y` it belongs to the step and the
+// condition then lacks its own `otherwise`, as the compiler reads it (R027).
+?postfix: atom projection* [QMARK_OTHERWISE unary | "?" ["because" capital_path]]
 projection: "'s" NAME | "." NAME
 ?atom: literal | NAME | SHARED_IS -> is_binding
      | "it" -> subject
@@ -186,9 +188,11 @@ PERCENT.4: /[0-9]+(?:\.[0-9]+)?%/
 DURATION.4: /[0-9]+(?:_[0-9]+)* (?:nanoseconds|nanosecond|microseconds|microsecond|milliseconds|millisecond|seconds|second|minutes|minute|hours|hour|days|day|weeks|week)(?![A-Za-z0-9_])/
 NUMBER.3: /[0-9]+(?:_[0-9]+)*\.[0-9]+(?:_[0-9]+)*(?:[eE][+-]?[0-9]+)?/
 INT.2: /(?:0x[0-9a-fA-F]+(?:_[0-9a-fA-F]+)*|[0-9]+(?:_[0-9]+)*)/
-TEXT.4: /text"(?:[^"\\\n]|\\.)*"/
+QMARK_OTHERWISE.5: /\?[ \t]+otherwise\b/
+TEXT.4: /text"""[ \t]*(?:#[^\n]*)?\r?\n(?:(?:[^"\\\n]|\\.|"(?!""))*\r?\n)*[ ]*"""/ | /text"(?:[^"\\\n]|\\.)*"/
 TEMPLATE.5: /(?:json|html|markdown|jsx)"""(?s:.*?)"""/
-STRING: /"(?:[^"\\\n]|\\.)*"/
+// A multi-line literal (R012): `"""`, a line break, its lines, and `"""` alone on the last line.
+STRING: /"""[ \t]*(?:#[^\n]*)?\r?\n(?:(?:[^"\\\n]|\\.|"(?!""))*\r?\n)*[ ]*"""/ | /"(?:[^"\\\n]|\\.)*"/
 QUOTED_NAME: /`[a-z_][a-zA-Z0-9_]*(?: +[a-z_][a-zA-Z0-9_]*)*`/
 NAME: /[a-z_][a-zA-Z0-9_]*/
 TYPE_PATH.2: /[A-Z][a-zA-Z0-9_]*(?:\.[A-Z][a-zA-Z0-9_]*)+/

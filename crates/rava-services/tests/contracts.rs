@@ -8,7 +8,7 @@ fn check(v: &Value) -> Result<Configuration, rava_services::configuration::Confi
 }
 #[test]
 fn registry_exposes_payload_execution_independently() {
-    assert_eq!(ADAPTERS.len(), 11);
+    assert_eq!(ADAPTERS.len(), 12);
     for d in ADAPTERS {
         assert_eq!(d.availability, Availability::Executable);
         assert_eq!(d.version, "1.0.0");

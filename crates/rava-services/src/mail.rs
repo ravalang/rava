@@ -523,7 +523,16 @@ pub fn resend_response(
     if r.status != 200 {
         return Err(match r.status {
             401 => MailIssue::InvalidCredential,
+            402 => MailIssue::QuotaExhausted,
             403 => MailIssue::Denied,
+            // Resend's documented daily and monthly sending quotas, not its rate limit.
+            429 if matches!(
+                error_name(&r, limits).as_deref(),
+                Some("daily_quota_exceeded" | "monthly_quota_exceeded")
+            ) =>
+            {
+                MailIssue::QuotaExhausted
+            }
             429 => MailIssue::RateLimited(retry_advice(&r)),
             409 => match error_name(&r, limits).as_deref() {
                 Some("invalid_idempotent_request") => MailIssue::IdempotencyConflict,

@@ -388,6 +388,7 @@ pub const SHAPES: &[Shape] = &[
             ("Unavailable", ""),
             ("InvalidResponse", ""),
             ("Other", "SafeDiagnostic"),
+            ("QuotaExhausted", ""),
         ],
     },
     Shape {
@@ -408,6 +409,7 @@ pub const SHAPES: &[Shape] = &[
             ("InvalidResponse", ""),
             ("Other", "SafeDiagnostic"),
             ("Pending", "PendingTranscription"),
+            ("QuotaExhausted", ""),
         ],
     },
     Shape {
@@ -428,6 +430,7 @@ pub const SHAPES: &[Shape] = &[
             ("Refused", ""),
             ("InvalidResponse", ""),
             ("Other", "SafeDiagnostic"),
+            ("QuotaExhausted", ""),
         ],
     },
     Shape {
@@ -449,6 +452,7 @@ pub const SHAPES: &[Shape] = &[
             ("Other", "SafeDiagnostic"),
             ("UnsupportedFeature", ""),
             ("IdempotencyConflict", ""),
+            ("QuotaExhausted", ""),
         ],
     },
     Shape {
