@@ -12,6 +12,12 @@ brackets = [
   { start = "\"", end = "\"", close = true, newline = false, not_in = ["string", "comment"] },
 ]
 
+# A line that opens a block indents the next one: a function header ending in `=`, a line
+# ending in `then`, `otherwise`, `either` or `has`, a `when` head (with no `then` on it, which
+# would make it an inline condition) and a `take` head. Any other line keeps the indentation of
+# the last line that has text.
+increase_indent_pattern = '^.*(=|\bthen|\botherwise|\beither|\bhas)\s*(#.*)?$|^\s*(let\s+\S+\s+be\s+|return\s+|yield\s+)?when\b([^t#]|t[^h#]|th[^e#]|the[^n#])*(#.*)?$|^\s*(let\s+\S+\s+be\s+|return\s+|yield\s+)?take\b.*$'
+auto_indent_using_last_non_empty_line = true
 decrease_indent_patterns = [
   { pattern = "^\\s*(is|has|otherwise)\\b", valid_after = ["match"] },
   { pattern = "^\\s*(then|yield)\\b", valid_after = ["take"] },

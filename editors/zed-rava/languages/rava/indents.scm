@@ -1,42 +1,11 @@
-[
-  (suite)
-  (record_declaration)
-  (variant_declaration)
-  (match_block)
-  (condition_block)
-  (take_block)
-  (query_block)
-  (repeat_block)
-  (for_statement)
-] @indent
+; Brackets indent their contents. Blocks are indented by `increase_indent_pattern` in
+; config.toml: a line being typed is never inside a finished block, so a rule that needs one
+; would put the next line at the margin.
+(_ "(" ")" @end) @indent
+(_ "[" "]" @end) @indent
+(_ "{" "}" @end) @indent
 
+; The blocks whose arms `decrease_indent_patterns` moves back as they are typed.
 (match_block) @start.match
 (condition_block) @start.match
 (take_block) @start.take
-
-(match_block
-  (match_arm)
-  (match_arm) @outdent)
-
-(match_block
-  (match_arm)
-  (otherwise_arm) @outdent)
-
-(condition_block
-  (condition_arm)
-  (condition_arm) @outdent)
-
-(condition_block
-  (condition_arm)
-  (otherwise_arm) @outdent)
-
-(query_block
-  (query_stage)
-  (query_stage) @outdent)
-
-[
-  (string)
-  (text_literal)
-  (native_body)
-  (comment)
-] @indent.ignore

@@ -49,6 +49,29 @@ remaining call labels, visible values, record fields, public imported members,
 effects, capabilities and narrative vocabulary. A parameter's expected type moves
 matching values to the front. Phrase completions replace the phrase already typed.
 
+Keywords are completed for the place the cursor stands: `let`, `return`, `yield`
+and `when` at the start of a statement, `call`, `when`, `take`, `perfect with` and
+`imperfect with` after `be`, `return` or `yield`, the patterns after `is`, and
+`ret`, `requires`, `of` and `because` in a function header. After `call`, accepting
+a function writes the whole call, `read file(from: Location, using: FileRead)`, with
+the cursor on the first value; Tab moves to the next. Functions of bundled modules
+the file does not import yet are offered too, as `Texts.make paragraph text`;
+accepting one adds `import Rava.Text as Texts` in its sorted place. Each bundled
+module has one alias, which the library's examples and the guides use as well.
+
+Hover shows a function's signature, its summary, when it fails and its first
+example. Cmd+hover underlines the whole name, `read file` or
+`Strings.trim whitespace`, and Cmd+click opens its definition, in the bundled
+library for a library function.
+
+Enter indents the next line after a line that opens a block: a function header
+ending in `=`, a line ending in `then`, `otherwise`, `either` or `has`, and a
+`when` or `take` head. Any other line keeps the indentation of the line above.
+Typing `is`, `has` or `otherwise` at the start of an arm moves it back to the arm
+level. The line after a block's last arm stays at the arm's depth, because only
+the writer knows which block the next statement belongs to; Shift-Tab moves it
+out, and `rava format` lays the file out as written.
+
 While a statement is incomplete, the canonical parser retains preceding syntax
 for suggestions. The compiler can infer types for completed bindings in that
 prefix. Hover, definitions and semantic tokens use the current successful analysis.

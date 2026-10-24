@@ -315,9 +315,9 @@ public def finish upload(upload of Upload, wait of IO.Wait)
 ## ```rava
 ## domain HttpClientExampleRedirectTarget
 ## import Rava.HttpClient as HttpClient
-## import Rava.Url as Url
+## import Rava.Url as Urls
 ##
-## def example(response of HttpClient.Response, from url of Url.Url) ret Option of Url.Url =
+## def example(response of HttpClient.Response, from url of Urls.Url) ret Option of Urls.Url =
 ##   return call HttpClient.redirect target(status: response.status, headers: response.headers, from: url)
 ##
 ## def main() ret Bool =
@@ -606,9 +606,9 @@ public def abandon upload(upload of Upload)
 ## ```rava
 ## domain HttpClientExampleNarrowHttpToOrigins
 ## import Rava.HttpClient as HttpClient
-## import Rava.Url as Url
+## import Rava.Url as Urls
 ##
-## def example(origins of List of Url.Url, from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+## def example(origins of List of Urls.Url, from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
 ##   return call HttpClient.narrow http to origins(origins: origins, from: grant)
 ##
 ## def main() ret Bool =
