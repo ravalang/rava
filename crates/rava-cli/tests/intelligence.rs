@@ -1206,23 +1206,22 @@ fn complete_and_damaged_images_agree_on_both_engines() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>();
         let truncated = &hex[..hex.len() - 2];
-        expressions.push(format!("    call accepted(hex: \"{hex}\")"));
-        expressions.push(format!("    call damaged(hex: \"{truncated}\")"));
+        expressions.push(format!("    call image status(hex: \"{hex}\")"));
+        expressions.push(format!("    call image status(hex: \"{truncated}\")"));
     }
     let text = format!(
         r#"import Rava.Decisions as Decisions
 import Rava.Binary as Binary
-def accepted(hex of String) ret Bool =
+def image status(hex of String) ret String =
   let bytes be (call Binary.decode hex(from: hex))? otherwise call encode utf8(from: "")
   return when call Decisions.decode image(from: bytes)
-    is perfect with _ then yield true
-    is imperfect with _ then yield false
-def damaged(hex of String) ret Bool =
-  let bytes be (call Binary.decode hex(from: hex))? otherwise call encode utf8(from: "")
-  return when call Decisions.decode image(from: bytes)
-    is imperfect with Decisions.ImageIssue.Damaged then yield true
-    otherwise yield false
-def main() ret List of Bool =
+    is perfect with _ then yield "accepted"
+    is imperfect with issue then
+      yield when issue
+        is Decisions.ImageIssue.Damaged then yield "damaged"
+        is Decisions.ImageIssue.TooLarge then yield "too large"
+        is Decisions.ImageIssue.UnsupportedFormat then yield "unsupported"
+def main() ret List of String =
   return [
 {}
   ]
@@ -1231,7 +1230,12 @@ def main() ret List of Bool =
     );
     let f = Fixture::new();
     let p = library_program(&f, &text);
-    let expected = format!("[{}]\n", vec!["true"; cases.len() * 2].join(", "));
+    let expected = format!(
+        "[{}]\n",
+        ["\"accepted\"", "\"damaged\""]
+            .repeat(cases.len())
+            .join(", ")
+    );
     assert_eq!(
         rava_reference::execute(&p, Default::default())
             .unwrap()
@@ -1250,8 +1254,14 @@ def main() ret List of Bool =
         },
         ..Default::default()
     };
-    let refused = format!("[{}]\n", vec!["false"; cases.len() * 2].join(", "));
-    assert_eq!(rava_reference::execute(&p, low).unwrap().output, refused);
+    let refused = rava_reference::execute(&p, low).unwrap().output;
+    let statuses: Vec<String> = serde_json::from_str(&refused).unwrap();
+    assert_eq!(statuses.len(), cases.len() * 2);
+    for pair in statuses.chunks_exact(2) {
+        assert_eq!(pair[0], "too large");
+        // A malformed container can be refused before its dimensions are read.
+        assert!(matches!(pair[1].as_str(), "damaged" | "too large"));
+    }
     let run_with = |pixels: &str| {
         checked(
             Command::new(&binary)
