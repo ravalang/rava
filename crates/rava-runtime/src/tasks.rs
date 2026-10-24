@@ -163,6 +163,7 @@ impl Runtime {
         let heap = self.heap_budget;
         let budgets = self.budgets;
         let audio = self.audio_limits;
+        let images = self.image_limits;
         let services = self.service_limits;
         let returned_bytes = AtomicUsize::new(0);
         let result_budget = limits.transfer_bytes.min(remaining - publication);
@@ -185,6 +186,7 @@ impl Runtime {
                     .with_budgets(budgets)
                     .with_task_limits(limits);
                 child.audio_limits = audio;
+                child.image_limits = images;
                 child.service_limits = services;
                 child.task_context = Some(context.clone());
                 child.execution_cancellation = execution_cancellation.clone();

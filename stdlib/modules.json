@@ -95,6 +95,7 @@
       "domain": "Rava.Json",
       "path": "Rava/Json.rava",
       "dependencies": [
+        "Rava.Mathematics",
         "Rava.String"
       ]
     },

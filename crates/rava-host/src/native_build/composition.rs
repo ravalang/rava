@@ -225,9 +225,9 @@ fn generate(request: &CompositionRequest<'_>) -> Result<(), NativeError> {
         "\"runtime\"".into(),
         "\"runner\"".into(),
     ];
-    // The SDK's SQLite package copy replaces crates.io's, as in the Rava workspace.
+    // Select the same patched packages as the SDK and Rava workspace.
     let mut patches = String::from(
-        "rava-adapter-sdk = { path = \"../dependency/sdk/crates/rava-adapter-sdk\" }\nlibsqlite3-sys = { path = \"../dependency/sdk/third-party/libsqlite3-sys\" }\n",
+        "rava-adapter-sdk = { path = \"../dependency/sdk/crates/rava-adapter-sdk\" }\nlibsqlite3-sys = { path = \"../dependency/sdk/third-party/libsqlite3-sys\" }\nimage-webp = { path = \"../dependency/sdk/third-party/image-webp\" }\nzune-jpeg = { path = \"../dependency/sdk/third-party/zune-jpeg\" }\n",
     );
     let mut set_dependencies = String::from("rava-adapter-sdk = \"1\"\n");
     let mut composed = Vec::with_capacity(request.adapters.len());

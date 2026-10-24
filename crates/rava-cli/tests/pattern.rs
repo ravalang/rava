@@ -66,7 +66,7 @@ fn rewritten_string_checks_the_exact_output_boundary() {
 #[test]
 fn absent_template_groups_still_consume_work_for_every_part() {
     let fixture = strings::Fixture::new();
-    let source = "import Rava.Pattern as Patterns\nimport Rava.String as Strings\ndef main() ret String =\n  when call Patterns.compile pattern(from: \"(a)?b\")\n    is imperfect with reason then\n      return \"bad\"\n    is perfect with pattern then\n      let template be call Strings.repeat string(value: \"${1}\", times: 256)\n      when call Patterns.replacement(for: pattern, template: template)\n        is imperfect with reason then\n          return \"bad\"\n        is perfect with rewrite then\n          let input be call Strings.repeat string(value: \"b\", times: 1024)\n          return call Patterns.replace all matches(in: input, using: rewrite)\n";
+    let source = "import Rava.Pattern as Patterns\nimport Rava.String as Strings\ndef main() ret String =\n  when call Patterns.compile pattern(from: \"(a)?b\")\n    is imperfect with reason then\n      return \"bad\"\n    is perfect with pattern then\n      let template be call Strings.repeat string(value: \"$${1}\", times: 256)\n      when call Patterns.replacement(for: pattern, template: template)\n        is imperfect with reason then\n          return \"bad\"\n        is perfect with rewrite then\n          let input be call Strings.repeat string(value: \"b\", times: 1024)\n          return call Patterns.replace all matches(in: input, using: rewrite)\n";
     let mut config = rava_reference::Config::default();
     config.budgets.pattern_work = 32768;
     for result in fixture.both(source, config, &[("RAVA_MAX_PATTERN_WORK", "32768")]) {

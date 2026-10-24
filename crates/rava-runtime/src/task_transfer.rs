@@ -9,6 +9,7 @@ struct Node {
     pattern: Option<Arc<pattern_engine::Program>>,
     replacement: Option<Arc<pattern_engine::Replacement>>,
     audio: Option<rava_media::Audio>,
+    image: Option<rava_media::images::Image>,
     provider: Option<(u64, rava_host::providers::ProviderHandle)>,
 }
 #[derive(Debug)]
@@ -101,6 +102,11 @@ impl Runtime {
                     .get(handle)
                     .map_or(0, |p| p.charge)
                 + self.byte_buffers.get(handle).map_or(0, |b| b.len() + 64)
+                + if self.image_values.contains_key(handle) {
+                    256
+                } else {
+                    0
+                }
                 + if self.audio_values.contains_key(handle) {
                     256
                 } else {
@@ -135,6 +141,15 @@ impl Runtime {
             }
             if name == "Bytes" && !self.byte_buffers.contains_key(handle) {
                 return Err(RuntimeError::InvalidHandle);
+            }
+            if self.image_values.contains_key(handle)
+                || self.metadata.get(&kind).and_then(|m| m.nominal.as_ref()).is_some_and(|n| {
+                    n.declaration.kind == rava_source::identity::SymbolKind::Record
+                        && n.declaration.name == ["Image"]
+                        && matches!(&n.declaration.module, rava_source::identity::ModuleIdentity::Standard { domain, .. } if domain == "Rava.Decisions")
+                })
+            {
+                self.decision_image(*handle, kind)?;
             }
             if name == "Audio" {
                 let audio = self
@@ -177,6 +192,7 @@ impl Runtime {
                     pattern: self.pattern_programs.get(&handle).cloned(),
                     replacement: self.pattern_replacements.get(&handle).cloned(),
                     audio: self.audio_values.get(&handle).cloned(),
+                    image: self.image_values.get(&handle).cloned(),
                     provider: self.provider_handles.get(&handle).copied(),
                 },
             );
@@ -315,6 +331,11 @@ impl Runtime {
                 self.charged_bytes += amount;
                 self.byte_buffers.insert(handle, bytes.clone());
             }
+            if let Some(image) = &node.image {
+                self.revised_charge(0, 256)?;
+                self.charged_bytes += 256;
+                self.image_values.insert(handle, image.clone());
+            }
             if let Some(audio) = &node.audio {
                 self.revised_charge(0, 256)?;
                 self.charged_bytes += 256;
@@ -420,6 +441,20 @@ mod tests {
         r.install_task_schemas(&parent.task_schemas());
         r.enter().unwrap();
         r
+    }
+    #[test]
+    fn a_user_record_named_image_transfers_as_an_ordinary_record() {
+        let mut parent = Runtime::default();
+        schema(&mut parent, B, "Image", 0, &[("value", 0)]);
+        parent.seal_schemas().unwrap();
+        parent.enter().unwrap();
+        let number = parent.allocate(42.into()).unwrap();
+        let value = parent.build_record(B, &[number]).unwrap();
+        let wire = parent.snapshot(&[(value, B)], 1 << 20).unwrap();
+        let mut child = child(&parent);
+        let imported = child.import_snapshot(&wire, value, B).unwrap();
+        let field = child.rf(imported, B, 0).unwrap();
+        assert_eq!(child.get(field).unwrap(), &num_bigint::BigInt::from(42));
     }
     #[test]
     fn shared_encoded_children_keep_alias_identity_across_runtimes() {

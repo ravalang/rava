@@ -105,13 +105,13 @@ def unique(values, message):
 # The accepted Design 69 closed schema-2 ABI. This is the canonical signature-table digest,
 # independently pinned beside the Rust build_support::bridge_contract table.
 # Formatting of bridge-signatures.json does not change this contract identity.
-BRIDGE_SIGNATURE_SHA256 = '8c33a58d8f65560a41b7715e0b77b272210a1ef75be263c474311a66f0c8ed6a'
+BRIDGE_SIGNATURE_SHA256 = '9f11b231e80aadb3b33e421e3e09a25b596fdf0a86b459bb2530175db901b474'
 BRIDGE_CODES = {'Rava.Arguments': range(133, 136), 'Rava.Binary': range(279, 287), 'Rava.Bytes': range(226, 235),
                 'Rava.Codec': range(136, 138), 'Rava.Csv': range(324, 326), 'Rava.Files': [*range(328, 352), *range(381, 387), *range(394, 399)], 'Rava.Console': [*range(352, 358), *range(388, 394)], 'Rava.Time': range(358, 381), 'Rava.Toml': range(326, 328),
                 'Rava.Environment': [142, 387], 'Rava.Failure': range(0),
                 'Rava.IO': [143, *range(149, 155)],
                 'Rava.Json': range(138, 140), 'Rava.List': range(236, 238),
-                'Rava.Mathematics': range(238, 271), 'Rava.Pattern': range(287, 300), 'Rava.Url': range(300, 315), 'Rava.Http': range(315, 324), 'Rava.HttpClient': range(403, 418), 'Rava.Database': range(418, 441), 'Rava.Random': range(140, 142),
+                'Rava.Mathematics': range(238, 271), 'Rava.Pattern': range(287, 300), 'Rava.Url': range(300, 315), 'Rava.Http': range(315, 324), 'Rava.HttpClient': range(403, 418), 'Rava.Database': range(418, 441), 'Rava.Decisions': range(442, 444), 'Rava.Random': range(140, 142),
                 'Rava.Security': range(158, 200), 'Rava.Statistics': range(271, 279),
                 'Rava.String': [*range(117, 133), *range(200, 226), 399], 'Rava.Text': [235],
                 'Rava.Work': range(144, 148)}
@@ -222,7 +222,7 @@ def signatures_valid(value):
     unique(all_codes, 'duplicate bridge opcode')
     unique(all_types, 'duplicate bridge type')
     # 148 is `run workers`, which lowers to a Core operation of its own.
-    if sorted(all_codes) != [*range(117, 148), *range(149, 155), *range(158, 400), *range(403, 441)] or digest(canonical(value)) != BRIDGE_SIGNATURE_SHA256:
+    if sorted(all_codes) != [*range(117, 148), *range(149, 155), *range(158, 400), *range(403, 441), *range(442, 444)] or digest(canonical(value)) != BRIDGE_SIGNATURE_SHA256:
         raise ValueError('closed bridge signature contract differs')
 
 

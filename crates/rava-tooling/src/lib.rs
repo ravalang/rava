@@ -1439,8 +1439,12 @@ def amount of (sale of Sale) ret Int =
             let formatted_source = source(path.to_str().unwrap(), &first.text);
             let second = format(&formatted_source, FormatOptions::canonical()).unwrap();
             assert_eq!(first.text, second.text, "not idempotent: {path:?}");
+            // Sorting the import block is the one reordering formatting may make.
             assert!(
-                with_added_parentheses(&lexical_payloads(&text), &lexical_payloads(&first.text)),
+                with_added_parentheses(
+                    &lexical_payloads(&sorted_imports(&text)),
+                    &lexical_payloads(&first.text)
+                ),
                 "changed lexical payload: {path:?}"
             );
             let compile_identity = |result: Result<_, Vec<Diagnostic>>| {

@@ -208,7 +208,8 @@ class ReleaseTests(unittest.TestCase):
              '→ Outcome of Int because (Rava.Failure.Failure of '
              '(Rava.Codec.FieldIssue, Rava.Codec.CodecContext))',
              'from: DataNode'),
-            (18, 'Rava.Json', ('json tree', 'make json'),
+            (18, 'Rava.Json', ('json tree', 'make json', 'node at', 'string at', 'number at',
+                               'boolean at'),
              'Rava.Json.json tree\n(from: Json)\n→ DataTree\n\nDocumentation',
              'Jsons.json tree\n(from: Json)\n→ DataTree', 'from: Json'),
         )
@@ -229,7 +230,7 @@ class ReleaseTests(unittest.TestCase):
         responses = self.literal_e02_editor_results(standard)
         result = r.check_e02_lsp_features(responses, standard)
         self.assertEqual(result['status'], 'passed')
-        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 2])
+        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 6])
         signatures = {row['id']: row['result'] for row in responses if row['id'] in (13, 17, 21)}
         self.assertEqual([row['signature'] for row in result['modules']],
                          [signatures[identifier]['signatures'][0] for identifier in (13, 17, 21)])
@@ -307,7 +308,7 @@ class ReleaseTests(unittest.TestCase):
         standard = Path('/tmp/installed stdlib')
         responses = self.e02_editor_results(standard)
         result = r.check_e02_lsp_features(responses, standard)
-        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 2])
+        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 6])
         self.assertTrue(result['failure_definition'])
         mutations = [lambda rows: rows.pop(),
                      lambda rows: rows[2]['result']['items'].pop(),
@@ -481,10 +482,41 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(result['e02_editor']['status'], 'passed')
             self.assertEqual(result['e02_process_logs'], {'retained': True})
 
+    def test_patched_dependencies_keep_notices_and_portable_source_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dependency = root / 'third-party' / 'image-webp'
+            dependency.mkdir(parents=True)
+            (dependency / 'LICENSE-MIT').write_text('upstream license')
+            (dependency / 'PROVENANCE.md').write_text('pinned upstream and changes')
+            rust = root / 'rust' / 'share' / 'doc' / 'rust'
+            (rust / 'licenses').mkdir(parents=True)
+            for path in [rust / 'COPYRIGHT.html', rust / 'COPYRIGHT-library.html', rust / 'licenses' / 'MIT.txt']:
+                path.write_text('Rust license')
+            metadata = {'packages': [
+                {'id': 'root', 'name': 'rava-cli', 'source': None, 'manifest_path': str(root / 'Cargo.toml')},
+                {'id': 'codec', 'name': 'image-webp', 'version': '0.2.4', 'source': None,
+                 'manifest_path': str(dependency / 'Cargo.toml'), 'license': 'MIT OR Apache-2.0',
+                 'license_file': None, 'repository': 'https://github.com/image-rs/image-webp'}],
+                'resolve': {'nodes': [
+                    {'id': 'root', 'deps': [{'pkg': 'codec', 'dep_kinds': [{'kind': None}]}]},
+                    {'id': 'codec', 'deps': []}]}}
+            stage = root / 'stage'
+            self.assertEqual(r.notices(root, stage, metadata, root / 'rust'), 1)
+            rows = json.loads((stage / 'share/rava/notices/dependencies.json').read_text())
+            self.assertEqual(rows[0]['source'], 'path+third-party/image-webp')
+            self.assertEqual({Path(f['path']).name for f in rows[0]['files']}, {'LICENSE-MIT', 'PROVENANCE.md'})
+            self.assertNotIn(str(root), json.dumps(rows))
+            for entry in rows[0]['files']:
+                self.assertEqual(sha(stage / entry['path']), entry['sha256'])
+            (dependency / 'LICENSE-MIT').unlink()
+            with self.assertRaisesRegex(ValueError, 'missing dependency notices'):
+                r.notices(root, root / 'missing-license', metadata, root / 'rust')
+
     def test_missing_license_text_fails_packaging(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);package=root/'dependency';package.mkdir()
-            metadata={'packages':[{'id':'root','name':'rava-cli','source':None},{'id':'dep','name':'unknown','version':'1','source':'registry','license':'MIT','license_file':None,'manifest_path':str(package/'Cargo.toml')}],
+            metadata={'packages':[{'id':'root','name':'rava-cli','source':None,'manifest_path':str(root/'Cargo.toml')},{'id':'dep','name':'unknown','version':'1','source':'registry','license':'MIT','license_file':None,'manifest_path':str(package/'Cargo.toml')}],
                       'resolve':{'nodes':[{'id':'root','deps':[{'pkg':'dep','dep_kinds':[{'kind':None}]}]},{'id':'dep','deps':[]}]}}
             with self.assertRaisesRegex(ValueError,'missing dependency notices'):
                 r.notices(root,root/'stage',metadata,root/'rust')

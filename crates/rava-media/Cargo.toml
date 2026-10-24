@@ -11,3 +11,10 @@ workspace = true
 rava-source.workspace = true
 symphonia = { version = "=0.5.5", default-features = false, features = ["wav", "pcm", "flac", "mp3", "aac", "isomp4"] }
 sha2 = "=0.10.9"
+png = { version = "=0.18.1", default-features = false }
+zune-core = { version = "=0.5.3", default-features = false, features = ["std"] }
+zune-jpeg = { version = "=0.5.15", default-features = false, features = ["std"] }
+gif = { version = "=0.14.2", default-features = false, features = ["std"] }
+image-webp = { version = "=0.2.4", default-features = false }
+crc32fast = { version = "=1.5.2", default-features = true }
+flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }

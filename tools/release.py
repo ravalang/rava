@@ -139,8 +139,10 @@ def notices(root, stage, metadata, sysroot):
     rows = []
     for identifier in sorted(visited):
         package = packages[identifier]
-        if not package['source']: continue
         directory = Path(package['manifest_path']).parent
+        vendored = directory.resolve().is_relative_to((root / 'third-party').resolve())
+        if not package['source'] and not vendored: continue
+        package_source = package['source'] or 'path+' + directory.relative_to(root).as_posix()
         files = {path for path in directory.iterdir() if path.is_file()
                  and path.name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING', 'NOTICE', 'UNLICENSE'))}
         if package['license_file']: files.add(directory / package['license_file'])
@@ -152,6 +154,8 @@ def notices(root, stage, metadata, sysroot):
                 notice_root = root / 'docs/third-party' / fallback
                 files = set(notice_root.glob('LICENSE*'))
         if not package['license'] or not files: raise ValueError('missing dependency notices: ' + package['name'])
+        if vendored:
+            files.update(path for path in (directory / 'PROVENANCE.md', directory / 'PATCHES.md') if path.is_file())
         relative = Path('share/rava/notices/dependencies') / (package['name'] + '-' + package['version'])
         copied = []
         for path in sorted(files):
@@ -161,7 +165,7 @@ def notices(root, stage, metadata, sysroot):
             shutil.copyfile(path, target); target.chmod(0o644)
             copied.append({'path': str(relative / path.name), 'sha256': sha(target)})
         rows.append({'name': package['name'], 'version': package['version'],
-                     'license': package['license'], 'source': package['source'],
+                     'license': package['license'], 'source': package_source,
                      'repository': package['repository'], 'source_archive': 'https://crates.io/api/v1/crates/' + package['name'] + '/' + package['version'] + '/download', 'files': copied})
     rust = Path(sysroot) / 'share/doc/rust'
     rust_files = [rust / 'COPYRIGHT.html', rust / 'COPYRIGHT-library.html', *sorted((rust / 'licenses').glob('*.txt'))]

@@ -500,7 +500,7 @@ fn every_registered_variant_case_projects_its_identity_and_excludes_sensitive_pa
         fixture.runtime.finish_test(0, 2).unwrap();
         variants += 1;
     }
-    assert_eq!((variants, cases), (33, 125));
+    assert_eq!((variants, cases), (33, 129));
 }
 
 #[test]

@@ -63,6 +63,10 @@ fn request(kind: ServiceKind, origin: &str, maximum: usize, timeout: Duration) -
             "resend-mail",
             serde_json::json!({"sender":"fixture@example.test"}),
         ),
+        ServiceKind::Decision => (
+            "openai-decisions",
+            serde_json::json!({"model":"local-fixture-model"}),
+        ),
     };
     Request {
         file_policy: None,

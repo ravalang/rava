@@ -88,6 +88,44 @@ const SPEECH: &str = r#"def main(input reader of FileRead, using grant of Provid
 fn program(text: &str) -> rava_core::VerifiedProgram {
     rava_compiler::compile(&source(text)).unwrap_or_else(|e| panic!("{e:?}\n{text}"))
 }
+/// A standalone program that imports bundled modules, checked against a fresh library payload.
+fn library_program(f: &Fixture, text: &str) -> rava_core::VerifiedProgram {
+    let root = f.0.join("library");
+    if !root.exists() {
+        rava_stdlib::write_payload(&root).unwrap();
+    }
+    let context = rava_compiler::standard::StandardContext::from_root(root)
+        .with_profile(rava_core::LanguageProfile::CURRENT);
+    rava_compiler::package::Package::standalone_with_context(source(text), &context)
+        .unwrap_or_else(|e| panic!("{e:?}\n{text}"))
+        .compile(None)
+        .unwrap_or_else(|e| panic!("{e:?}\n{text}"))
+}
+const DECISION_NOTES: &str = "The team agreed the budget --- and will plan the routes next.";
+const DECISIONS: &str = r#"import Rava.Decisions as Decisions
+import Rava.Binary as Binary
+
+def main(using grant of ProviderGrant) ret Outcome of String because Decisions.DecisionIssue requires [Network] =
+  let bytes be (call Binary.decode hex(from: "$IMAGE_HEX"))? otherwise call encode utf8(from: "")
+  let image be when call Decisions.decode image(from: bytes)
+    is perfect with image then yield image
+    is imperfect with _ then return imperfect with Decisions.DecisionIssue.InvalidResponse
+  let budget be Decisions.Question.Predicate with Decisions.PredicateQuestion {name: "budget", ask: "Is a budget agreed?", image: present with image}
+  let step be Decisions.Question.Choice with Decisions.ChoiceQuestion {
+    name: "first_step",
+    ask: "What happens first?",
+    choices: [
+      Decisions.Choice {value: "routes", meaning: "Plan the routes"},
+      Decisions.Choice {value: "budget", meaning: "Agree the budget"}
+    ],
+    image: absent
+  }
+  let notes be text"The team agreed the budget --- and will plan the routes next."
+  let decided be (call Decisions.decide(questions: [budget, step], from: [Decisions.Evidence.Words with notes, Decisions.Evidence.Picture with image, Decisions.Evidence.Data with json"""{"kind":"fixture"}"""], using: grant))?
+  let probability be (call Decisions.probability of(name: "budget", in: decided.answers))? otherwise 0
+  let chosen be (call Decisions.choice of(name: "first_step", in: decided.answers))? otherwise "none"
+  return perfect with "budget ${probability}, first ${chosen}"
+"#;
 fn native(f: &Fixture, program: &rava_core::VerifiedProgram) -> PathBuf {
     let ir = rava_codegen::emit(program).unwrap();
     assert_eq!(ir.matches("define i32 @main()").count(), 1);
@@ -863,9 +901,25 @@ fn adapter_both(
                 "deepseek-text" => "/chat/completions",
                 "anthropic-text" => "/v1/messages",
                 "gemini-text" => "/v1beta/models/fixture-model:generatecontent",
+                "openai-decisions" => "/v1/decisions",
                 _ => unreachable!(),
             };
             assert!(headers.starts_with(&format!("post {route} http/1.1")));
+            if adapter == "openai-decisions" {
+                // The program's text reaches the provider exactly as written.
+                let sent: Value = serde_json::from_slice(body).unwrap();
+                assert_eq!(sent["model"], "fixture-model");
+                assert_eq!(sent["questions"][0]["name"], "budget");
+                assert_eq!(sent["questions"][1]["type"], "choice");
+                assert!(sent.to_string().contains(DECISION_NOTES));
+                let image_url = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAEElEQVR4nGP8w4AALAxEcQAz1AEKG5dMywAAAABJRU5ErkJggg==";
+                assert_eq!(
+                    sent["questions"][0]["instructions"][1]["image_url"],
+                    image_url
+                );
+                assert_eq!(sent["input"][0]["content"][1]["image_url"], image_url);
+                assert_eq!(sent["input"][0]["content"][2]["data"]["kind"], "fixture");
+            }
         }
     }
     actual
@@ -1093,4 +1147,172 @@ fn pending_transcription_is_inspectable_in_source_and_native_code() {
     let binary = native(&f, &p);
     let result = execute_native(&binary, &f, 0, 0, false, "complete");
     assert_eq!(result, "accepted-job\n");
+}
+#[test]
+fn decisions_execute_native_and_reference_over_local_https() {
+    let f = Fixture::new();
+    let hex = include_bytes!("../../rava-media/tests/fixtures/images/square.png")
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    let p = library_program(&f, &DECISIONS.replace("$IMAGE_HEX", &hex));
+    let binary = native(&f, &p);
+    let decide = |replies: Vec<Reply>| adapter_both(&f, &p, &binary, "openai-decisions", replies);
+    let choice = json!({"type": "choice", "name": "first_step", "choice": "routes", "probabilities": [{"value": "routes", "probability": 0.75}, {"value": "budget", "probability": 0.25}], "confidence": 0.75});
+    let good = decide(vec![Reply::json(
+        json!({"model": "fixture-model", "answers": [
+        {"type": "predicate", "name": "budget", "probability": 0.92},
+        choice
+    ], "usage": {"input_tokens": 40}}),
+    )]);
+    assert!(good.starts_with("perfect("), "{good}");
+    assert!(good.contains("budget 0.92, first routes"), "{good}");
+    // A declined question is its own answer; the rest of the call still succeeds.
+    let declined = decide(vec![Reply::json(
+        json!({"model": "fixture-model", "answers": [
+            {"type": "refusal", "name": "budget"},
+            choice
+        ]}),
+    )]);
+    assert!(declined.contains("budget 0, first routes"), "{declined}");
+    let unknown = decide(vec![Reply::json(json!({"answers": [
+        {"type": "choice", "name": "first_step", "choice": "flyers", "probabilities": [], "confidence": 1.0}
+    ]}))]);
+    assert!(unknown.contains("InvalidResponse"), "{unknown}");
+    let mut rate =
+        Reply::json(json!({"error": {"code": "rate_limit_exceeded", "type": "requests"}}));
+    rate.status = 429;
+    rate.headers.push_str("Retry-After: 3\r\n");
+    assert!(decide(vec![rate]).contains("RateLimited"));
+    let mut quota = Reply::json(
+        json!({"error": {"message": "You have no credits remaining.", "type": "insufficient_quota", "code": "credit_balance_exhausted"}}),
+    );
+    quota.status = 429;
+    assert!(decide(vec![quota]).contains("QuotaExhausted"));
+}
+
+#[test]
+fn complete_and_damaged_images_agree_on_both_engines() {
+    let cases: &[&[u8]] = &[
+        include_bytes!("../../rava-media/tests/fixtures/images/square.png"),
+        include_bytes!("../../rava-media/tests/fixtures/images/square.jpg"),
+        include_bytes!("../../rava-media/tests/fixtures/images/square.gif"),
+        include_bytes!("../../rava-media/tests/fixtures/images/square.webp"),
+    ];
+    let mut expressions = Vec::new();
+    for bytes in cases {
+        let hex = bytes
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        let truncated = &hex[..hex.len() - 2];
+        expressions.push(format!("    call accepted(hex: \"{hex}\")"));
+        expressions.push(format!("    call damaged(hex: \"{truncated}\")"));
+    }
+    let text = format!(
+        r#"import Rava.Decisions as Decisions
+import Rava.Binary as Binary
+def accepted(hex of String) ret Bool =
+  let bytes be (call Binary.decode hex(from: hex))? otherwise call encode utf8(from: "")
+  return when call Decisions.decode image(from: bytes)
+    is perfect with image then yield image.bytes == bytes and image.width == image.height
+    is imperfect with _ then yield false
+def damaged(hex of String) ret Bool =
+  let bytes be (call Binary.decode hex(from: hex))? otherwise call encode utf8(from: "")
+  return when call Decisions.decode image(from: bytes)
+    is imperfect with Decisions.ImageIssue.Damaged then yield true
+    otherwise yield false
+def main() ret List of Bool =
+  return [
+{}
+  ]
+"#,
+        expressions.join(",\n")
+    );
+    let f = Fixture::new();
+    let p = library_program(&f, &text);
+    let expected = format!("[{}]\n", vec!["true"; cases.len() * 2].join(", "));
+    assert_eq!(
+        rava_reference::execute(&p, Default::default())
+            .unwrap()
+            .output,
+        expected
+    );
+    let binary = native(&f, &p);
+    assert_eq!(
+        execute_native(&binary, &f, 0, 0, false, "complete"),
+        expected
+    );
+    let low = rava_reference::Config {
+        images: rava_reference::ImageLimits {
+            pixels: 15,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let refused = format!("[{}]\n", vec!["false"; cases.len() * 2].join(", "));
+    assert_eq!(rava_reference::execute(&p, low).unwrap().output, refused);
+    let run_with = |pixels: &str| {
+        checked(
+            Command::new(&binary)
+                .args(["0", "0", f.0.to_str().unwrap(), "single", "complete"])
+                .env("RAVA_MAX_IMAGE_PIXELS", pixels)
+                .env_remove("RAVA_LOCAL_TEST_CREDENTIAL")
+                .env("PATH", "/usr/bin:/bin")
+                .output()
+                .unwrap(),
+        )
+    };
+    assert_eq!(run_with("15"), refused);
+    assert_eq!(run_with("32"), expected);
+}
+
+#[test]
+fn decisions_refuse_aggregate_image_requests_before_provider_traffic() {
+    let fixture = Fixture::new();
+    let server = Server::new(vec![]);
+    let (host, grants) = configured_adapter_host(
+        "openai-decisions",
+        server.port,
+        &fixture.0,
+        "complete",
+        2_000_000,
+        Duration::from_secs(2),
+    );
+    let provider = host
+        .configure_provider(grants[0], rava_host::providers::ServiceKind::Decision)
+        .unwrap();
+    let image = rava_media::images::decode_image(
+        std::sync::Arc::from(
+            include_bytes!("../../rava-media/tests/fixtures/images/square.png").as_slice(),
+        ),
+        &Default::default(),
+    )
+    .unwrap();
+    let question = DecisionQuestion::Predicate {
+        name: "car".into(),
+        ask: "Is there a car?".into(),
+        image: Some(image.clone()),
+    };
+    for limits in [
+        ServiceLimits {
+            request_bytes: 64,
+            ..Default::default()
+        },
+        ServiceLimits {
+            scratch_bytes: 1024,
+            ..Default::default()
+        },
+    ] {
+        let result = host.decide(
+            provider,
+            &[question.clone()],
+            &[DecisionEvidence::Picture(image.clone())],
+            limits,
+            Default::default(),
+        );
+        assert!(matches!(result, Err(DecisionIssue::Other(_))), "{result:?}");
+        assert_eq!(server.count(), 0);
+        assert_eq!(host.active_provider_requests(), 0);
+    }
 }

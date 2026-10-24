@@ -365,7 +365,7 @@ fn compiled_patterns_and_replacements_survive_task_snapshots() {
   is imperfect with reason then
     return false
   is perfect with pattern then
-    when call Patterns.replacement(for: pattern, template: "[${letter}]")
+    when call Patterns.replacement(for: pattern, template: "[$${letter}]")
       is imperfect with reason then
         return false
       is perfect with rewrite then

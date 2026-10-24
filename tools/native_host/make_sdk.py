@@ -127,9 +127,9 @@ def main(argv=None):
                                for root in ROOTS)
         (probe / 'Cargo.toml').write_text('[package]\nname = "rava-sdk-probe"\nversion = "0.0.0"\nedition = "2024"\n'
                                           f'publish = false\n\n[dependencies]\n{dependencies}\n[workspace]\n\n'
-                                          # The workspace's SQLite package copy, which the closure carries.
-                                          '[patch.crates-io]\nlibsqlite3-sys = { path = '
-                                          f'{json.dumps(str((output / "third-party/libsqlite3-sys").resolve()))} }}\n')
+                                          '[patch.crates-io]\n' + ''.join(
+                                              f'{name} = {{ path = {json.dumps(str((output / "third-party" / name).resolve()))} }}\n'
+                                              for name in ('libsqlite3-sys', 'image-webp', 'zune-jpeg')))
         shutil.copyfile(workspace / 'Cargo.lock', probe / 'Cargo.lock')
         # Pruning the copied lock keeps every pinned version.
         run(['cargo', 'metadata', '--format-version', '1', '--offline', '--manifest-path',

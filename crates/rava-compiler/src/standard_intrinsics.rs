@@ -35,6 +35,29 @@ pub(crate) struct Calls {
     >,
 }
 impl Calls {
+    pub(crate) fn is_json_pointer_function(&self, spelling: &str) -> bool {
+        use rava_source::identity::{ModuleIdentity, SymbolKind};
+        self.symbols
+            .get(&(SymbolKind::Function, spelling.to_owned()))
+            .is_some_and(|origin| match (&origin.key.module, &origin.key.name[..]) {
+                (
+                    ModuleIdentity::Standard {
+                        bundle_digest,
+                        domain,
+                    },
+                    [name],
+                ) => {
+                    bundle_digest == rava_stdlib::BUNDLE_DIGEST
+                        && domain == "Rava.Json"
+                        && matches!(
+                            name.as_str(),
+                            "node at" | "string at" | "number at" | "integer at" | "boolean at"
+                        )
+                }
+                _ => false,
+            })
+    }
+
     pub(crate) fn source_ownership(
         &self,
     ) -> Result<Option<&rava_core::source_ownership::SourceOwnershipTable>, rava_source::Diagnostic>

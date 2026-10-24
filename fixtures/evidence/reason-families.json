@@ -1,11 +1,11 @@
 {
   "source_commit": "db3264b6db52526c93687da05cfbf2516eb85771",
   "status": "read_only_design_inventory_no_new_qualification",
-  "amended": "Language 0.0.3 adds evidence, of type RuleEvidence, to Concern and RuleViolation<T>: what decided a failed rule.",
+  "amended": "Language 0.0.3 adds evidence, of type RuleEvidence, to Concern and RuleViolation<T>: what decided a failed rule. It also adds QuotaExhausted, with no payload, to MailIssue, PendingSpeechIssue, SpeechIssue and TextServiceIssue: the provider account has no credit left.",
   "scope": "Fixed current declared Rava reason variants/records and concern projection; arbitrary user E remains explicitly selected by its owning adapter. Rust conditions and diagnostic reasons are preserved separately, not promoted to Rava types.",
   "counts": {
     "fixed_variant_families": 31,
-    "fixed_variant_cases": 113,
+    "fixed_variant_cases": 117,
     "record_reason_families": 3,
     "concern_record": 1,
     "current_diagnostic_reasons": 188,
@@ -412,6 +412,10 @@
         {
           "name": "IdempotencyConflict",
           "payload": null
+        },
+        {
+          "name": "QuotaExhausted",
+          "payload": null
         }
       ],
       "source": "crates/rava-core/src/resources.rs"
@@ -464,6 +468,10 @@
         {
           "name": "Other",
           "payload": "SafeDiagnostic"
+        },
+        {
+          "name": "QuotaExhausted",
+          "payload": null
         }
       ],
       "source": "crates/rava-core/src/resources.rs"
@@ -649,6 +657,10 @@
         {
           "name": "Pending",
           "payload": "PendingTranscription"
+        },
+        {
+          "name": "QuotaExhausted",
+          "payload": null
         }
       ],
       "source": "crates/rava-core/src/resources.rs"
@@ -773,6 +785,10 @@
         {
           "name": "Other",
           "payload": "SafeDiagnostic"
+        },
+        {
+          "name": "QuotaExhausted",
+          "payload": null
         }
       ],
       "source": "crates/rava-core/src/resources.rs"

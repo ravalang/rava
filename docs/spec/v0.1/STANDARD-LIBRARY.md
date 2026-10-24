@@ -412,7 +412,7 @@ Generator never satisfies an entropy grant.
 
 A package selects language 0.0.2 with `language = "0.0.2"` in its manifest's `[project]` table.
 These four modules need it, and so do `Rava.Files`, `Rava.Console`, `Rava.Time`,
-`Rava.HttpClient` and `Rava.Database`, which are built on `Rava.IO`'s readers, writers and waits: a module needs the latest language that any module it
+`Rava.HttpClient`, `Rava.Database` and `Rava.Decisions`, which are built on `Rava.IO`'s readers, writers and waits: a module needs the latest language that any module it
 depends on needs. A 0.0.1 package that selects one is refused with "`Rava.IO` needs language
 0.0.2." Language 0.0.2 also adds the `Environment` and `Secret` effects.
 
@@ -1002,6 +1002,29 @@ A column default that calls one of those functions or names `CURRENT_DATE`, `CUR
 `CURRENT_TIMESTAMP` is `Denied` in a migration, and a database that already has one is `Denied`
 when a session opens on it. A build whose SQLite lacks the recorded compile options cannot open
 a database (`Unavailable`).
+
+## Decisions
+
+`Rava.Decisions` asks a model questions about text, images and JSON under a
+`ProviderGrant` whose operations include `decide`, and returns typed answers
+(`docs/guides/DECISIONS.md`). `decide(questions:, from:, using:)` requires `[Network]`.
+
+- A `Question` is a `Predicate` (its answer is a probability from 0 to 1), a `Choice` among
+  named values with their meanings, or a `Score` on 2 to 10 ordered levels. Each has a unique
+  `name` and may carry its own `Image`.
+- `Evidence` is `Words` (a Text), `Picture` (an Image) or `Data` (a Json), sent in order and
+  exactly as given.
+- Rava checks 1 to 400 questions, distinct names, distinct choice values and the level count
+  before anything is sent; a broken question is `InvalidQuestion` naming it.
+- An `Answer` is `Probability`, `Chosen`, `Scored` or `Declined`; probabilities and confidences
+  are exact Numbers read from the reply's decimal text. A reply whose answers do not match the
+  questions asked (a missing or unknown name, a choice not offered, a probability outside 0 to
+  1) is `InvalidResponse`. `probability of`, `choice of` and `score of` read an answer by name.
+- `decode image` accepts PNG, JPEG, GIF and WebP of at most 20 MiB and reads their size; no
+  address is fetched on the program's behalf.
+- `DecisionIssue` keeps the service failures (`InvalidCredential`, `Denied`, `RateLimited` with
+  retry advice, `QuotaExhausted`, `Unavailable`, `DeadlineExceeded`, `Cancelled`,
+  `InvalidResponse`, `Other`). Thresholds belong to the program; the library never picks one.
 
 ## CSV rows and codecs
 

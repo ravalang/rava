@@ -7,13 +7,14 @@ pub mod test_execution;
 use rava_core::{
     Comparison, Function, FunctionId, Operation, Register, Terminator, Type, VerifiedProgram,
 };
-pub use rava_runtime::{AudioLimits, Budgets, ServiceLimits, TaskLimits};
+pub use rava_runtime::{AudioLimits, Budgets, ImageLimits, ServiceLimits, TaskLimits};
 use rava_runtime::{Limits, NO_PAYLOAD, ResourceLimit, Runtime, RuntimeError};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
     pub tasks: TaskLimits,
     pub audio: rava_runtime::AudioLimits,
+    pub images: ImageLimits,
     pub services: ServiceLimits,
     pub runtime: Limits,
     /// Input budgets with host settings (Design 75 decision 5).
@@ -27,6 +28,7 @@ impl Default for Config {
         Self {
             tasks: TaskLimits::default(),
             audio: rava_runtime::AudioLimits::default(),
+            images: ImageLimits::default(),
             services: ServiceLimits::default(),
             runtime: Limits::default(),
             budgets: Budgets::default(),
@@ -390,7 +392,8 @@ fn prepare_machine<'a>(
     };
     machine
         .runtime
-        .set_audio_limits(config.audio)
+        .set_image_limits(config.images)
+        .and_then(|()| machine.runtime.set_audio_limits(config.audio))
         .map_err(|e| ReferenceError {
             failure: Failure::Runtime(e),
             location: None,

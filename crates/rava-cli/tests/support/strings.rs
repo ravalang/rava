@@ -14,6 +14,7 @@ use std::{
 pub struct Fixture {
     root: PathBuf,
     bundle: PathBuf,
+    profile: LanguageProfile,
 }
 impl Fixture {
     pub fn new() -> Self {
@@ -27,7 +28,15 @@ impl Fixture {
         let root = root.canonicalize().unwrap();
         let bundle = root.join("standard");
         rava_stdlib::write_payload(&bundle).unwrap();
-        Self { root, bundle }
+        Self {
+            root,
+            bundle,
+            profile: LanguageProfile::V0_2,
+        }
+    }
+    pub fn with_profile(mut self, profile: LanguageProfile) -> Self {
+        self.profile = profile;
+        self
     }
     pub fn program(&self, text: &str) -> rava_core::VerifiedProgram {
         let source = SourceStore::default()
@@ -35,7 +44,7 @@ impl Fixture {
             .unwrap();
         rava_compiler::compile_with_context(
             &source,
-            &StandardContext::from_root(&self.bundle).with_profile(LanguageProfile::V0_2),
+            &StandardContext::from_root(&self.bundle).with_profile(self.profile),
         )
         .unwrap_or_else(|error| panic!("{text}\n{:#?}", error.diagnostics))
     }

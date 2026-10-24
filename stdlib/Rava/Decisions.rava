@@ -162,7 +162,7 @@ public def decide(
 ## @absence
 ## Empty bytes are `Damaged`.
 ## @failure
-## `UnsupportedFormat` for bytes that are no PNG, JPEG, GIF or WebP; `Damaged` when the header is cut short or inconsistent; `TooLarge` above 20 MiB.
+## `UnsupportedFormat` for bytes that are no PNG, JPEG, GIF or WebP; `Damaged` for incomplete or inconsistent containers and compressed frames; `TooLarge` when configured encoded, decoder-workspace, pixel or frame limits are exceeded. The encoded default is 20 MiB.
 ## @faults
 ## R011 retains execution and managed-allocation limits independently of declared outcomes.
 ## @authority
@@ -172,13 +172,13 @@ public def decide(
 ## @cancellation
 ## No external commitment, retry or resource-close protocol.
 ## @cost
-## Reads the header only.
+## Linear encoded-container scan plus bounded frame decoding. Encoded bytes remain shared; decoder workspace, canvas pixels and frame count have host-configured limits.
 ## @interoperability
 ## Reference and native execution accept and refuse the same bytes.
 ## @compatibility
 ## Added in 0.0.3.
 ## @verification
-## Each accepted format, a truncated header, a text file and the size limit.
+## Complete PNG/JPEG/GIF/WebP files, truncated prefixes, corrupt payloads, resource limits, shared storage, task transfer and matching native/reference transport.
 ## @example decode-image test
 ## ```rava
 ## domain DecisionsExampleDecodeImage
@@ -191,7 +191,8 @@ public def decide(
 ##     is imperfect with issue then
 ##       yield issue is Decisions.ImageIssue.UnsupportedFormat
 ## ```
-public def decode image(from bytes of Bytes) ret Outcome of Image because ImageIssue =
+public def decode image(from bytes of Bytes)
+    ret Outcome of Image because ImageIssue =
   return call _rava_decisions_decode_image(from: bytes)
 
 ## @rava 1
@@ -230,9 +231,11 @@ public def decode image(from bytes of Bytes) ret Outcome of Image because ImageI
 ##
 ## def main() ret Bool =
 ##   let answers be [Decisions.Answer.Probability with Decisions.PredicateAnswer {name: "car", probability: 0.92}]
-##   return call Decisions.probability of(name: "car", in: answers) is present with 0.92
+##   let car be (call Decisions.probability of(name: "car", in: answers))? otherwise 0
+##   return car == 0.92
 ## ```
-public def probability of(name of String, in answers of List of Answer) ret Option of Number =
+public def probability of(name of String, in answers of List of Answer)
+    ret Option of Number =
   return when answers
     is empty then
       yield absent
@@ -279,9 +282,11 @@ public def probability of(name of String, in answers of List of Answer) ret Opti
 ##
 ## def main() ret Bool =
 ##   let answers be [Decisions.Answer.Chosen with Decisions.ChoiceAnswer {name: "department", choice: "billing", probabilities: [], confidence: 1}]
-##   return call Decisions.choice of(name: "department", in: answers) is present with "billing"
+##   let department be (call Decisions.choice of(name: "department", in: answers))? otherwise ""
+##   return department == "billing"
 ## ```
-public def choice of(name of String, in answers of List of Answer) ret Option of String =
+public def choice of(name of String, in answers of List of Answer)
+    ret Option of String =
   return when answers
     is empty then
       yield absent
@@ -328,9 +333,11 @@ public def choice of(name of String, in answers of List of Answer) ret Option of
 ##
 ## def main() ret Bool =
 ##   let answers be [Decisions.Answer.Scored with Decisions.ScoreAnswer {name: "urgency", score: 1.3, probabilities: [], confidence: 0.55}]
-##   return call Decisions.score of(name: "urgency", in: answers) is present with 1.3
+##   let urgency be (call Decisions.score of(name: "urgency", in: answers))? otherwise 0
+##   return urgency == 1.3
 ## ```
-public def score of(name of String, in answers of List of Answer) ret Option of Number =
+public def score of(name of String, in answers of List of Answer)
+    ret Option of Number =
   return when answers
     is empty then
       yield absent

@@ -31,13 +31,13 @@ argon2 = { version = "=0.6.0", default-features = false, features = ["zeroize"] 
 # Constant-time verifier comparison; locked through ed25519-dalek's closure.
 subtle = { version = "=2.6.1", default-features = false }
 reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls"] }
-tokio = { version = "=1.52.3", default-features = false, features = ["rt", "net", "time", "sync", "macros", "io-util"] }
+tokio = { version = "=1.53.3", default-features = false, features = ["rt", "net", "time", "sync", "macros", "io-util"] }
 base64 = "=0.22.1"
 httpdate = "=1.0.3"
 bytes = "=1.12.1"
 http-body = "=1.1.0"
 tokio-rustls = { version = "=0.26.4", default-features = false, features = ["ring", "tls12"] }
-webpki-roots = { version = "=1.0.9", default-features = true }
+webpki-roots = { version = "=1.0.10", default-features = true }
 # Rava.Database's engine: SQLite 3.54.1 compiled from the amalgamation in the workspace's
 # libsqlite3-sys copy (third-party/libsqlite3-sys), with the authorizer, progress handler and
 # limits; the system SQLite is never loaded.

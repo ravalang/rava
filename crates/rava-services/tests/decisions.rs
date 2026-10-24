@@ -63,10 +63,13 @@ fn reply(
 
 #[test]
 fn the_request_carries_each_question_kind_and_the_evidence_in_order() {
-    let image = DecisionImage {
-        media_type: "image/png".into(),
-        bytes: vec![0x89, b'P', b'N', b'G'],
-    };
+    let image = rava_media::images::decode_image(
+        std::sync::Arc::from(
+            include_bytes!("../../rava-media/tests/fixtures/images/square.png").as_slice(),
+        ),
+        &Default::default(),
+    )
+    .unwrap();
     let (request, _) = prepare_decisions(
         &config(),
         &[
@@ -211,5 +214,107 @@ fn an_account_out_of_credit_is_quota_exhausted() {
     assert!(matches!(
         reply(&context, 429, &body),
         Err(DecisionIssue::QuotaExhausted)
+    ));
+}
+
+#[test]
+fn image_occurrences_obey_the_exact_request_limit_and_keep_their_bytes() {
+    use base64::Engine;
+    let bytes = include_bytes!("../../rava-media/tests/fixtures/images/square.png");
+    let image = rava_media::images::decode_image(
+        std::sync::Arc::from(bytes.as_slice()),
+        &Default::default(),
+    )
+    .unwrap();
+    let questions = [DecisionQuestion::Predicate {
+        name: "picture".into(),
+        ask: "Red?".into(),
+        image: Some(image.clone()),
+    }];
+    let evidence = [
+        DecisionEvidence::Picture(image.clone()),
+        DecisionEvidence::Picture(image),
+    ];
+    let (request, _) =
+        prepare_decisions(&config(), &questions, &evidence, ServiceLimits::default()).unwrap();
+    let body: Value = serde_json::from_slice(&request.body).unwrap();
+    let expected = format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    );
+    assert_eq!(body["input"][0]["content"][0]["image_url"], expected);
+    assert_eq!(body["input"][0]["content"][1]["image_url"], expected);
+    assert_eq!(
+        body["questions"][0]["instructions"][1]["image_url"],
+        expected
+    );
+    assert!(
+        prepare_decisions(
+            &config(),
+            &questions,
+            &evidence,
+            ServiceLimits {
+                request_bytes: request.body.len(),
+                ..Default::default()
+            }
+        )
+        .is_ok()
+    );
+    assert!(matches!(
+        prepare_decisions(
+            &config(),
+            &questions,
+            &evidence,
+            ServiceLimits {
+                request_bytes: request.body.len() - 1,
+                ..Default::default()
+            }
+        ),
+        Err(DecisionIssue::Other(_))
+    ));
+    assert!(matches!(
+        prepare_decisions(
+            &config(),
+            &questions,
+            &evidence,
+            ServiceLimits {
+                scratch_bytes: request.body.len(),
+                ..Default::default()
+            }
+        ),
+        Err(DecisionIssue::Other(_))
+    ));
+}
+
+#[test]
+fn json_evidence_is_validated_without_an_intermediate_tree() {
+    for text in ["{", "null true", "{\"x\":]", "[1,]"] {
+        assert!(matches!(
+            prepare_decisions(
+                &config(),
+                &[predicate("one")],
+                &[DecisionEvidence::Data(text.into())],
+                ServiceLimits::default()
+            ),
+            Err(DecisionIssue::InvalidQuestion { .. })
+        ));
+    }
+    let question = DecisionQuestion::Choice {
+        name: "large".into(),
+        ask: "Which?".into(),
+        choices: vec![("a".repeat(40_000), "A".into()), ("b".into(), "B".into())],
+        image: None,
+    };
+    assert!(matches!(
+        prepare_decisions(
+            &config(),
+            &[question],
+            &[],
+            ServiceLimits {
+                scratch_bytes: 65_536,
+                ..Default::default()
+            }
+        ),
+        Err(DecisionIssue::Other(_))
     ));
 }

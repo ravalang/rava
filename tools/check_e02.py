@@ -23,7 +23,8 @@ SCOPE = ['E02-16', 'E02-17', 'E02-20-command-composition']
 SOURCE_PATHS = ('rava.toml', 'app.rava', 'configuration.rava', 'checks.rava', 'cases.json')
 STANDARD = ('Rava.Arguments', 'Rava.Codec', 'Rava.Failure', 'Rava.Json', 'Rava.String')
 # Installed after E02; the E02 application still selects exactly STANDARD.
-LATER = ('Rava.Binary', 'Rava.Bytes', 'Rava.Console', 'Rava.Csv', 'Rava.Database', 'Rava.Environment', 'Rava.Files',
+LATER = ('Rava.Binary', 'Rava.Bytes', 'Rava.Console', 'Rava.Csv', 'Rava.Database', 'Rava.Decisions',
+         'Rava.Environment', 'Rava.Files',
          'Rava.Http', 'Rava.HttpClient', 'Rava.IO', 'Rava.List', 'Rava.Mathematics', 'Rava.Pattern', 'Rava.Random',
          'Rava.Security', 'Rava.Statistics', 'Rava.Text', 'Rava.Time', 'Rava.Toml', 'Rava.Url', 'Rava.Work')
 OPERATIONS = {
@@ -32,7 +33,7 @@ OPERATIONS = {
                    'validate representation', 'record fields', 'required field', 'decode string',
                    'decode boolean', 'decode number', 'decode integer', 'decode natural',
                    'at codec field', 'at codec element', 'check tree limits'),
-    'Rava.Json': ('json tree', 'make json'),
+    'Rava.Json': ('json tree', 'make json', 'node at', 'string at', 'number at', 'boolean at'),
     'Rava.String': ('utf8 byte count', 'scalar count', 'grapheme count', 'scalar at',
                     'grapheme at', 'slice scalars', 'slice graphemes', 'scalars', 'graphemes',
                     'word segments', 'words', 'find substring', 'normalize string',

@@ -78,10 +78,9 @@ fn each_label_uses_its_own_source_and_missing_sources_keep_byte_identity() {
     assert_eq!(missing["labels"][1]["start"], 4);
     assert_eq!(missing["labels"][1]["revision"], 0);
     let rendered = human(&d, &sources, false);
-    assert!(
-        rendered.contains("declared here\n\ndefinition.rava")
-            || rendered.contains("declared here\ndefinition.rava")
-    );
+    assert!(rendered.contains("definition.rava, line 3:\n"));
+    assert!(rendered.contains("declared here\n"));
+    assert_eq!(rendered.matches(" · line ").count(), 1);
     assert!(rendered.ends_with("use.rava · line 1\n"));
 }
 #[test]

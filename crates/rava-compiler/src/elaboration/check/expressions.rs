@@ -376,8 +376,22 @@ impl<'a> Checker<'a> {
                             diagnostic
                         })?;
                 }
-                let (arguments, flow) = self.arguments(arguments, &sig, ctx, span)?;
-                (Kind::Call { target, arguments }, sig.result, flow)
+                let (checked_arguments, flow) = self.arguments(arguments, &sig, ctx, span)?;
+                if matches!(target, Target::Named(..))
+                    && self.standard_intrinsics.is_json_pointer_function(name)
+                    && let Some(argument) = arguments.iter().find(|a| a.label == "pointer")
+                    && let ast::ExprKind::String(value) = &argument.value.kind
+                {
+                    document_diagnostics::check_json_pointer(value, argument.value.span)?;
+                }
+                (
+                    Kind::Call {
+                        target,
+                        arguments: checked_arguments,
+                    },
+                    sig.result,
+                    flow,
+                )
             }
             ast::ExprKind::FunctionRef { name, name_span } => {
                 let (target, sig) = self.callable(name, *name_span, ctx)?;

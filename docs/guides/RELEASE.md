@@ -6,7 +6,9 @@ the bundled standard library, examples, editor support and the adapter SDK.
 qualified on.
 
 Versions are semantic versions. A package selects its language with `language` in
-its manifest's `[project]` table: `"0.0.2"` or `"0.0.1"` (also accepted as `"0.1"`).
+its manifest's `[project]` table: `"0.0.3"`, `"0.0.2"` or `"0.0.1"` (also accepted as `"0.1"`).
+Language 0.0.3 adds shorter Outcome handling, multiline literals and String interpolation
+and joining. Existing projects retain the profile declared in their manifest.
 Language 0.0.2 adds the Environment and Secret effects, `Rava.Environment`
 (environment variables a manifest grant selects), `Rava.IO`, `Rava.Work`'s
 scoped workers and channels, `Rava.Security` (hashing, message authentication,
@@ -15,12 +17,13 @@ and the modules built on `Rava.IO`: `Rava.Files` (paths, directories, file reade
 writers under a grant), `Rava.Console` (standard streams, terminal presentation, exit
 status) and `Rava.Time` (stopwatches, waits, dates, zones and time text).
 
-Both languages also offer `Rava.List`, `Rava.Mathematics`, `Rava.Statistics`,
+All three language profiles offer `Rava.List`, `Rava.Mathematics`, `Rava.Statistics`,
 `Rava.Binary` (hex, base64, fixed-width integers), `Rava.Pattern` (bounded regular
 expressions), `Rava.Url`, `Rava.Http` (header and cookie values), `Rava.Csv` and
 `Rava.Toml`, beside `Rava.String`, `Rava.Bytes`, `Rava.Text`, `Rava.Codec`, `Rava.Json`,
-`Rava.Arguments`, `Rava.Failure` and `Rava.Random`. The specification's
-`STANDARD-LIBRARY.md` documents all 24. `rava init` creates 0.0.2 projects.
+`Rava.Arguments`, `Rava.Failure` and `Rava.Random`. Language 0.0.2 and later also
+provide `Rava.HttpClient`, `Rava.Database` and `Rava.Decisions`. The specification's
+`STANDARD-LIBRARY.md` documents all 27. `rava init` creates 0.0.3 projects.
 
 Native compilation uses the platform Clang toolchain named in `release.json`;
 execution uses ordinary platform libraries.
@@ -92,6 +95,8 @@ header notices are retained alongside those headers in the editor assets.
 Additional notice downloads are pinned to the source revisions recorded in their
 crate archives. Dependency source distributions remain available from the registry
 source and exact package versions listed in `dependencies.json`.
+Workspace-patched dependencies have portable `path+third-party/…` identities; their notices
+include the original package identity and patch description, and their sources are in the SDK.
 
 ## Adapter SDK
 
@@ -111,10 +116,11 @@ selects an older interpreter:
 
 ```sh
 export PYTHON=/path/to/python3.11
-cargo xtask verify
+"$PYTHON" -B tools/gate.py --summary target/qualification/gate.json
 cargo xtask dist --output target/release-candidate
 ```
 
+The gate reuses matching successful evidence; pass `--full` only when a fresh run is needed.
 The release command builds offline with host paths mapped to neutral prefixes,
 packages sorted files with normalized archive metadata, checks identical archive
 bytes on a second packaging pass, and executes a clean-install test outside the

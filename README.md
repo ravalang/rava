@@ -9,8 +9,8 @@ Experimental. Maintained by ravalang. No support or response time is promised.
 
 ## Documentation
 
-- [The language specification](docs/spec/v0.1/SPECIFICATION.md) defines Rava 0.0.2, and 0.0.1
-  as the same language without the 0.0.2 additions, through numbered rules.
+- [The language specification](docs/spec/v0.1/SPECIFICATION.md) defines Rava 0.0.3 and the retained
+  0.0.2 and 0.0.1 language profiles through numbered rules.
   [LIBRARY.md](docs/spec/v0.1/LIBRARY.md) gives the standard-library contracts and
   [STANDARD-LIBRARY.md](docs/spec/v0.1/STANDARD-LIBRARY.md) the bundled modules.
 - The guides in [docs/guides](docs/guides) show working programs and commands:
@@ -25,12 +25,13 @@ Experimental. Maintained by ravalang. No support or response time is promised.
   [audio](docs/guides/AUDIO-SERVICES.md) and [text services](docs/guides/INTELLIGENCE-SERVICES.md),
   [provider transport](docs/guides/PROVIDER-TRANSPORT.md),
   [multiple providers](docs/guides/MULTI-PROVIDER-SERVICES.md),
-  [mail](docs/guides/MAIL.md), [the editor](docs/guides/EDITOR.md) and
+  [mail](docs/guides/MAIL.md), [decisions](docs/guides/DECISIONS.md),
+  [the editor](docs/guides/EDITOR.md) and
   [releases](docs/guides/RELEASE.md).
 - [docs/design](docs/design) holds the design records that code and documents cite by
   number.
 
-The bundled standard library has 24 modules, imported explicitly and listed in a manifest's
+The bundled standard library has 27 modules, imported explicitly and listed in a manifest's
 `[standard] modules`:
 
 - text: `Rava.String`, `Rava.Bytes`, `Rava.Text`, `Rava.Pattern`;
@@ -39,10 +40,11 @@ The bundled standard library has 24 modules, imported explicitly and listed in a
 - programs and their inputs: `Rava.Arguments`, `Rava.Environment`, `Rava.Failure`,
   `Rava.Security`;
 - resources and work: `Rava.IO`, `Rava.Work`, `Rava.Files`, `Rava.Console`, `Rava.Time`,
-  `Rava.HttpClient`, `Rava.Database`.
+  `Rava.HttpClient`, `Rava.Database`;
+- services: `Rava.Decisions`.
 
 `Rava.Environment`, `Rava.IO`, `Rava.Work`, `Rava.Security`, `Rava.Files`, `Rava.Console`,
-`Rava.Time`, `Rava.HttpClient` and `Rava.Database` need language 0.0.2. [STANDARD-LIBRARY.md](docs/spec/v0.1/STANDARD-LIBRARY.md)
+`Rava.Time`, `Rava.HttpClient`, `Rava.Database` and `Rava.Decisions` need language 0.0.2. [STANDARD-LIBRARY.md](docs/spec/v0.1/STANDARD-LIBRARY.md)
 specifies every module.
 
 ## Build and test
@@ -52,16 +54,17 @@ dependencies:
 
 ```sh
 cargo build --workspace --frozen
-cargo xtask verify
+python3 -B tools/gate.py
 ```
 
-`cargo xtask verify` runs formatting, Clippy, the Rust tests, the Python harness
+`tools/gate.py` runs formatting, Clippy, the Rust tests, the Python harness
 tests, the coverage registry and diagnostic catalog checks, the specification
 reference suite, source-to-native regression checks and the Tree-sitter/Zed editor
-gate. It needs Python 3.11 or newer; set `PYTHON` to its executable when the system
-default is older. Clang supplies native code generation and linking on macOS arm64
-and Linux arm64. `tools/gate.py` runs the same checks as stages and reuses any stage
-whose inputs already passed.
+gate. Use Python 3.11 or newer; set `PYTHON` to its executable when the system
+default is older, and invoke that interpreter for the gate. Clang supplies native code generation and linking on macOS arm64
+and Linux arm64. The gate reuses successful stages and test executables when their
+inputs match. `--full` explicitly requests a fresh run; `cargo xtask verify` also runs
+the uncached verification path.
 
 Prepare the editor verification prerequisites once:
 

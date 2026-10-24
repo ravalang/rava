@@ -310,9 +310,10 @@ fn serialized_signatures_exactly_match_the_closed_core_bridge() {
         .chain(rava_core::lists::OPERATIONS)
         .chain(rava_core::statistics::OPERATIONS)
         .chain(rava_core::mathematics::OPERATIONS)
+        .chain(rava_core::decisions::OPERATIONS)
         .collect::<Vec<_>>();
     assert_eq!(operations.len(), core.len());
-    assert_eq!(operations.len(), 317);
+    assert_eq!(operations.len(), 319);
     let mut seen = std::collections::BTreeSet::new();
     for (module, row) in operations {
         let operation = core
@@ -1518,7 +1519,7 @@ def main() ret Bool =
       let names be call Patterns.group names(of: pattern)
       let count be call Patterns.group count(of: pattern)
       let matches be call Patterns.all matches(in: "b", using: pattern)
-      when call Patterns.replacement(for: pattern, template: "${gone}:${live}")
+      when call Patterns.replacement(for: pattern, template: "$${gone}:$${live}")
         is imperfect with reason then
           return false
         is perfect with rewrite then

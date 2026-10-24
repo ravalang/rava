@@ -1,4 +1,5 @@
 domain Rava.Json
+import Rava.Mathematics as Mathematics
 import Rava.String as Strings
 
 ## @rava 1
@@ -98,7 +99,7 @@ public def make json(from value of DataTree) ret Json =
 ## @origin
 ## The caller supplies the pointer and the document; nothing else selects behavior.
 ## @absence
-## A pointer that does not start with `/`, a missing member, a position past the end, or a token used on a value that is neither an object nor a list gives `absent`.
+## A computed pointer with invalid RFC 6901 spelling, a missing member, a position past the end, or a token used on a value that is neither an object nor a list gives `absent`. A directly supplied invalid literal is a compile-time error.
 ## @failure
 ## There is no declared Outcome family: a pointer that names nothing gives `absent`.
 ## @faults
@@ -125,21 +126,48 @@ public def make json(from value of DataTree) ret Json =
 ## def main() ret Bool =
 ##   return when call parse json(from: "{\"choices\":[{\"text\":\"hi\"}]}")
 ##     is perfect with document then
-##       yield call Jsons.node at(pointer: "/choices/0/text", in: document) is present with DataNode.StringNode with "hi"
-##     is imperfect with _ then
-##       yield false
+##       yield when call Jsons.node at(pointer: "/choices/0/text", in: document)
+##         is present with DataNode.StringNode with text then yield text == "hi"
+##         is anything then yield false
+##     is imperfect with _ then yield false
 ## ```
-public def node at(pointer of String, in document of Json) ret Option of DataNode =
-  let root be (call json tree(from: document)).root
-  return when pointer == ""
+public def node at(pointer of String, in document of Json)
+    ret Option of DataNode =
+  return when call valid pointer spelling(value: pointer)
+    is false then yield absent
     is true then
-      yield present with root
-    is false then
-      yield when call Strings.remove prefix(from: pointer, prefix: "/")
-        is present with rest then
-          yield call pointer node(path: call Strings.split string(of: rest, separator: "/"), in: root)
-        is absent then
-          yield absent
+      let root be (call json tree(from: document)).root
+      yield when pointer == ""
+        is true then yield present with root
+        is false then
+          yield when call Strings.remove prefix(from: pointer, prefix: "/")
+            is present with rest then
+              yield call pointer node(
+                path: call Strings.split string(of: rest, separator: "/"),
+                in: root
+              )
+            is absent then yield absent
+
+def valid pointer spelling(value of String) ret Bool =
+  return when value == "" or call Strings.has prefix(in: value, prefix: "/")
+    is false then yield false
+    is true then
+      yield when call Strings.split string(of: value, separator: "~")
+        is empty then yield true
+        has first as _ and rest as escapes then
+          yield call valid pointer escapes(values: escapes)
+
+def valid pointer escapes(values of List of String) ret Bool =
+  return when values
+    is empty then yield true
+    has first as escape and rest as others then
+      yield (
+        (
+          call Strings.has prefix(in: escape, prefix: "0")
+          or call Strings.has prefix(in: escape, prefix: "1")
+        )
+        and call valid pointer escapes(values: others)
+      )
 
 ## @rava 1
 ## Read the String a JSON Pointer names in a document.
@@ -178,11 +206,12 @@ public def node at(pointer of String, in document of Json) ret Option of DataNod
 ## def main() ret Bool =
 ##   return when call parse json(from: "{\"choices\":[{\"message\":{\"content\":\"Yes\"}}]}")
 ##     is perfect with document then
-##       yield call Jsons.string at(pointer: "/choices/0/message/content", in: document) is present with "Yes"
-##     is imperfect with _ then
-##       yield false
+##       let answer be (call Jsons.string at(pointer: "/choices/0/message/content", in: document))? otherwise ""
+##       yield answer == "Yes"
+##     is imperfect with _ then yield false
 ## ```
-public def string at(pointer of String, in document of Json) ret Option of String =
+public def string at(pointer of String, in document of Json)
+    ret Option of String =
   return when call node at(pointer: pointer, in: document)
     is present with DataNode.StringNode with value then
       yield present with value
@@ -226,14 +255,66 @@ public def string at(pointer of String, in document of Json) ret Option of Strin
 ## def main() ret Bool =
 ##   return when call parse json(from: "{\"order\":{\"total\":12.75}}")
 ##     is perfect with document then
-##       yield call Jsons.number at(pointer: "/order/total", in: document) is present with 12.75
-##     is imperfect with _ then
-##       yield false
+##       let total be (call Jsons.number at(pointer: "/order/total", in: document))? otherwise 0
+##       yield total == 12.75
+##     is imperfect with _ then yield false
 ## ```
-public def number at(pointer of String, in document of Json) ret Option of Number =
+public def number at(pointer of String, in document of Json)
+    ret Option of Number =
   return when call node at(pointer: pointer, in: document)
     is present with DataNode.NumberNode with value then
       yield present with value.value
+    otherwise
+      yield absent
+
+## @rava 1
+## Read the Int a JSON Pointer names in a document.
+## @capabilities ["FMT-02"]
+## @since "0.0.3"
+## @profiles ["Rava.Json/1"]
+## @meaning
+## As `node at`, keeping a JSON number only when its exact value is an integer. Decimal and exponent spellings such as `1.0` and `1e0` are accepted without rounding.
+## @origin
+## The caller supplies the pointer and the document; nothing else selects behavior.
+## @absence
+## Anything `node at` gives as absent, and a value that is not an integer, gives `absent`.
+## @failure
+## There is no declared Outcome family: a pointer that names nothing gives `absent`.
+## @faults
+## R011 retains execution and managed-allocation limits independently of declared outcomes.
+## @authority
+## Pure operation with no grants.
+## @lifecycle
+## The result shares the document's immutable storage.
+## @cancellation
+## No external commitment, retry or resource-close protocol.
+## @cost
+## One step per pointer token: an object lookup or a walk to the list position.
+## @interoperability
+## Reference and native execution walk the same tree and give the same result.
+## @compatibility
+## Added in 0.0.3.
+## @verification
+## The executable example exercises this operation on both engines.
+## @example integer-at test
+## ```rava
+## domain JsonExampleIntegerAt
+## import Rava.Json as Jsons
+##
+## def main() ret Bool =
+##   return when call parse json(from: "{\"order\":{\"total\":12.0}}")
+##     is perfect with document then
+##       let total be (call Jsons.integer at(pointer: "/order/total", in: document))? otherwise 0
+##       yield total == 12
+##     is imperfect with _ then yield false
+## ```
+public def integer at(pointer of String, in document of Json)
+    ret Option of Int =
+  return when call node at(pointer: pointer, in: document)
+    is present with DataNode.NumberNode with value then
+      yield when call as integer(value: call Mathematics.denominator(of: value.value)) == 1
+        is true then yield present with call Mathematics.numerator(of: value.value)
+        is false then yield absent
     otherwise
       yield absent
 
@@ -274,18 +355,20 @@ public def number at(pointer of String, in document of Json) ret Option of Numbe
 ## def main() ret Bool =
 ##   return when call parse json(from: "{\"ready\":true,\"a/b\":false}")
 ##     is perfect with document then
-##       yield call Jsons.boolean at(pointer: "/a~1b", in: document) is present with false
-##     is imperfect with _ then
-##       yield false
+##       let found be (call Jsons.boolean at(pointer: "/a~1b", in: document))? otherwise true
+##       yield found == false
+##     is imperfect with _ then yield false
 ## ```
-public def boolean at(pointer of String, in document of Json) ret Option of Bool =
+public def boolean at(pointer of String, in document of Json)
+    ret Option of Bool =
   return when call node at(pointer: pointer, in: document)
     is present with DataNode.BoolNode with value then
       yield present with value
     otherwise
       yield absent
 
-def pointer node(path of List of String, in node of DataNode) ret Option of DataNode =
+def pointer node(path of List of String, in node of DataNode)
+    ret Option of DataNode =
   return when path
     is empty then
       yield present with node
@@ -301,7 +384,8 @@ def pointer node(path of List of String, in node of DataNode) ret Option of Data
         is absent then
           yield absent
 
-def child node(named name of String, in node of DataNode) ret Option of DataNode =
+def child node(named name of String, in node of DataNode)
+    ret Option of DataNode =
   return when node
     is DataNode.ObjectNode with fields then
       yield extract value for name from fields
@@ -316,17 +400,41 @@ def child node(named name of String, in node of DataNode) ret Option of DataNode
 
 # RFC 6901 positions are decimal digits with no leading zero, except `0` itself.
 def list position(of token of String) ret Option of Int =
-  return when token != "0" and call Strings.has prefix(in: token, prefix: "0")
+  return when token == "" or (token != "0" and call Strings.has prefix(in: token, prefix: "0"))
     is true then
       yield absent
     is false then
-      yield when call Strings.parse natural(from: token)
-        is perfect with value then
-          yield present with call as integer(value: value)
-        is imperfect with _ then
-          yield absent
+      yield when call decimal digits(values: call Strings.scalars(of: token))
+        is false then yield absent
+        is true then
+          yield when call Strings.parse natural(from: token)
+            is perfect with value then
+              yield present with call as integer(value: value)
+            is imperfect with _ then
+              yield absent
 
-def item numbered(position of Int, in items of List of DataNode) ret Option of DataNode =
+def decimal digits(values of List of String) ret Bool =
+  return when values
+    is empty then yield true
+    has first as digit and rest as others then
+      yield (
+        (
+          digit == "0"
+          or digit == "1"
+          or digit == "2"
+          or digit == "3"
+          or digit == "4"
+          or digit == "5"
+          or digit == "6"
+          or digit == "7"
+          or digit == "8"
+          or digit == "9"
+        )
+        and call decimal digits(values: others)
+      )
+
+def item numbered(position of Int, in items of List of DataNode)
+    ret Option of DataNode =
   return when items
     is empty then
       yield absent

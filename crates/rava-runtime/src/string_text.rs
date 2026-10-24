@@ -680,6 +680,30 @@ mod tests {
     }
 
     #[test]
+    fn splitting_refuses_aggregate_value_demand_before_constructing_any_piece() {
+        let mut r = Runtime::default();
+        r.enter().unwrap();
+        let text = r.allocate_string("a".repeat(MAX_STRING_BYTES)).unwrap();
+        let separator = r.allocate_string(String::new()).unwrap();
+        let (live, charged, steps) = (r.live, r.charged_bytes, r.steps);
+        // No list schema is needed: admission must stop before constructing it.
+        let failure = r
+            .string_text_operation(200, &[(text, 4), (separator, 4)], u32::MAX)
+            .unwrap_err();
+        let expected = RuntimeError::budget(
+            "live managed values",
+            r.limits.values as u64,
+            Some((live + 3 * (MAX_STRING_BYTES + 2)) as u64),
+        );
+        assert_eq!(failure, expected);
+        assert_eq!((r.live, r.charged_bytes), (live, charged));
+        assert_eq!(r.steps - steps, MAX_STRING_BYTES as u64);
+        assert_eq!(r.get_string(text).unwrap().len(), MAX_STRING_BYTES);
+        assert!(r.get_string(text).unwrap().bytes().all(|byte| byte == b'a'));
+        assert_eq!(r.get_string(separator).unwrap(), "");
+    }
+
+    #[test]
     fn replace_all_at_the_ceiling_charges_input_needle_and_output_bytes_once() {
         let mut r = Runtime::default();
         r.enter().unwrap();

@@ -815,10 +815,10 @@ fn prefix_tests_allocate_nothing_beyond_their_answer() {
 
 #[test]
 fn splitting_a_long_string_at_every_scalar_faults_on_the_value_budget_on_both_engines() {
-    // Design 72 test 12: 1,048,577 pieces cannot fit the value budget, so the
-    // split faults before building any piece rather than completing slowly.
+    // Design 72 test 12: 1,048,578 pieces cannot fit the value budget.
+    // The runtime test checks refusal before result construction; this test
+    // verifies both engines without timing compilation or native linking.
     let fixture = Fixture::new();
-    let start = std::time::Instant::now();
     refused(
         fixture.both(
             "domain App\nimport Rava.String as Strings\ndef main() ret Nat =\n  return call size(of: call Strings.split string(of: call Strings.repeat string(value: \"a\", times: 1048576), separator: \"\"))\n",
@@ -827,5 +827,4 @@ fn splitting_a_long_string_at_every_scalar_faults_on_the_value_budget_on_both_en
         ),
         "live managed values",
     );
-    assert!(start.elapsed().as_secs() < 120, "{:?}", start.elapsed());
 }

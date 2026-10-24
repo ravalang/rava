@@ -6,6 +6,7 @@ pub use recorded::{
     assembly_upload_response, deepgram_response, prepare_recorded,
 };
 mod decisions;
+mod decisions_wire;
 mod summary;
 mod text_providers;
 use crate::{Configuration, contracts::*};

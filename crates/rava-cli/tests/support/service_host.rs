@@ -65,7 +65,7 @@ pub fn configured_host(
                     "model='fixture-model'\nlanguage='pt'\nmaximum_output_tokens=256\nsummary_policy='{policy}'\n"
                 ),
             ),
-            ServiceKind::Mail => unreachable!(),
+            ServiceKind::Mail | ServiceKind::Decision => unreachable!(),
         };
         let manifest = format!(
             "[project]\nname='fixture'\nlanguage='0.0.1'\nunicode='16.0.0'\nmarkdown='commonmark-0.31.2-safe'\n[grants.service]\nkind='provider'\noperations=['{}']\nendpoints=['https://provider.test:{port}']\ncredential_env='RAVA_LOCAL_TEST_CREDENTIAL'\nmaximum_bytes={maximum}\ntimeout_nanoseconds={}\n[adapters.service]\nimplementation='{implementation}'\nversion='1.0.0'\ngrant='service'\n[adapters.service.config]\n{config}",
@@ -128,8 +128,11 @@ pub fn configured_adapter_host(
 ) -> (Host, Vec<Grant>) {
     use rava_services::provider::{AdapterBinding, ProviderRequest};
     let speech = adapter.ends_with("-speech");
+    let decisions = adapter == "openai-decisions";
     let mut config = if speech {
         serde_json::json!({"model":"fixture-model","language":"pt","timestamps":true,"diarization":true})
+    } else if decisions {
+        serde_json::json!({"model":"fixture-model"})
     } else {
         serde_json::json!({"model":"fixture-model","language":"pt","maximum_output_tokens":256,"summary_policy":policy})
     };
@@ -144,7 +147,16 @@ pub fn configured_adapter_host(
         });
     }
     let request = ProviderRequest {
-        operations: vec![if speech { "transcribe" } else { "summarize" }.into()],
+        operations: vec![
+            if speech {
+                "transcribe"
+            } else if decisions {
+                "decide"
+            } else {
+                "summarize"
+            }
+            .into(),
+        ],
         origins: vec![format!("https://provider.test:{port}")],
         credential_env: "RAVA_LOCAL_TEST_CREDENTIAL".into(),
         maximum_bytes: maximum,

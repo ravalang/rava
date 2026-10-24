@@ -14,6 +14,8 @@ members = ["."]
 # The workspace's SQLite package copy (third-party/libsqlite3-sys/PROVENANCE.md).
 [patch.crates-io]
 libsqlite3-sys = { path = "../third-party/libsqlite3-sys" }
+image-webp = { path = "../third-party/image-webp" }
+zune-jpeg = { path = "../third-party/zune-jpeg" }
 
 [dependencies]
 rava-format = { path = "../crates/rava-format" }

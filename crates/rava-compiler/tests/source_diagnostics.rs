@@ -18,7 +18,7 @@ fn delimiter_human_and_machine_share_original_source() {
     let human = rava_diagnostics::human(&diagnostic, &sources, false);
     assert_eq!(
         human,
-        "This expression closes with `)`, but found `]`.\n\n 2    return (1]\n               ^\n\n 2    return (1]\n             ^ This is the opening delimiter.\nsyntax.rava · line 2\n\nReplace this closing delimiter with `)`.\n\nsyntax.rava · line 2\n"
+        "This expression closes with `)`, but found `]`.\n\n 2    return (1]\n               ^\n\nLine 2:\n 2    return (1]\n             ^ This is the opening delimiter.\n\nReplace this closing delimiter with `)`.\n\nsyntax.rava · line 2\n"
     );
     let json = rava_diagnostics::machine::diagnostic_json(&sources, &diagnostic);
     assert_eq!(json["explanation"]["reason"], "source.delimiter");

@@ -6,6 +6,46 @@ use rava_source::{
     diagnostic::{Explanation, FactValue, Proposal, ProposalKind, Reason},
 };
 
+pub(super) fn check_json_pointer(value: &str, span: Span) -> Result<(), Diagnostic> {
+    let mut bytes = value.bytes();
+    let valid_start = value.is_empty() || value.starts_with('/');
+    let mut valid_escapes = true;
+    while let Some(byte) = bytes.next() {
+        if byte == b'~' && !matches!(bytes.next(), Some(b'0' | b'1')) {
+            valid_escapes = false;
+            break;
+        }
+    }
+    if valid_start && valid_escapes {
+        return Ok(());
+    }
+    let mut explanation = Explanation::new(Reason::DocumentSyntax);
+    explanation.fact(
+        FactValue::Document {
+            format: "JSON Pointer".into(),
+            context: "literal argument".into(),
+        },
+        Some(span),
+    );
+    explanation.fact(
+        FactValue::Syntax {
+            expected: vec![
+                "an empty string or a path starting with `/`, with `~0` and `~1` escapes".into(),
+            ],
+            found: "an invalid JSON Pointer spelling".into(),
+        },
+        Some(span),
+    );
+    let mut diagnostic = issue(
+        "E_FORMAT",
+        "R059",
+        "This literal is not a valid JSON Pointer.",
+        span,
+    );
+    diagnostic.notes.push("Use an empty string for the root, `/name` for a member, `~0` for `~`, and `~1` for `/` inside a member name.".into());
+    Err(diagnostic.explained(explanation))
+}
+
 pub(super) fn json(literal: &ast::DeferredLiteral, error: rava_format::Error) -> Diagnostic {
     use rava_format::{Evidence, JsonSyntax};
     let mut span = literal

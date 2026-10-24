@@ -1,15 +1,10 @@
 //! Decisions from text, images and JSON: the request a program's questions become, and the
 //! checks every reply passes before its answers reach the program.
 use super::*;
-use serde_json::json;
+use serde::Deserialize;
 use std::collections::BTreeSet;
 
-/// A checked image, sent as a data URL.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DecisionImage {
-    pub media_type: String,
-    pub bytes: Vec<u8>,
-}
+pub use rava_media::images::Image as DecisionImage;
 /// What a question asks, and the image it carries when it has one of its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DecisionQuestion {
@@ -117,23 +112,6 @@ fn invalid(name: &str, problem: &str) -> DecisionIssue {
         problem: problem.to_owned(),
     }
 }
-fn image_url(image: &DecisionImage) -> String {
-    use base64::Engine;
-    format!(
-        "data:{};base64,{}",
-        image.media_type,
-        base64::engine::general_purpose::STANDARD.encode(&image.bytes)
-    )
-}
-fn instructions(ask: &str, image: &Option<DecisionImage>) -> serde_json::Value {
-    match image {
-        None => json!(ask),
-        Some(image) => json!([
-            {"type": "input_text", "text": ask},
-            {"type": "input_image", "image_url": image_url(image)}
-        ]),
-    }
-}
 fn entries(
     name: &str,
     entries: &[(String, String)],
@@ -178,31 +156,57 @@ pub fn prepare_decisions(
             ),
         ));
     }
+    // Retained names, reply selectors, temporary uniqueness sets and parser stack.
+    // Images and question instructions remain borrowed during encoding.
+    let mut retained = 32_768usize;
+    for question in questions {
+        retained = retained
+            .saturating_add(256)
+            .saturating_add(question.name().len().saturating_mul(2));
+        let values = match question {
+            DecisionQuestion::Predicate { .. } => &[][..],
+            DecisionQuestion::Choice { choices, .. } => choices.as_slice(),
+            DecisionQuestion::Score { levels, .. } => levels.as_slice(),
+        };
+        for (value, _) in values {
+            retained = retained
+                .saturating_add(128)
+                .saturating_add(value.len().saturating_mul(2));
+        }
+    }
+    if retained >= limits.scratch_bytes {
+        return Err(request_limit());
+    }
+    let maximum = limits.request_bytes.min(limits.scratch_bytes - retained);
+    for item in evidence {
+        if let DecisionEvidence::Data(text) = item {
+            if text.len() > maximum {
+                return Err(request_limit());
+            }
+            let mut reader = serde_json::Deserializer::from_str(text);
+            serde::de::IgnoredAny::deserialize(&mut reader)
+                .and_then(|_| reader.end())
+                .map_err(|_| invalid("", "the JSON evidence is not valid JSON"))?;
+        }
+    }
     let mut names = BTreeSet::new();
     let mut checked = Vec::new();
-    let mut wire_questions = Vec::new();
     for question in questions {
         let name = question.name();
         if name.trim().is_empty() {
             return Err(invalid(name, "a question needs a name"));
         }
-        if !names.insert(name.to_owned()) {
+        if !names.insert(name) {
             return Err(invalid(name, "two questions have this name"));
         }
         match question {
-            DecisionQuestion::Predicate { ask, image, .. } => {
+            DecisionQuestion::Predicate { ask, .. } => {
                 if ask.trim().is_empty() {
                     return Err(invalid(name, "the question asks nothing"));
                 }
                 checked.push((name.to_owned(), Kind::Predicate, vec![]));
-                wire_questions.push(json!({"type": "predicate", "name": name, "instructions": instructions(ask, image)}));
             }
-            DecisionQuestion::Choice {
-                ask,
-                choices,
-                image,
-                ..
-            } => {
+            DecisionQuestion::Choice { ask, choices, .. } => {
                 if ask.trim().is_empty() {
                     return Err(invalid(name, "the question asks nothing"));
                 }
@@ -214,12 +218,8 @@ pub fn prepare_decisions(
                 }
                 let values = entries(name, choices, "choice")?;
                 checked.push((name.to_owned(), Kind::Choice, values));
-                wire_questions.push(json!({"type": "choice", "name": name, "instructions": instructions(ask, image),
-                    "choices": choices.iter().map(|(value, meaning)| json!({"value": value, "description": meaning})).collect::<Vec<_>>()}));
             }
-            DecisionQuestion::Score {
-                ask, levels, image, ..
-            } => {
+            DecisionQuestion::Score { ask, levels, .. } => {
                 if ask.trim().is_empty() {
                     return Err(invalid(name, "the question asks nothing"));
                 }
@@ -231,32 +231,13 @@ pub fn prepare_decisions(
                 }
                 let labels = entries(name, levels, "level")?;
                 checked.push((name.to_owned(), Kind::Score, labels));
-                wire_questions.push(json!({"type": "score", "name": name, "instructions": instructions(ask, image),
-                    "levels": levels.iter().map(|(label, meaning)| json!({"label": label, "description": meaning})).collect::<Vec<_>>()}));
             }
         }
     }
-    let parts = evidence
-        .iter()
-        .map(|item| match item {
-            DecisionEvidence::Words(text) => Ok(json!({"type": "input_text", "text": text})),
-            DecisionEvidence::Picture(image) => {
-                Ok(json!({"type": "input_image", "image_url": image_url(image)}))
-            }
-            DecisionEvidence::Data(text) => serde_json::from_str::<serde_json::Value>(text)
-                .map(|data| json!({"type": "input_json", "data": data}))
-                .map_err(|_| invalid("", "the JSON evidence is not valid JSON")),
-        })
-        .collect::<Result<Vec<_>, _>>()?;
     let model = config_string(c, "model")?;
-    let request = json!({
-        "model": model,
-        "input": if parts.is_empty() { json!("") } else { json!([{"role": "user", "content": parts}]) },
-        "questions": wire_questions,
-    });
-    let mut body = BoundedBody::new(limits.request_bytes.min(limits.scratch_bytes));
-    serde_json::to_writer(&mut body, &request)
-        .map_err(|_| DecisionIssue::Other(summary_other_diagnostic("service_request_limit")))?;
+    let mut body = BoundedBody::new(maximum);
+    super::decisions_wire::write_request(&mut body, model, questions, evidence)
+        .map_err(|_| request_limit())?;
     let body = body.finish();
     let p = provenance(
         c,
@@ -275,6 +256,9 @@ pub fn prepare_decisions(
             limits,
         },
     ))
+}
+fn request_limit() -> DecisionIssue {
+    DecisionIssue::Other(summary_other_diagnostic("service_request_limit"))
 }
 fn summary_other_diagnostic(code: &str) -> SafeDiagnostic {
     match summary_other(code) {

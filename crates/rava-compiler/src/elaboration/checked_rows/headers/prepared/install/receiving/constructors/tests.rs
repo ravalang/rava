@@ -470,7 +470,7 @@ fn standard_shape_keeps_all_core_heap_owners_without_scanning_the_old_tail() {
     let mut previous_steps = None;
     for padding in [0, 16_384] {
         let mut local = core();
-        assert_eq!(local.len(), 175);
+        assert_eq!(local.len(), 179);
         if padding != 0 {
             let (mut name, values) = local.pop_last().unwrap();
             name.push_str(&"λ".repeat(padding));
@@ -478,7 +478,7 @@ fn standard_shape_keeps_all_core_heap_owners_without_scanning_the_old_tail() {
         }
         let owners = heap_owners(&local);
         let (map, _, _, steps) = completed(local, entries(11, at, false), at);
-        assert_eq!(map.len(), 186);
+        assert_eq!(map.len(), 190);
         same_heap_owners(&map, &owners);
         if let Some(previous) = previous_steps {
             assert_eq!(steps, previous);
@@ -540,7 +540,7 @@ fn standard_shape_exact_work_and_peak_refuse_before_any_original_owner_moves() {
     let source = source();
     let at = source.span(0..0).unwrap();
     let (measured, _, peak, steps) = completed(core(), entries(11, at, true), at);
-    assert_eq!(measured.len(), 186);
+    assert_eq!(measured.len(), 190);
     drop(measured);
     for (metadata, allowance, accepts) in [
         (peak, steps, true),

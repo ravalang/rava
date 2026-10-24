@@ -3,89 +3,17 @@
 use super::*;
 use rava_services::intelligence::*;
 
-/// The most bytes an image may have.
-const MAXIMUM_IMAGE_BYTES: usize = 20 * 1024 * 1024;
-const FORMATS: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-
-/// The format case (Png, Jpeg, Gif, Webp) and the width and height an image's header gives.
-fn image_header(bytes: &[u8]) -> Result<(usize, u32, u32), &'static str> {
-    let be16 = |at: usize| {
-        bytes
-            .get(at..at + 2)
-            .map(|b| u32::from(u16::from_be_bytes([b[0], b[1]])))
-    };
-    let le16 = |at: usize| {
-        bytes
-            .get(at..at + 2)
-            .map(|b| u32::from(u16::from_le_bytes([b[0], b[1]])))
-    };
-    let be32 = |at: usize| {
-        bytes
-            .get(at..at + 4)
-            .map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
-    };
-    let le24 = |at: usize| {
-        bytes
-            .get(at..at + 3)
-            .map(|b| u32::from(b[0]) | u32::from(b[1]) << 8 | u32::from(b[2]) << 16)
-    };
-    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-        return match (bytes.get(12..16), be32(16), be32(20)) {
-            (Some(b"IHDR"), Some(w), Some(h)) if w > 0 && h > 0 => Ok((0, w, h)),
-            _ => Err("Damaged"),
-        };
-    }
-    if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
-        let mut at = 2;
-        while at + 4 <= bytes.len() {
-            if bytes[at] != 0xFF {
-                return Err("Damaged");
-            }
-            let marker = bytes[at + 1];
-            let length = be16(at + 2).ok_or("Damaged")? as usize;
-            if matches!(marker, 0xC0..=0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF) {
-                return match (be16(at + 5), be16(at + 7)) {
-                    (Some(h), Some(w)) if w > 0 && h > 0 => Ok((1, w, h)),
-                    _ => Err("Damaged"),
-                };
-            }
-            if length < 2 {
-                return Err("Damaged");
-            }
-            at += 2 + length;
-        }
-        return Err("Damaged");
-    }
-    if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
-        return match (le16(6), le16(8)) {
-            (Some(w), Some(h)) if w > 0 && h > 0 => Ok((2, w, h)),
-            _ => Err("Damaged"),
-        };
-    }
-    if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
-        let size = match bytes.get(12..16) {
-            Some(b"VP8X") => le24(24).zip(le24(27)).map(|(w, h)| (w + 1, h + 1)),
-            Some(b"VP8L") => bytes.get(21..25).map(|b| {
-                let bits = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
-                ((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1)
-            }),
-            Some(b"VP8 ") => le16(26)
-                .zip(le16(28))
-                .map(|(w, h)| (w & 0x3FFF, h & 0x3FFF)),
-            _ => None,
-        };
-        return match size {
-            Some((w, h)) if w > 0 && h > 0 => Ok((3, w, h)),
-            _ => Err("Damaged"),
-        };
-    }
-    if bytes.is_empty() {
-        return Err("Damaged");
-    }
-    Err("UnsupportedFormat")
-}
-
 impl Runtime {
+    pub fn set_image_limits(&mut self, limits: ImageLimits) -> Result<(), RuntimeError> {
+        if !self.frames.is_empty() {
+            return Err(RuntimeError::Internal(
+                crate::checks::Check::RuntimeAlreadyRunning,
+            ));
+        }
+        self.image_limits = limits;
+        Ok(())
+    }
+
     pub(super) fn decisions_operation(
         &mut self,
         code: u32,
@@ -116,36 +44,65 @@ impl Runtime {
     }
 
     fn decode_image(&mut self, args: &[(u64, u32)], out: u32) -> Result<u64, RuntimeError> {
-        let (bytes_value, bytes_kind) = args[0];
-        let bytes = self.byte_data(bytes_value, bytes_kind)?;
-        if bytes.len() > MAXIMUM_IMAGE_BYTES {
-            return self.failed(out, "TooLarge");
-        }
-        let (format, width, height) = match image_header(&bytes) {
-            Ok(header) => header,
-            Err(issue) => return self.failed(out, issue),
+        let (bytes_value, _) = args[0];
+        let bytes = self
+            .byte_buffers
+            .get(&bytes_value)
+            .ok_or(RuntimeError::InvalidHandle)?
+            .clone();
+        let mut limits = self.image_limits;
+        limits.working_bytes = limits.working_bytes.min(
+            self.heap_budget
+                .saturating_sub(self.charged_bytes)
+                .saturating_sub(self.collection_temporary),
+        );
+        let checked = match rava_media::images::decode_image(bytes, &limits) {
+            Ok(image) => image,
+            Err(issue) => {
+                return self.failed(
+                    out,
+                    match issue {
+                        rava_media::images::ImageIssue::UnsupportedFormat => "UnsupportedFormat",
+                        rava_media::images::ImageIssue::Damaged => "Damaged",
+                        rava_media::images::ImageIssue::TooLarge => "TooLarge",
+                    },
+                );
+            }
         };
+        self.revised_charge(0, 256)?;
+        let info = *checked.info();
         let image = self.payload_kind(out, 0)?;
         let format_kind = self.field_kind(image, 0)?;
-        let format = self.new_variant(format_kind, format, 0, NO_PAYLOAD)?;
-        let width = self.natural(self.field_kind(image, 1)?, width as usize)?;
-        let height = self.natural(self.field_kind(image, 2)?, height as usize)?;
-        let copy = self.wrapped_bytes(self.field_kind(image, 3)?, &bytes)?;
-        let value = self.build_record(image, &[format, width, height, copy])?;
+        let format = self.new_variant(format_kind, info.format as usize, 0, NO_PAYLOAD)?;
+        let width = self.natural(self.field_kind(image, 1)?, info.width as usize)?;
+        let height = self.natural(self.field_kind(image, 2)?, info.height as usize)?;
+        let value = self.build_record(image, &[format, width, height, bytes_value])?;
+        self.revised_charge(0, 256)?;
+        self.charged_bytes += 256;
+        self.image_values.insert(value, checked);
         self.tagged(out, 0, value)
     }
 
-    /// An image value as the service sends it.
-    fn decision_image(&mut self, value: u64, kind: u32) -> Result<DecisionImage, RuntimeError> {
-        let format_kind = self.field_kind(kind, 0)?;
-        let case = self.variant(self.rf(value, kind, 0)?, format_kind)?.case;
-        let media_type = FORMATS.get(case).ok_or(RuntimeError::InvalidKind)?;
-        let bytes_kind = self.field_kind(kind, 3)?;
-        let bytes = self.byte_data(self.rf(value, kind, 3)?, bytes_kind)?;
-        Ok(DecisionImage {
-            media_type: (*media_type).into(),
-            bytes,
-        })
+    /// The checked carrier and its Rava graph edge must still own the same bytes.
+    pub(super) fn decision_image(
+        &self,
+        value: u64,
+        kind: u32,
+    ) -> Result<DecisionImage, RuntimeError> {
+        let checked = self
+            .image_values
+            .get(&value)
+            .ok_or(RuntimeError::InvalidHandle)?;
+        let bytes = self.rf(value, kind, 3)?;
+        if !std::sync::Arc::ptr_eq(
+            checked.encoded(),
+            self.byte_buffers
+                .get(&bytes)
+                .ok_or(RuntimeError::InvalidHandle)?,
+        ) {
+            return Err(RuntimeError::InvalidHandle);
+        }
+        Ok(checked.clone())
     }
     fn optional_image(
         &mut self,
@@ -162,12 +119,15 @@ impl Runtime {
         }
     }
     fn text_of(&mut self, value: u64) -> Result<String, RuntimeError> {
+        let length = self.get_string(value)?.len();
+        self.temporary(length, 1)?;
         Ok(self.get_string(value)?.to_owned())
     }
     fn pairs(&mut self, list: u64, kind: u32) -> Result<Vec<(String, String)>, RuntimeError> {
         let element = self.list_shape(kind)?.1;
-        let mut out = Vec::new();
-        for item in self.list_values(list, kind)? {
+        let values = self.list_values(list, kind)?;
+        let mut out = self.vector(values.len())?;
+        for item in values {
             let first = self.text_of(self.rf(item, element, 0)?)?;
             let second = self.text_of(self.rf(item, element, 1)?)?;
             out.push((first, second));
@@ -251,13 +211,15 @@ impl Runtime {
         let (evidence_value, evidence_kind) = args[1];
         let (grant_value, grant_kind) = args[2];
         let question_kind = self.list_shape(questions_kind)?.1;
-        let mut questions = Vec::new();
-        for item in self.list_values(questions_value, questions_kind)? {
+        let question_values = self.list_values(questions_value, questions_kind)?;
+        let mut questions = self.vector(question_values.len())?;
+        for item in question_values {
             questions.push(self.decision_question(item, question_kind)?);
         }
         let item_kind = self.list_shape(evidence_kind)?.1;
-        let mut evidence = Vec::new();
-        for item in self.list_values(evidence_value, evidence_kind)? {
+        let evidence_values = self.list_values(evidence_value, evidence_kind)?;
+        let mut evidence = self.vector(evidence_values.len())?;
+        for item in evidence_values {
             evidence.push(self.decision_evidence(item, item_kind)?);
         }
         let provider =
@@ -417,25 +379,186 @@ impl Runtime {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::image_header;
-
+mod image_tests {
+    use super::*;
+    const BYTES: u32 = RECORD_KIND_BASE;
+    const NAT: u32 = RECORD_KIND_BASE + 1;
+    const IMAGE: u32 = RECORD_KIND_BASE + 2;
+    const FORMAT: u32 = VARIANT_KIND_BASE;
+    const ISSUE: u32 = VARIANT_KIND_BASE + 1;
+    const OUTCOME: u32 = VARIANT_KIND_BASE + 2;
+    const PNG: &[u8] = include_bytes!("../../rava-media/tests/fixtures/images/square.png");
+    fn setup() -> Runtime {
+        let mut r = Runtime::default();
+        for (kind, name, fields) in [
+            (BYTES, "Bytes", vec![("_storage", 2)]),
+            (NAT, "Nat", vec![("value", 0)]),
+            (
+                IMAGE,
+                "Rava.Decisions.Image",
+                vec![
+                    ("format", FORMAT),
+                    ("width", NAT),
+                    ("height", NAT),
+                    ("bytes", BYTES),
+                ],
+            ),
+        ] {
+            r.schema_begin(kind, fields.len()).unwrap();
+            for c in name.chars() {
+                r.schema_name(kind, None, c as u32).unwrap();
+            }
+            for (i, (field, ty)) in fields.iter().enumerate() {
+                r.schema_field(kind, i, *ty).unwrap();
+                for c in field.chars() {
+                    r.schema_name(kind, Some(i), c as u32).unwrap();
+                }
+            }
+            r.type_role(
+                kind,
+                if kind == BYTES {
+                    33
+                } else if kind == NAT {
+                    6
+                } else {
+                    0
+                },
+            )
+            .unwrap();
+            for c in name.chars() {
+                r.type_label(kind, c as u32).unwrap();
+            }
+        }
+        for (kind, name, role, cases) in [
+            (
+                FORMAT,
+                "Rava.Decisions.ImageFormat",
+                0,
+                vec![
+                    ("Png", NO_PAYLOAD),
+                    ("Jpeg", NO_PAYLOAD),
+                    ("Gif", NO_PAYLOAD),
+                    ("Webp", NO_PAYLOAD),
+                ],
+            ),
+            (
+                ISSUE,
+                "Rava.Decisions.ImageIssue",
+                0,
+                vec![
+                    ("UnsupportedFormat", NO_PAYLOAD),
+                    ("Damaged", NO_PAYLOAD),
+                    ("TooLarge", NO_PAYLOAD),
+                ],
+            ),
+            (
+                OUTCOME,
+                "Outcome of (Rava.Decisions.Image) because (Rava.Decisions.ImageIssue)",
+                2,
+                vec![("Perfect", IMAGE), ("Imperfect", ISSUE)],
+            ),
+        ] {
+            r.variant_schema_begin(kind, cases.len()).unwrap();
+            for c in name.split_whitespace().next().unwrap().chars() {
+                r.variant_schema_name(kind, None, c as u32).unwrap();
+            }
+            for (i, (case, ty)) in cases.iter().enumerate() {
+                r.variant_schema_case(kind, i, *ty).unwrap();
+                for c in case.chars() {
+                    r.variant_schema_name(kind, Some(i), c as u32).unwrap();
+                }
+            }
+            r.type_role(kind, role).unwrap();
+            for c in name.chars() {
+                r.type_label(kind, c as u32).unwrap();
+            }
+        }
+        for (kind, name, symbol_kind) in [
+            (IMAGE, "Image", rava_source::identity::SymbolKind::Record),
+            (
+                FORMAT,
+                "ImageFormat",
+                rava_source::identity::SymbolKind::Variant,
+            ),
+            (
+                ISSUE,
+                "ImageIssue",
+                rava_source::identity::SymbolKind::Variant,
+            ),
+        ] {
+            let declaration = rava_source::identity::SymbolKey {
+                module: rava_source::identity::ModuleIdentity::Standard {
+                    bundle_digest: rava_stdlib::BUNDLE_DIGEST.into(),
+                    domain: "Rava.Decisions".into(),
+                },
+                kind: symbol_kind,
+                name: vec![name.into()],
+            };
+            r.type_nominal(
+                kind,
+                rava_core::NominalIdentity {
+                    declaration: declaration.clone(),
+                    arguments: vec![],
+                    public: true,
+                },
+            )
+            .unwrap();
+            r.type_form(
+                kind,
+                rava_source::identity::InlineType::Named {
+                    declaration,
+                    arguments: vec![],
+                    opaque: false,
+                },
+                None,
+            )
+            .unwrap();
+        }
+        r.seal_schemas().unwrap();
+        r.enter().unwrap();
+        r
+    }
     #[test]
-    fn image_headers_give_format_and_size() {
-        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
-        png.extend_from_slice(&640u32.to_be_bytes());
-        png.extend_from_slice(&480u32.to_be_bytes());
-        assert_eq!(image_header(&png), Ok((0, 640, 480)));
-        let mut gif = b"GIF89a".to_vec();
-        gif.extend_from_slice(&[0x20, 0x03, 0x58, 0x02]);
-        assert_eq!(image_header(&gif), Ok((2, 800, 600)));
-        let jpeg = [
-            0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xC0, 0x00, 0x11, 0x08, 0x01,
-            0xE0, 0x02, 0x80,
+    fn checked_images_share_bytes_survive_transfer_and_release_their_charge() {
+        let mut r = setup();
+        let bytes = r.wrapped_bytes(BYTES, PNG).unwrap();
+        let result = r.decode_image(&[(bytes, BYTES)], OUTCOME).unwrap();
+        let image = r.variant_payload(result, OUTCOME, 0, IMAGE).unwrap();
+        assert_eq!(r.rf(image, IMAGE, 3).unwrap(), bytes);
+        let checked = r.decision_image(image, IMAGE).unwrap();
+        assert!(std::sync::Arc::ptr_eq(
+            checked.encoded(),
+            &r.byte_buffers[&bytes]
+        ));
+        let snapshot = r.snapshot(&[(image, IMAGE)], usize::MAX).unwrap();
+        let mut child = setup();
+        let imported = child.import_snapshot(&snapshot, image, IMAGE).unwrap();
+        assert_eq!(child.decision_image(imported, IMAGE).unwrap(), checked);
+        child.leave(0, 2).unwrap();
+        assert!(child.image_values.is_empty());
+        assert_eq!(child.charged_bytes(), 0);
+        r.leave(0, 2).unwrap();
+        assert!(r.image_values.is_empty());
+        assert!(r.byte_buffers.is_empty());
+        assert_eq!(r.charged_bytes(), 0);
+    }
+    #[test]
+    fn image_bytes_cannot_be_substituted_after_validation() {
+        let mut r = setup();
+        let bytes = r.wrapped_bytes(BYTES, PNG).unwrap();
+        let result = r.decode_image(&[(bytes, BYTES)], OUTCOME).unwrap();
+        let image = r.variant_payload(result, OUTCOME, 0, IMAGE).unwrap();
+        let different = r.wrapped_bytes(BYTES, PNG).unwrap();
+        let fields = [
+            r.rf(image, IMAGE, 0).unwrap(),
+            r.rf(image, IMAGE, 1).unwrap(),
+            r.rf(image, IMAGE, 2).unwrap(),
+            different,
         ];
-        assert_eq!(image_header(&jpeg), Ok((1, 640, 480)));
-        assert_eq!(image_header(b"not an image"), Err("UnsupportedFormat"));
-        assert_eq!(image_header(b"\x89PNG\r\n\x1a\n"), Err("Damaged"));
-        assert_eq!(image_header(b""), Err("Damaged"));
+        let forged = r.build_record(IMAGE, &fields).unwrap();
+        assert!(r.decision_image(forged, IMAGE).is_err());
+        r.image_values
+            .insert(forged, r.image_values[&image].clone());
+        assert!(r.decision_image(forged, IMAGE).is_err());
     }
 }

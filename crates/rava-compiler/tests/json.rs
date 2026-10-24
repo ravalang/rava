@@ -31,7 +31,7 @@ fn exact_literals_and_render_order() {
 fn holes_and_closed_reason_family() {
     assert_eq!(
         run(r#"def main() ret String =
-  let s be "${unbound} $$ \"\n"
+  let s be "$${unbound} $$$$ \"\n"
   let i be -42
   let b be true
   let j be json"""[null]"""

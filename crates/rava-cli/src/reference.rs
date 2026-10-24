@@ -15,6 +15,7 @@ pub(super) fn config() -> Result<Config, ConfigurationError> {
         c.runtime.steps = Some(positive("RAVA_MAX_STEPS", u64::MAX)?);
     }
     c.audio = rava_reference::AudioLimits::from_lookup(positive)?;
+    c.images = rava_reference::ImageLimits::from_lookup(positive)?;
     c.tasks = rava_reference::TaskLimits::from_lookup(positive)?;
     c.services = rava_reference::ServiceLimits::from_lookup(positive)?;
     c.budgets = rava_reference::Budgets::from_lookup(positive)?;

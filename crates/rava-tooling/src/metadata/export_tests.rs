@@ -272,7 +272,7 @@ fn metadata_admitted_standard_arguments_alias_and_string_authorship_survive_publ
     assert_eq!(strings.len(), 46);
     assert!(strings.iter().all(|o| o["completeness"] == "complete"));
     let results = export.check_examples(&mut examples::PackageExamples::new(&package));
-    assert_eq!(results.len(), 67); // Every String and Arguments example.
+    assert_eq!(results.len(), 71); // Every example of the four imported modules.
     for result in results {
         assert_eq!(
             result.status,

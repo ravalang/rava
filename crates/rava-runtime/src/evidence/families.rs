@@ -1030,7 +1030,7 @@ mod tests {
                 assert_eq!(actual["fields"], row["fields"], "{name}");
             }
         }
-        assert_eq!((variants, cases, records), (31, 113, 4));
+        assert_eq!((variants, cases, records), (31, 117, 4));
         assert_eq!(
             FAMILIES
                 .iter()
@@ -1047,7 +1047,7 @@ mod tests {
                     0
                 })
                 .sum::<usize>(),
-            125
+            129
         );
         assert_eq!(
             FAMILIES

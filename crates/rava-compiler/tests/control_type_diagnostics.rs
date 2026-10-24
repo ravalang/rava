@@ -162,7 +162,7 @@ fn inference_and_constraints_offer_only_applicable_guidance() {
         "where T supports equality"
     );
     let (_, d) = failure(
-        "def main() ret Int =\n  let value be \"a\" plus \"b\"\n  return 0\n",
+        "def main() ret Int =\n  let value be true plus false\n  return 0\n",
         Reason::ArithmeticOperands,
     );
     assert!(d.message.contains("plus"));

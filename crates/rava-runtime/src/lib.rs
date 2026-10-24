@@ -96,6 +96,7 @@ fn generation() -> Option<u32> {
 }
 pub use budgets::Budgets;
 pub use rava_media::AudioLimits;
+pub use rava_media::images::ImageLimits;
 pub use rava_services::intelligence::ServiceLimits;
 pub const MAX_STRING_BYTES: usize = 1_048_576;
 #[derive(Clone, Copy, Debug)]
@@ -245,6 +246,8 @@ pub struct Runtime {
     byte_buffers: std::collections::BTreeMap<u64, std::sync::Arc<[u8]>>,
     audio_values: std::collections::BTreeMap<u64, rava_media::Audio>,
     audio_limits: AudioLimits,
+    image_values: std::collections::BTreeMap<u64, rava_media::images::Image>,
+    image_limits: ImageLimits,
     service_limits: ServiceLimits,
     native_initialized: bool,
     native_host_installed: bool,
@@ -381,6 +384,8 @@ impl Runtime {
             byte_buffers: Default::default(),
             audio_values: Default::default(),
             audio_limits: AudioLimits::default(),
+            image_values: Default::default(),
+            image_limits: ImageLimits::default(),
             service_limits: ServiceLimits::default(),
             native_initialized: false,
             native_host_installed: false,
@@ -963,6 +968,9 @@ impl Runtime {
         }
         if self.provider_handles.remove(&handle).is_some() {
             self.charged_bytes -= 64;
+        }
+        if self.image_values.remove(&handle).is_some() {
+            self.charged_bytes -= 256;
         }
         if self.audio_values.remove(&handle).is_some() {
             self.charged_bytes -= 256;
@@ -2114,10 +2122,11 @@ mod abi {
                     ServiceLimits::from_lookup(positive)?,
                     TaskLimits::from_lookup(positive)?,
                     AudioLimits::from_lookup(positive)?,
+                    ImageLimits::from_lookup(positive)?,
                     Budgets::from_lookup(positive)?,
                 ))
             };
-        let (limits, heap_budget, service_limits, task_limits, audio_limits, budgets) =
+        let (limits, heap_budget, service_limits, task_limits, audio_limits, image_limits, budgets) =
             configure().unwrap_or_else(|error| fail(error.into(), "E_HOST_RUNTIME", 70));
         with(|r| {
             if !r.frames.is_empty() {
@@ -2130,6 +2139,7 @@ mod abi {
             r.service_limits = service_limits;
             r.task_limits = task_limits;
             r.audio_limits = audio_limits;
+            r.image_limits = image_limits;
             Ok(())
         });
     }

@@ -1,5 +1,6 @@
 //! Pure, bounded media validation. Encoded storage is immutable and shared.
 pub mod evidence;
+pub mod images;
 mod preflight;
 use sha2::{Digest, Sha256};
 use std::sync::Arc;

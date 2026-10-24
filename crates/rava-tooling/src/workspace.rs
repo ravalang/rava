@@ -589,11 +589,7 @@ impl Analysis {
                 if let Some(example) = docs.example {
                     // A test-shaped example, `return (call …) == (value)`, is shown as the call
                     // and what it gives.
-                    let shown = example.lines().find_map(|line| {
-                        let body = line.trim().strip_prefix("return (")?.strip_suffix(')')?;
-                        let (call, value) = body.split_once(") == (")?;
-                        call.starts_with("call ").then(|| (call.to_owned(), value.to_owned()))
-                    });
+                    let shown = example.lines().find_map(|line| test_shaped(line.trim()));
                     match shown {
                         Some((call, value)) => {
                             text.push_str("\n\n**Example**\n\n```rava\n");
@@ -653,6 +649,39 @@ impl Analysis {
             "targetSelectionRange": range,
         }])
     }
+}
+
+/// `return (call …) == value` or `return (call …) is value`, the shape most library examples
+/// take, read as the call and the value it gives.
+fn test_shaped(line: &str) -> Option<(String, String)> {
+    let rest = line.strip_prefix("return (call ")?;
+    let mut depth = 1usize;
+    let mut end = None;
+    for (at, ch) in rest.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    end = Some(at);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let end = end?;
+    let call = format!("call {}", &rest[..end]);
+    let tail = rest[end + 1..].trim_start();
+    let value = tail
+        .strip_prefix("==")
+        .or_else(|| tail.strip_prefix("is "))?
+        .trim();
+    let value = value
+        .strip_prefix('(')
+        .and_then(|v| v.strip_suffix(')'))
+        .unwrap_or(value);
+    Some((call, value.to_owned()))
 }
 
 pub struct ToolingWorkspace {
@@ -1204,5 +1233,24 @@ impl ToolingWorkspace {
             }
         }
         Ok(self.cache.finish(uri, key, result))
+    }
+}
+
+#[cfg(test)]
+mod example_tests {
+    #[test]
+    fn test_shaped_examples_read_as_a_call_and_its_value() {
+        assert_eq!(
+            super::test_shaped(r#"return (call Strings.trim whitespace(from: " a ")) == ("a")"#),
+            Some((
+                r#"call Strings.trim whitespace(from: " a ")"#.into(),
+                r#""a""#.into()
+            ))
+        );
+        assert_eq!(
+            super::test_shaped(r#"return (call Binary.encode hex(from: call encode utf8(from: ""), lettercase: Binary.HexCase.Lower)) == """#),
+            Some((r#"call Binary.encode hex(from: call encode utf8(from: ""), lettercase: Binary.HexCase.Lower)"#.into(), r#""""#.into()))
+        );
+        assert_eq!(super::test_shaped("return true"), None);
     }
 }
