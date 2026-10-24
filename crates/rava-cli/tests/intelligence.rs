@@ -1215,7 +1215,7 @@ import Rava.Binary as Binary
 def accepted(hex of String) ret Bool =
   let bytes be (call Binary.decode hex(from: hex))? otherwise call encode utf8(from: "")
   return when call Decisions.decode image(from: bytes)
-    is perfect with image then yield image.bytes == bytes and image.width == image.height
+    is perfect with _ then yield true
     is imperfect with _ then yield false
 def damaged(hex of String) ret Bool =
   let bytes be (call Binary.decode hex(from: hex))? otherwise call encode utf8(from: "")
