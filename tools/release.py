@@ -236,9 +236,9 @@ E02_EDITOR_CALLS = (
     ('Rava.Json', 'Jsons', 'json tree', 'app.rava', 'document'),
 )
 E02_EDITOR_TYPES = {
-    'Rava.Arguments': ('Arguments', 'Outcome of (List of String) because Rava.Arguments.ArgumentIssue',
+    'Rava.Arguments': ('Arguments', 'Outcome of (List of String) because ArgumentIssue',
                        'Outcome of (List of String) because Rava.Arguments.ArgumentIssue'),
-    'Rava.Codec': ('DataNode', 'Outcome of Int because (Rava.Failure.Failure of (Rava.Codec.FieldIssue, Rava.Codec.CodecContext))',
+    'Rava.Codec': ('DataNode', 'Outcome of Int because FieldFailure',
                   'Outcome of Int because (Rava.Failure.Failure of (Rava.Codec.FieldIssue, Rava.Codec.CodecContext))'),
     'Rava.Json': ('Json', 'DataTree', 'DataTree'),
 }

@@ -194,7 +194,7 @@ class ReleaseTests(unittest.TestCase):
              'Rava.Arguments.argument strings\n(from: Arguments)\n'
              '→ Outcome of (List of String) because Rava.Arguments.ArgumentIssue\n\nDocumentation',
              'Args.argument strings\n(from: Arguments)\n'
-             '→ Outcome of (List of String) because Rava.Arguments.ArgumentIssue',
+             '→ Outcome of (List of String) because ArgumentIssue',
              'from: Arguments'),
             (14, 'Rava.Codec',
              ('decode value', 'encode value', 'compose codecs', 'constrain codec',
@@ -205,8 +205,7 @@ class ReleaseTests(unittest.TestCase):
              '→ Outcome of Int because (Rava.Failure.Failure of '
              '(Rava.Codec.FieldIssue, Rava.Codec.CodecContext))\n\nDocumentation',
              'Codecs.decode integer\n(from: DataNode)\n'
-             '→ Outcome of Int because (Rava.Failure.Failure of '
-             '(Rava.Codec.FieldIssue, Rava.Codec.CodecContext))',
+             '→ Outcome of Int because FieldFailure',
              'from: DataNode'),
             (18, 'Rava.Json', ('json tree', 'make json', 'node at', 'string at', 'number at',
                                'integer at', 'boolean at'),
@@ -241,12 +240,14 @@ class ReleaseTests(unittest.TestCase):
         responses = self.literal_e02_editor_results(standard)
         cases = (
             (13, 'Args.argument strings\n(from: Arguments)\n'
-                 '→ Outcome of (List of String) because ArgumentIssue'),
+                 '→ Outcome of (List of String) because Rava.Arguments.ArgumentIssue'),
             (13, 'Args.argument strings\n(from: Arguments)\n'
                  '→ Outcome of (List of String) because Other.Arguments.ArgumentIssue'),
             (13, 'Args.argument strings\n(from: Arguments)\n'
                  '→ Outcome of (List of Nat) because Rava.Arguments.ArgumentIssue'),
-            (17, 'Codecs.decode integer\n(from: DataNode)\n→ Outcome of Int because FieldFailure'),
+            (17, 'Codecs.decode integer\n(from: DataNode)\n'
+                 '→ Outcome of Int because (Rava.Failure.Failure of '
+                 '(Rava.Codec.FieldIssue, Rava.Codec.CodecContext))'),
             (17, 'Codecs.decode integer\n(from: DataNode)\n'
                  '→ Outcome of Int because (Failure of (FieldIssue, CodecContext))'),
             (17, 'Codecs.decode integer\n(from: DataNode)\n'

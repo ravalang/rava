@@ -125,17 +125,27 @@ def report(using notes of FileRead) ret Outcome of String because ReportIssue re
 `? otherwise replacement` keeps going with a replacement instead of failing: the value when the step is a perfect Outcome or a present Option, and the replacement otherwise. The replacement is evaluated only when it is used.
 
 ```rava
-let label be (call decode utf8(from: bytes))? otherwise "?"
-let first be (extract first from values)? otherwise 0
-let closed be (call Console.close console reader(reader: reader))? otherwise ()
+import Rava.Console as Console
+import Rava.IO as IO
+
+def label(from bytes of Bytes) ret String =
+  return (call decode utf8(from: bytes))? otherwise "?"
+
+def first value(in values of List of Int) ret Int =
+  return (extract first from values)? otherwise 0
+
+def finish reading(reader of IO.Reader of (Console.ConsoleIssue, Console.ConsoleIssue))
+    ret Unit requires [Console] =
+  return (call Console.close console reader(reader: reader))? otherwise ()
 ```
 
 An arm whose body is one `yield` or `return` can stay on the arm's line, which keeps small matches short:
 
 ```rava
-return when result
-  is perfect with value then yield value
-  is imperfect with reason then yield 42
+def value or default(from result of Outcome of Int because String) ret Int =
+  return when result
+    is perfect with value then yield value
+    is imperfect with reason then yield 42
 ```
 
 A full match remains the form for arms that do real work, and for a value with an indented block of its own, which starts on the next line under `then`.

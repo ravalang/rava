@@ -41,7 +41,10 @@ A question the model declines comes back as a `Declined` answer; the rest of the
 succeeds. `probability of`, `choice of` and `score of` read an answer by its question's name:
 
 ```rava
-let chosen be (call Decisions.choice of(name: "subject", in: decided.answers))? otherwise "unknown"
+import Rava.Decisions as Decisions
+
+def chosen subject(from decided of Decisions.Decisions) ret String =
+  return (call Decisions.choice of(name: "subject", in: decided.answers))? otherwise "unknown"
 ```
 
 ## Evidence and images
