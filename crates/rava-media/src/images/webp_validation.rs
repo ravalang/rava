@@ -185,14 +185,13 @@ pub(super) fn validate(bytes: &[u8], limits: &ImageLimits) -> Result<Admission, 
     if frames == 0 || pending_alpha || (animated && !anim_control) {
         return Err(Damaged);
     }
-    if let Some(flags) = flags {
-        if (flags & 32 != 0) != icc
+    if let Some(flags) = flags
+        && ((flags & 32 != 0) != icc
             || (flags & 8 != 0) != exif
             || (flags & 4 != 0) != xmp
-            || (seen_alpha && flags & 16 == 0)
-        {
-            return Err(Damaged);
-        }
+            || (seen_alpha && flags & 16 == 0))
+    {
+        return Err(Damaged);
     }
     if frames > limits.frames {
         return Err(TooLarge);
