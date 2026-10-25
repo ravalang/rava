@@ -7468,7 +7468,7 @@
     {
       "producer": "crates/rava-compiler/src/elaboration/check/expressions.rs::general_expression",
       "constructors": 1,
-      "sha256": "e832005936d8e5ffeb720d13d16d40cef37fba048a039ca7bb5398db0fcb8dba"
+      "sha256": "3a907fd6f0f70f12f871469374de251662d76210ce0aa4adbe1276f229efc1f5"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/check.rs::callable",

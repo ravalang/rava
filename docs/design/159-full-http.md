@@ -307,3 +307,11 @@ Other independent product checks keep their two-worker concurrency and existing 
 The bridge validator still compares the complete expected descriptor for equality. Its
 failure message reports the mismatch without printing both full descriptors for each deliberate
 mutation; the failed mutation tests produced almost a gigabyte of duplicated output.
+
+## Complete-library concept metadata
+
+The expanded standard library needs more than 1 MiB for its combined concept facts and
+retained source ownership. Concept verification has a distinct 2 MiB metadata allowance,
+checked before indexes are built. Record schemas retain their separate 1 MiB allowance.
+The complete configured-library fixture exercises admission and execution across every
+bundled module; oversized concept names and lowering recipes still exercise refusal.

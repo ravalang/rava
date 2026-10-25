@@ -17,6 +17,9 @@ pub use safety::{derive_layout_safety, derive_schema_safety};
 pub mod templates;
 mod verify;
 
+/// Bounded storage for concept facts and their retained source ownership.
+pub const MAX_CONCEPT_METADATA_BYTES: usize = 2 * 1024 * 1024;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MemberAccess {
     Public,

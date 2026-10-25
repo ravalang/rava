@@ -1,5 +1,5 @@
 use super::*;
-use crate::{MAX_SCHEMA_BYTES, MAX_SEMANTIC_FACTS, TypeRole};
+use crate::{MAX_SEMANTIC_FACTS, TypeRole};
 use rava_source::{
     Span,
     identity::{ModuleIdentity, SymbolKind},
@@ -17,10 +17,10 @@ fn reserve(bytes: &mut usize, amount: usize) -> Result<(), VerificationError> {
     *bytes = bytes
         .checked_add(amount)
         .ok_or_else(|| err(V::ConceptBudgetExceeded))?;
-    if *bytes > MAX_SCHEMA_BYTES {
+    if *bytes > MAX_CONCEPT_METADATA_BYTES {
         return Err(err(V::ConceptBudgetExceeded).budget(
             "concept metadata bytes",
-            MAX_SCHEMA_BYTES,
+            MAX_CONCEPT_METADATA_BYTES,
             *bytes,
         ));
     }

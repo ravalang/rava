@@ -269,6 +269,7 @@ fn configured_packages_admit_every_bundled_module_of_their_language() {
     for profile in [
         rava_core::LanguageProfile::V0_1,
         rava_core::LanguageProfile::V0_2,
+        rava_core::LanguageProfile::V0_3,
     ] {
         let modules = domains
             .iter()

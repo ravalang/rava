@@ -305,6 +305,7 @@ fn serialized_signatures_exactly_match_the_closed_core_bridge() {
         .chain(rava_core::console::OPERATIONS)
         .chain(rava_core::httpclient::OPERATIONS)
         .chain(rava_core::httpserver::OPERATIONS)
+        .chain(std::iter::once(&rava_core::httpserver::SERVE))
         .chain(rava_core::database::OPERATIONS)
         .chain(rava_core::time::OPERATIONS)
         .chain(rava_core::texts::OPERATIONS)

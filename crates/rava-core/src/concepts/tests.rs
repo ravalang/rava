@@ -883,7 +883,7 @@ fn display_names_cannot_grant_catalog_semantics_and_budgets_precede_indexes() {
     };
     f.expect(V::ConceptSourceTypeMismatch);
     let mut f = Fixture::new(false);
-    f.input.source_concepts[0].members[0].name = "a".repeat(crate::MAX_SCHEMA_BYTES);
+    f.input.source_concepts[0].members[0].name = "a".repeat(MAX_CONCEPT_METADATA_BYTES);
     f.expect(V::ConceptBudgetExceeded);
 }
 
@@ -1760,12 +1760,12 @@ fn neutral_lowering_keeps_public_access_and_cannot_open_work_regions() {
 fn lowering_recipe_metadata_has_preflight_limits() {
     for kind in [
         LoweringKind::Prelude {
-            operation: "x".repeat(crate::MAX_SCHEMA_BYTES),
+            operation: "x".repeat(MAX_CONCEPT_METADATA_BYTES),
         },
         LoweringKind::RuleCheck {
             rule: key("Owner", SymbolKind::Rule, &["positive"]),
             fingerprint: "1".repeat(64),
-            label: "x".repeat(crate::MAX_SCHEMA_BYTES),
+            label: "x".repeat(MAX_CONCEPT_METADATA_BYTES),
             case: 1,
             must: true,
         },
