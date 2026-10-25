@@ -1,0 +1,84 @@
+domain Cafe
+import Rava.HttpClient as Client
+import Rava.HttpServer as Server
+
+public type Endpoint is either
+  Home
+  or Menu
+  or Health
+  or Echo
+
+def answer(
+    request request of Server.Request,
+    with routes of Server.RouteTable of (Endpoint)
+)
+    ret Server.Response =
+  return when call Server.route(of: request, in: routes)
+    is imperfect with _ then
+      yield call Server.text response(content: "Invalid request", status: 400)
+    is perfect with routed then
+      yield when routed
+        is Server.Routed.Respond with response then yield response
+        is Server.Routed.Matched with matched then
+          yield when matched.name
+            is Endpoint.Home then
+              yield (
+                call Server.html response(
+                  content: html"""<main><h1>Rava café</h1><p>A native Rava HTTP server.</p><ul><li>Espresso · 900 AOA</li><li>Cortado · 1200 AOA</li><li>Tea · 700 AOA</li></ul><p>GET /api/menu for JSON. GET /api/health for server status.</p><p>POST JSON to /api/echo to receive the same checked document.</p></main>""",
+                  status: 200
+                )
+              )? otherwise call Server.text response(
+                content: "Response construction failed",
+                status: 500
+              )
+            is Endpoint.Menu then
+              yield (
+                call Server.json response(
+                  content: json"""{"currency":"AOA","drinks":[{"name":"Espresso","price":900},{"name":"Cortado","price":1200},{"name":"Tea","price":700}]}""",
+                  status: 200
+                )
+              )? otherwise call Server.text response(
+                content: "Response construction failed",
+                status: 500
+              )
+            is Endpoint.Health then
+              yield (
+                call Server.json response(content: json"""{"status":"ready"}""", status: 200)
+              )? otherwise call Server.text response(
+                content: "Response construction failed",
+                status: 500
+              )
+            is Endpoint.Echo then
+              yield when call Server.json body(of: request)
+                is perfect with document then
+                  yield (
+                    call Server.json response(content: document, status: 200)
+                  )? otherwise call Server.text response(
+                    content: "Response construction failed",
+                    status: 500
+                  )
+                is imperfect with _ then
+                  yield (
+                    call Server.json response(
+                      content: json"""{"error":"Expected a UTF-8 JSON document"}""",
+                      status: 400
+                    )
+                  )? otherwise call Server.text response(
+                    content: "Response construction failed",
+                    status: 500
+                  )
+
+def main(on listener of Server.HttpListener)
+    ret Outcome of Server.ServeReport because Server.ServerIssue
+    requires [Network] =
+  let routes be (
+    call Server.routes(
+      from: [
+        Server.Route { method: Client.Method.Get, path: "/", name: Endpoint.Home },
+        Server.Route { method: Client.Method.Get, path: "/api/menu", name: Endpoint.Menu },
+        Server.Route { method: Client.Method.Get, path: "/api/health", name: Endpoint.Health },
+        Server.Route { method: Client.Method.Post, path: "/api/echo", name: Endpoint.Echo }
+      ]
+    )
+  )?
+  return call Server.serve(on: listener, with: routes, handling: function answer)

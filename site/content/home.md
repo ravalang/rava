@@ -12,7 +12,7 @@ Rava is experimental. It is maintained by ravalang, and no support or response t
 - **Read the language.** The [specification](/spec/latest/) defines the syntax and semantics
   through numbered rules.
 - **Look up the library.** The [library reference](/docs/latest/library/) documents every function
-  of the 28 bundled modules, with checked examples.
+  of the 29 bundled modules, with checked examples.
 - **Follow the guides.** The [documentation](/docs/latest/) shows working programs and commands.
 - **Learn from the beginning.** The [tutorial](/learn/) starts with what a program is.
 - **Install it.** The [installer](/install/) puts the current release candidate on a Mac with

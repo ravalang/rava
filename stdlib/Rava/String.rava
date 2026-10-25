@@ -2,11 +2,11 @@ domain Rava.String
 
 public type ScalarRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type GraphemeRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type NormalizationForm is either
   NFC
@@ -16,16 +16,16 @@ public type NormalizationForm is either
 
 public type ReversedStringRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type OutsideStringRange has
   start of Index
-  until of Index
-  length of Nat
+  and until of Index
+  and length of Nat
 
 public type OutsideStringSearch has
   start of Index
-  length of Nat
+  and length of Nat
 
 public type StringRangeIssue is either
   ReversedRange with ReversedStringRange
@@ -351,7 +351,12 @@ public def grapheme at(in value of String, at index of Index)
 ## import Rava.String as Strings
 ##
 ## def main() ret Bool =
-##   return (call Strings.slice scalars(from: "éx", range: Strings.ScalarRange {start: call index(value: 1), until: call index(value: 2)})) == (perfect with "́")
+##   return (
+##     call Strings.slice scalars(
+##       from: "éx",
+##       range: Strings.ScalarRange { start: call index(value: 1), until: call index(value: 2) }
+##     )
+##   ) == (perfect with "́")
 ## ```
 public def slice scalars(from value of String, range of ScalarRange)
     ret Outcome of String because StringRangeIssue =
@@ -402,7 +407,12 @@ public def slice scalars(from value of String, range of ScalarRange)
 ## import Rava.String as Strings
 ##
 ## def main() ret Bool =
-##   return (call Strings.slice graphemes(from: "éx", range: Strings.GraphemeRange {start: call index(value: 1), until: call index(value: 2)})) == (perfect with "x")
+##   return (
+##     call Strings.slice graphemes(
+##       from: "éx",
+##       range: Strings.GraphemeRange { start: call index(value: 1), until: call index(value: 2) }
+##     )
+##   ) == (perfect with "x")
 ## ```
 public def slice graphemes(from value of String, range of GraphemeRange)
     ret Outcome of String because StringRangeIssue =
@@ -653,7 +663,14 @@ public def words(of value of String) ret List of String =
 ## import Rava.String as Strings
 ##
 ## def main() ret Bool =
-##   return (call Strings.find substring(in: "banana", matching: "ana", starting: call index(value: 0))) == (perfect with present with Strings.ScalarRange {start: call index(value: 1), until: call index(value: 4)})
+##   return (
+##     call Strings.find substring(in: "banana", matching: "ana", starting: call index(value: 0))
+##   ) == (
+##     perfect with present with Strings.ScalarRange {
+##       start: call index(value: 1),
+##       until: call index(value: 4)
+##     }
+##   )
 ## ```
 public def find substring(
     in value of String,
@@ -1851,11 +1868,18 @@ public def equal ignoring case(left of String, right of String) ret Bool =
 ## import Rava.String as Strings
 ##
 ## def main() ret Bool =
-##   return when call Strings.find ignoring case(in: "Hello World", matching: "WORLD", starting: call index(value: 0))
+##   return when call Strings.find ignoring case(
+##     in: "Hello World",
+##     matching: "WORLD",
+##     starting: call index(value: 0)
+##   )
 ##     is perfect with found then
 ##       yield when found
 ##         is present with range then
-##           yield range == Strings.ScalarRange {start: call index(value: 6), until: call index(value: 11)}
+##           yield range == Strings.ScalarRange {
+##             start: call index(value: 6),
+##             until: call index(value: 11)
+##           }
 ##         is absent then
 ##           yield false
 ##     is imperfect with _ then
@@ -2201,7 +2225,9 @@ public def parse number(from text of String)
 ## import Rava.String as Strings
 ##
 ## def main() ret Bool =
-##   return (call Strings.render integer(value: -255, base: Strings.NumberBase.Hexadecimal)) == ("-0xff")
+##   return (
+##     call Strings.render integer(value: -255, base: Strings.NumberBase.Hexadecimal)
+##   ) == ("-0xff")
 ## ```
 public def render integer(value of Int, base of NumberBase) ret String =
   return call _rava_string_render_integer(value: value, base: base)
@@ -2403,7 +2429,9 @@ public def render decimal(value of Number, places of Nat)
 ## import Rava.String as Strings
 ##
 ## def main() ret Bool =
-##   return (call Strings.render strings(in: ["hello", "two words", "say \"hi\""])) == ("[\"hello\", \"two words\", \"say \\\"hi\\\"\"]")
+##   return (
+##     call Strings.render strings(in: ["hello", "two words", "say \"hi\""])
+##   ) == ("[\"hello\", \"two words\", \"say \\\"hi\\\"\"]")
 ## ```
 public def render strings(in values of List of String) ret String =
   return call _rava_string_render_strings(in: values)

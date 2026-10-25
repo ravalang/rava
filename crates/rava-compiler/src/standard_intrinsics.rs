@@ -221,6 +221,7 @@ pub(crate) struct StandardIntrinsic {
 pub(crate) fn operations(domain: &str) -> &'static [Operation] {
     match domain {
         "Rava.String" => rava_core::strings::OPERATIONS,
+        "Rava.Summary" => rava_core::summaries::OPERATIONS,
         "Rava.Text" => rava_core::texts::OPERATIONS,
         "Rava.List" => rava_core::lists::OPERATIONS,
         "Rava.Statistics" => rava_core::statistics::OPERATIONS,

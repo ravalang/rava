@@ -22,18 +22,18 @@ public type HttpAction is either
 
 public type Request has
   method of Method
-  url of Url.Url
-  headers of List of Http.Header
-  body of Bytes
+  and url of Url.Url
+  and headers of List of Http.Header
+  and body of Bytes
 
 public type ReceivedHeader has
   name of Http.HeaderName
-  value of Bytes
+  and value of Bytes
 
 public type Response has
   status of Nat
-  headers of List of ReceivedHeader
-  body of Bytes
+  and headers of List of ReceivedHeader
+  and body of Bytes
 
 public type UploadReceipt has
   sent of Nat
@@ -67,8 +67,8 @@ public type HttpIssue is either
 
 public type StreamedResponse has
   status of Nat
-  headers of List of ReceivedHeader
-  body of IO.Reader of (HttpIssue, HttpIssue)
+  and headers of List of ReceivedHeader
+  and body of IO.Reader of (HttpIssue, HttpIssue)
 
 public type Upload has
   body of IO.Writer of (HttpIssue, UploadReceipt, HttpIssue)
@@ -117,7 +117,9 @@ public alias HttpFailure to Failures.Failure of (HttpIssue, HttpContext)
 ## import Rava.HttpClient as HttpClient
 ## import Rava.IO as IO
 ##
-## def example(request of HttpClient.Request, using grant of HttpClient.HttpGrant) ret Outcome of HttpClient.Response because HttpClient.HttpFailure requires [Network] =
+## def example(request of HttpClient.Request, using grant of HttpClient.HttpGrant)
+##     ret Outcome of HttpClient.Response because HttpClient.HttpFailure
+##     requires [Network] =
 ##   return call HttpClient.send request(request: request, using: grant, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -167,7 +169,9 @@ public def send request(
 ## import Rava.HttpClient as HttpClient
 ## import Rava.IO as IO
 ##
-## def example(request of HttpClient.Request, using grant of HttpClient.HttpGrant) ret Outcome of HttpClient.StreamedResponse because HttpClient.HttpFailure requires [Network] =
+## def example(request of HttpClient.Request, using grant of HttpClient.HttpGrant)
+##     ret Outcome of HttpClient.StreamedResponse because HttpClient.HttpFailure
+##     requires [Network] =
 ##   return call HttpClient.open response(request: request, using: grant, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -217,8 +221,15 @@ public def open response(
 ## import Rava.HttpClient as HttpClient
 ## import Rava.IO as IO
 ##
-## def example(request of HttpClient.Request, using grant of HttpClient.HttpGrant) ret Outcome of HttpClient.Upload because HttpClient.HttpFailure requires [Network] =
-##   return call HttpClient.open upload(request: request, length: absent, using: grant, wait: IO.Wait.Unbounded)
+## def example(request of HttpClient.Request, using grant of HttpClient.HttpGrant)
+##     ret Outcome of HttpClient.Upload because HttpClient.HttpFailure
+##     requires [Network] =
+##   return call HttpClient.open upload(
+##     request: request,
+##     length: absent,
+##     using: grant,
+##     wait: IO.Wait.Unbounded
+##   )
 ##
 ## def main() ret Bool =
 ##   return true
@@ -273,7 +284,9 @@ public def open upload(
 ## import Rava.HttpClient as HttpClient
 ## import Rava.IO as IO
 ##
-## def example(upload of HttpClient.Upload) ret Outcome of HttpClient.StreamedResponse because HttpClient.HttpFailure requires [Network] =
+## def example(upload of HttpClient.Upload)
+##     ret Outcome of HttpClient.StreamedResponse because HttpClient.HttpFailure
+##     requires [Network] =
 ##   return call HttpClient.finish upload(upload: upload, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -319,8 +332,13 @@ public def finish upload(upload of Upload, wait of IO.Wait)
 ## import Rava.HttpClient as HttpClient
 ## import Rava.Url as Urls
 ##
-## def example(response of HttpClient.Response, from url of Urls.Url) ret Option of Urls.Url =
-##   return call HttpClient.redirect target(status: response.status, headers: response.headers, from: url)
+## def example(response of HttpClient.Response, from url of Urls.Url)
+##     ret Option of Urls.Url =
+##   return call HttpClient.redirect target(
+##     status: response.status,
+##     headers: response.headers,
+##     from: url
+##   )
 ##
 ## def main() ret Bool =
 ##   return true
@@ -368,7 +386,12 @@ public def redirect target(
 ## import Rava.HttpClient as HttpClient
 ## import Rava.IO as IO
 ##
-## def example(from reader of IO.Reader of (HttpClient.HttpIssue, HttpClient.HttpIssue)) ret Outcome of (Option of Bytes) because IO.ReadFailure of (HttpClient.HttpIssue) requires [Network] =
+## def example(
+##     from reader of IO.Reader of (HttpClient.HttpIssue, HttpClient.HttpIssue)
+## )
+##     ret Outcome of (Option of Bytes)
+##         because IO.ReadFailure of (HttpClient.HttpIssue)
+##     requires [Network] =
 ##   return call HttpClient.read from response(from: reader, maximum: 64, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -418,7 +441,9 @@ public def read from response(
 ## import Rava.HttpClient as HttpClient
 ## import Rava.IO as IO
 ##
-## def example(reader of IO.Reader of (HttpClient.HttpIssue, HttpClient.HttpIssue)) ret Outcome of Unit because IO.CloseFailure of (HttpClient.HttpIssue) requires [Network] =
+## def example(reader of IO.Reader of (HttpClient.HttpIssue, HttpClient.HttpIssue))
+##     ret Outcome of Unit because IO.CloseFailure of (HttpClient.HttpIssue)
+##     requires [Network] =
 ##   return call HttpClient.close response reader(reader: reader)
 ##
 ## def main() ret Bool =
@@ -464,7 +489,13 @@ public def close response reader(reader of IO.Reader of (HttpIssue, HttpIssue))
 ## import Rava.HttpClient as HttpClient
 ## import Rava.IO as IO
 ##
-## def example(content of Bytes, to writer of IO.Writer of (HttpClient.HttpIssue, HttpClient.UploadReceipt, HttpClient.HttpIssue)) ret Outcome of IO.WriteProgress because IO.WriteFailure of (HttpClient.HttpIssue) requires [Network] =
+## def example(
+##     content of Bytes,
+##     to writer of IO.Writer of (HttpClient.HttpIssue, HttpClient.UploadReceipt, HttpClient.HttpIssue)
+## )
+##     ret Outcome of IO.WriteProgress
+##         because IO.WriteFailure of (HttpClient.HttpIssue)
+##     requires [Network] =
 ##   return call HttpClient.write to upload(content: content, to: writer, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -514,7 +545,12 @@ public def write to upload(
 ## import Rava.HttpClient as HttpClient
 ## import Rava.IO as IO
 ##
-## def example(writer of IO.Writer of (HttpClient.HttpIssue, HttpClient.UploadReceipt, HttpClient.HttpIssue)) ret Outcome of HttpClient.UploadReceipt because IO.FlushFailure of (HttpClient.HttpIssue, HttpClient.UploadReceipt) requires [Network] =
+## def example(
+##     writer of IO.Writer of (HttpClient.HttpIssue, HttpClient.UploadReceipt, HttpClient.HttpIssue)
+## )
+##     ret Outcome of HttpClient.UploadReceipt
+##         because IO.FlushFailure of (HttpClient.HttpIssue, HttpClient.UploadReceipt)
+##     requires [Network] =
 ##   return call HttpClient.flush upload(writer: writer, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -564,7 +600,9 @@ public def flush upload(
 ## import Rava.HttpClient as HttpClient
 ## import Rava.IO as IO
 ##
-## def example(upload of HttpClient.Upload) ret Outcome of Unit because IO.CloseFailure of (HttpClient.HttpIssue) requires [Network] =
+## def example(upload of HttpClient.Upload)
+##     ret Outcome of Unit because IO.CloseFailure of (HttpClient.HttpIssue)
+##     requires [Network] =
 ##   return call HttpClient.abandon upload(upload: upload)
 ##
 ## def main() ret Bool =
@@ -610,7 +648,9 @@ public def abandon upload(upload of Upload)
 ## import Rava.HttpClient as HttpClient
 ## import Rava.Url as Urls
 ##
-## def example(origins of List of Urls.Url, from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+## def example(origins of List of Urls.Url, from grant of HttpClient.HttpGrant)
+##     ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue
+##     requires [Network] =
 ##   return call HttpClient.narrow http to origins(origins: origins, from: grant)
 ##
 ## def main() ret Bool =
@@ -658,7 +698,9 @@ public def narrow http to origins(
 ## domain HttpClientExampleNarrowHttpToPaths
 ## import Rava.HttpClient as HttpClient
 ##
-## def example(from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+## def example(from grant of HttpClient.HttpGrant)
+##     ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue
+##     requires [Network] =
 ##   return call HttpClient.narrow http to paths(prefixes: ["/v1/"], from: grant)
 ##
 ## def main() ret Bool =
@@ -706,8 +748,14 @@ public def narrow http to paths(
 ## domain HttpClientExampleRestrictHttp
 ## import Rava.HttpClient as HttpClient
 ##
-## def example(from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
-##   return call HttpClient.restrict http(methods: [HttpClient.Method.Get], actions: [HttpClient.HttpAction.Request, HttpClient.HttpAction.ReceiveBody], from: grant)
+## def example(from grant of HttpClient.HttpGrant)
+##     ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue
+##     requires [Network] =
+##   return call HttpClient.restrict http(
+##     methods: [HttpClient.Method.Get],
+##     actions: [HttpClient.HttpAction.Request, HttpClient.HttpAction.ReceiveBody],
+##     from: grant
+##   )
 ##
 ## def main() ret Bool =
 ##   return true
@@ -755,7 +803,9 @@ public def restrict http(
 ## domain HttpClientExampleLimitHttpUploads
 ## import Rava.HttpClient as HttpClient
 ##
-## def example(from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+## def example(from grant of HttpClient.HttpGrant)
+##     ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue
+##     requires [Network] =
 ##   return call HttpClient.limit http uploads(to: 1048576, from: grant)
 ##
 ## def main() ret Bool =
@@ -800,7 +850,9 @@ public def limit http uploads(to total of Nat, from grant of HttpGrant)
 ## domain HttpClientExampleLimitHttpDownloads
 ## import Rava.HttpClient as HttpClient
 ##
-## def example(from grant of HttpClient.HttpGrant) ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue requires [Network] =
+## def example(from grant of HttpClient.HttpGrant)
+##     ret Outcome of HttpClient.HttpGrant because HttpClient.HttpIssue
+##     requires [Network] =
 ##   return call HttpClient.limit http downloads(to: 1048576, from: grant)
 ##
 ## def main() ret Bool =
@@ -813,48 +865,48 @@ public def limit http downloads(to total of Nat, from grant of HttpGrant)
 
 public type CookieLimits has
   cookies of Nat
-  per_domain of Nat
-  cookie_bytes of Nat
-  jar_bytes of Nat
+  and per_domain of Nat
+  and cookie_bytes of Nat
+  and jar_bytes of Nat
 
 public closed type CookieJar has
   storage of Bytes
 
 public type CookieContext has
   site of Url.Url
-  navigation of Bool
+  and navigation of Bool
 
 public type ExchangeOptions has
   follow_redirects of Bool
-  maximum_hops of Nat
-  maximum_bytes of Nat
-  allow_downgrade of Bool
-  cross_origin_headers of (List of (Http.HeaderName))
-  cookies of (Option of (CookieJar))
-  cookie_context of (Option of (CookieContext))
-  decompress of Bool
+  and maximum_hops of Nat
+  and maximum_bytes of Nat
+  and allow_downgrade of Bool
+  and cross_origin_headers of (List of (Http.HeaderName))
+  and cookies of (Option of (CookieJar))
+  and cookie_context of (Option of (CookieContext))
+  and decompress of Bool
 
 public type WireMetadata has
   content_encoding of (List of (Bytes))
-  content_length of (Option of (Nat))
-  encoded_bytes of Nat
-  decoded of Bool
+  and content_length of (Option of (Nat))
+  and encoded_bytes of Nat
+  and decoded of Bool
 
 public type RedirectHop has
   status of Nat
-  from of String
-  destination of String
-  wire of WireMetadata
+  and from of String
+  and destination of String
+  and wire of WireMetadata
 
 public type Exchange has
   response of (Option of (Response))
-  wire of WireMetadata
-  hops of (List of (RedirectHop))
-  cookies of (Option of (CookieJar))
-  ignored_cookies of Nat
-  evicted_cookies of Nat
-  received_bytes of Nat
-  commitment of Commitment
+  and wire of WireMetadata
+  and hops of (List of (RedirectHop))
+  and cookies of (Option of (CookieJar))
+  and ignored_cookies of Nat
+  and evicted_cookies of Nat
+  and received_bytes of Nat
+  and commitment of Commitment
 
 public type CookieJarIssue is either
   InvalidLimits
@@ -902,7 +954,7 @@ public alias ExchangeFailure to Failures.Failure of (ExchangeIssue, Exchange)
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
 public def cookie jar(limits argument0 of CookieLimits)
-  ret (Outcome of CookieJar because CookieJarIssue) =
+    ret (Outcome of CookieJar because CookieJarIssue) =
   return call _rava_httpclient_cookie_jar(limits: argument0)
 
 ## @rava 1
@@ -934,8 +986,7 @@ public def cookie jar(limits argument0 of CookieLimits)
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def cookie jar bytes(of argument0 of CookieJar)
-  ret Bytes =
+public def cookie jar bytes(of argument0 of CookieJar) ret Bytes =
   return call _rava_httpclient_cookie_jar_bytes(of: argument0)
 
 ## @rava 1
@@ -968,7 +1019,7 @@ public def cookie jar bytes(of argument0 of CookieJar)
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
 public def read cookie jar(from argument0 of Bytes)
-  ret (Outcome of CookieJar because CookieJarIssue) =
+    ret (Outcome of CookieJar because CookieJarIssue) =
   return call _rava_httpclient_read_cookie_jar(from: argument0)
 
 ## @rava 1
@@ -1000,8 +1051,11 @@ public def read cookie jar(from argument0 of Bytes)
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def merge cookie jars(left argument0 of CookieJar, right argument1 of CookieJar)
-  ret CookieJar =
+public def merge cookie jars(
+    left argument0 of CookieJar,
+    right argument1 of CookieJar
+)
+    ret CookieJar =
   return call _rava_httpclient_merge_cookie_jars(left: argument0, right: argument1)
 
 ## @rava 1
@@ -1033,10 +1087,20 @@ public def merge cookie jars(left argument0 of CookieJar, right argument1 of Coo
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def send exchange(request argument0 of Request, options argument1 of ExchangeOptions, using argument2 of HttpGrant, wait argument3 of IO.Wait)
-  ret (Outcome of Exchange because (Failures.Failure of (ExchangeIssue, Exchange)))
-  requires [Network] =
-  return call _rava_httpclient_send_exchange(request: argument0, options: argument1, using: argument2, wait: argument3)
+public def send exchange(
+    request argument0 of Request,
+    options argument1 of ExchangeOptions,
+    using argument2 of HttpGrant,
+    wait argument3 of IO.Wait
+)
+    ret (Outcome of Exchange because (Failures.Failure of (ExchangeIssue, Exchange)))
+    requires [Network] =
+  return call _rava_httpclient_send_exchange(
+    request: argument0,
+    options: argument1,
+    using: argument2,
+    wait: argument3
+  )
 
 ## @rava 1
 ## Default cookie limits.
@@ -1068,7 +1132,7 @@ public def send exchange(request argument0 of Request, options argument1 of Exch
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
 public def default cookie limits() ret CookieLimits =
-  return CookieLimits {cookies: 300, per_domain: 50, cookie_bytes: 4096, jar_bytes: 1048576}
+  return CookieLimits { cookies: 300, per_domain: 50, cookie_bytes: 4096, jar_bytes: 1048576 }
 
 ## @rava 1
 ## Exchange options.
@@ -1099,5 +1163,18 @@ public def default cookie limits() ret CookieLimits =
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def exchange options(follow redirects of Bool, cookies jar of Option of CookieJar) ret ExchangeOptions =
-  return ExchangeOptions {follow_redirects: redirects, maximum_hops: 10, maximum_bytes: 16777216, allow_downgrade: false, cross_origin_headers: [], cookies: jar, cookie_context: absent, decompress: true}
+public def exchange options(
+    follow redirects of Bool,
+    cookies jar of Option of CookieJar
+)
+    ret ExchangeOptions =
+  return ExchangeOptions {
+    follow_redirects: redirects,
+    maximum_hops: 10,
+    maximum_bytes: 16777216,
+    allow_downgrade: false,
+    cross_origin_headers: [],
+    cookies: jar,
+    cookie_context: absent,
+    decompress: true
+  }

@@ -601,16 +601,14 @@ impl Runtime {
                     }
                     let list = self.variant(value, kind)?;
                     if list.case == 0 {
-                        append(&mut out, "}")?;
+                        append(&mut out, if first { "}" } else { " }" })?;
                     } else {
                         let link_kind = self.payload_kind(kind, 1)?;
                         let link =
                             self.record(list.payload.ok_or(RuntimeError::InvalidKind)?, link_kind)?;
                         let element_kind = self.field_kind(link_kind, 0)?;
                         let element = link.fields[0].ok_or(RuntimeError::InvalidKind)?;
-                        if !first {
-                            append(&mut out, ", ")?;
-                        }
+                        append(&mut out, if first { " " } else { ", " })?;
                         work.push(Part::CarrierTail(
                             link.fields[1].ok_or(RuntimeError::InvalidKind)?,
                             kind,
@@ -751,9 +749,9 @@ impl Runtime {
                             append(
                                 &mut out,
                                 if self.role(kind) == 9 {
-                                    "set{"
+                                    "set {"
                                 } else {
-                                    "dictionary{"
+                                    "dictionary {"
                                 },
                             )?;
                             work.push(Part::CarrierTail(

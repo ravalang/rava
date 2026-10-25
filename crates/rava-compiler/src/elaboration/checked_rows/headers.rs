@@ -42,11 +42,59 @@ pub(in crate::elaboration) struct CheckedNoun {
 #[derive(Clone)]
 pub(in crate::elaboration) struct CheckedMembersHeader {
     pub(in crate::elaboration) subject: Ty,
-    pub(in crate::elaboration) function: usize,
-    pub(in crate::elaboration) signature: Signature,
+    pub(in crate::elaboration) selector: CheckedMembersSelector,
     pub(in crate::elaboration) name_span: Span,
     pub(in crate::elaboration) declaration_span: Span,
 }
 
+#[derive(Clone)]
+pub(in crate::elaboration) enum CheckedMembersSelector {
+    Function {
+        function: usize,
+        signature: Signature,
+    },
+    Field {
+        name: String,
+        collection: Ty,
+    },
+}
+impl CheckedMembersSelector {
+    pub(in crate::elaboration) fn collection(&self) -> &Ty {
+        match self {
+            Self::Function { signature, .. } => &signature.result,
+            Self::Field { collection, .. } => collection,
+        }
+    }
+    pub(in crate::elaboration::checked_rows) fn add_storage(
+        &self,
+        size: &mut super::storage::RetainedSize<'_>,
+    ) -> Result<(), Diagnostic> {
+        match self {
+            Self::Function { signature, .. } => {
+                super::typed_storage::add_signature(signature, size)
+            }
+            Self::Field { name, collection } => {
+                size.text(name)?;
+                super::typed_storage::add_type(collection, size)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+impl CheckedMembersHeader {
+    pub(in crate::elaboration) fn function(&self) -> usize {
+        let CheckedMembersSelector::Function { function, .. } = &self.selector else {
+            panic!("function selector expected")
+        };
+        *function
+    }
+    pub(in crate::elaboration) fn signature(&self) -> &Signature {
+        let CheckedMembersSelector::Function { signature, .. } = &self.selector else {
+            panic!("function selector expected")
+        };
+        signature
+    }
+}
 #[cfg(test)]
 mod tests;

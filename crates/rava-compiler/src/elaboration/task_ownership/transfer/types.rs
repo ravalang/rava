@@ -2359,7 +2359,7 @@ mod tests {
     use rava_source::{SourceSnapshot, diagnostic::FactValue};
     use std::mem::align_of;
 
-    const RECORDS: &str = "domain App\npublic closed type Box with any T, Unused has\n  item of T\n  next of Option of (Box of (T, Unused))\n  tail of Cell of (Int)\npublic type Phantom with any T, U has\n  item of T\npublic type Outer with any T, U has\n  inner of Phantom of (T, U)\ntype ParentOnly has\n  private hidden of Cell of (Int)\ntype Choice with any T is either\n  Ready\n  or More with T\nrule positive for Int =\n  it > 0\npublic def carry with any T, U(first of T, second of U) ret T =\n  return first\npublic def other with any T, U(first of T, second of U) ret U =\n  return second\npublic def mono() ret Int =\n  return 42\n";
+    const RECORDS: &str = "domain App\npublic closed type Box with any T, Unused has\n  item of T\n  and next of Option of (Box of (T, Unused))\n  and tail of Cell of (Int)\npublic type Phantom with any T, U has\n  item of T\npublic type Outer with any T, U has\n  inner of Phantom of (T, U)\ntype ParentOnly has\n  private hidden of Cell of (Int)\ntype Choice with any T is either\n  Ready\n  or More with T\nrule positive for Int =\n  it > 0\npublic def carry with any T, U(first of T, second of U) ret T =\n  return first\npublic def other with any T, U(first of T, second of U) ret U =\n  return second\npublic def mono() ret Int =\n  return 42\n";
     const TASK_MAX_WORK: usize = MAX_WORK;
     const TASK_MAX_METADATA: usize = crate::package::interface::admission::MAXIMUM;
     const GENERICS: &str = "domain App\npublic def carry with any T, U(first of T, second of U) ret T =\n  return first\npublic def mono() ret Int =\n  return 42\n";
@@ -4114,7 +4114,7 @@ mod tests {
 
     #[test]
     fn an_external_ancestor_cut_cannot_publish_an_empty_sibling_proof() {
-        let text = "domain App\ntype A has\n  b of B\n  cell of Cell of (Int)\ntype B has\n  a of A\npublic def mono() ret Int =\n  return 42\n";
+        let text = "domain App\ntype A has\n  b of B\n  and cell of Cell of (Int)\ntype B has\n  a of A\npublic def mono() ret Int =\n  return 42\n";
         local(text, |view, source, retained| {
             let function = function(view, "mono");
             let incoming = empty_facts(function);
@@ -4152,8 +4152,8 @@ mod tests {
 
     #[test]
     fn cold_repeated_closed_service_shapes_keep_full_traversal_fact_parity() {
-        let text = "domain App\ntype Details has\n  first of Int\n  second of String\n  third of Option of (String)\ntype Summary has\n  first of Details\n  second of Details\ntype ServiceIssue is either\n  Missing with String\n  or Invalid with String\npublic def mono() ret Int =\n  return 42\n";
-        let repeated = "domain App\ntype Details has\n  first of Int\n  second of String\n  third of Option of (String)\ntype Summary has\n  first of Details\n  second of Details\n  third of Details\n  fourth of Details\n  fifth of Details\n  sixth of Details\ntype ServiceIssue is either\n  Missing with String\n  or Invalid with String\npublic def mono() ret Int =\n  return 42\n";
+        let text = "domain App\ntype Details has\n  first of Int\n  and second of String\n  and third of Option of (String)\ntype Summary has\n  first of Details\n  and second of Details\ntype ServiceIssue is either\n  Missing with String\n  or Invalid with String\npublic def mono() ret Int =\n  return 42\n";
+        let repeated = "domain App\ntype Details has\n  first of Int\n  and second of String\n  and third of Option of (String)\ntype Summary has\n  first of Details\n  and second of Details\n  and third of Details\n  and fourth of Details\n  and fifth of Details\n  and sixth of Details\ntype ServiceIssue is either\n  Missing with String\n  or Invalid with String\npublic def mono() ret Int =\n  return 42\n";
         for (text, cheaper) in [(text, false), (repeated, true)] {
             local(text, |view, source, retained| {
                 let caller = function(view, "mono");
@@ -4289,7 +4289,7 @@ mod tests {
 
     #[test]
     fn completed_early_empty_proofs_do_not_hide_a_malformed_late_signature() {
-        let text = "domain App\ntype Safe has\n  item of Int\ntype Holder has\n  first of Safe\n  late of Int\npublic def mono() ret Int =\n  return 42\n";
+        let text = "domain App\ntype Safe has\n  item of Int\ntype Holder has\n  first of Safe\n  and late of Int\npublic def mono() ret Int =\n  return 42\n";
         local(text, |view, source, retained| {
             let mut checker = view.checker().clone();
             let name = nominal(view, "Holder");

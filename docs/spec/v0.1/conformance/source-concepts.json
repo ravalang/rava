@@ -4,11 +4,11 @@
     "accepted": true
   },
   {
-    "source": "type Account has\n  private of Int\n  private private of Int\n  supports of String\n  public of Int\n  private score of Number\nclosed type Hidden has\n  private of Int\n  supports of String\n  public of Int\ndef closed(private of Int, supports of Int, equality of Int, order of Int, using amount of Int) ret Int =\n  return private\ndef function() ret Int =\n  return 1\n",
+    "source": "type Account has\n  private of Int\n  and private private of Int\n  and supports of String\n  and public of Int\n  and private score of Number\nclosed type Hidden has\n  private of Int\n  and supports of String\n  and public of Int\ndef closed(private of Int, supports of Int, equality of Int, order of Int, using amount of Int) ret Int =\n  return private\ndef function() ret Int =\n  return 1\n",
     "accepted": true
   },
   {
-    "source": "for Box\n  supports order using function box key\nBox supports equality using function `box with key`\npublic closed type Box with any T has\n  value of T\n  next of Option of Box of (T)\nclosed type Tree with any T is either\n  Leaf with T\n  or Branch with List of Tree of (T)\n  supports equality using function tree key\n",
+    "source": "for Box\n  supports order using function box key\nBox supports equality using function `box with key`\npublic closed type Box with any T has\n  value of T\n  and next of Option of Box of (T)\nclosed type Tree with any T is either\n  Leaf with T\n  or Branch with List of Tree of (T)\n  supports equality using function tree key\n",
     "accepted": true
   },
   {
@@ -101,6 +101,18 @@
   },
   {
     "source": "Day supports hash using function day key\n",
+    "accepted": false
+  },
+  {
+    "source": "type Contact has\n  name of String\n  and private note of String\n",
+    "accepted": true
+  },
+  {
+    "source": "type Contact has\n  name of String\n  note of String\n",
+    "accepted": false
+  },
+  {
+    "source": "type Contact has\n  and name of String\n",
     "accepted": false
   }
 ]

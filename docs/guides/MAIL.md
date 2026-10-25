@@ -15,7 +15,8 @@ The complete programs are in `examples/mail`. The pure `inspect.rava` example bu
 `report.rava` takes structured Text, creates its HTML representation and UTF-8 attachment, and sends the resulting email. Its `deliver prepared` function returns the original EmailDocument together with MailIssue when sending fails. A caller can retain the prepared content for review or a separately chosen retry.
 
 ```rava
-def prepare report(from content of Text) ret Outcome of EmailDocument because MailIssue =
+def prepare report(from content of Text)
+    ret Outcome of EmailDocument because MailIssue =
   let page be html"""<article><h1>Meeting report</h1><p>${content}</p></article>"""
   let attachment be call mail attachment(
     name: "report.txt",
@@ -23,8 +24,10 @@ def prepare report(from content of Text) ret Outcome of EmailDocument because Ma
     type: "text/plain"
   )?
   return call make email(
-    subject: "Meeting report", body: content,
-    html: present with page, attachments: [attachment]
+    subject: "Meeting report",
+    body: content,
+    html: present with page,
+    attachments: [attachment]
   )
 ```
 

@@ -6,7 +6,7 @@ fn existing_declarations_have_ordinary_representation_and_no_associations() {
     let source = sources
         .add(
             "ordinary.rava",
-            b"public type Account has\n  private of Int\n  supports of String\ntype Choice is either\n  First\n  or Second with Account\ndef closed(private of Int) ret Int =\n  return private\n",
+            b"public type Account has\n  private of Int\n  and supports of String\ntype Choice is either\n  First\n  or Second with Account\ndef closed(private of Int) ret Int =\n  return private\n",
             SourceLimit { max_bytes: 4096 },
         )
         .unwrap();
@@ -83,7 +83,7 @@ fn placements_keep_exact_original_targets_keys_modifiers_and_source_order() {
 
 #[test]
 fn contextual_member_names_and_private_modifiers_remain_distinct() {
-    let text = "type Account has\n  private of Int\n  private private of Int\n  supports of String\n  public of Int\n  private score of Number\nclosed type Hidden has\n  private of Int\n  supports of String\n  public of Int\ndef closed(private of Int, supports of Int, equality of Int, order of Int, using amount of Int) ret Int =\n  return private\ndef function() ret Int =\n  return 1\n";
+    let text = "type Account has\n  private of Int\n  and private private of Int\n  and supports of String\n  and public of Int\n  and private score of Number\nclosed type Hidden has\n  private of Int\n  and supports of String\n  and public of Int\ndef closed(private of Int, supports of Int, equality of Int, order of Int, using amount of Int) ret Int =\n  return private\ndef function() ret Int =\n  return 1\n";
     let module = rava_syntax::parse(&source(text)).unwrap();
     let fields = &module.records[0].fields;
     assert!(fields[0].private_span.is_none());
@@ -103,7 +103,7 @@ fn contextual_member_names_and_private_modifiers_remain_distinct() {
 
 #[test]
 fn generic_recursive_types_and_forward_external_clauses_parse() {
-    let text = "for Box\n  supports order using function box key\nBox supports equality using function `box with key`\npublic closed type Box with any T has\n  value of T\n  next of Option of Box of (T)\nclosed type Tree with any T is either\n  Leaf with T\n  or Branch with List of Tree of (T)\n  supports equality using function tree key\n";
+    let text = "for Box\n  supports order using function box key\nBox supports equality using function `box with key`\npublic closed type Box with any T has\n  value of T\n  and next of Option of Box of (T)\nclosed type Tree with any T is either\n  Leaf with T\n  or Branch with List of Tree of (T)\n  supports equality using function tree key\n";
     let module = rava_syntax::parse(&source(text)).unwrap();
     assert_eq!(module.records[0].generics.len(), 1);
     assert_eq!(module.variants[0].generics.len(), 1);
@@ -182,14 +182,14 @@ fn recovery_retains_following_new_declaration_forms() {
 #[test]
 fn clauses_do_not_consume_a_member_slot() {
     let fields = (0..128)
-        .map(|n| format!("  field{n} of Int\n"))
+        .map(|n| format!("  {}field{n} of Int\n", if n == 0 { "" } else { "and " }))
         .collect::<String>();
     let text =
         format!("closed type Many has\n{fields}  supports equality using function many key\n");
     let parsed = rava_syntax::parse(&source(&text)).unwrap();
     assert_eq!(parsed.records[0].fields.len(), 128);
     assert_eq!(parsed.comparisons.len(), 1);
-    let extra = format!("closed type Many has\n{fields}  extra of Int\n");
+    let extra = format!("closed type Many has\n{fields}  and extra of Int\n");
     assert_eq!(
         rava_syntax::parse(&source(&extra)).unwrap_err()[0].code,
         "E_LIMIT"

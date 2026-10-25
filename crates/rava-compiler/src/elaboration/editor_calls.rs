@@ -477,7 +477,15 @@ impl EditorReceivers {
         let parameters = sig
             .parameters
             .iter()
-            .map(|(label, ty)| Some((label.clone(), display(&mut checker.solver, ty, callee)?)))
+            .map(|(label, ty)| {
+                Some((
+                    label.clone(),
+                    crate::editor::parameter_display(
+                        &display(&mut checker.solver, ty, callee)?,
+                        sig.origins.defaults.get(label),
+                    ),
+                ))
+            })
             .collect::<Option<Vec<_>>>()?;
         let result = display(&mut checker.solver, &sig.result, callee)?;
         let expected = active
@@ -1019,5 +1027,30 @@ mod tests {
             .unwrap();
         assert_eq!(response.candidates[0].1, Compatibility::Unknown);
         assert!(context.calls.lock().unwrap().results.len() <= MAX_CALLS);
+    }
+
+    #[test]
+    fn default_arguments_are_shown_without_changing_expected_editor_types() {
+        let text = "def answer(value of Int default 42) ret Int =\n  return value\ndef main() ret Int =\n  return call answer(value: )\n";
+        let source = SourceStore::default()
+            .add("defaults.rava", text.as_bytes(), SourceLimit::default())
+            .unwrap();
+        let module = ast::parse_for_editor(&source).module;
+        let start = text.find("call answer").unwrap() + 5;
+        let at = text.find("value: )").unwrap() + 7;
+        let context = EditorReceivers::new(module, &Default::default()).unwrap();
+        let response = context
+            .call_assistance(
+                source.span(start..start + 6).unwrap(),
+                source.span(at..at).unwrap(),
+                Some("value"),
+                &[],
+            )
+            .unwrap();
+        assert_eq!(
+            response.parameters,
+            [("value".into(), "Int default 42".into())]
+        );
+        assert_eq!(response.expected.as_deref(), Some("Int"));
     }
 }

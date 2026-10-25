@@ -88,7 +88,7 @@ pub(in crate::elaboration) struct ImportedNoun {
 #[derive(Clone)]
 pub(in crate::elaboration) struct ImportedMembers {
     pub(in crate::elaboration) original: ImportedOriginal,
-    pub(in crate::elaboration) selector: SymbolKey,
+    pub(in crate::elaboration) selector: Option<SymbolKey>,
     pub(in crate::elaboration) checked: CheckedMembersHeader,
 }
 
@@ -215,16 +215,17 @@ impl ImportedHeaderState {
         } in members
         {
             add_original(original, size)?;
-            calls_storage::add_key(selector, size)?;
+            if let Some(selector) = selector {
+                calls_storage::add_key(selector, size)?;
+            }
             let CheckedMembersHeader {
                 subject,
-                function: _,
-                signature,
+                selector,
                 name_span: _,
                 declaration_span: _,
             } = checked;
             typed_storage::add_type(subject, size)?;
-            typed_storage::add_signature(signature, size)?;
+            selector.add_storage(size)?;
         }
         Ok(())
     }

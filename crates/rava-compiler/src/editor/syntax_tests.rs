@@ -2,6 +2,31 @@ use super::*;
 use rava_source::{SourceLimit, SourceStore};
 
 #[test]
+fn default_arguments_display_round_trippable_literal_values() {
+    for (ty, value) in [
+        ("String", r#""$${name}\u{0}\n\"\\""#),
+        ("Text", r#"text"$${name}""#),
+        ("Int", "-3"),
+        ("Number", "+1.5"),
+    ] {
+        let source = SourceStore::default()
+            .add(
+                "defaults.rava",
+                format!("def given(value of {ty} default {value}) ret {ty} =\n  return value\n")
+                    .as_bytes(),
+                SourceLimit::default(),
+            )
+            .unwrap();
+        let module = ast::parse(&source).unwrap();
+        let parameters = &symbols(&module, source.text().len())[0].parameters;
+        assert_eq!(
+            parameters,
+            &[("value".into(), format!("{ty} default {value}"))]
+        );
+    }
+}
+
+#[test]
 fn retained_editor_syntax_requires_exact_borrowed_fragment_owner_and_version() {
     let original = SourceStore::default()
         .add(

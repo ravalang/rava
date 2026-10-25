@@ -64,13 +64,14 @@ fn visit_add_module<'a>(
         name,
         name_span: _,
         ty,
-        function,
-        function_span: _,
+        selector,
+        selector_span: _,
         span: _,
     } in members
     {
         size.text(name)?;
-        size.text(function)?;
+        let (ast::MembersSelector::Function(name) | ast::MembersSelector::Field(name)) = selector;
+        size.text(name)?;
         pending.push(Work::Type(ty), size, true)?;
     }
     size.vector(aliases)?;
@@ -336,11 +337,15 @@ fn visit_function<'a>(
         ty_span: _,
         span: _,
         name_span: _,
+        default,
     } in parameters
     {
         size.text(label)?;
         size.text(name)?;
         pending.push(Work::Type(ty), size, true)?;
+        if let Some(value) = default {
+            pending.push(Work::Expr(value), size, false)?;
+        }
     }
     pending.push(Work::Type(result), size, true)?;
     strings(effects, size)?;

@@ -2,10 +2,16 @@ domain ConsoleHost
 import Rava.Console as Terminal
 import Rava.IO as IO
 
-def read input(using console of Console) ret Bytes requires [FileRead, FileWrite, Network, Console, State] =
+def read input(using console of Console)
+    ret Bytes
+    requires [FileRead, FileWrite, Network, Console, State] =
   return when call Terminal.standard input(using: console)
     is perfect with reader then
-      let result be call Terminal.read from console(from: reader, maximum: 4, wait: IO.Wait.Unbounded)
+      let result be call Terminal.read from console(
+        from: reader,
+        maximum: 4,
+        wait: IO.Wait.Unbounded
+      )
       let closed be call Terminal.close console reader(reader: reader)
       let closed_ok be when closed
         is anything then
@@ -22,7 +28,9 @@ def read input(using console of Console) ret Bytes requires [FileRead, FileWrite
     is anything then
       yield call encode utf8(from: "")
 
-def write content(content of Bytes, errors of Bool, using console of Console) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+def write content(content of Bytes, errors of Bool, using console of Console)
+    ret Bool
+    requires [FileRead, FileWrite, Network, Console, State] =
   let acquired be when errors
     is true then
       yield call Terminal.standard error(using: console)
@@ -30,7 +38,11 @@ def write content(content of Bytes, errors of Bool, using console of Console) re
       yield call Terminal.standard output(using: console)
   return when acquired
     is perfect with writer then
-      let wrote be call Terminal.write to console(content: content, to: writer, wait: IO.Wait.Unbounded)
+      let wrote be call Terminal.write to console(
+        content: content,
+        to: writer,
+        wait: IO.Wait.Unbounded
+      )
       let flushed be call Terminal.flush console writer(writer: writer, wait: IO.Wait.Unbounded)
       let closed be call Terminal.close console writer(writer: writer)
       let flush_ok be when flushed
@@ -51,7 +63,9 @@ def write content(content of Bytes, errors of Bool, using console of Console) re
     is anything then
       yield false
 
-def main(using console of Console) ret Terminal.ExitStatus requires [FileRead, FileWrite, Network, Console, State] =
+def main(using console of Console)
+    ret Terminal.ExitStatus
+    requires [FileRead, FileWrite, Network, Console, State] =
   let info be call Terminal.terminal info(channel: Terminal.Channel.Output, using: console)
   let info_ok be when info
     is perfect with _ then

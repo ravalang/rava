@@ -28,7 +28,7 @@ STANDARD_CLOSURE = STANDARD + ('Rava.Mathematics',)
 LATER = ('Rava.Binary', 'Rava.Bytes', 'Rava.Console', 'Rava.Csv', 'Rava.Database', 'Rava.Decisions',
          'Rava.Environment', 'Rava.Files',
          'Rava.Http', 'Rava.HttpClient', 'Rava.HttpServer', 'Rava.IO', 'Rava.List', 'Rava.Mathematics', 'Rava.Pattern', 'Rava.Random',
-         'Rava.Security', 'Rava.Statistics', 'Rava.Text', 'Rava.Time', 'Rava.Toml', 'Rava.Url', 'Rava.Work')
+         'Rava.Security', 'Rava.Statistics', 'Rava.Summary', 'Rava.Text', 'Rava.Time', 'Rava.Toml', 'Rava.Url', 'Rava.Work')
 OPERATIONS = {
     'Rava.Arguments': ('arguments', 'argument bytes', 'argument strings', 'render issue'),
     'Rava.Codec': ('decode value', 'encode value', 'compose codecs', 'constrain codec',

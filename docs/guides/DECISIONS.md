@@ -15,13 +15,17 @@ def subject(of image of Decisions.Image, using grant of ProviderGrant)
     name: "subject",
     ask: "What is the main subject of the photo?",
     choices: [
-      Decisions.Choice {value: "vehicle", meaning: "A car, van, bus or truck"},
-      Decisions.Choice {value: "animal", meaning: "An animal"},
-      Decisions.Choice {value: "other", meaning: "Anything else"}
+      Decisions.Choice { value: "vehicle", meaning: "A car, van, bus or truck" },
+      Decisions.Choice { value: "animal", meaning: "An animal" },
+      Decisions.Choice { value: "other", meaning: "Anything else" }
     ],
     image: absent
   }
-  return call Decisions.decide(questions: [question], from: [Decisions.Evidence.Picture with image], using: grant)
+  return call Decisions.decide(
+    questions: [question],
+    from: [Decisions.Evidence.Picture with image],
+    using: grant
+  )
 ```
 
 ## Questions

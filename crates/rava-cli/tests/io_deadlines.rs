@@ -225,7 +225,7 @@ fn a_program_cannot_forge_read_or_compare_a_deadline() {
             "def main(clock of Clock) ret Bool requires [Clock] =\n{made}      yield deadline == deadline\n    is imperfect with _ then\n      yield false\n"
         ),
         // A same-spelled project type cannot stand in for the Deadline.
-        "type Deadline has\n  domain of Int\n  instant of Int\ndef main() ret Bool =\n  let fake be IO.Wait.Until with Deadline {domain: 1, instant: 0}\n  return true\n".to_owned(),
+        "type Deadline has\n  domain of Int\n  and instant of Int\ndef main() ret Bool =\n  let fake be IO.Wait.Until with Deadline {domain: 1, instant: 0}\n  return true\n".to_owned(),
     ] {
         let text = format!("{header}{body}");
         assert!(

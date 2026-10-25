@@ -2,40 +2,40 @@ domain MeetingDelivery
 
 type MeetingAnalysis has
   transcript of Transcript
-  summary of Summary
+  and summary of Summary
 
 type PreparedMeeting has
   analysis of MeetingAnalysis
-  document of EmailDocument
-  rendered of String
+  and document of EmailDocument
+  and rendered of String
 
 type SavedMeeting has
   prepared of PreparedMeeting
-  receipt of WriteReceipt
+  and receipt of WriteReceipt
 
 type DeliveredMeeting has
   saved of SavedMeeting
-  delivery of DeliveryReport
+  and delivery of DeliveryReport
 
 type InitializationFailure has
   stage of String
-  issue of InitializationIssue
+  and issue of InitializationIssue
 
 type SummaryFailure has
   transcript of Transcript
-  issue of TextServiceIssue
+  and issue of TextServiceIssue
 
 type DocumentFailure has
   analysis of MeetingAnalysis
-  issue of MailIssue
+  and issue of MailIssue
 
 type PersistenceFailure has
   prepared of PreparedMeeting
-  issue of FileWriteIssue
+  and issue of FileWriteIssue
 
 type DeliveryFailure has
   saved of SavedMeeting
-  issue of MailIssue
+  and issue of MailIssue
 
 type WorkflowIssue is either
   Initialization with InitializationFailure
@@ -50,9 +50,10 @@ type WorkflowIssue is either
   or Delivery with DeliveryFailure
 
 public def prepare delivery(
-  from analysis of MeetingAnalysis,
-  subject subject of String
-) ret Outcome of PreparedMeeting because MailIssue =
+    from analysis of MeetingAnalysis,
+    subject subject of String
+)
+    ret Outcome of PreparedMeeting because MailIssue =
   let content be analysis.summary.content
   let page be html"""<article><h1>${subject}</h1><p>${content}</p></article>"""
   let attachment be call mail attachment(
@@ -73,14 +74,16 @@ public def prepare delivery(
   }
 
 public def process recording(
-  from audio of Audio,
-  using speech of SpeechProvider,
-  through language of TextProvider,
-  to destination of RelativePath,
-  via writer of FileWrite,
-  recipients recipients of List of Recipient,
-  delivery mail of MailProvider
-) ret Outcome of DeliveredMeeting because WorkflowIssue requires [Network, FileWrite] =
+    from audio of Audio,
+    using speech of SpeechProvider,
+    through language of TextProvider,
+    to destination of RelativePath,
+    via writer of FileWrite,
+    recipients recipients of List of Recipient,
+    delivery mail of MailProvider
+)
+    ret Outcome of DeliveredMeeting because WorkflowIssue
+    requires [Network, FileWrite] =
   let transcript be when call transcribe audio(from: audio, using: speech)
     is perfect with value then
       yield value
@@ -94,7 +97,7 @@ public def process recording(
         transcript: transcript,
         issue: issue
       }
-  let analysis be MeetingAnalysis {transcript: transcript, summary: summary}
+  let analysis be MeetingAnalysis { transcript: transcript, summary: summary }
   let prepared be when call prepare delivery(from: analysis, subject: "Meeting report")
     is perfect with value then
       yield value
@@ -115,7 +118,7 @@ public def process recording(
         prepared: prepared,
         issue: issue
       }
-  let saved be SavedMeeting {prepared: prepared, receipt: receipt}
+  let saved be SavedMeeting { prepared: prepared, receipt: receipt }
   let delivery be when call send message(to: recipients, content: prepared.document, using: mail)
     is perfect with value then
       yield value
@@ -124,15 +127,17 @@ public def process recording(
         saved: saved,
         issue: issue
       }
-  return perfect with DeliveredMeeting {saved: saved, delivery: delivery}
+  return perfect with DeliveredMeeting { saved: saved, delivery: delivery }
 
 def main(
-  input reader of FileRead,
-  speech speech_grant of ProviderGrant,
-  language text_grant of ProviderGrant,
-  output writer of FileWrite,
-  delivery mail_grant of ProviderGrant
-) ret Outcome of DeliveredMeeting because WorkflowIssue requires [FileRead, FileWrite, Network] =
+    input reader of FileRead,
+    speech speech_grant of ProviderGrant,
+    language text_grant of ProviderGrant,
+    output writer of FileWrite,
+    delivery mail_grant of ProviderGrant
+)
+    ret Outcome of DeliveredMeeting because WorkflowIssue
+    requires [FileRead, FileWrite, Network] =
   let speech be when call configure speech(using: speech_grant)
     is perfect with value then
       yield value

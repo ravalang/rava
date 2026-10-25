@@ -1,0 +1,48 @@
+domain Application
+import Rava.HttpClient as Client
+import Rava.IO as IO
+import Rava.Url as Url
+
+public type Issue is either
+  InvalidUrl with Url.ParseUrlIssue
+  or InvalidCookies with Client.CookieJarIssue
+  or ExchangeFailed with Client.ExchangeFailure
+  or Decoding with DecodeIssue
+  or NoResponse
+
+def main(using web of Client.HttpGrant)
+    ret Outcome of String because Issue
+    requires [Network] =
+  let url be when call Url.parse url(from: "http://127.0.0.1:8081/api/menu")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with Issue.InvalidUrl with issue
+  let jar be when call Client.cookie jar(limits: call Client.default cookie limits())
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with Issue.InvalidCookies with issue
+  let request be Client.Request {
+    method: Client.Method.Get,
+    url: url,
+    headers: [],
+    body: call encode utf8(from: "")
+  }
+  let options be call Client.exchange options(follow: true, cookies: present with jar)
+  return when call Client.send exchange(
+    request: request,
+    options: options,
+    using: web,
+    wait: IO.Wait.Unbounded
+  )
+    is imperfect with issue then
+      yield imperfect with Issue.ExchangeFailed with issue
+    is perfect with exchange then
+      yield when exchange.response
+        is present with response then
+          yield when call decode utf8(from: response.body)
+            is perfect with text then yield perfect with text
+            is imperfect with issue then yield imperfect with Issue.Decoding with issue
+        is absent then
+          yield imperfect with Issue.NoResponse

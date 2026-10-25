@@ -1,10 +1,10 @@
 type Address has
   city of String
-  postcode of Int
+  and postcode of Int
 
 type Customer has
   name of String
-  address of Address
+  and address of Address
 
 def main() ret Customer =
   let address be Address { postcode: 42, city: "Luanda" }

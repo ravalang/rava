@@ -10,15 +10,15 @@ public closed type Ports with any Item has
 ## A bounded channel: a name of 1 to 64 ASCII characters and positive item and byte capacities.
 public type ChannelPlan has
   name of String
-  maximum_items of Nat
-  maximum_bytes of Nat
+  and maximum_items of Nat
+  and maximum_bytes of Nat
 
 ## @rava 1
 ## One worker: the channels it sends to and receives from, and its work.
 public type WorkerPlan with any Item, Result, Issue has
   sends of List of String
-  receives of List of String
-  work of Function(ports of Ports of (Item)) ret (Outcome of Result because Issue) requires [
+  and receives of List of String
+  and work of Function(ports of Ports of (Item)) ret (Outcome of Result because Issue) requires [
     FileRead,
     FileWrite,
     Network,
@@ -53,7 +53,7 @@ public type SendReceipt has
 ## The directions one close ports call finished and closed.
 public type PortCloseReceipt has
   finished_senders of Nat
-  closed_receivers of Nat
+  and closed_receivers of Nat
 
 ## @rava 1
 ## A worker's position in a report: never started, settled with its own outcome, or interrupted.
@@ -90,9 +90,9 @@ public type WorkStop is either
 ## One channel's counts after settlement; accepted equals delivered plus discarded.
 public type ChannelProgress has
   name of String
-  accepted of Nat
-  delivered of Nat
-  discarded of Nat
+  and accepted of Nat
+  and delivered of Nat
+  and discarded of Nat
 
 ## @rava 1
 ## The worker lifecycle events a report retains.
@@ -107,22 +107,22 @@ public type WorkEventKind is either
 ## One lifecycle event: its sequence number, the worker's position and its kind.
 public type WorkEvent has
   sequence of Nat
-  worker of Index
-  kind of WorkEventKind
+  and worker of Index
+  and kind of WorkEventKind
 
 ## @rava 1
 ## Every worker in input order, every channel's counts, and the last 256 lifecycle events.
 public type WorkReport with any Result, Issue has
   workers of List of (WorkerState of (Result, Issue))
-  channels of List of ChannelProgress
-  recent_events of List of WorkEvent
-  omitted_events of Nat
+  and channels of List of ChannelProgress
+  and recent_events of List of WorkEvent
+  and omitted_events of Nat
 
 ## @rava 1
 ## Why a run stopped, with its report once any worker was admitted.
 public type WorkFailure with any Result, Issue has
   reason of WorkStop
-  progress of Option of (WorkReport of (Result, Issue))
+  and progress of Option of (WorkReport of (Result, Issue))
 
 ## @rava 1
 ## Run fixed workers concurrently, each with its own Ports on the declared channels.
@@ -166,12 +166,25 @@ public type WorkFailure with any Result, Issue has
 ## domain OneWorker
 ## import Rava.IO as IO
 ## import Rava.Work as Work
-## def answer(ports of Work.Ports of (Int)) ret Outcome of Int because Unit requires [Task] =
+## def answer(ports of Work.Ports of (Int))
+##     ret Outcome of Int because Unit
+##     requires [Task] =
 ##   let receipt be call Work.close ports(ports: ports)
 ##   return perfect with 42
-## def main(authority of TaskAuthority) ret Bool requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task, Environment, Secret] =
-##   let plan be Work.WorkerPlan {sends: [], receives: [], work: function answer}
-##   return when call Work.run workers(in: [plan], channels: [], maximum: 1, wait: IO.Wait.Unbounded, using: authority)
+## def main(authority of TaskAuthority)
+##     ret Bool
+##     requires [
+##       FileRead, FileWrite, Network, Clock, Random, Console, State, Task,
+##       Environment, Secret
+##     ] =
+##   let plan be Work.WorkerPlan { sends: [], receives: [], work: function answer }
+##   return when call Work.run workers(
+##     in: [plan],
+##     channels: [],
+##     maximum: 1,
+##     wait: IO.Wait.Unbounded,
+##     using: authority
+##   )
 ##     is perfect with _ then
 ##       yield true
 ##     is imperfect with _ then

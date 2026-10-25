@@ -20,7 +20,7 @@ public type Node has
   next of Option of Node
 public type Duo with any First, Second has
   left of First
-  right of Second
+  and right of Second
 public closed type Box with any A, B has
   value of A
   supports equality using function box key

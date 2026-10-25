@@ -3,6 +3,7 @@ use super::*;
 use serde_json::{Value, json};
 pub(crate) mod admission;
 pub(crate) mod common;
+mod defaults;
 mod legacy;
 mod legacy_lock;
 mod resolved;
@@ -195,7 +196,7 @@ impl Package {
                         })
                         .collect::<Vec<_>>();
                     constraints.sort();
-                    declarations.insert(format!("value:{}",f.name), json!({"kind":"function","identity":f.name,"generics":f.generics.iter().map(|g|&g.name).collect::<Vec<_>>(),"parameters":f.parameters.iter().map(|p|json!({"label":p.label,"type":ty(&p.ty)})).collect::<Vec<_>>(),"result":ty(&f.result),"effects":sorted(&f.effects),"constraints":constraints}));
+                    declarations.insert(format!("value:{}",f.name), json!({"kind":"function","identity":f.name,"generics":f.generics.iter().map(|g|&g.name).collect::<Vec<_>>(),"parameters":f.parameters.iter().map(|p| { let mut value = json!({"label":p.label,"type":ty(&p.ty)}); if let Some(default) = &p.default { value["default"] = serde_json::to_value(defaults::Literal { value: default, calls: None }).expect("checked constant default"); } value }).collect::<Vec<_>>(),"result":ty(&f.result),"effects":sorted(&f.effects),"constraints":constraints}));
                 }
             }
             for r in &m.records {
@@ -235,7 +236,12 @@ impl Package {
                 if n.span.file() == unit.source.file()
                     && unit.ast.public.contains(&format!("members:{}", n.name))
                 {
-                    declarations.insert(format!("members:{}",n.name),json!({"kind":"members","name":n.name,"type":ty(&n.ty),"function":n.function}));
+                    let mut value = json!({"kind":"members","name":n.name,"type":ty(&n.ty)});
+                    match &n.selector {
+                        ast::MembersSelector::Function(name) => value["function"] = json!(name),
+                        ast::MembersSelector::Field(name) => value["field"] = json!(name),
+                    }
+                    declarations.insert(format!("members:{}", n.name), value);
                 }
             }
             let mut pending = BTreeSet::new();

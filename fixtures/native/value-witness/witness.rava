@@ -4,7 +4,7 @@ domain Witness
 ## An exact reading with a label.
 public type Reading has
   value of Int
-  label of String
+  and label of String
 
 ## @rava 1
 ## Why a reading was refused.
@@ -21,7 +21,8 @@ public type Shape is either
 
 ## @rava 1
 ## A reading from a positive value and a nonempty label.
-public def prepare reading(from value of Int, labelled label of String) ret Outcome of Reading because ReadingIssue =
+public def prepare reading(from value of Int, labelled label of String)
+    ret Outcome of Reading because ReadingIssue =
   return call _rava_adapter_prepare_reading(from: value, labelled: label)
 
 ## @rava 1
@@ -46,12 +47,17 @@ public def area(of shape of Shape) ret Number =
 
 ## @rava 1
 ## A count, a position and a flag described in one String.
-public def describe(count of Nat, at position of Position, flag of Bool) ret String =
+public def describe(count of Nat, at position of Position, flag of Bool)
+    ret String =
   return call _rava_adapter_describe(count: count, at: position, flag: flag)
 
 ## @rava 1
 ## The adjustment applied to the value and then to its result, through the adapter.
-public def apply adjustment(to value of Int, using adjustment of Function(value of Int) ret (Outcome of Int because ReadingIssue) requires []) ret Outcome of Int because ReadingIssue =
+public def apply adjustment(
+    to value of Int,
+    using adjustment of Function(value of Int) ret (Outcome of Int because ReadingIssue) requires []
+)
+    ret Outcome of Int because ReadingIssue =
   return call _rava_adapter_apply_adjustment(to: value, using: adjustment)
 
 ## @rava 1

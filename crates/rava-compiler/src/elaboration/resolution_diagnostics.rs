@@ -604,7 +604,7 @@ impl Checker<'_> {
         let supplied = rendered!(p.strings(args.iter().map(|a| a.label.as_str())));
         let mut missing = rendered!(p.vector(accepted.len()));
         for n in &accepted {
-            if !supplied.contains(n) {
+            if !supplied.contains(n) && !sig.origins.defaults.contains_key(n) {
                 missing.push(rendered!(p.text(format_args!("{n}"))));
             }
         }

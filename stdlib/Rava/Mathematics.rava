@@ -12,7 +12,7 @@ public type DivisionPolicy is either
 
 public type IntegerDivision has
   quotient of Int
-  remainder of Int
+  and remainder of Int
 
 public type WholeNumberIssue is either
   FractionalNumber
@@ -498,7 +498,9 @@ public def whole number(value of Number)
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.round to multiple(value: 9.53, multiple: 0.05, mode: RoundingMode.NearestTiesEven)) == (perfect with 9.55)
+##   return (
+##     call Math.round to multiple(value: 9.53, multiple: 0.05, mode: RoundingMode.NearestTiesEven)
+##   ) == (perfect with 9.55)
 ## ```
 public def round to multiple(
     value of Number,
@@ -715,7 +717,13 @@ public def natural product(of left of Nat, and right of Nat) ret Nat =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.divide integers(dividend: -7, divisor: 3, policy: Math.DivisionPolicy.NonNegativeRemainder)) == (perfect with Math.IntegerDivision {quotient: -3, remainder: 2})
+##   return (
+##     call Math.divide integers(
+##       dividend: -7,
+##       divisor: 3,
+##       policy: Math.DivisionPolicy.NonNegativeRemainder
+##     )
+##   ) == (perfect with Math.IntegerDivision { quotient: -3, remainder: 2 })
 ## ```
 public def divide integers(
     dividend of Int,
@@ -1333,7 +1341,14 @@ public def round to integer(value of Number, mode of RoundingMode) ret Int =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate subtract(of: call float(value: 5.0), minus: call float(value: 2.0)))) == (perfect with 3.0)
+##   return (
+##     call Math.exact number(
+##       value: call Math.approximate subtract(
+##         of: call float(value: 5.0),
+##         minus: call float(value: 2.0)
+##       )
+##     )
+##   ) == (perfect with 3.0)
 ## ```
 public def approximate subtract(of left of Float64, minus right of Float64)
     ret Float64 =
@@ -1398,7 +1413,14 @@ public def approximate subtract(of left of Float64, minus right of Float64)
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate multiply(left: call float(value: 3.0), right: call float(value: 4.0)))) == (perfect with 12.0)
+##   return (
+##     call Math.exact number(
+##       value: call Math.approximate multiply(
+##         left: call float(value: 3.0),
+##         right: call float(value: 4.0)
+##       )
+##     )
+##   ) == (perfect with 12.0)
 ## ```
 public def approximate multiply(left of Float64, right of Float64) ret Float64 =
   return call _rava_mathematics_approximate_multiply(left: left, right: right)
@@ -1462,7 +1484,14 @@ public def approximate multiply(left of Float64, right of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate divide(dividend: call float(value: 3.0), divisor: call float(value: 4.0)))) == (perfect with 0.75)
+##   return (
+##     call Math.exact number(
+##       value: call Math.approximate divide(
+##         dividend: call float(value: 3.0),
+##         divisor: call float(value: 4.0)
+##       )
+##     )
+##   ) == (perfect with 0.75)
 ## ```
 public def approximate divide(dividend of Float64, divisor of Float64)
     ret Float64 =
@@ -1527,7 +1556,9 @@ public def approximate divide(dividend of Float64, divisor of Float64)
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate negate(of: call float(value: 2.0)))) == (perfect with -2.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate negate(of: call float(value: 2.0)))
+##   ) == (perfect with -2.0)
 ## ```
 public def approximate negate(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_negate(of: value)
@@ -1591,7 +1622,9 @@ public def approximate negate(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate absolute(of: call float(value: -2.0)))) == (perfect with 2.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate absolute(of: call float(value: -2.0)))
+##   ) == (perfect with 2.0)
 ## ```
 public def approximate absolute(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_absolute(of: value)
@@ -1656,7 +1689,9 @@ public def approximate absolute(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.approximate compare(left: call float(value: 2.0), right: call float(value: 3.0))) == (present with Math.Comparison.Less)
+##   return (
+##     call Math.approximate compare(left: call float(value: 2.0), right: call float(value: 3.0))
+##   ) == (present with Math.Comparison.Less)
 ## ```
 public def approximate compare(left of Float64, right of Float64)
     ret Option of Comparison =
@@ -1791,7 +1826,9 @@ public def exact number(value of Float64)
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate square root(of: call float(value: 4.0)))) == (perfect with 2.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate square root(of: call float(value: 4.0)))
+##   ) == (perfect with 2.0)
 ## ```
 public def approximate square root(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_square_root(of: value)
@@ -1858,7 +1895,9 @@ public def approximate square root(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate cube root(of: call float(value: 8.0)))) == (perfect with 2.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate cube root(of: call float(value: 8.0)))
+##   ) == (perfect with 2.0)
 ## ```
 public def approximate cube root(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_cube_root(of: value)
@@ -1925,7 +1964,9 @@ public def approximate cube root(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate exponential(of: call float(value: 0.0)))) == (perfect with 1.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate exponential(of: call float(value: 0.0)))
+##   ) == (perfect with 1.0)
 ## ```
 public def approximate exponential(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_exponential(of: value)
@@ -1992,7 +2033,11 @@ public def approximate exponential(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate natural logarithm(of: call float(value: 1.0)))) == (perfect with 0.0)
+##   return (
+##     call Math.exact number(
+##       value: call Math.approximate natural logarithm(of: call float(value: 1.0))
+##     )
+##   ) == (perfect with 0.0)
 ## ```
 public def approximate natural logarithm(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_natural_logarithm(of: value)
@@ -2059,7 +2104,11 @@ public def approximate natural logarithm(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate binary logarithm(of: call float(value: 8.0)))) == (perfect with 3.0)
+##   return (
+##     call Math.exact number(
+##       value: call Math.approximate binary logarithm(of: call float(value: 8.0))
+##     )
+##   ) == (perfect with 3.0)
 ## ```
 public def approximate binary logarithm(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_binary_logarithm(of: value)
@@ -2126,7 +2175,11 @@ public def approximate binary logarithm(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate decimal logarithm(of: call float(value: 100.0)))) == (perfect with 2.0)
+##   return (
+##     call Math.exact number(
+##       value: call Math.approximate decimal logarithm(of: call float(value: 100.0))
+##     )
+##   ) == (perfect with 2.0)
 ## ```
 public def approximate decimal logarithm(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_decimal_logarithm(of: value)
@@ -2194,7 +2247,14 @@ public def approximate decimal logarithm(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate power(base: call float(value: 2.0), exponent: call float(value: 3.0)))) == (perfect with 8.0)
+##   return (
+##     call Math.exact number(
+##       value: call Math.approximate power(
+##         base: call float(value: 2.0),
+##         exponent: call float(value: 3.0)
+##       )
+##     )
+##   ) == (perfect with 8.0)
 ## ```
 public def approximate power(base of Float64, exponent of Float64) ret Float64 =
   return call _rava_mathematics_approximate_power(base: base, exponent: exponent)
@@ -2261,7 +2321,9 @@ public def approximate power(base of Float64, exponent of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate sine(of: call float(value: 0.0)))) == (perfect with 0.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate sine(of: call float(value: 0.0)))
+##   ) == (perfect with 0.0)
 ## ```
 public def approximate sine(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_sine(of: value)
@@ -2328,7 +2390,9 @@ public def approximate sine(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate cosine(of: call float(value: 0.0)))) == (perfect with 1.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate cosine(of: call float(value: 0.0)))
+##   ) == (perfect with 1.0)
 ## ```
 public def approximate cosine(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_cosine(of: value)
@@ -2395,7 +2459,9 @@ public def approximate cosine(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate tangent(of: call float(value: 0.0)))) == (perfect with 0.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate tangent(of: call float(value: 0.0)))
+##   ) == (perfect with 0.0)
 ## ```
 public def approximate tangent(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_tangent(of: value)
@@ -2462,7 +2528,9 @@ public def approximate tangent(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate arc sine(of: call float(value: 0.0)))) == (perfect with 0.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate arc sine(of: call float(value: 0.0)))
+##   ) == (perfect with 0.0)
 ## ```
 public def approximate arc sine(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_arc_sine(of: value)
@@ -2529,7 +2597,9 @@ public def approximate arc sine(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate arc cosine(of: call float(value: 1.0)))) == (perfect with 0.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate arc cosine(of: call float(value: 1.0)))
+##   ) == (perfect with 0.0)
 ## ```
 public def approximate arc cosine(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_arc_cosine(of: value)
@@ -2596,7 +2666,9 @@ public def approximate arc cosine(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate arc tangent(of: call float(value: 0.0)))) == (perfect with 0.0)
+##   return (
+##     call Math.exact number(value: call Math.approximate arc tangent(of: call float(value: 0.0)))
+##   ) == (perfect with 0.0)
 ## ```
 public def approximate arc tangent(of value of Float64) ret Float64 =
   return call _rava_mathematics_approximate_arc_tangent(of: value)
@@ -2664,7 +2736,14 @@ public def approximate arc tangent(of value of Float64) ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate arc tangent of ratio(numerator: call float(value: 0.0), denominator: call float(value: 1.0)))) == (perfect with 0.0)
+##   return (
+##     call Math.exact number(
+##       value: call Math.approximate arc tangent of ratio(
+##         numerator: call float(value: 0.0),
+##         denominator: call float(value: 1.0)
+##       )
+##     )
+##   ) == (perfect with 0.0)
 ## ```
 public def approximate arc tangent of ratio(
     numerator top of Float64,
@@ -2739,7 +2818,14 @@ public def approximate arc tangent of ratio(
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Math.approximate hypotenuse(of: call float(value: 3.0), and: call float(value: 4.0)))) == (perfect with 5.0)
+##   return (
+##     call Math.exact number(
+##       value: call Math.approximate hypotenuse(
+##         of: call float(value: 3.0),
+##         and: call float(value: 4.0)
+##       )
+##     )
+##   ) == (perfect with 5.0)
 ## ```
 public def approximate hypotenuse(of left of Float64, and right of Float64)
     ret Float64 =
@@ -2807,7 +2893,12 @@ public def approximate hypotenuse(of left of Float64, and right of Float64)
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.approximate compare(left: call Math.approximate pi(), right: call float(value: 3.141592653589793))) == (present with Math.Comparison.Equal)
+##   return (
+##     call Math.approximate compare(
+##       left: call Math.approximate pi(),
+##       right: call float(value: 3.141592653589793)
+##     )
+##   ) == (present with Math.Comparison.Equal)
 ## ```
 public def approximate pi() ret Float64 =
   return call _rava_mathematics_approximate_pi()
@@ -2874,7 +2965,12 @@ public def approximate pi() ret Float64 =
 ##           yield absent
 ##
 ## def main() ret Bool =
-##   return (call Math.approximate compare(left: call Math.approximate euler number(), right: call float(value: 2.718281828459045))) == (present with Math.Comparison.Equal)
+##   return (
+##     call Math.approximate compare(
+##       left: call Math.approximate euler number(),
+##       right: call float(value: 2.718281828459045)
+##     )
+##   ) == (present with Math.Comparison.Equal)
 ## ```
 public def approximate euler number() ret Float64 =
   return call _rava_mathematics_approximate_euler_number()

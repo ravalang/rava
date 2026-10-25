@@ -1,6 +1,6 @@
 type Member has
   id of Int
-  administrator of Bool
+  and administrator of Bool
 
 type Team has
   members of List of Member

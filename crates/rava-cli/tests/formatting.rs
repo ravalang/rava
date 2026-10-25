@@ -125,7 +125,7 @@ fn stdout_keeps_possessive_type_application_and_unary_sign_spacing() {
     let fixture = Fixture::new();
     let canonical = "type Sale has
   region of String
-  amount of Int
+  and amount of Int
 
 def summarize(group of Group of (String, Sale)) ret Int =
   let total be from group's items as sale
@@ -153,7 +153,7 @@ def sum leaves(in tree of Tree of (Int)) ret Int =
         "loose.rava",
         "type Sale has
   region of String
-  amount of Int
+  and amount of Int
 
 def summarize(group of Group of(String, Sale)) ret Int =
   let total be from group'sitems as sale

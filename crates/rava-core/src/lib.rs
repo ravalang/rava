@@ -38,6 +38,7 @@ pub mod source_ownership;
 pub mod standard;
 pub mod statistics;
 pub mod strings;
+pub mod summaries;
 pub mod texts;
 pub mod time;
 pub mod toml;

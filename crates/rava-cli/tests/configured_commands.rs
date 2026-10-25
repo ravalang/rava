@@ -297,7 +297,7 @@ fn configured_dependency_records_construct_through_their_import_alias() {
     let f = Fixture::new(true, false);
     f.put(
         "lib/library.rava",
-        "domain Library\npublic type Box has\n  value of Int\npublic type Holder with any T has\n  item of T\npublic closed type Token has\n  code of Int\npublic type Envelope has\n  token of Token\n  private stamp of Int\npublic def token(code of Int) ret Token =\n  return Token {code: code}\n",
+        "domain Library\npublic type Box has\n  value of Int\npublic type Holder with any T has\n  item of T\npublic closed type Token has\n  code of Int\npublic type Envelope has\n  token of Token\n  and private stamp of Int\npublic def token(code of Int) ret Token =\n  return Token {code: code}\n",
     );
     f.put(
         "app.rava",

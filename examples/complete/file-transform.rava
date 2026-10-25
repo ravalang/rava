@@ -8,12 +8,11 @@ type TransformIssue is either
 
 type Transformation has
   initial of WriteReceipt
-  replacement of WriteReceipt
+  and replacement of WriteReceipt
 
-def main(
-  input reader of FileRead,
-  output writer of FileWrite
-) ret Outcome of Transformation because TransformIssue requires [FileRead, FileWrite] =
+def main(input reader of FileRead, output writer of FileWrite)
+    ret Outcome of Transformation because TransformIssue
+    requires [FileRead, FileWrite] =
   let source be when call path(value: "input.txt")
     is perfect with value then
       yield value
@@ -46,9 +45,7 @@ def main(
       return imperfect with TransformIssue.Write with issue
   let final be call concatenate(left: content, right: "\nVerified\n")
   let replacement be when call replace file(
-    content: call encode utf8(
-      from: final
-    ),
+    content: call encode utf8(from: final),
     to: destination,
     expected: initial.content_hash,
     using: writer
@@ -57,4 +54,4 @@ def main(
       yield value
     is imperfect with issue then
       return imperfect with TransformIssue.Write with issue
-  return perfect with Transformation {initial: initial, replacement: replacement}
+  return perfect with Transformation { initial: initial, replacement: replacement }

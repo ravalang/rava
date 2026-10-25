@@ -40,7 +40,7 @@ fn symbol<'a>(document: &'a Value, name: &[&str]) -> &'a Value {
 #[test]
 fn metadata_checked_library_without_entry_has_exact_generic_nested_and_alias_rows() {
     let input = source(
-        "domain Library\n## @rava 1\n## A retained alias.\npublic alias Count to Int\npublic type PairBox with any Z, A has\n  second of A\n  first of Z\npublic type Chain with any T is either\n  End\n  or Link with Pair of T and (Chain of (T))\npublic def keep with any Z, A(from item of PairBox of (Z, A)) ret PairBox of (Z, A) =\n  return item\n",
+        "domain Library\n## @rava 1\n## A retained alias.\npublic alias Count to Int\npublic type PairBox with any Z, A has\n  second of A\n  and first of Z\npublic type Chain with any T is either\n  End\n  or Link with Pair of T and (Chain of (T))\npublic def keep with any Z, A(from item of PairBox of (Z, A)) ret PairBox of (Z, A) =\n  return item\n",
     );
     let facts = checked(input.clone(), View::Public);
     let export = export::assemble(&facts, View::Public).unwrap();
@@ -569,7 +569,7 @@ fn named_contract<'a>(document: &'a Value, name: &str) -> &'a Value {
 #[test]
 fn metadata_concepts_public_and_owner_views_preserve_identity_and_filter_layout_closure() {
     let input = source(
-        "domain Models\ntype HiddenDetail has\n  password of String\npublic type Account has\n  name of String\n  private secret of HiddenDetail\npublic closed type Day has\n  ordinal of Int\n  supports order using function day key\ndef day key(from day of Day) ret Int =\n  return day.ordinal\npublic alias Date to Day\n",
+        "domain Models\ntype HiddenDetail has\n  password of String\npublic type Account has\n  name of String\n  and private secret of HiddenDetail\npublic closed type Day has\n  ordinal of Int\n  supports order using function day key\ndef day key(from day of Day) ret Int =\n  return day.ordinal\npublic alias Date to Day\n",
     );
     let local_facts = checked(input.clone(), View::Local);
     assert_eq!(local_facts.key_associations.len(), 1);

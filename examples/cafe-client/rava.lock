@@ -1,0 +1,101 @@
+{
+  "adapters": null,
+  "compiler_profile": "M06-04-tasks",
+  "graph_hash": "fe1016e20c3f5005348367fa764b11a3df59502da5f52e391f90f645aee1764b",
+  "language": "0.0.3",
+  "lock_version": 2,
+  "manifest_hash": "8d538b9c0628d123b9c2faa190c271212937f5d23415e82b2b8aa7a39e1baf95",
+  "modules": {
+    "Application": {
+      "dependency_hash": "7be5598208ff9c9462d216d2aeeb74fab86539d4e497cbd6fd2b2281c1f8dfe7",
+      "imports": {
+        "Client": "Rava.HttpClient",
+        "IO": "Rava.IO",
+        "Url": "Rava.Url"
+      },
+      "interface_hash": "083b8735c7031f8805a2c9573331307f463a9ab76fd0a1170f61d88eefa6e0a0",
+      "path": "application.rava",
+      "source_hash": "55cd09518adb80f48234af5b8d9e8f923d4830322027a4f6a3cf62574ca6ca0b"
+    },
+    "Rava.Failure": {
+      "dependency_hash": "ae00d6ebdfac680deb96f918466cc1435d32cef8a81244403b3e5e71cee78f7e",
+      "imports": {},
+      "interface_hash": "600ad6bc2671600a3e7e6ffc091ca92a4d3703eaee3a7a750fe0bbcb5291c90d",
+      "origin": "standard",
+      "path": "Rava/Failure.rava",
+      "source_hash": "b0419ea4388c1e681d706213ade8d4fa202a2af3870f0a5a7655d34986b7445c"
+    },
+    "Rava.Http": {
+      "dependency_hash": "9acac5edb43bbdd8246d3c1571d958d7c3e816081e1105c3abc98644d2a5a00e",
+      "imports": {
+        "Strings": "Rava.String"
+      },
+      "interface_hash": "87f5a410aa1035e3fd8673fdbf09d9379940310214c96f47615cb740061b84bf",
+      "origin": "standard",
+      "path": "Rava/Http.rava",
+      "source_hash": "95b5f42588c2d1e64d02c43c03934f1f862b5c4429c49d7b0be603cfd0b96eb3"
+    },
+    "Rava.HttpClient": {
+      "dependency_hash": "650f2bd8c7035c6bdf5f0e5d49bf53a157af4827aea8df931624a321b6d7a13b",
+      "imports": {
+        "Failures": "Rava.Failure",
+        "Http": "Rava.Http",
+        "IO": "Rava.IO",
+        "Url": "Rava.Url"
+      },
+      "interface_hash": "4cb82d23c731e8ef7d5673378d9194fd1a3a2cf9f8961e46497f7e100bbebc63",
+      "origin": "standard",
+      "path": "Rava/HttpClient.rava",
+      "source_hash": "e3a5d5420de42159353ac6e12a6733230dace804041f38c0d3b48ec63601af83"
+    },
+    "Rava.IO": {
+      "dependency_hash": "4a366a58c62f7fdca15262d010a1e4c38700ce6b339d5cd26847ea05ec2e6596",
+      "imports": {},
+      "interface_hash": "e3d77c6e7b67777c75e54d701ec847cb809068fd511457f33e6d4d655bc3120c",
+      "origin": "standard",
+      "path": "Rava/IO.rava",
+      "source_hash": "9e41e79f24030d22898b3f5a44177ccfbe814dce768023de92c03c467e15a685"
+    },
+    "Rava.String": {
+      "dependency_hash": "f93efe0b1844946c60edf9412cec0ca8e7a8d963e0f88b0fa8821891b917ceca",
+      "imports": {},
+      "interface_hash": "8cabcc392a533e6136be97cf71fbe15d2acb4e39a58da4255e0fdb8e3ea1d003",
+      "origin": "standard",
+      "path": "Rava/String.rava",
+      "source_hash": "143d6f0df8da1de143908c8fdea8d2749f4f748347f1e590752a90bd7f76f32d"
+    },
+    "Rava.Url": {
+      "dependency_hash": "777483e23c977c6c0fb11e4f9e3cf6b0c12448a7f4c46a9542c4ead343f157a8",
+      "imports": {
+        "Strings": "Rava.String"
+      },
+      "interface_hash": "1174e653bd7bbd91b4581e97d1be5b61423ef96e468e0c0a89edde48208598da",
+      "origin": "standard",
+      "path": "Rava/Url.rava",
+      "source_hash": "f4160bc8c166daa914f4be4f0eaaf590dd5d860d88739c5348b3b94f4af91196"
+    }
+  },
+  "profiles": {
+    "concepts": "rava.concepts/1",
+    "entities": "web_atoms-0.2.6",
+    "html": "rava-safe-0.1-m06-02",
+    "json": "rfc8259-rava-exact-1",
+    "jsx": "rava-safe-0.1-m06-02",
+    "markdown": "commonmark-0.31.2-safe",
+    "markdown_parser": "pulldown-cmark-0.13.4",
+    "markdown_serializer": "pulldown-cmark-to-cmark-22.0.0",
+    "time_data": "jiff-tzdb-0.1.8/2026c",
+    "unicode": "16.0.0",
+    "url": "url-2.5.8"
+  },
+  "standard": {
+    "bridge_digest": "30cee7a190547037ca4d44904812f9b06ca10f58d4bc20a25b94a4ef8f74e766",
+    "bundle_digest": "ad9814e4454cece183196b23fa7a1176e2ce9e93dc03de24b709a0563298160a",
+    "selected": [
+      "Rava.HttpClient",
+      "Rava.IO",
+      "Rava.Url"
+    ],
+    "unicode_profile": "16.0.0"
+  }
+}

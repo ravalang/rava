@@ -1,6 +1,6 @@
 use rava_source::{SourceLimit, SourceStore};
 
-const TOKEN: &str = "closed type Token has\n  rank of Int\n  serial of Int\n  supports order using function token key\ndef token key(from token of Token) ret Int =\n  return token.rank\n";
+const TOKEN: &str = "closed type Token has\n  rank of Int\n  and serial of Int\n  supports order using function token key\ndef token key(from token of Token) ret Int =\n  return token.rank\n";
 fn run(body: &str) -> String {
     let text = format!("{TOKEN}{body}");
     let source = SourceStore::default()

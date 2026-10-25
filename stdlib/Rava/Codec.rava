@@ -5,7 +5,7 @@ import Rava.Failure as Failures
 ## Explicit pure decode/encode callbacks. The author states profile/version, admitted values, normalization and equality laws; this ordinary record certifies none.
 public type ValueCodec with any Representation, Value, Reason has
   decode of Function(from of Representation) ret (Outcome of Value because Reason) requires []
-  encode of Function(value of Value) ret (Outcome of Representation because Reason) requires []
+  and encode of Function(value of Value) ret (Outcome of Representation because Reason) requires []
 
 ## @rava 1
 ## An exact Field key or zero-based Element index. Segments describe value context and carry no source byte range.
@@ -32,7 +32,7 @@ public type NodeKind is either
 ## The expected and actual DataNode kinds, excluding input values.
 public type NodeMismatch has
   expected of NodeKind
-  actual of NodeKind
+  and actual of NodeKind
 
 ## @rava 1
 ## Admission checks run in Nodes, Depth, StringBytes, NumberBits order at each node.
@@ -46,16 +46,16 @@ public type TreeLimitKind is either
 ## Exact maximum and observed count for the first exceeded lower admission bound.
 public type TreeLimit has
   kind of TreeLimitKind
-  maximum of Nat
-  observed of Nat
+  and maximum of Nat
+  and observed of Nat
 
 ## @rava 1
 ## Four explicit Nat bounds. All admit zero; no ambient or default values are supplied.
 public type TreeLimits has
   maximum_nodes of Nat
-  maximum_depth of Nat
-  maximum_string_bytes of Nat
-  maximum_number_bits of Nat
+  and maximum_depth of Nat
+  and maximum_string_bytes of Nat
+  and maximum_number_bits of Nat
 
 ## @rava 1
 ## Closed field and lower-admission failures. Arbitrary field keys and DuplicateKey payloads remain protected.
@@ -117,7 +117,7 @@ public alias FieldFailure to Failures.Failure of (FieldIssue, CodecContext)
 ##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
 ##
 ## def main() ret Bool =
-##   let codec be Codecs.ValueCodec {decode: function read, encode: function write}
+##   let codec be Codecs.ValueCodec { decode: function read, encode: function write }
 ##   return when call Codecs.decode value(from: 42, using: codec)
 ##     is perfect with value then
 ##       yield value is 42
@@ -176,7 +176,7 @@ public def decode value with any Representation, Value, Reason(
 ##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
 ##
 ## def main() ret Bool =
-##   let codec be Codecs.ValueCodec {decode: function read, encode: function write}
+##   let codec be Codecs.ValueCodec { decode: function read, encode: function write }
 ##   return when call Codecs.encode value(value: 42, using: codec)
 ##     is perfect with value then
 ##       yield value is 42
@@ -235,7 +235,7 @@ public def encode value with any Representation, Value, Reason(
 ##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
 ##
 ## def main() ret Bool =
-##   let codec be Codecs.ValueCodec {decode: function read, encode: function write}
+##   let codec be Codecs.ValueCodec { decode: function read, encode: function write }
 ##   let composed be call Codecs.compose codecs(first: codec, second: codec)
 ##   return when call Codecs.decode value(from: 42, using: composed)
 ##     is perfect with value then
@@ -254,7 +254,7 @@ public def compose codecs with any Outer, Middle, Inner, Reason(
   let encode be function(value of Inner) ret Outcome of Outer because Reason =
     let middle be (call encode value(value: value, using: second))?
     return call encode value(value: middle, using: first)
-  return ValueCodec {decode: decode, encode: encode}
+  return ValueCodec { decode: decode, encode: encode }
 
 ## @rava 1
 ## Check once after successful decoding and before encoding; an imperfect check suppresses later work.
@@ -300,7 +300,7 @@ public def compose codecs with any Outer, Middle, Inner, Reason(
 ##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
 ##
 ## def main() ret Bool =
-##   let plain be Codecs.ValueCodec {decode: function read, encode: function write}
+##   let plain be Codecs.ValueCodec { decode: function read, encode: function write }
 ##   let codec be call Codecs.constrain codec(using: plain, checking: function positive)
 ##   return when call Codecs.encode value(value: 0, using: codec)
 ##     is perfect with _ then
@@ -320,7 +320,7 @@ public def constrain codec with any Representation, Value, Reason(
   let encode be function(value of Value) ret Outcome of Representation because Reason =
     let checked be (call check(value: value))?
     return call encode value(value: value, using: codec)
-  return ValueCodec {decode: decode, encode: encode}
+  return ValueCodec { decode: decode, encode: encode }
 
 ## @rava 1
 ## Decode once, replace a perfect value with Unit and preserve an imperfect reason.
@@ -366,7 +366,7 @@ public def constrain codec with any Representation, Value, Reason(
 ##   return when value > 0 then (perfect with ()) otherwise (imperfect with "positive required")
 ##
 ## def main() ret Bool =
-##   let codec be Codecs.ValueCodec {decode: function read, encode: function write}
+##   let codec be Codecs.ValueCodec { decode: function read, encode: function write }
 ##   return when call Codecs.validate representation(value: 42, using: codec)
 ##     is perfect with _ then
 ##       yield true
@@ -419,7 +419,9 @@ public def validate representation with any Representation, Value, Reason(
 ## import Rava.Codec as Codecs
 ##
 ## def main() ret Bool =
-##   let node be DataNode.ObjectNode with (a dictionary of String to DataNode with {"ready": DataNode.BoolNode with false})
+##   let node be DataNode.ObjectNode with (
+##     a dictionary of String to DataNode with { "ready": DataNode.BoolNode with false }
+##   )
 ##   return when call Codecs.record fields(from: node, allowing: ["ready"])
 ##     is perfect with fields then
 ##       yield call size(of: fields) is 1
@@ -435,7 +437,7 @@ public def record fields(
   let unique be when repeated
     is present with name then
       let failure be call field failure(
-        reason: FieldIssue.DuplicateFields with DuplicateKey {key: name}
+        reason: FieldIssue.DuplicateFields with DuplicateKey { key: name }
       )
       return imperfect with call at codec field(named: name, failure: failure)
     is absent then
@@ -488,7 +490,7 @@ public def record fields(
 ## import Rava.Codec as Codecs
 ##
 ## def main() ret Bool =
-##   let fields be a dictionary of String to DataNode with {"item": DataNode.NullNode}
+##   let fields be a dictionary of String to DataNode with { "item": DataNode.NullNode }
 ##   return when call Codecs.required field(named: "item", in: fields)
 ##     is perfect with value then
 ##       yield value is DataNode.NullNode
@@ -806,7 +808,7 @@ public def decode natural(from node of DataNode)
 ## import Rava.Failure as Failures
 ##
 ## def main() ret Bool =
-##   let original be Failures.Failure {reason: "missing", context: Codecs.CodecContext {path: []}}
+##   let original be Failures.Failure { reason: "missing", context: Codecs.CodecContext { path: [] } }
 ##   let located be call Codecs.at codec field(named: "a.b", failure: original)
 ##   return located.reason is "missing" and call size(of: located.context.path) is 1
 ## ```
@@ -819,7 +821,7 @@ public def at codec field with any Reason(
     left: [CodecPathSegment.Field with name],
     right: failure.context.path
   )
-  return Failures.Failure {reason: failure.reason, context: CodecContext {path: path}}
+  return Failures.Failure { reason: failure.reason, context: CodecContext { path: path } }
 
 ## @rava 1
 ## Prefix the caller-supplied zero-based Element index while retaining the exact reason.
@@ -857,7 +859,7 @@ public def at codec field with any Reason(
 ## import Rava.Failure as Failures
 ##
 ## def main() ret Bool =
-##   let original be Failures.Failure {reason: "missing", context: Codecs.CodecContext {path: []}}
+##   let original be Failures.Failure { reason: "missing", context: Codecs.CodecContext { path: [] } }
 ##   return when call as natural(value: 0)
 ##     is perfect with zero then
 ##       let index be call index(value: zero)
@@ -875,7 +877,7 @@ public def at codec element with any Reason(
     left: [CodecPathSegment.Element with index],
     right: failure.context.path
   )
-  return Failures.Failure {reason: failure.reason, context: CodecContext {path: path}}
+  return Failures.Failure { reason: failure.reason, context: CodecContext { path: path } }
 
 ## @rava 1
 ## Admit root-first preorder in list/scalar-key order, checking Nodes, Depth, StringBytes, then NumberBits at each node.
@@ -912,8 +914,16 @@ public def at codec element with any Reason(
 ## import Rava.Codec as Codecs
 ##
 ## def main() ret Bool =
-##   let limits be Codecs.TreeLimits {maximum_nodes: 1, maximum_depth: 0, maximum_string_bytes: 0, maximum_number_bits: 0}
-##   return when call Codecs.check tree limits(value: DataTree {root: DataNode.NullNode}, within: limits)
+##   let limits be Codecs.TreeLimits {
+##     maximum_nodes: 1,
+##     maximum_depth: 0,
+##     maximum_string_bytes: 0,
+##     maximum_number_bits: 0
+##   }
+##   return when call Codecs.check tree limits(
+##     value: DataTree { root: DataNode.NullNode },
+##     within: limits
+##   )
 ##     is perfect with _ then
 ##       yield true
 ##     is imperfect with _ then
@@ -924,7 +934,7 @@ public def check tree limits(value of DataTree, within limits of TreeLimits)
   return call _rava_codec_check_tree_limits(value: value, within: limits)
 
 def field failure(reason of FieldIssue) ret FieldFailure =
-  return Failures.Failure {reason: reason, context: CodecContext {path: []}}
+  return Failures.Failure { reason: reason, context: CodecContext { path: [] } }
 
 def kind failure(expected of NodeKind, from node of DataNode) ret FieldFailure =
   return when node
@@ -933,7 +943,7 @@ def kind failure(expected of NodeKind, from node of DataNode) ret FieldFailure =
     otherwise
       let actual be call node kind(from: node)
       yield call field failure(
-        reason: FieldIssue.WrongKind with NodeMismatch {expected: expected, actual: actual}
+        reason: FieldIssue.WrongKind with NodeMismatch { expected: expected, actual: actual }
       )
 
 def node kind(from node of DataNode) ret NodeKind =

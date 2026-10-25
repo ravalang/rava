@@ -65,7 +65,7 @@ Record declarations give related fields a type and a stable layout. Constructors
 ```rava
 type Customer has
   name of String
-  age of Int
+  and age of Int
 
 def main() ret Customer =
   return Customer { age: 42, name: "Lina" }
@@ -86,7 +86,7 @@ A variant represents one of several named cases. Each case has either one payloa
 ```rava
 type Customer has
   name of String
-  points of Int
+  and points of Int
 
 type Lookup is either
   Found with Customer

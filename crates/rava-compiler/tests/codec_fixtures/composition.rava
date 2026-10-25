@@ -12,27 +12,35 @@ type AccountIssue is either
   NonPositive
 
 def check account(value of Account) ret Outcome of Unit because AccountIssue =
-  return when value.number <= 0 then (imperfect with AccountIssue.NonPositive) otherwise (perfect with ())
+  return (
+    when value.number <= 0
+    then (imperfect with AccountIssue.NonPositive)
+    otherwise (perfect with ())
+  )
 
 def row number(from row of Row) ret Outcome of Int because AccountIssue =
   return perfect with row.account_number
 
 def number row(value of Int) ret Outcome of Row because AccountIssue =
-  return perfect with Row {account_number: value}
+  return perfect with Row { account_number: value }
 
-def account number(from number of Int) ret Outcome of Account because AccountIssue =
-  return perfect with Account {number: number}
+def account number(from number of Int)
+    ret Outcome of Account because AccountIssue =
+  return perfect with Account { number: number }
 
 def number account(value of Account) ret Outcome of Int because AccountIssue =
   return perfect with value.number
 
 def row composition() ret Bool =
-  let row be Codecs.ValueCodec {decode: function row number, encode: function number row}
-  let plain be Codecs.ValueCodec {decode: function account number, encode: function number account}
+  let row be Codecs.ValueCodec { decode: function row number, encode: function number row }
+  let plain be Codecs.ValueCodec {
+    decode: function account number,
+    encode: function number account
+  }
   let account be call Codecs.constrain codec(using: plain, checking: function check account)
   let composed be call Codecs.compose codecs(first: row, second: account)
-  let accepted be call Codecs.decode value(from: Row {account_number: 42}, using: composed)
-  let rejected be call Codecs.decode value(from: Row {account_number: 0}, using: composed)
+  let accepted be call Codecs.decode value(from: Row { account_number: 42 }, using: composed)
+  let rejected be call Codecs.decode value(from: Row { account_number: 0 }, using: composed)
   let result be when accepted
     is perfect with value then
       yield call Codecs.encode value(value: value, using: composed)
@@ -48,15 +56,20 @@ def row composition() ret Bool =
       yield false
     is imperfect with reason then
       yield reason is AccountIssue.NonPositive
-  let located be Failures.Failure {reason: AccountIssue.NonPositive, context: Codecs.CodecContext {path: [Codecs.CodecPathSegment.Field with "account_number"]}}
-  let validation be call Codecs.validate representation(value: Row {account_number: 0}, using: composed)
+  let located be Failures.Failure {
+    reason: AccountIssue.NonPositive,
+    context: Codecs.CodecContext { path: [Codecs.CodecPathSegment.Field with "account_number"] }
+  }
+  let validation be call Codecs.validate representation(
+    value: Row { account_number: 0 },
+    using: composed
+  )
   let invalid be when validation
     is perfect with _ then
       yield false
     is imperfect with reason then
       yield reason is AccountIssue.NonPositive
   return roundtrip and failed and invalid and located.reason is AccountIssue.NonPositive
-
 
 type OrderIssue is either
   First with Int
@@ -88,16 +101,28 @@ def poison encode(value of Int) ret Outcome of Int because OrderIssue =
   return call poison encode(value: value)
 
 def check four(value of Int) ret Outcome of Unit because OrderIssue =
-  return when value is 4 then (perfect with ()) otherwise (imperfect with OrderIssue.Checked with value)
+  return (
+    when value is 4
+    then (perfect with ())
+    otherwise (imperfect with OrderIssue.Checked with value)
+  )
 
-def rejected integer(result of Outcome of Int because OrderIssue, expected of OrderIssue) ret Bool =
+def rejected integer(
+    result of Outcome of Int because OrderIssue,
+    expected of OrderIssue
+)
+    ret Bool =
   return when result
     is perfect with _ then
       yield false
     is imperfect with reason then
       yield reason is expected
 
-def rejected validation(result of Outcome of Unit because OrderIssue, expected of OrderIssue) ret Bool =
+def rejected validation(
+    result of Outcome of Unit because OrderIssue,
+    expected of OrderIssue
+)
+    ret Bool =
   return when result
     is perfect with _ then
       yield false
@@ -112,8 +137,8 @@ def accepted validation(result of Outcome of Unit because OrderIssue) ret Bool =
       yield false
 
 def main() ret Bool =
-  let add be Codecs.ValueCodec {decode: function add three, encode: function subtract three}
-  let double be Codecs.ValueCodec {decode: function negate value, encode: function restore value}
+  let add be Codecs.ValueCodec { decode: function add three, encode: function subtract three }
+  let double be Codecs.ValueCodec { decode: function negate value, encode: function restore value }
   let codec be call Codecs.compose codecs(first: add, second: double)
   let decode_order be when call Codecs.decode value(from: 1, using: codec)
     is perfect with value then
@@ -125,11 +150,23 @@ def main() ret Bool =
       yield value is 1
     is imperfect with _ then
       yield false
-  let stop_first be Codecs.ValueCodec {decode: function fail first, encode: function poison encode}
-  let stop_second be Codecs.ValueCodec {decode: function poison decode, encode: function fail second}
+  let stop_first be Codecs.ValueCodec {
+    decode: function fail first,
+    encode: function poison encode
+  }
+  let stop_second be Codecs.ValueCodec {
+    decode: function poison decode,
+    encode: function fail second
+  }
   let stopped be call Codecs.compose codecs(first: stop_first, second: stop_second)
-  let first_failure be call rejected integer(result: call Codecs.decode value(from: 17, using: stopped), expected: OrderIssue.First with 17)
-  let second_failure be call rejected integer(result: call Codecs.encode value(value: 29, using: stopped), expected: OrderIssue.Second with 29)
+  let first_failure be call rejected integer(
+    result: call Codecs.decode value(from: 17, using: stopped),
+    expected: OrderIssue.First with 17
+  )
+  let second_failure be call rejected integer(
+    result: call Codecs.encode value(value: 29, using: stopped),
+    expected: OrderIssue.Second with 29
+  )
   let constrained be call Codecs.constrain codec(using: add, checking: function check four)
   let constrained_decode be when call Codecs.decode value(from: 1, using: constrained)
     is perfect with value then
@@ -141,9 +178,28 @@ def main() ret Bool =
       yield value is 1
     is imperfect with _ then
       yield false
-  let poison be Codecs.ValueCodec {decode: function poison decode, encode: function poison encode}
+  let poison be Codecs.ValueCodec { decode: function poison decode, encode: function poison encode }
   let rejected be call Codecs.constrain codec(using: poison, checking: function check four)
-  let rejected_encode be call rejected integer(result: call Codecs.encode value(value: 9, using: rejected), expected: OrderIssue.Checked with 9)
-  let validation be call accepted validation(result: call Codecs.validate representation(value: 1, using: constrained))
-  let validation_failure be call rejected validation(result: call Codecs.validate representation(value: 2, using: constrained), expected: OrderIssue.Checked with 5)
-  return (call row composition()) and decode_order and encode_order and constrained_decode and constrained_encode and first_failure and second_failure and rejected_encode and validation and validation_failure
+  let rejected_encode be call rejected integer(
+    result: call Codecs.encode value(value: 9, using: rejected),
+    expected: OrderIssue.Checked with 9
+  )
+  let validation be call accepted validation(
+    result: call Codecs.validate representation(value: 1, using: constrained)
+  )
+  let validation_failure be call rejected validation(
+    result: call Codecs.validate representation(value: 2, using: constrained),
+    expected: OrderIssue.Checked with 5
+  )
+  return (
+    (call row composition())
+    and decode_order
+    and encode_order
+    and constrained_decode
+    and constrained_encode
+    and first_failure
+    and second_failure
+    and rejected_encode
+    and validation
+    and validation_failure
+  )

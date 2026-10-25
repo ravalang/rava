@@ -42,7 +42,7 @@ export function functionId(fn: LibraryFunction): string {
 }
 
 function figure(code: string, mode: string): string {
-  return `<figure class="example"><div class="example-caption"><span>Compiled on release ${escapeHtml(libraryRelease)}</span>${mode === 'test' ? '<span>documentation test</span>' : ''}</div><pre><code class="language-rava">${highlightRava(code.replace(/\n$/, ''))}</code></pre></figure>`;
+  return `<figure class="example"><div class="example-caption"><span>Compiled on ${process.env.RAVA_SITE_PREVIEW === '1' ? 'development build based on' : 'release'} ${escapeHtml(libraryRelease)}</span>${mode === 'test' ? '<span>documentation test</span>' : ''}</div><pre><code class="language-rava">${highlightRava(code.replace(/\n$/, ''))}</code></pre></figure>`;
 }
 
 /** The module page body. */

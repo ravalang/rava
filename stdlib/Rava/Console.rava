@@ -32,7 +32,7 @@ public type Presentation is either
 
 public type RenderedLine has
   text of String
-  columns of Nat
+  and columns of Nat
 
 public type Style is either
   Plain
@@ -43,7 +43,7 @@ public type Style is either
 
 public type TerminalInfo has
   terminal of Bool
-  columns of Option of (Nat)
+  and columns of Option of (Nat)
 
 public type TerminalProfile is either
   Unicode17Narrow
@@ -61,8 +61,8 @@ public type PrintStop is either
 ## whole output, and a close failure that followed a failed write or flush.
 public type PrintFailure has
   reason of PrintStop
-  progress of IO.WriteProgress
-  cleanup of Option of (IO.CloseFailure of (ConsoleIssue))
+  and progress of IO.WriteProgress
+  and cleanup of Option of (IO.CloseFailure of (ConsoleIssue))
 
 ## @rava 1
 ## Acquire the process input as an owned byte reader.
@@ -98,7 +98,9 @@ public type PrintFailure has
 ## domain ConsoleExample
 ## import Rava.Console as Console
 ## import Rava.IO as IO
-## def main(using terminal of Console) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+## def main(using terminal of Console)
+##     ret Bool
+##     requires [FileRead, FileWrite, Network, Console, State] =
 ##   return when call Console.standard input(using: terminal)
 ##     is perfect with reader then
 ##       yield when call IO.close reader(reader: reader)
@@ -149,7 +151,9 @@ public def standard input(using argument0 of Console)
 ## domain ConsoleExample
 ## import Rava.Console as Console
 ## import Rava.IO as IO
-## def main(using terminal of Console) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+## def main(using terminal of Console)
+##     ret Bool
+##     requires [FileRead, FileWrite, Network, Console, State] =
 ##   return when call Console.standard output(using: terminal)
 ##     is perfect with writer then
 ##       yield when call IO.close writer(writer: writer)
@@ -200,7 +204,9 @@ public def standard output(using argument0 of Console)
 ## domain ConsoleExample
 ## import Rava.Console as Console
 ## import Rava.IO as IO
-## def main(using terminal of Console) ret Bool requires [FileRead, FileWrite, Network, Console, State] =
+## def main(using terminal of Console)
+##     ret Bool
+##     requires [FileRead, FileWrite, Network, Console, State] =
 ##   return when call Console.standard error(using: terminal)
 ##     is perfect with writer then
 ##       yield when call IO.close writer(writer: writer)
@@ -251,7 +257,9 @@ public def standard error(using argument0 of Console)
 ## domain ConsoleExample
 ## import Rava.Console as Console
 ## import Rava.IO as IO
-## def main(using terminal of Console) ret Outcome of Console.TerminalInfo because Console.ConsoleIssue requires [Console] =
+## def main(using terminal of Console)
+##     ret Outcome of Console.TerminalInfo because Console.ConsoleIssue
+##     requires [Console] =
 ##   return call Console.terminal info(channel: Console.Channel.Output, using: terminal)
 ## ```
 public def terminal info(
@@ -297,7 +305,12 @@ public def terminal info(
 ## import Rava.Console as Console
 ## import Rava.IO as IO
 ## def main() ret Console.RenderedLine =
-##   return call Console.render line(value: "Ready", style: Console.Style.Success, presentation: Console.Presentation.Plain, profile: Console.TerminalProfile.Unicode17Narrow)
+##   return call Console.render line(
+##     value: "Ready",
+##     style: Console.Style.Success,
+##     presentation: Console.Presentation.Plain,
+##     profile: Console.TerminalProfile.Unicode17Narrow
+##   )
 ## ```
 public def render line(
     value argument0 of String,
@@ -392,7 +405,7 @@ public def exit status(code argument0 of Nat)
 ##   return call Console.success()
 ## ```
 public def success() ret ExitStatus =
-  return ExitStatus {code: 0}
+  return ExitStatus { code: 0 }
 
 ## @rava 1
 ## Return the unsuccessful process exit status one.
@@ -432,7 +445,7 @@ public def success() ret ExitStatus =
 ##   return call Console.failure()
 ## ```
 public def failure() ret ExitStatus =
-  return ExitStatus {code: 1}
+  return ExitStatus { code: 1 }
 
 ## @rava 1
 ## Read the code from a validated exit status.
@@ -509,7 +522,10 @@ public def exit code(of value of ExitStatus) ret Nat =
 ## import Rava.Console as Console
 ## import Rava.IO as IO
 ## def main() ret Console.Presentation =
-##   return call Console.presentation(for: Console.TerminalInfo {terminal: false, columns: absent}, color: Console.ColorPolicy.WhenTerminal)
+##   return call Console.presentation(
+##     for: Console.TerminalInfo { terminal: false, columns: absent },
+##     color: Console.ColorPolicy.WhenTerminal
+##   )
 ## ```
 public def presentation(for info of TerminalInfo, color policy of ColorPolicy)
     ret Presentation =
@@ -605,7 +621,12 @@ public def limit console(to bytes of Nat, from console of Console)
 ## import Rava.Console as Console
 ## import Rava.IO as IO
 ##
-## def example(from reader of IO.Reader of (Console.ConsoleIssue, Console.ConsoleIssue)) ret Outcome of (Option of Bytes) because IO.ReadFailure of (Console.ConsoleIssue) requires [Console] =
+## def example(
+##     from reader of IO.Reader of (Console.ConsoleIssue, Console.ConsoleIssue)
+## )
+##     ret Outcome of (Option of Bytes)
+##         because IO.ReadFailure of (Console.ConsoleIssue)
+##     requires [Console] =
 ##   return call Console.read from console(from: reader, maximum: 64, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -655,8 +676,17 @@ public def read from console(
 ## import Rava.Console as Console
 ## import Rava.IO as IO
 ##
-## def example(to writer of IO.Writer of (Console.ConsoleIssue, Console.ConsoleReceipt, Console.ConsoleIssue)) ret Outcome of IO.WriteProgress because IO.WriteFailure of (Console.ConsoleIssue) requires [Console] =
-##   return call Console.write to console(content: call encode utf8(from: "line"), to: writer, wait: IO.Wait.Unbounded)
+## def example(
+##     to writer of IO.Writer of (Console.ConsoleIssue, Console.ConsoleReceipt, Console.ConsoleIssue)
+## )
+##     ret Outcome of IO.WriteProgress
+##         because IO.WriteFailure of (Console.ConsoleIssue)
+##     requires [Console] =
+##   return call Console.write to console(
+##     content: call encode utf8(from: "line"),
+##     to: writer,
+##     wait: IO.Wait.Unbounded
+##   )
 ##
 ## def main() ret Bool =
 ##   return true
@@ -705,7 +735,12 @@ public def write to console(
 ## import Rava.Console as Console
 ## import Rava.IO as IO
 ##
-## def example(writer of IO.Writer of (Console.ConsoleIssue, Console.ConsoleReceipt, Console.ConsoleIssue)) ret Outcome of Console.ConsoleReceipt because IO.FlushFailure of (Console.ConsoleIssue, Console.ConsoleReceipt) requires [Console] =
+## def example(
+##     writer of IO.Writer of (Console.ConsoleIssue, Console.ConsoleReceipt, Console.ConsoleIssue)
+## )
+##     ret Outcome of Console.ConsoleReceipt
+##         because IO.FlushFailure of (Console.ConsoleIssue, Console.ConsoleReceipt)
+##     requires [Console] =
 ##   return call Console.flush console writer(writer: writer, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -755,7 +790,9 @@ public def flush console writer(
 ## import Rava.Console as Console
 ## import Rava.IO as IO
 ##
-## def example(reader of IO.Reader of (Console.ConsoleIssue, Console.ConsoleIssue)) ret Outcome of Unit because IO.CloseFailure of (Console.ConsoleIssue) requires [Console] =
+## def example(reader of IO.Reader of (Console.ConsoleIssue, Console.ConsoleIssue))
+##     ret Outcome of Unit because IO.CloseFailure of (Console.ConsoleIssue)
+##     requires [Console] =
 ##   return call Console.close console reader(reader: reader)
 ##
 ## def main() ret Bool =
@@ -803,7 +840,11 @@ public def close console reader(
 ## import Rava.Console as Console
 ## import Rava.IO as IO
 ##
-## def example(writer of IO.Writer of (Console.ConsoleIssue, Console.ConsoleReceipt, Console.ConsoleIssue)) ret Outcome of Unit because IO.CloseFailure of (Console.ConsoleIssue) requires [Console] =
+## def example(
+##     writer of IO.Writer of (Console.ConsoleIssue, Console.ConsoleReceipt, Console.ConsoleIssue)
+## )
+##     ret Outcome of Unit because IO.CloseFailure of (Console.ConsoleIssue)
+##     requires [Console] =
 ##   return call Console.close console writer(writer: writer)
 ##
 ## def main() ret Bool =
@@ -850,7 +891,9 @@ public def close console writer(
 ## domain ConsoleExamplePrint
 ## import Rava.Console as Console
 ##
-## def greet(using console of Console) ret Outcome of Unit because Console.PrintFailure requires [Console] =
+## def greet(using console of Console)
+##     ret Outcome of Unit because Console.PrintFailure
+##     requires [Console] =
 ##   return call Console.print(value: "Hello", using: console)
 ##
 ## def main() ret Bool =
@@ -895,7 +938,9 @@ public def print(value of String, using console of Console)
 ## domain ConsoleExamplePrintLine
 ## import Rava.Console as Console
 ##
-## def greet(using console of Console) ret Outcome of Unit because Console.PrintFailure requires [Console] =
+## def greet(using console of Console)
+##     ret Outcome of Unit because Console.PrintFailure
+##     requires [Console] =
 ##   return call Console.print line(value: "Hello", using: console)
 ##
 ## def main() ret Bool =
@@ -940,7 +985,9 @@ public def print line(value of String, using console of Console)
 ## domain ConsoleExamplePrintError
 ## import Rava.Console as Console
 ##
-## def warn(using console of Console) ret Outcome of Unit because Console.PrintFailure requires [Console] =
+## def warn(using console of Console)
+##     ret Outcome of Unit because Console.PrintFailure
+##     requires [Console] =
 ##   return call Console.print error(value: "careful", using: console)
 ##
 ## def main() ret Bool =
@@ -985,7 +1032,9 @@ public def print error(value of String, using console of Console)
 ## domain ConsoleExamplePrintErrorLine
 ## import Rava.Console as Console
 ##
-## def warn(using console of Console) ret Outcome of Unit because Console.PrintFailure requires [Console] =
+## def warn(using console of Console)
+##     ret Outcome of Unit because Console.PrintFailure
+##     requires [Console] =
 ##   return call Console.print error line(value: "careful", using: console)
 ##
 ## def main() ret Bool =
@@ -1013,7 +1062,7 @@ def print text(
     is imperfect with issue then
       yield imperfect with PrintFailure {
         reason: PrintStop.Acquire with issue,
-        progress: IO.WriteProgress {accepted: 0, uncertain: 0},
+        progress: IO.WriteProgress { accepted: 0, uncertain: 0 },
         cleanup: absent
       }
     is perfect with writer then
@@ -1094,7 +1143,7 @@ def settled(
     is imperfect with reason then
       yield when closed
         is perfect with _ then
-          yield imperfect with PrintFailure {reason: reason, progress: progress, cleanup: absent}
+          yield imperfect with PrintFailure { reason: reason, progress: progress, cleanup: absent }
         is imperfect with failure then
           yield imperfect with PrintFailure {
             reason: reason,

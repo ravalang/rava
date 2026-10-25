@@ -3,7 +3,11 @@ def decode string(node of DataNode) ret Outcome of String because SchemaIssue =
     is DataNode.StringNode with value then
       yield perfect with value
     otherwise
-      yield imperfect with SchemaIssue.Mismatch with SchemaDiagnostic { location: "$", expected: "String", actual: "other" }
+      yield imperfect with SchemaIssue.Mismatch with SchemaDiagnostic {
+        location: "$",
+        expected: "String",
+        actual: "other"
+      }
 def main() ret String =
   let codec be Codec { decode: function decode string }
   return when call decode node(as: codec, from: DataNode.StringNode with "decoded")

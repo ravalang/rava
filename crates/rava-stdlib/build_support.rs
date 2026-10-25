@@ -197,6 +197,7 @@ pub fn signatures(value: &Value) {
             "Rava.Security",
             "Rava.Statistics",
             "Rava.String",
+            "Rava.Summary",
             "Rava.Text",
             "Rava.Time",
             "Rava.Toml",
@@ -240,7 +241,8 @@ pub fn signatures(value: &Value) {
             "Rava.Work" => (144..=147).collect(),
             "Rava.Security" => (158..=199).collect(),
             "Rava.String" => (117..=132).chain(200..=225).chain([399]).collect(),
-            "Rava.Text" => vec![235],
+            "Rava.Summary" => vec![471],
+            "Rava.Text" => vec![235, 469],
             _ => vec![],
         };
         assert_eq!(
@@ -293,7 +295,7 @@ pub fn signatures(value: &Value) {
             );
             references.push(operation["result"].as_str().unwrap());
             let parameters = operation["parameters"].as_array().unwrap();
-            assert!(parameters.len() <= 4);
+            assert!(parameters.len() <= 5);
             let mut labels = BTreeSet::new();
             for parameter in parameters {
                 fields(parameter, &["label", "type"]);
@@ -375,7 +377,8 @@ pub fn signatures(value: &Value) {
             .chain(158..=199)
             .chain(200..=399)
             .chain(403..=440)
-            .chain(442..=468)
+            .chain(442..=469)
+            .chain([471])
             .collect()
     );
     /// Each generic layout's base name and parameter count: a layout named
@@ -446,7 +449,8 @@ pub fn signatures(value: &Value) {
                 | "FileWriteIssue" | "CloseIssue" | "WriteReceipt" | "Persistence" | "Instant"
                 | "Console" | "CivilTime" | "CalendarContext" | "CalendarIssue" | "GapPolicy"
                 | "OverlapPolicy" | "MonthEndPolicy" | "ProviderGrant" | "ServiceProvenance"
-                | "RetryAdvice" | "CommitState" => 0,
+                | "RetryAdvice" | "CommitState" | "SummaryStyle" | "SummaryLength" | "Summary"
+                | "TextProvider" | "TextServiceIssue" => 0,
                 // A type variable of a generic operation (Design 112).
                 variable if variable.len() == 1 && variable.as_bytes()[0].is_ascii_uppercase() => 0,
                 "Option" | "List" | "DuplicateKey" => 1,
@@ -1112,6 +1116,7 @@ fn bridge_contract() -> Value {
                             "module": "Rava.Text",
                             "operations": [
                                 op!(235, "Text", "paragraph strings", ["of" => "Text"], "List<String>"),
+                                op!(469, "Text", "join text", ["from" => "List<Text>"], "Text"),
                             ],
                             "types": [],
                         },
@@ -1305,6 +1310,9 @@ requiring(op!(468, "HttpServer", "limit listener", ["limit" => "Rava.HttpServer.
             .unwrap()
             .sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
     }
+    contract["modules"].as_array_mut().unwrap().push(serde_json::json!({
+        "module": "Rava.Summary", "types": [], "operations": [requiring(op!(471, "Summary", "summarize", ["from" => "Text", "using" => "TextProvider", "style" => "SummaryStyle", "length" => "SummaryLength", "focus" => "String"], "Outcome<Summary,TextServiceIssue>"), &["Network"])]
+    }));
     contract["modules"]
         .as_array_mut()
         .unwrap()

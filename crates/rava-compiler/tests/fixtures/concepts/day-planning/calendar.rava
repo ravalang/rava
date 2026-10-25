@@ -8,14 +8,14 @@ def day key(from day of Day) ret Int =
   return day's ordinal
 
 public def day(ordinal of Int) ret Day =
-  return Day {ordinal: ordinal}
+  return Day { ordinal: ordinal }
 
 public def ordinal(of day of Day) ret Int =
   return day's ordinal
 
 public type Appointment has
   day of Day
-  private note of String
+  and private note of String
 
 public def appointment(on day of Day, note of String) ret Appointment =
-  return Appointment {day: day, note: note}
+  return Appointment { day: day, note: note }

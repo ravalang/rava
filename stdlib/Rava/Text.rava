@@ -7,7 +7,8 @@ domain Rava.Text
 ## @profiles ["rava-0.0.1"]
 ## @meaning
 ## Return one String per paragraph in reading order. A literal contributes its text, a line break one
-## LF and a span its children in order; a section contributes its paragraphs and nothing else. For
+## LF and a span its children in order; a section contributes its paragraphs. Joined pieces merge
+## their adjacent boundary paragraphs without a separator. For
 ## every Text, plain text equals join strings of these Strings with the separator "\n\n". Language,
 ## annotations, provenance and span boundaries are lost.
 ## @origin
@@ -45,7 +46,15 @@ domain Rava.Text
 ## import Rava.Text as Texts
 ##
 ## def main() ret Bool =
-##   return when call make text(content: [TextBlock.Paragraph with [TextInline.Literal with "one"], TextBlock.Paragraph with [TextInline.Literal with "two"]], language: "en", annotations: [], provenance: [])
+##   return when call make text(
+##     content: [
+##       TextBlock.Paragraph with [TextInline.Literal with "one"],
+##       TextBlock.Paragraph with [TextInline.Literal with "two"]
+##     ],
+##     language: "en",
+##     annotations: [],
+##     provenance: []
+##   )
 ##     is perfect with text then
 ##       yield call Texts.paragraph strings(of: text) == ["one", "two"]
 ##     is imperfect with _ then
@@ -107,3 +116,49 @@ public def make paragraph text(from items of List of String, language of String)
   let blocks be from items as item
     then transform each to TextBlock.Paragraph with [TextInline.Literal with item] as block
   return call make text(content: blocks, language: language, annotations: [], provenance: [])
+
+## @rava 1
+## Join complete Text pieces without adding separators.
+## @capabilities ["DAT-03"]
+## @since "0.0.3"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## Retain the pieces in one TextBlock.Joined, in reading order. Each piece keeps its language,
+## annotations and provenance. Equal languages remain the outer language; differing languages
+## give und. Outer annotations and provenance are empty. The plain projection is the exact
+## concatenation of each piece's projection. Text + Text and plus use these same semantics.
+## @origin
+## All content and metadata come from the supplied immutable pieces.
+## @absence
+## An empty list gives empty content in und. Empty pieces in a nonempty list retain their metadata.
+## @failure
+## There is no declared Outcome failure.
+## @faults
+## Existing Text node, byte, depth and managed-memory budgets apply before publishing a result.
+## @authority inapplicable
+## This pure operation requires no grant.
+## @lifecycle
+## The result shares the immutable input sequence and documents; it owns its root and Joined block.
+## @cancellation inapplicable
+## This bounded value operation has no external task, commit or retry protocol.
+## @cost
+## Linear validation in the logical input nodes and bytes, with constant additional managed
+## structure. Use this operation for collected pieces; repeated binary + nests and revalidates.
+## @interoperability
+## Both engines use the same checked composition and retain the original metadata boundaries.
+## @compatibility
+## TextBlock matches include Joined. compose text retains its section and language-policy behavior.
+## @verification
+## Projection, paragraph boundaries, empty metadata, languages, sharing and limit failures are
+## checked by runtime tests and complete programs on both engines.
+## @example join-text test
+## ```rava
+## domain TextJoinExample
+## import Rava.Text as Texts
+##
+## def main() ret Bool =
+##   let greeting be call Texts.join text(from: [text"Hello, ", text"Ana", text"!"])
+##   return call plain text(from: greeting) == "Hello, Ana!"
+## ```
+public def join text(from pieces of List of Text) ret Text =
+  return call _rava_text_join_text(from: pieces)

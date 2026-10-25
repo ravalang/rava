@@ -27,4 +27,10 @@ def main() ret Bool =
       yield false
     is imperfect with reason then
       yield reason is JsonIssue.NonTerminatingNumber
-  return ordinary is "{\"z\":123456789012345678901234567890.125,\"a\":null}" and canonical is "{\"a\":null,\"z\":123456789012345678901234567890.125}" and duplicate_rejected and malformed_rejected and exact_rejected
+  return (
+    ordinary is "{\"z\":123456789012345678901234567890.125,\"a\":null}"
+    and canonical is "{\"a\":null,\"z\":123456789012345678901234567890.125}"
+    and duplicate_rejected
+    and malformed_rejected
+    and exact_rejected
+  )

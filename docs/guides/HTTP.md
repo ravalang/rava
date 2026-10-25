@@ -15,14 +15,18 @@ Its typed route names make application dispatch exhaustive:
 
 ```rava
 domain Application
-import Rava.HttpServer as Server
 import Rava.HttpClient as Client
+import Rava.HttpServer as Server
 
 public type Endpoint is either
   Home
   or Echo
 
-def answer(request request of Server.Request, with routes of Server.RouteTable of (Endpoint)) ret Server.Response =
+def answer(
+    request request of Server.Request,
+    with routes of Server.RouteTable of (Endpoint)
+)
+    ret Server.Response =
   return when call Server.route(of: request, in: routes)
     is imperfect with _ then
       yield call Server.text response(content: "Invalid request", status: 400)
@@ -37,14 +41,20 @@ def answer(request request of Server.Request, with routes of Server.RouteTable o
             is Endpoint.Echo then
               yield call Server.text response(content: request.path, status: 200)
 
-def main(on listener of Server.HttpListener) ret Outcome of Server.ServeReport because Server.ServerIssue requires [Network] =
-  let routes be when call Server.routes(from: [Server.Route {method: Client.Method.Get, path: "/", name: Endpoint.Home}, Server.Route {method: Client.Method.Get, path: "/echo/{name}", name: Endpoint.Echo}])
+def main(on listener of Server.HttpListener)
+    ret Outcome of Server.ServeReport because Server.ServerIssue
+    requires [Network] =
+  let routes be when call Server.routes(
+    from: [
+      Server.Route { method: Client.Method.Get, path: "/", name: Endpoint.Home },
+      Server.Route { method: Client.Method.Get, path: "/echo/{name}", name: Endpoint.Echo }
+    ]
+  )
     is imperfect with issue then
       return imperfect with issue
     is perfect with routes then
       yield routes
   return call Server.serve(on: listener, with: routes, handling: function answer)
-
 ```
 
 `serve` accepts a handler and immutable context. Each request runs in an isolated runtime, with the configured number of workers. A handler may perform effects supported by its supplied grants; the enclosing call must declare those effects as well as Network. Task-local cells, streams and reply handles cannot cross into handlers. To share changing application data, pass an admitted database or other suitable service grant. The listener owns concurrency, so serving does not require a Task grant.

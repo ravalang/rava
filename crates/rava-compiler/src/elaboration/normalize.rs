@@ -237,6 +237,7 @@ fn function(
         parameters: parameters
             .into_iter()
             .map(|(label, name, ty)| ast::Parameter {
+                default: None,
                 ty_span: span,
                 label,
                 name,

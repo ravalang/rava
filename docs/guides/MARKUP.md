@@ -61,11 +61,20 @@ type CardProperties has
 public def card(properties of CardProperties, children of List of Ui) ret Ui =
   let title be properties.title
   let content be call ui fragment(children: children)
-  return jsx"""<section><h2>${title}</h2>${content}</section>"""
+  return jsx"""
+    <section>
+      <h2>${title}</h2>
+      ${content}
+    </section>
+  """
 
 def main() ret String =
   let heading be "Your report"
-  let view be jsx"""<Card title="${heading}"><p>Ready for review.</p></Card>"""
+  let view be jsx"""
+    <Card title="${heading}">
+      <p>Ready for review.</p>
+    </Card>
+  """
   return call render ui(value: view)
 ```
 
@@ -106,3 +115,24 @@ The complete report combines all three document types with URL authority and dur
 Code-span holes normalize CRLF, CR and LF to spaces during construction, matching CommonMark code spans. Code blocks retain line breaks and end nonempty content with LF, including an EOF-terminated source line. Adjacent textual events and soft breaks normalize into textual content. Rendering preserves that normalized document through parsing.
 
 Empty inline insertion contributes no text; empty emphasis, strong, code spans and paragraphs are removed during CommonMark normalization.
+
+## Joining checked documents
+
+Use `+` or `plus` between values of the same type. Markdown joins complete blocks;
+Html and Ui join fragments in reading order. They add no wrapper elements and
+keep the existing escaping and URL checks. Different types need an explicit
+conversion, and JSON has no `+` operation.
+
+```rava
+def main() ret String =
+  let greeting be html"""<p>Hello</p>"""
+  let ending be html"""<p>Goodbye</p>"""
+  return call render html(value: greeting + ending)
+```
+
+Text joins characters while retaining the original pieces' metadata:
+`text"Hello, " + text"Ana"` projects to `Hello, Ana`. For a collected list, import
+`Rava.Text` and call `join text(from: pieces)` once. It retains empty pieces'
+metadata too. The existing Text size and depth budgets apply; repeated binary
+joins are intended for short expressions. `compose text` remains available when
+separate sections or an explicit language policy are wanted.

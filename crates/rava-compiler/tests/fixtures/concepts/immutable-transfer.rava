@@ -8,8 +8,12 @@ def read job(from result of Outcome of Parcel of (Int) because String) ret Int =
     is imperfect with _ then
       yield -1
 
-def main(using workers of TaskAuthority) ret Int requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task] =
-  let parcel be Parcel {payload: 42}
+def main(using workers of TaskAuthority)
+    ret Int
+    requires [
+      FileRead, FileWrite, Network, Clock, Random, Console, State, Task
+    ] =
+  let parcel be Parcel { payload: 42 }
   let job be function() ret Outcome of Parcel of (Int) because String =
     return perfect with parcel
   return when call run tasks(in: [job], maximum: 1, using: workers)

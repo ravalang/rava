@@ -9,7 +9,8 @@ A program receives a named ProviderGrant from its launch arguments, then configu
 ```rava
 domain Providers
 
-def main(using grant of ProviderGrant) ret Outcome of SpeechProvider because InitializationIssue =
+def main(using grant of ProviderGrant)
+    ret Outcome of SpeechProvider because InitializationIssue =
   return call configure speech(using: grant)
 ```
 

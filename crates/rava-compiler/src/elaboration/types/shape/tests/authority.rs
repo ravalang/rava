@@ -1,7 +1,7 @@
 use super::*;
 use rava_source::identity::{ModuleIdentity, SymbolKind};
 
-pub(super) const RECORDS: &str = "domain App\npublic closed type Box with any T, Unused has\n  item of T\n  next of Option of (Box of (T, Unused))\npublic type Phantom with any Used, Ignored has\n  item of Used\npublic type PrivateCarrier has\n  private value of Int\ntype ParentOnly has\n  value of Int\ntype Choice with any T is either\n  Ready\n  or More with T\nrule positive for Int =\n  it > 0\n";
+pub(super) const RECORDS: &str = "domain App\npublic closed type Box with any T, Unused has\n  item of T\n  and next of Option of (Box of (T, Unused))\npublic type Phantom with any Used, Ignored has\n  item of Used\npublic type PrivateCarrier has\n  private value of Int\ntype ParentOnly has\n  value of Int\ntype Choice with any T is either\n  Ready\n  or More with T\nrule positive for Int =\n  it > 0\n";
 
 fn nominal<'a>(checker: &'a Checker<'_>, authored: &str) -> (&'a str, &'a CheckedConcept) {
     checker
@@ -142,7 +142,7 @@ fn completed_foreign_local_queries_keep_closed_private_case_and_original_span_au
     };
     let parent =
         "domain App\nimport Library.Child as Lib\npublic def answer() ret Int =\n  return 42\n";
-    let child = "domain Child\npublic closed type Box with any T has\n  item of T\npublic type Mixed with any T has\n  item of T\n  private secret of Int\npublic type Choice with any T is either\n  Ready\n  or More with T\n";
+    let child = "domain Child\npublic closed type Box with any T has\n  item of T\npublic type Mixed with any T has\n  item of T\n  and private secret of Int\npublic type Choice with any T is either\n  Ready\n  or More with T\n";
     let modules = graph(parent, child, None, &[]);
     with_owned_row(&modules, |routes, mut imports, _store, extra| {
         let at = routes.plan().sources()[0].source.span(0..0).unwrap();

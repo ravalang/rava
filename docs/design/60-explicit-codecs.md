@@ -28,7 +28,7 @@ Add `Rava.Codec.ValueCodec<R,T,E>`, an ordinary record:
 ```rava
 type ValueCodec with any Representation, Value, Reason has
   decode of Function(from of Representation) ret (Outcome of Value because Reason) requires []
-  encode of Function(value of Value) ret (Outcome of Representation because Reason) requires []
+  and encode of Function(value of Value) ret (Outcome of Representation because Reason) requires []
 ```
 
 The caller supplies both functions. `decode value(from:, using:)` and

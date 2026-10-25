@@ -107,7 +107,7 @@ fn generic_permutations_phantom_parameters_and_structural_recursion_execute() {
 fn owner_factories_reuse_exact_validation_evidence() {
     assert_eq!(output(&compile(VALIDATED)), "true\n");
     reject(
-        &VALIDATED.replace("Amount {value: value}", "Amount {value: 42}"),
+        &VALIDATED.replace("Amount { value: value }", "Amount { value: 42 }"),
         "E_TYPE",
     );
     let other = format!("rule nonnegative for Int =\n  it >= 0\n{VALIDATED}")

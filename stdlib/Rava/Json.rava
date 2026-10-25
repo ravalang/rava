@@ -82,8 +82,11 @@ public def json tree(from value of Json) ret DataTree =
 ## import Rava.Json as Jsons
 ##
 ## def main() ret Bool =
-##   let fields be a dictionary of String to DataNode with {"z": DataNode.NullNode, "a": DataNode.BoolNode with false}
-##   let document be call Jsons.make json(from: DataTree {root: DataNode.ObjectNode with fields})
+##   let fields be a dictionary of String to DataNode with {
+##     "z": DataNode.NullNode,
+##     "a": DataNode.BoolNode with false
+##   }
+##   let document be call Jsons.make json(from: DataTree { root: DataNode.ObjectNode with fields })
 ##   return call render json(value: document) is "{\"a\":false,\"z\":null}"
 ## ```
 public def make json(from value of DataTree) ret Json =
@@ -206,7 +209,9 @@ def valid pointer escapes(values of List of String) ret Bool =
 ## def main() ret Bool =
 ##   return when call parse json(from: "{\"choices\":[{\"message\":{\"content\":\"Yes\"}}]}")
 ##     is perfect with document then
-##       let answer be (call Jsons.string at(pointer: "/choices/0/message/content", in: document))? otherwise ""
+##       let answer be (
+##         call Jsons.string at(pointer: "/choices/0/message/content", in: document)
+##       )? otherwise ""
 ##       yield answer == "Yes"
 ##     is imperfect with _ then yield false
 ## ```

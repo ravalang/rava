@@ -16,7 +16,7 @@ export default async function Docs({ params }: { params: Promise<{ release: stri
   return (
     <div>
       <div className="prose">
-        <h1>Documentation for {release}</h1>
+        <h1>{process.env.RAVA_SITE_PREVIEW === '1' ? 'Development documentation' : `Documentation for ${release}`}</h1>
         <p>
           The guides show working programs and commands. The library reference documents every function of the
           bundled modules.

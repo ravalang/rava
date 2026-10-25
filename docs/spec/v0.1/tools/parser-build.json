@@ -1,8 +1,8 @@
 {
   "generator": "Lark",
   "version": "1.3.1",
-  "grammar_sha256": "a1354665376ae19e9e377455763f2b5f50c51479b6732bec5ca3aa65ed458db9",
-  "parser_sha256": "9c4f638a3b3c9b93db7181ea3a0d87a80744557647583b51c1dc07944b911007",
+  "grammar_sha256": "fb6a6756c717c50f5149912d37cfd54e0ce1ee4bbcc82cecb244158396f03887",
+  "parser_sha256": "66deb2011a5d2f015346a545540f975890dca598532beabe66cec78a30c52a6a",
   "lalr_conflicts": 0,
   "strict_syntactic_analysis": "passed",
   "exhaustive_regex_collision_analysis": "not performed; interegular not installed",

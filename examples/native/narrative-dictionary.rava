@@ -1,3 +1,3 @@
 def main() ret List of (Pair of Int and String) =
-  let values be a dictionary of Int to String with {1: "old", 2: "kept", 1: "new"}
+  let values be a dictionary of Int to String with { 1: "old", 2: "kept", 1: "new" }
   return call ordered entries(in: values)

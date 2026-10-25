@@ -40,7 +40,9 @@ Each call instantiates the generic function independently. An ordinary local bin
 Generic bodies are checked against their declared parameters and constraints, including functions that are never called. Operations such as equality and ordering require the corresponding constraint when their operand type is generic:
 
 ```rava
-def same with any Item(left of Item, right of Item) ret Bool where Item supports equality =
+def same with any Item(left of Item, right of Item)
+    ret Bool
+    where Item supports equality =
   return left is right
 
 def main() ret Bool =
@@ -63,6 +65,26 @@ def main() ret Count =
 `Box of (Int)` and `Box of (String)` are distinct concrete types. Phantom type arguments still distinguish nominal instances. For this ordinary Box, equality support follows its stored fields. [Closed concepts](SOURCE-CONCEPTS.md) instead use their selected comparison contract and its generic requirements.
 
 Aliases can refer forward to other types. Recursive structures pass through a nominal record or variant declaration. A cycle consisting entirely of aliases receives a type diagnostic.
+
+## Default arguments
+
+A parameter can declare a checked constant default. A direct call may omit that
+label; an explicit argument overrides it. Defaults are checked at declaration time,
+including functions that are never called.
+
+```rava
+def greeting(for name of String, punctuation of String default "!") ret String =
+  return "Hello, " + name + punctuation
+
+def main() ret List of String =
+  return [call greeting(for: "Ana"), call greeting(for: "Ana", punctuation: ".")]
+```
+
+Explicit arguments keep their written evaluation order; omitted defaults are
+supplied afterward. Defaults also work in pipelines. A function value retains its
+complete signature, so calls through a function value supply every label. Defaults
+accept checked literals, empty collections, `absent` and nullary variant cases;
+they cannot read local variables, call functions or perform effects.
 
 ## Optional values and local inference
 
@@ -92,7 +114,8 @@ type Issue is either
   Missing
   or Unavailable with String
 
-def advance(from result of Outcome of Int because Issue) ret Outcome of Int because Issue =
+def advance(from result of Outcome of Int because Issue)
+    ret Outcome of Int because Issue =
   let value be result?
   return perfect with value + 1
 
@@ -115,7 +138,9 @@ type ReportIssue is either
   or Reading with FileReadIssue
   or Decoding with DecodeIssue
 
-def report(using notes of FileRead) ret Outcome of String because ReportIssue requires [FileRead] =
+def report(using notes of FileRead)
+    ret Outcome of String because ReportIssue
+    requires [FileRead] =
   let file be (call path(value: "meeting.txt"))? because Location
   let bytes be (call read file(from: file, using: notes))? because Reading
   let written be (call decode utf8(from: bytes))? because Decoding
@@ -134,8 +159,11 @@ def label(from bytes of Bytes) ret String =
 def first value(in values of List of Int) ret Int =
   return (extract first from values)? otherwise 0
 
-def finish reading(reader of IO.Reader of (Console.ConsoleIssue, Console.ConsoleIssue))
-    ret Unit requires [Console] =
+def finish reading(
+    reader of IO.Reader of (Console.ConsoleIssue, Console.ConsoleIssue)
+)
+    ret Unit
+    requires [Console] =
   return (call Console.close console reader(reader: reader))? otherwise ()
 ```
 
@@ -176,7 +204,9 @@ The result is `perfect(1/2)`. Division by zero produces `imperfect with Arithmet
 `function name` creates a reference to a declared function. A function expression creates a closure whose environment holds its referenced outer bindings.
 
 ```rava
-def make adder(from offset of Int) ret Function(value of Int) ret (Int) requires [] =
+def make adder(from offset of Int)
+    ret Function(value of Int) ret (Int)
+    requires [] =
   let saved be offset
   let callback be function(value of Int) ret Int =
     return value + saved

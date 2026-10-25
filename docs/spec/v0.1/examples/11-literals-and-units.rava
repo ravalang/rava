@@ -11,7 +11,7 @@ def roles() ret Set of String =
   return a set of String with ["editor", "editor", "reader"]
 
 def ages() ret Dictionary of String to Int =
-  return a dictionary of String to Int with {"Ana": 25, "Ana": 26}
+  return a dictionary of String to Int with { "Ana": 25, "Ana": 26 }
 
 def greeting() ret Text =
   return text"Olá, Rava!"

@@ -1,16 +1,20 @@
 domain CellWriteTransferReview
 alias JobResult to Outcome of Int because String
 
-def main(using workers of TaskAuthority, state authority of State) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =
-  let payload be call new cell(value:42, using:authority)
+def main(using workers of TaskAuthority, state authority of State)
+    ret Bool
+    requires [
+      FileRead, FileWrite, Network, Clock, Random, Console, State, Task
+    ] =
+  let payload be call new cell(value: 42, using: authority)
   let clean be function() ret JobResult requires [State] =
     return perfect with 7
-  let holder be call new cell(value:clean, using:authority)
+  let holder be call new cell(value: clean, using: authority)
   let local be function() ret JobResult requires [State] =
-    return perfect with call read cell(from:payload)
-  perform call write cell(to:holder, value:local)
-  let selected be call read cell(from:holder)
-  return when call run tasks(in:[selected], maximum:1, using:workers)
+    return perfect with call read cell(from: payload)
+  perform call write cell(to: holder, value: local)
+  let selected be call read cell(from: holder)
+  return when call run tasks(in: [selected], maximum: 1, using: workers)
     is perfect with values then
       yield true
     is imperfect with issue then

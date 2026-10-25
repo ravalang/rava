@@ -111,7 +111,7 @@ fn record_access_refusal_precedes_supplied_field_diagnostics() {
 
 #[test]
 fn private_ordinary_members_allow_public_observation_but_block_all_consumer_braces() {
-    let model = "domain Model\npublic type Account has\n  name of String\n  private secret of Int\npublic def make() ret Account =\n  return Account {name: \"Ana\", secret: 7}\n";
+    let model = "domain Model\npublic type Account has\n  name of String\n  and private secret of Int\npublic def make() ret Account =\n  return Account {name: \"Ana\", secret: 7}\n";
     for expression in [
         "M.Account {name: \"Ana\", secret: 8}",
         "M.Account {name: \"Ana\"}",
@@ -392,7 +392,7 @@ fn nested_extraction_and_queries_preserve_each_source_access_boundary() {
 fn component_properties_use_the_same_construction_boundary() {
     for declaration in [
         "public closed type Properties has\n  title of String",
-        "public type Properties has\n  title of String\n  private secret of Int",
+        "public type Properties has\n  title of String\n  and private secret of Int",
     ] {
         let model = format!(
             "domain Model\n{declaration}\npublic def panel(properties of Properties, children of List of Ui) ret Ui =\n  return jsx\"\"\"<p>Hello</p>\"\"\"\n"

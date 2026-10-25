@@ -28,9 +28,21 @@ pub struct MembersDeclaration {
     pub name: String,
     pub name_span: Span,
     pub ty: Type,
-    pub function: String,
-    pub function_span: Span,
+    pub selector: MembersSelector,
+    pub selector_span: Span,
     pub span: Span,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MembersSelector {
+    Function(String),
+    Field(String),
+}
+impl MembersSelector {
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Function(name) | Self::Field(name) => name,
+        }
+    }
 }
 #[derive(Clone, Debug)]
 pub enum RuleBody {
@@ -234,14 +246,27 @@ impl Parser {
         self.expect_word("of")?;
         let ty = self.ty()?;
         self.expect_word("use")?;
-        let (function, function_span) = self.rule_reference()?;
+        let (selector, selector_span) = if self.word("its") {
+            self.bump();
+            let at = self.current().span;
+            let (name, span) = self.ordinary().map_err(|_| {
+                self.grammar_at(diagnostics::Grammar::MembersField, at, "E_PARSE", "R033")
+            })?;
+            if self.current().kind != Kind::Newline {
+                return Err(self.grammar(diagnostics::Grammar::MembersField));
+            }
+            (MembersSelector::Field(name), span)
+        } else {
+            let (name, span) = self.rule_reference()?;
+            (MembersSelector::Function(name), span)
+        };
         let end = self.expect(Kind::Newline)?.span;
         Ok(MembersDeclaration {
             name,
             name_span,
-            function_span,
+            selector_span,
             ty,
-            function,
+            selector,
             span: joined(start, end),
         })
     }

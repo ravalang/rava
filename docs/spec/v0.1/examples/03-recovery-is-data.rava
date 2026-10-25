@@ -9,6 +9,7 @@ def recover(from result of Outcome of Int because Issue) ret Int =
       yield 10
   return value + 1
 
-def preserve(from result of Outcome of Int because Issue) ret Outcome of Int because Issue =
+def preserve(from result of Outcome of Int because Issue)
+    ret Outcome of Int because Issue =
   let value be result?
   return perfect with value + 1

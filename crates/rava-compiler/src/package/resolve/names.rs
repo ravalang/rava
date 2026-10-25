@@ -373,6 +373,9 @@ impl Resolver<'_> {
         let mut locals = self.clone_scope(outer)?;
         for p in &mut f.parameters {
             self.ty(&mut p.ty, &generic)?;
+            if let Some(value) = &mut p.default {
+                self.expr(value, &BTreeSet::new(), &generic)?;
+            }
             self.insert_local(&mut locals, &p.name)?;
         }
         self.ty(&mut f.result, &generic)?;

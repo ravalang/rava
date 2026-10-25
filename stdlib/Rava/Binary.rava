@@ -16,7 +16,7 @@ public type Base64Padding is either
 
 public type BinarySize has
   expected of Nat
-  actual of Nat
+  and actual of Nat
 
 public type BinarySizeIssue is either
   WrongSize with BinarySize
@@ -91,14 +91,19 @@ public type Signedness is either
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
 ##
-## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue)
+##     ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
 ##
-## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+## def float hex(
+##     value of Outcome of Float64 because Binary.BinarySizeIssue,
+##     order of Binary.ByteOrder
+## )
+##     ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
@@ -106,7 +111,9 @@ public type Signedness is either
 ##       yield "wrong-size"
 ##
 ## def main() ret Bool =
-##   return (call Binary.encode hex(from: call encode utf8(from: ""), lettercase: Binary.HexCase.Lower)) == ""
+##   return (
+##     call Binary.encode hex(from: call encode utf8(from: ""), lettercase: Binary.HexCase.Lower)
+##   ) == ""
 ## ```
 public def encode hex(from argument0 of Bytes, lettercase argument1 of HexCase)
     ret String =
@@ -156,14 +163,19 @@ public def encode hex(from argument0 of Bytes, lettercase argument1 of HexCase)
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
 ##
-## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue)
+##     ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
 ##
-## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+## def float hex(
+##     value of Outcome of Float64 because Binary.BinarySizeIssue,
+##     order of Binary.ByteOrder
+## )
+##     ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
@@ -221,14 +233,19 @@ public def decode hex(from argument0 of String)
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
 ##
-## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue)
+##     ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
 ##
-## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+## def float hex(
+##     value of Outcome of Float64 because Binary.BinarySizeIssue,
+##     order of Binary.ByteOrder
+## )
+##     ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
@@ -236,7 +253,13 @@ public def decode hex(from argument0 of String)
 ##       yield "wrong-size"
 ##
 ## def main() ret Bool =
-##   return (call Binary.encode base64(from: call encode utf8(from: ""), alphabet: Binary.Base64Alphabet.Standard, padding: Binary.Base64Padding.Padded)) == ""
+##   return (
+##     call Binary.encode base64(
+##       from: call encode utf8(from: ""),
+##       alphabet: Binary.Base64Alphabet.Standard,
+##       padding: Binary.Base64Padding.Padded
+##     )
+##   ) == ""
 ## ```
 public def encode base64(
     from argument0 of Bytes,
@@ -290,14 +313,19 @@ public def encode base64(
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
 ##
-## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue)
+##     ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
 ##
-## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+## def float hex(
+##     value of Outcome of Float64 because Binary.BinarySizeIssue,
+##     order of Binary.ByteOrder
+## )
+##     ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
@@ -305,7 +333,13 @@ public def encode base64(
 ##       yield "wrong-size"
 ##
 ## def main() ret Bool =
-##   return (call Binary.decode base64(from: "", alphabet: Binary.Base64Alphabet.Standard, padding: Binary.Base64Padding.Padded)) == (perfect with call encode utf8(from: ""))
+##   return (
+##     call Binary.decode base64(
+##       from: "",
+##       alphabet: Binary.Base64Alphabet.Standard,
+##       padding: Binary.Base64Padding.Padded
+##     )
+##   ) == (perfect with call encode utf8(from: ""))
 ## ```
 public def decode base64(
     from argument0 of String,
@@ -359,14 +393,19 @@ public def decode base64(
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
 ##
-## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue)
+##     ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
 ##
-## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+## def float hex(
+##     value of Outcome of Float64 because Binary.BinarySizeIssue,
+##     order of Binary.ByteOrder
+## )
+##     ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
@@ -374,7 +413,16 @@ public def decode base64(
 ##       yield "wrong-size"
 ##
 ## def main() ret Bool =
-##   return (call integer hex(value: call Binary.write integer(value: 0, width: Binary.IntegerWidth.Bits8, signedness: Binary.Signedness.Unsigned, order: Binary.ByteOrder.BigEndian))) == "00"
+##   return (
+##     call integer hex(
+##       value: call Binary.write integer(
+##         value: 0,
+##         width: Binary.IntegerWidth.Bits8,
+##         signedness: Binary.Signedness.Unsigned,
+##         order: Binary.ByteOrder.BigEndian
+##       )
+##     )
+##   ) == "00"
 ## ```
 public def write integer(
     value argument0 of Int,
@@ -434,14 +482,19 @@ public def write integer(
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
 ##
-## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue)
+##     ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
 ##
-## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+## def float hex(
+##     value of Outcome of Float64 because Binary.BinarySizeIssue,
+##     order of Binary.ByteOrder
+## )
+##     ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
@@ -449,7 +502,14 @@ public def write integer(
 ##       yield "wrong-size"
 ##
 ## def main() ret Bool =
-##   return (call Binary.read integer(from: call read hex(value: "00"), width: Binary.IntegerWidth.Bits8, signedness: Binary.Signedness.Unsigned, order: Binary.ByteOrder.BigEndian)) == (perfect with 0)
+##   return (
+##     call Binary.read integer(
+##       from: call read hex(value: "00"),
+##       width: Binary.IntegerWidth.Bits8,
+##       signedness: Binary.Signedness.Unsigned,
+##       order: Binary.ByteOrder.BigEndian
+##     )
+##   ) == (perfect with 0)
 ## ```
 public def read integer(
     from argument0 of Bytes,
@@ -509,14 +569,19 @@ public def read integer(
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
 ##
-## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue)
+##     ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
 ##
-## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+## def float hex(
+##     value of Outcome of Float64 because Binary.BinarySizeIssue,
+##     order of Binary.ByteOrder
+## )
+##     ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
@@ -524,7 +589,15 @@ public def read integer(
 ##       yield "wrong-size"
 ##
 ## def main() ret Bool =
-##   return (call float hex(value: call Binary.read float(from: call read hex(value: "010000000000f07f"), order: Binary.ByteOrder.LittleEndian), order: Binary.ByteOrder.LittleEndian)) == "010000000000f07f"
+##   return (
+##     call float hex(
+##       value: call Binary.read float(
+##         from: call read hex(value: "010000000000f07f"),
+##         order: Binary.ByteOrder.LittleEndian
+##       ),
+##       order: Binary.ByteOrder.LittleEndian
+##     )
+##   ) == "010000000000f07f"
 ## ```
 public def write float(value argument0 of Float64, order argument1 of ByteOrder)
     ret Bytes =
@@ -574,14 +647,19 @@ public def write float(value argument0 of Float64, order argument1 of ByteOrder)
 ##     is imperfect with reason then
 ##       yield call encode utf8(from: "invalid")
 ##
-## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue) ret String =
+## def integer hex(value of Outcome of Bytes because Binary.IntegerEncodingIssue)
+##     ret String =
 ##   return when value
 ##     is perfect with bytes then
 ##       yield call bytes hex(value: bytes)
 ##     is imperfect with reason then
 ##       yield "out-of-range"
 ##
-## def float hex(value of Outcome of Float64 because Binary.BinarySizeIssue, order of Binary.ByteOrder) ret String =
+## def float hex(
+##     value of Outcome of Float64 because Binary.BinarySizeIssue,
+##     order of Binary.ByteOrder
+## )
+##     ret String =
 ##   return when value
 ##     is perfect with number then
 ##       yield call bytes hex(value: call Binary.write float(value: number, order: order))
@@ -589,7 +667,15 @@ public def write float(value argument0 of Float64, order argument1 of ByteOrder)
 ##       yield "wrong-size"
 ##
 ## def main() ret Bool =
-##   return (call float hex(value: call Binary.read float(from: call read hex(value: "0000000000000000"), order: Binary.ByteOrder.BigEndian), order: Binary.ByteOrder.BigEndian)) == "0000000000000000"
+##   return (
+##     call float hex(
+##       value: call Binary.read float(
+##         from: call read hex(value: "0000000000000000"),
+##         order: Binary.ByteOrder.BigEndian
+##       ),
+##       order: Binary.ByteOrder.BigEndian
+##     )
+##   ) == "0000000000000000"
 ## ```
 public def read float(from argument0 of Bytes, order argument1 of ByteOrder)
     ret Outcome of Float64 because BinarySizeIssue =

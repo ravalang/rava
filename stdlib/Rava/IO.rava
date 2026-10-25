@@ -27,7 +27,7 @@ public closed type Writer with any WriteIssue, Receipt, CloseIssue has
 ## Two independently owned directions; close connection closes both.
 public type Connection with any ReadIssue, WriteIssue, Receipt, CloseIssue has
   input of Reader of (ReadIssue, CloseIssue)
-  output of Writer of (WriteIssue, Receipt, CloseIssue)
+  and output of Writer of (WriteIssue, Receipt, CloseIssue)
 
 ## @rava 1
 ## Why a byte operation stopped: the adapter's own reason or a common stop.
@@ -45,25 +45,25 @@ public type IOStop with any Issue is either
 ## A read that stopped, with the bytes it obtained first.
 public type ReadFailure with any Issue has
   reason of IOStop of (Issue)
-  content of Bytes
+  and content of Bytes
 
 ## @rava 1
 ## A write's accepted prefix and the bytes after it whose acceptance is unknown.
 public type WriteProgress has
   accepted of Nat
-  uncertain of Nat
+  and uncertain of Nat
 
 ## @rava 1
 ## A write that stopped, with its exact progress.
 public type WriteFailure with any Issue has
   reason of IOStop of (Issue)
-  progress of WriteProgress
+  and progress of WriteProgress
 
 ## @rava 1
 ## A flush that stopped, with the receipt it established, if any.
 public type FlushFailure with any Issue, Receipt has
   reason of IOStop of (Issue)
-  completed of Option of Receipt
+  and completed of Option of Receipt
 
 ## @rava 1
 ## The adapter's reason a close failed; the resource is released either way.
@@ -74,7 +74,7 @@ public type CloseFailure with any Issue has
 ## Both outcomes of closing a connection: its output first, then its input.
 public type ConnectionClose with any Issue has
   input of Outcome of Unit because CloseFailure of (Issue)
-  output of Outcome of Unit because CloseFailure of (Issue)
+  and output of Outcome of Unit because CloseFailure of (Issue)
 
 ## @rava 1
 ## Make a Deadline the given duration after the host's monotonic clock reading.

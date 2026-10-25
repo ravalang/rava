@@ -6,14 +6,26 @@ def main() ret Bool =
       yield value
     is imperfect with reason then
       return false
-  let events as List of (Event of (Int)) be [Event { at: call instant(nanoseconds: 0), sequence: seq0, value: 10 }]
+  let events as List of (Event of (Int)) be [
+    Event { at: call instant(nanoseconds: 0), sequence: seq0, value: 10 }
+  ]
   let ordered be when call make series(events: events)
     is perfect with value then
       yield value
     is imperfect with reason then
       return false
-  return when call window events(in: ordered, from: call instant(nanoseconds: -10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000), until: call instant(nanoseconds: 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000))
+  return when call window events(
+    in: ordered,
+    from: call instant(
+      nanoseconds: -10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    ),
+    until: call instant(
+      nanoseconds: 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    )
+  )
     is perfect with value then
-      yield value.events is [Event { at: call instant(nanoseconds: 0), sequence: call size(of: zero_items), value: 10 }]
+      yield value.events is [
+        Event { at: call instant(nanoseconds: 0), sequence: call size(of: zero_items), value: 10 }
+      ]
     is imperfect with reason then
       yield false

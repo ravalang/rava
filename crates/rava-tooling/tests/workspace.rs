@@ -202,7 +202,7 @@ fn completion_respects_lexical_scope_and_type_ranking() {
 #[test]
 fn projection_effect_and_import_completions_are_contextual() {
     let (_f, u, a, p) = marked(
-        "type Sale has\n  amount of Int\n  region of String\ndef report(sale of Sale) ret Int =\n  return sale's █\n",
+        "type Sale has\n  amount of Int\n  and region of String\ndef report(sale of Sale) ret Int =\n  return sale's █\n",
     );
     let c = editor::completion(&a, &u, p);
     let labels = items(&c)

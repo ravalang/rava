@@ -533,12 +533,12 @@ public type Host is either
 
 public type UrlComponents has
   scheme of String
-  host of Option of Host
-  port of Option of Nat
-  path of String
-  segments of Option of (List of String)
-  query of Option of String
-  fragment of Option of String
+  and host of Option of Host
+  and port of Option of Nat
+  and path of String
+  and segments of Option of (List of String)
+  and query of Option of String
+  and fragment of Option of String
 
 public type UrlIssue is either
   InvalidScalar with Strings.UnexpectedScalar
@@ -662,7 +662,7 @@ import Rava.String as Strings
 
 public type Header has
   name of HeaderName
-  value of HeaderValue
+  and value of HeaderValue
 
 public type HeaderNameIssue is either
   InvalidScalar with Strings.UnexpectedScalar

@@ -2,7 +2,8 @@ domain Application
 import Rava.Codec as Codecs
 import Rava.Failure as Failures
 
-def first declared(from node of DataNode) ret Outcome of Unit because Codecs.FieldFailure =
+def first declared(from node of DataNode)
+    ret Outcome of Unit because Codecs.FieldFailure =
   let fields be (call Codecs.record fields(from: node, allowing: ["z", "a"]))?
   let raw_z be (call Codecs.required field(named: "z", in: fields))?
   let z be when call Codecs.decode string(from: raw_z)
@@ -18,7 +19,8 @@ def first declared(from node of DataNode) ret Outcome of Unit because Codecs.Fie
       return imperfect with (call Codecs.at codec field(named: "a", failure: failure))
   return perfect with ()
 
-def string items(from nodes of List of DataNode, offset of Int) ret Outcome of Unit because Codecs.FieldFailure =
+def string items(from nodes of List of DataNode, offset of Int)
+    ret Outcome of Unit because Codecs.FieldFailure =
   return when nodes
     is empty then
       yield perfect with ()
@@ -27,7 +29,10 @@ def string items(from nodes of List of DataNode, offset of Int) ret Outcome of U
         is perfect with number then
           yield call index(value: number)
         is imperfect with _ then
-          return imperfect with Failures.Failure {reason: Codecs.FieldIssue.NegativeNumber, context: Codecs.CodecContext {path: []}}
+          return imperfect with Failures.Failure {
+            reason: Codecs.FieldIssue.NegativeNumber,
+            context: Codecs.CodecContext { path: [] }
+          }
       let decoded be when call Codecs.decode string(from: head)
         is perfect with value then
           yield value
@@ -36,22 +41,48 @@ def string items(from nodes of List of DataNode, offset of Int) ret Outcome of U
       yield call string items(from: tail, offset: offset + 1)
 
 def main() ret Bool =
-  let duplicate_before_kind be when call Codecs.record fields(from: DataNode.NullNode, allowing: ["z", "a", "z", "a"])
+  let duplicate_before_kind be when call Codecs.record fields(
+    from: DataNode.NullNode,
+    allowing: ["z", "a", "z", "a"]
+  )
     is perfect with _ then
       yield false
     is imperfect with failure then
-      yield failure.reason is (Codecs.FieldIssue.DuplicateFields with DuplicateKey {key: "z"}) and failure.context.path is [Codecs.CodecPathSegment.Field with "z"]
-  let unknown_scalar_first be when call Codecs.record fields(from: DataNode.ObjectNode with (a dictionary of String to DataNode with {"é": DataNode.NullNode, "a.b": DataNode.NullNode}), allowing: [])
+      yield (
+        failure.reason is (Codecs.FieldIssue.DuplicateFields with DuplicateKey { key: "z" })
+        and failure.context.path is [Codecs.CodecPathSegment.Field with "z"]
+      )
+  let unknown_scalar_first be when call Codecs.record fields(
+    from: DataNode.ObjectNode with (
+      a dictionary of String to DataNode with { "é": DataNode.NullNode, "a.b": DataNode.NullNode }
+    ),
+    allowing: []
+  )
     is perfect with _ then
       yield false
     is imperfect with failure then
-      yield failure.reason is Codecs.FieldIssue.UnknownField and failure.context.path is [Codecs.CodecPathSegment.Field with "a.b"]
-  let declared_order be when call first declared(from: DataNode.ObjectNode with (a dictionary of String to DataNode with {"a": DataNode.BoolNode with false, "z": DataNode.NullNode}))
+      yield (
+        failure.reason is Codecs.FieldIssue.UnknownField
+        and failure.context.path is [Codecs.CodecPathSegment.Field with "a.b"]
+      )
+  let declared_order be when call first declared(
+    from: DataNode.ObjectNode with (
+      a dictionary of String to DataNode with {
+        "a": DataNode.BoolNode with false,
+        "z": DataNode.NullNode
+      }
+    )
+  )
     is perfect with _ then
       yield false
     is imperfect with failure then
-      yield failure.reason is Codecs.FieldIssue.NullDisallowed and failure.context.path is [Codecs.CodecPathSegment.Field with "z"]
-  let checked_duplicate be when call checked dictionary(in: [("key", DataNode.NullNode), ("key", DataNode.BoolNode with false)])
+      yield (
+        failure.reason is Codecs.FieldIssue.NullDisallowed
+        and failure.context.path is [Codecs.CodecPathSegment.Field with "z"]
+      )
+  let checked_duplicate be when call checked dictionary(
+    in: [("key", DataNode.NullNode), ("key", DataNode.BoolNode with false)]
+  )
     is perfect with _ then
       yield false
     is imperfect with duplicate then
@@ -61,10 +92,25 @@ def main() ret Bool =
       yield call index(value: value)
     is imperfect with _ then
       return false
-  let list_order be when call string items(from: [DataNode.StringNode with "", DataNode.NullNode, DataNode.BoolNode with false], offset: 0)
+  let list_order be when call string items(
+    from: [DataNode.StringNode with "", DataNode.NullNode, DataNode.BoolNode with false],
+    offset: 0
+  )
     is perfect with _ then
       yield false
     is imperfect with failure then
       let nested be call Codecs.at codec field(named: "items", failure: failure)
-      yield nested.reason is Codecs.FieldIssue.NullDisallowed and nested.context.path is [Codecs.CodecPathSegment.Field with "items", Codecs.CodecPathSegment.Element with one]
-  return duplicate_before_kind and unknown_scalar_first and declared_order and checked_duplicate and list_order
+      yield (
+        nested.reason is Codecs.FieldIssue.NullDisallowed
+        and nested.context.path is [
+          Codecs.CodecPathSegment.Field with "items",
+          Codecs.CodecPathSegment.Element with one
+        ]
+      )
+  return (
+    duplicate_before_kind
+    and unknown_scalar_first
+    and declared_order
+    and checked_duplicate
+    and list_order
+  )

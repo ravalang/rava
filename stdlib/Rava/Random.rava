@@ -4,7 +4,7 @@ public alias Generator to KernelGenerator
 
 public type GeneratedBytes has
   value of Bytes
-  next of Generator
+  and next of Generator
 
 public type RandomIssue is either
   InvalidSeed
@@ -92,7 +92,9 @@ public def seeded generator(from seed of Bytes)
 ## domain ReplayedStream
 ## import Rava.Random as Random
 ## def main() ret Bool =
-##   return when call Random.seeded generator(from: call encode utf8(from: "rava random seed example 32bytes"))
+##   return when call Random.seeded generator(
+##     from: call encode utf8(from: "rava random seed example 32bytes")
+##   )
 ##     is perfect with generator then
 ##       yield when call Random.generate bytes(count: 16, using: generator)
 ##         is perfect with first then

@@ -510,7 +510,7 @@ fn public_interfaces_include_reachable_private_layouts() {
     let p = f.load();
     let first = p.interfaces(&p.compile(None).unwrap()).unwrap();
     assert!(first[&rava_source::identity::ModuleIdentity::Project { domain: "A".into() }]["reachable_layouts"]["A.Private"].is_object());
-    fs::write(f.0.join("0.rava"),"domain A\ntype Private has\n  value of Int\n  other of Bool\npublic def get() ret Private =\n  return Private {value: 42, other: true}\n").unwrap();
+    fs::write(f.0.join("0.rava"),"domain A\ntype Private has\n  value of Int\n  and other of Bool\npublic def get() ret Private =\n  return Private {value: 42, other: true}\n").unwrap();
     let p = f.load();
     let second = p.interfaces(&p.compile(None).unwrap()).unwrap();
     assert_ne!(first, second);

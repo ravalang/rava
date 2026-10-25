@@ -24,15 +24,15 @@ fn frozen_headers_keep_resolved_aliases_nouns_members_and_original_spans() {
     assert_eq!(member.subject, noun.subject);
     assert_eq!(member.declaration_span, prepared.module.members[0].span);
     assert_eq!(member.name_span, prepared.module.members[0].name_span);
-    assert_eq!(checker.names["entries"], member.function);
+    assert_eq!(checker.names["entries"], member.function());
     assert_eq!(
         checker
             .solver
-            .resolve_checked(&member.signature.result, member.name_span)
+            .resolve_checked(&member.signature().result, member.name_span)
             .unwrap(),
         Ty::list(Ty::Int)
     );
-    assert_eq!(member.signature.parameters[0].0, "from");
+    assert_eq!(member.signature().parameters[0].0, "from");
     assert!(checker.module.checking().is_err());
 }
 

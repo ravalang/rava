@@ -168,6 +168,43 @@ fn run(text: &str) -> String {
 }
 
 #[test]
+fn default_arguments_run_direct_pipeline_and_function_value_calls() {
+    assert_eq!(
+        run(include_str!("fixtures/concepts/default-arguments.rava")),
+        format!("[{}]\n", ["true"; 9].join(", "))
+    );
+}
+
+#[test]
+fn literal_strings_are_values_without_binding_lookups() {
+    let source = "def main() ret String =\n  let literal be literal\"${missing} costs $$5\"\n  return literal\n";
+    assert_eq!(run(source), "${missing} costs $$5\n");
+}
+
+#[test]
+fn collection_values_use_spaced_braces() {
+    for (ty, value, expected) in [
+        ("Set of Int", "a set of Int with [1, 2]", "set { 1, 2 }\n"),
+        ("Set of Int", "a set of Int with []", "set {}\n"),
+        (
+            "Dictionary of Int to String",
+            "a dictionary of Int to String with { 1: \"one\" }",
+            "dictionary { 1: \"one\" }\n",
+        ),
+        (
+            "Dictionary of Int to String",
+            "a dictionary of Int to String with {}",
+            "dictionary {}\n",
+        ),
+    ] {
+        assert_eq!(
+            run(&format!("def main() ret {ty} =\n  return {value}\n")),
+            expected
+        );
+    }
+}
+
+#[test]
 fn temporal_extrema_select_by_exact_nanoseconds() {
     let durations = "def chosen(from delays of List of Duration, expected of Duration, least of Bool) ret Bool =\n  let picked be when least\n    is true then\n      yield call minimum(in: delays)\n    is false then\n      yield call maximum(in: delays)\n  return when picked\n    is present with value then\n      yield value is expected\n    is absent then\n      yield false\ndef main() ret List of Bool =\n  let delays be [2 hours, 1 second, 3 minutes]\n  return [call chosen(from: delays, expected: 1 second, least: true), call chosen(from: delays, expected: 2 hours, least: true), call chosen(from: delays, expected: 2 hours, least: false), call chosen(from: delays, expected: 1 second, least: false)]\n";
     assert_eq!(run(durations), "[true, false, true, false]\n");

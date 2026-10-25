@@ -21,14 +21,36 @@ def main() ret Bool =
       yield value
     is imperfect with reason then
       return false
-  let events as List of (Event of (Int)) be [Event { at: call instant(nanoseconds: 2), sequence: seq0, value: 20 }, Event { at: call instant(nanoseconds: -1), sequence: seq1, value: 11 }, Event { at: call instant(nanoseconds: -1), sequence: seq2, value: 10 }, Event { at: call instant(nanoseconds: 2), sequence: seq3, value: 21 }]
+  let events as List of (Event of (Int)) be [
+    Event { at: call instant(nanoseconds: 2), sequence: seq0, value: 20 },
+    Event { at: call instant(nanoseconds: -1), sequence: seq1, value: 11 },
+    Event { at: call instant(nanoseconds: -1), sequence: seq2, value: 10 },
+    Event { at: call instant(nanoseconds: 2), sequence: seq3, value: 21 }
+  ]
   let ordered be when call make series(events: events)
     is perfect with value then
       yield value
     is imperfect with reason then
       return false
-  return when call window events(in: ordered, from: call instant(nanoseconds: -10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000), until: call instant(nanoseconds: 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000))
+  return when call window events(
+    in: ordered,
+    from: call instant(
+      nanoseconds: -10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    ),
+    until: call instant(
+      nanoseconds: 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    )
+  )
     is perfect with value then
-      yield value.events is [Event { at: call instant(nanoseconds: -1), sequence: call size(of: zero_items), value: 10 }, Event { at: call instant(nanoseconds: -1), sequence: call size(of: [0]), value: 11 }, Event { at: call instant(nanoseconds: 2), sequence: call size(of: zero_items), value: 20 }, Event { at: call instant(nanoseconds: 2), sequence: call size(of: [0]), value: 21 }]
+      yield value.events is [
+        Event { at: call instant(nanoseconds: -1), sequence: call size(
+          of: zero_items
+        ), value: 10 },
+        Event { at: call instant(nanoseconds: -1), sequence: call size(of: [0]), value: 11 },
+        Event { at: call instant(nanoseconds: 2), sequence: call size(
+          of: zero_items
+        ), value: 20 },
+        Event { at: call instant(nanoseconds: 2), sequence: call size(of: [0]), value: 21 }
+      ]
     is imperfect with reason then
       yield false

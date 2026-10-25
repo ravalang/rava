@@ -1,12 +1,13 @@
 domain Example3
-import Rava.Url as Urls
 import Rava.String as Strings
+import Rava.Url as Urls
 
 type LinkIssue is either
   Unresolvable with Urls.ResolveUrlIssue
   or NotDocumentSafe
 
-def document link(reference of String, base of Urls.Url) ret Outcome of SafeUrl because LinkIssue =
+def document link(reference of String, base of Urls.Url)
+    ret Outcome of SafeUrl because LinkIssue =
   when call Urls.resolve url(reference: reference, against: base)
     is imperfect with issue then
       return imperfect with Unresolvable with issue
@@ -28,7 +29,13 @@ def explain(issue of LinkIssue) ret String =
         is Urls.ResolveUrlIssue.Invalid with reason then
           when reason
             is Urls.UrlIssue.InvalidScalar with position then
-              return call concatenate(left: "invalid character at ", right: call Strings.render natural(value: position's at's value, base: Strings.NumberBase.Decimal))
+              return call concatenate(
+                left: "invalid character at ",
+                right: call Strings.render natural(
+                  value: position's at's value,
+                  base: Strings.NumberBase.Decimal
+                )
+              )
             is Urls.UrlIssue.MalformedEscape with position then
               return "malformed percent escape"
             is Urls.UrlIssue.ExpectedAuthority then
@@ -62,7 +69,12 @@ def main() ret String =
     is imperfect with issue then
       return "invalid base"
     is perfect with base then
-      let references be ["../api/v2?x=1", "http://other.example/", "https://user:secret@example.com/", "https://example.com/a b"]
+      let references be [
+        "../api/v2?x=1",
+        "http://other.example/",
+        "https://user:secret@example.com/",
+        "https://example.com/a b"
+      ]
       let lines be from references as reference
         then transform each to call report(reference: reference, base: base) as line
       return call Strings.join strings(in: lines, separator: "; ")

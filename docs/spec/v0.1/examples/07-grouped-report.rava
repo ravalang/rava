@@ -1,10 +1,10 @@
 type Sale has
   region of String
-  amount of Int
+  and amount of Int
 
 type RegionalReport has
   region of String
-  total of Int
+  and total of Int
 
 def summarize(group of Group of (String, Sale)) ret RegionalReport =
   let total be from group's items as sale

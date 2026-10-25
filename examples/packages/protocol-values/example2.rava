@@ -1,6 +1,6 @@
 domain Example2
-import Rava.Url as Urls
 import Rava.String as Strings
+import Rava.Url as Urls
 
 def describe(link of String) ret String =
   when call Urls.parse url(from: link)
@@ -26,5 +26,9 @@ def describe(link of String) ret String =
       return call Strings.join strings(in: [parts's scheme, host, port, fragment], separator: " ")
 
 def main() ret String =
-  let lines be [call describe(link: "https://[::1]:8443/docs#intro"), call describe(link: "mailto:team@example.com"), call describe(link: "http://例え.jp/")]
+  let lines be [
+    call describe(link: "https://[::1]:8443/docs#intro"),
+    call describe(link: "mailto:team@example.com"),
+    call describe(link: "http://例え.jp/")
+  ]
   return call Strings.join strings(in: lines, separator: "; ")

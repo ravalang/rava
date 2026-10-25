@@ -217,7 +217,7 @@ return when call run tasks(in: [work,work,work], maximum: 3, using: workers)
 }
 #[test]
 fn structured_documents_and_returned_closures_cross_task_boundaries() {
-    let prefix = "domain TaskExample\ntype Bundle has\n  markup of Html\n  data of Json\n  narrative of Text\n";
+    let prefix = "domain TaskExample\ntype Bundle has\n  markup of Html\n  and data of Json\n  and narrative of Text\n";
     let source=program(r#"let markup be html"""<p>Olá &amp; pronto.</p>"""
 let data be json"""{"value":42}"""
 let bundle be Bundle { markup: markup, data: data, narrative: text"Contexto" }
@@ -436,7 +436,7 @@ fn url_header_and_cookie_values_survive_task_snapshots() {
                   is imperfect with issue then
                     yield false
                   is perfect with values then
-                    yield values == [perfect with bundle,perfect with bundle]"#).replacen("domain TaskExample\n","domain TaskExample\nimport Rava.Url as Urls\nimport Rava.Http as Http\ntype ProtocolBundle has\n  link of Urls.Url\n  header of Http.Header\n  cookie of Http.Cookie\n",1);
+                    yield values == [perfect with bundle,perfect with bundle]"#).replacen("domain TaskExample\n","domain TaskExample\nimport Rava.Url as Urls\nimport Rava.Http as Http\ntype ProtocolBundle has\n  link of Urls.Url\n  and header of Http.Header\n  and cookie of Http.Cookie\n",1);
     let f = Fixture::new(&source);
     let manifest = f.0.join("rava.toml");
     fs::write(

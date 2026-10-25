@@ -3,6 +3,29 @@
 use rava_source::{SourceLimit, SourceStore};
 use rava_syntax::{ExprKind, Statement};
 
+#[test]
+fn literal_strings_keep_dollars_and_decode_ordinary_escapes() {
+    assert_eq!(
+        returned("  return literal\"${missing} $$ \\n \\u{e9} \\\"\"\n").unwrap(),
+        "${missing} $$ \n é \""
+    );
+    assert_eq!(
+        returned("  return literal\"\"\"\n    Olá 🌱 ${missing}\n    $$ \\t\n    \"\"\"\n")
+            .unwrap(),
+        "Olá 🌱 ${missing}\n$$ \t"
+    );
+    assert!(returned("  return literal\"\\q\"\n").is_err());
+    assert!(returned("  return literal \"no\"\n").is_err());
+}
+
+#[test]
+fn multiline_unicode_is_decoded_at_character_boundaries() {
+    assert_eq!(
+        returned("  return \"\"\"\n    Olá 🌱\n    \"\"\"\n").unwrap(),
+        "Olá 🌱"
+    );
+}
+
 fn returned(body: &str) -> Result<String, String> {
     let text = format!("domain Literals\n\ndef main() ret String =\n{body}");
     let source = SourceStore::default()

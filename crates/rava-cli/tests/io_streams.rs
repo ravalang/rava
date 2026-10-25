@@ -173,12 +173,12 @@ fn a_failing_read_returns_the_bytes_it_obtained_once_on_both_engines() {
 /// The outcomes of one pipe's operations, in the order main performs them.
 const PIPE_REPORT: &str = "type Report has
   blocked of Outcome of String because (Pair of (IO.IOStop of (String)) and String)
-  empty of Outcome of IO.WriteProgress because IO.WriteFailure of (String)
-  partial of Outcome of IO.WriteProgress because IO.WriteFailure of (String)
-  first of Outcome of String because (Pair of (IO.IOStop of (String)) and String)
-  rest of Outcome of IO.WriteProgress because IO.WriteFailure of (String)
-  flushed of Outcome of String because IO.FlushFailure of (String, String)
-  closed of IO.ConnectionClose of (String)
+  and empty of Outcome of IO.WriteProgress because IO.WriteFailure of (String)
+  and partial of Outcome of IO.WriteProgress because IO.WriteFailure of (String)
+  and first of Outcome of String because (Pair of (IO.IOStop of (String)) and String)
+  and rest of Outcome of IO.WriteProgress because IO.WriteFailure of (String)
+  and flushed of Outcome of String because IO.FlushFailure of (String, String)
+  and closed of IO.ConnectionClose of (String)
 ";
 
 #[test]
@@ -211,9 +211,9 @@ fn closing_one_direction_ends_or_closes_the_other_on_both_engines() {
         &format!(
             "type Ends has
   written of Outcome of IO.WriteProgress because IO.WriteFailure of (String)
-  reads of List of (Outcome of String because (Pair of (IO.IOStop of (String)) and String))
-  refused of Outcome of IO.WriteProgress because IO.WriteFailure of (String)
-  closes of List of (Outcome of Unit because IO.CloseFailure of (String))
+  and reads of List of (Outcome of String because (Pair of (IO.IOStop of (String)) and String))
+  and refused of Outcome of IO.WriteProgress because IO.WriteFailure of (String)
+  and closes of List of (Outcome of Unit because IO.CloseFailure of (String))
 def main() ret Ends requires {EFFECTS} =
   let ending be call _rava_test_memory_pipe(capacity: 8, chunk: 8)
   let written be call IO.write bytes(content: call encode utf8(from: \"tail\"), to: ending.output, wait: IO.Wait.Immediate)

@@ -144,11 +144,12 @@ module.exports = grammar({
     ),
 
     parameters: $ => seq(optional($._soft_newline), commaSepNewline1($, $.parameter), optional(','), optional($._soft_newline)),
-    parameter: $ => seq(field('label', $.label), optional(field('name', $.identifier)), 'of', field('type', $.type)),
+    parameter: $ => seq(field('label', $.label), optional(field('name', $.identifier)), 'of', field('type', $.type), optional(seq('default', field('default', $.expression)))),
     label: $ => choice($.identifier, 'in', 'from', 'for', 'with', 'to', 'on', 'at', 'using', 'where', 'of', 'by'),
     effects: $ => seq('requires', '[', optional($._soft_newline), optional(seq(commaSepNewline1($, $.type_identifier), optional($._soft_newline))), ']'),
 
     record_declaration: $ => seq(
+      optional('closed'),
       'type',
       field('name', $.type_identifier),
       optional($.generics),
@@ -156,10 +157,12 @@ module.exports = grammar({
       $._newline,
       $._indent,
       $.field_declaration,
-      repeat(choice($.field_declaration, $._newline)),
+      repeat(choice(seq('and', $.field_declaration), $._newline)),
+      repeat(seq($.comparison_clause, repeat($._newline))),
       $._dedent,
     ),
-    field_declaration: $ => seq(field('name', $.identifier), 'of', field('type', $.type), $._newline),
+    field_declaration: $ => seq(optional('private'), field('name', $.identifier), 'of', field('type', $.type), $._newline),
+    comparison_clause: $ => seq('supports', choice('equality', 'order'), 'using', 'function', field('key', $.qualified_name), $._newline),
 
     variant_declaration: $ => seq(
       'type',
@@ -177,7 +180,7 @@ module.exports = grammar({
 
     alias_declaration: $ => seq('alias', field('name', $.type_identifier), 'to', field('target', $.type), $._newline),
     noun_declaration: $ => seq('noun', field('name', $.identifier), 'names', field('type', $.type), $._newline),
-    members_declaration: $ => seq('members', field('name', $.phrase), 'of', field('type', $.type), 'use', field('function', $.qualified_name), $._newline),
+    members_declaration: $ => prec(1, seq('members', field('name', $.phrase), 'of', field('type', $.type), 'use', choice(field('function', $.qualified_name), seq('its', field('field', $.identifier))), $._newline)),
     rule_declaration: $ => seq('rule', field('name', $.phrase), 'for', field('subject_type', $.type), '=', $._newline, $._indent, field('predicate', $.expression), $._newline, repeat($._newline), $._dedent),
     sentence_rule: $ => seq(choice('A', 'An'), field('name', $.phrase), 'must', 'have', choice(seq($.count_bound, choice($.count_atom, $.percent)), 'only', 'no'), field('members', $.phrase), $._newline),
     constant_declaration: $ => seq('let', field('name', $.identifier), optional(seq('as', field('type', $.type))), 'be', field('value', $.rhs)),
@@ -296,7 +299,7 @@ module.exports = grammar({
     take_block: $ => seq('take', field('initial', $.expression), $._newline, $._indent, repeat($.take_stage), 'yield', field('result', $.rhs), repeat($._newline), $._dedent),
     take_stage: $ => seq('then', $.rhs),
     repeat_block: $ => seq('repeat', 'with', field('state', $.identifier), 'be', field('initial', $.expression), field('body', $.suite)),
-    lambda_expression: $ => seq('function', '(', optional($.parameters), ')', optional($._soft_newline), 'ret', $.type, optional(seq(optional($._soft_newline), $.effects)), '=', $.suite),
+    lambda_expression: $ => seq('function', '(', optional(choice($.parameters, $._soft_newline)), ')', optional($._soft_newline), 'ret', $.type, optional(seq(optional($._soft_newline), $.effects)), '=', $.suite),
 
     query_block: $ => seq(
       'from',
@@ -330,7 +333,9 @@ module.exports = grammar({
       $.or_expression,
     ),
 
-    conditional_expression: $ => prec.right(PREC.conditional, seq('when', $.or_expression, 'then', $.expression, 'otherwise', $.expression)),
+    conditional_expression: $ => prec.right(PREC.conditional, seq('when', $.or_expression,
+      optional($._soft_newline), 'then', $.expression,
+      optional($._soft_newline), 'otherwise', $.expression)),
     quantifier_expression: $ => choice(
       seq(choice('all', 'any', 'none'), $.or_expression, 'as', $.identifier, 'satisfy', $.expression),
       seq($.count_bound, $.count_atom, 'of', $.or_expression, 'as', $.identifier, 'satisfy', $.expression),
@@ -340,8 +345,12 @@ module.exports = grammar({
     count_bound: $ => choice(seq('at', 'least'), seq('at', 'most'), 'exactly', seq('more', 'than'), seq('fewer', 'than')),
     count_atom: $ => choice($.integer, $.identifier, seq('(', $.expression, ')')),
 
-    or_expression: $ => prec.left(PREC.or, seq($.and_expression, repeat(seq('or', $.and_expression)))),
-    and_expression: $ => prec.left(PREC.and, seq($.not_expression, repeat(seq('and', choice($.not_expression, $.shared_comparison))))),
+    // A continued operator is one token so a group-ending soft newline does
+    // not prematurely reduce its expression before the following operator.
+    _continued_or: _ => token(/(?:\r?\n[ \t]*)+or[ \t]+/),
+    _continued_and: _ => token(/(?:\r?\n[ \t]*)+and[ \t]+/),
+    or_expression: $ => prec.left(PREC.or, seq($.and_expression, repeat(seq(choice('or', alias($._continued_or, 'or')), optional($._soft_newline), $.and_expression)))),
+    and_expression: $ => prec.left(PREC.and, seq($.not_expression, repeat(seq(choice('and', alias($._continued_and, 'and')), optional($._soft_newline), choice($.not_expression, $.shared_comparison))))),
     not_expression: $ => choice(prec.right(PREC.unary, seq('not', $.not_expression)), $.comparison_expression),
     comparison_expression: $ => prec.left(PREC.comparison, choice(
       seq($.sum_expression, optional(seq($.compare_operator, repeat($._soft_newline), $.sum_expression))),
@@ -440,7 +449,7 @@ module.exports = grammar({
     percent: _ => token(prec(4, /[0-9]+(?:\.[0-9]+)?%/)),
     duration: _ => token(prec(4, /[0-9]+(?:_[0-9]+)* (?:nanoseconds|nanosecond|microseconds|microsecond|milliseconds|millisecond|seconds|second|minutes|minute|hours|hour|days|day|weeks|week)/)),
     // A multi-line literal is `"""`, a line break, its lines and `"""`; three quotes inside are escaped.
-    string: _ => token(choice(/"([^"\\\n]|\\.)*"/, /"""[^\n]*\n([^"\\]|\\.|"[^"]|""[^"])*"""/)),
+    string: _ => token(choice(/(?:literal)?"([^"\\\n]|\\.)*"/, /(?:literal)?"""[^\n]*\n([^"\\]|\\.|"[^"]|""[^"])*"""/)),
     text_literal: _ => token(seq('text', choice(/"([^"\\\n]|\\.)*"/, /"""[^\n]*\n([^"\\]|\\.|"[^"]|""[^"])*"""/))),
 
     native_literal: $ => seq(

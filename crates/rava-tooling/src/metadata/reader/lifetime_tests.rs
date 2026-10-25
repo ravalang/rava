@@ -10,7 +10,7 @@ fn with_export(view: View, visit: impl FnOnce(&export::Export, usize, &Arc<Sourc
         "rava.toml",
         &format!("{}[modules]\nLibrary='app.rava'\n", fixture::HEADER),
     );
-    fixture.put("app.rava", "domain Library\n## @rava 1\n## A retained alias.\npublic alias Count to Int\npublic type PairBox with any Z, A has\n  second of A\n  first of Z\npublic type Chain with any T is either\n  End\n  or Link with Pair of T and (Chain of (T))\npublic def keep with any Z, A(from item of PairBox of (Z, A)) ret PairBox of (Z, A) =\n  return item\n## @rava 1\n## An original example.\n## @example retained illustrative\n## ```rava\n## illustrative input\n## ```\npublic def answer() ret Int =\n  return 42\n## @rava 1\n## @test\ndef works(clock of Clock) ret Bool =\n  return true\n");
+    fixture.put("app.rava", "domain Library\n## @rava 1\n## A retained alias.\npublic alias Count to Int\npublic type PairBox with any Z, A has\n  second of A\n  and first of Z\npublic type Chain with any T is either\n  End\n  or Link with Pair of T and (Chain of (T))\npublic def keep with any Z, A(from item of PairBox of (Z, A)) ret PairBox of (Z, A) =\n  return item\n## @rava 1\n## An original example.\n## @example retained illustrative\n## ```rava\n## illustrative input\n## ```\npublic def answer() ret Int =\n  return 42\n## @rava 1\n## @test\ndef works(clock of Clock) ret Bool =\n  return true\n");
     let session = fixture.session();
     let package = session
         .update_lock(&fixture.manifest(), None, &fixture.standard, false, 0)

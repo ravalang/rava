@@ -10,7 +10,7 @@ use std::{
 
 const PROGRAM: &str = "type Expense has
   amount of Number
-  receipt of Bool
+  and receipt of Bool
 
 type Approval is either
   Automatic
@@ -63,12 +63,12 @@ def outer(fail of Bool) ret Outcome of Int because Problem =
 
 type Report has
   floors of List of Bool
-  approvals of List of Approval
-  signs of List of String
-  total of Number
-  third of Outcome of Number because ArithmeticIssue
-  passed of List of (Outcome of Int because Problem)
-  checks of List of Bool
+  and approvals of List of Approval
+  and signs of List of String
+  and total of Number
+  and third of Outcome of Number because ArithmeticIssue
+  and passed of List of (Outcome of Int because Problem)
+  and checks of List of Bool
 
 def main() ret Report =
   let expense be Expense { amount: 2400, receipt: true }
@@ -262,8 +262,8 @@ fn an_int_binding_still_needs_conversion() {
 
 const SENTENCES: &str = "type Member has
   name of String
-  administrator of Bool
-  verified of Bool
+  and administrator of Bool
+  and verified of Bool
 
 type Team has
   members of List of Member
@@ -353,7 +353,7 @@ fn a_definition_header_continues_until_its_equals_sign() {
 
 const EVIDENCE: &str = "type Expense has
   amount of Number
-  receipt of Bool
+  and receipt of Bool
 
 type Report has
   expenses of List of Expense
@@ -366,11 +366,11 @@ rule usable floor for Int =
 
 type Seen has
   said of String
-  part of String
-  checked of Nat
-  held of Nat
-  needed of String
-  positions of List of Position
+  and part of String
+  and checked of Nat
+  and held of Nat
+  and needed of String
+  and positions of List of Position
 
 def seen(violation of RuleViolation of (Report)) ret Seen =
   return Seen { said: call plain text(from: violation.explanation), part: violation.evidence.part, checked: violation.evidence.checked, held: violation.evidence.held, needed: violation.evidence.needed, positions: violation.evidence.positions }
@@ -463,7 +463,7 @@ fn a_syntax_error_leaves_imported_names_found() {
 
 const SENTENCE_REASONS: &str = "type Member has
   administrator of Bool
-  verified of Bool
+  and verified of Bool
 
 type Team has
   members of List of Member

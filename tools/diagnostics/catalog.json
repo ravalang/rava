@@ -413,7 +413,8 @@
         "crates/rava-compiler/src/package/mod.rs::syntax",
         "crates/rava-syntax/src/diagnostics.rs::expected",
         "crates/rava-syntax/src/diagnostics.rs::grammar_at",
-        "crates/rava-syntax/src/diagnostics.rs::lexical"
+        "crates/rava-syntax/src/diagnostics.rs::lexical",
+        "crates/rava-syntax/src/diagnostics.rs::record_field_join"
       ],
       "codes": [
         "E_PARSE",
@@ -421,7 +422,8 @@
       ],
       "contracts": [
         "R007",
-        "R008"
+        "R008",
+        "R013"
       ],
       "source_domains": [
         "original source bytes",
@@ -437,7 +439,9 @@
         "crates/rava-compiler/tests/diagnostic_catalog.rs::every_normative_negative_fixture_has_valid_structured_evidence",
         "crates/rava-compiler/tests/concept_diagnostics.rs::missing_key_and_capability_use_the_exact_grammar_slot_after_unicode_and_crlf",
         "crates/rava-compiler/tests/concept_diagnostics.rs::missing_required_words_anchor_before_the_following_token",
-        "crates/rava-syntax/tests/missing_words.rs"
+        "crates/rava-syntax/tests/missing_words.rs",
+        "crates/rava-syntax/tests/records.rs::missing_and_has_an_exact_insertion_in_original_crlf_source",
+        "crates/rava-syntax/tests/records.rs::first_field_join_has_a_removal_that_preserves_indentation"
       ]
     },
     "MissingExpression": {
@@ -1717,6 +1721,7 @@
         "crates/rava-compiler/src/elaboration/check/expressions.rs::general_expression",
         "crates/rava-compiler/src/elaboration/check/expressions.rs::prepare_record_field",
         "crates/rava-compiler/src/elaboration/markup.rs::markup_component",
+        "crates/rava-compiler/src/elaboration/narrative.rs::register_rules",
         "crates/rava-compiler/src/elaboration/resolution_diagnostics.rs::field_problem"
       ],
       "codes": [
@@ -1740,7 +1745,8 @@
       "fixtures": [
         "crates/rava-compiler/tests/document_explanations.rs::component_names_and_properties_use_checked_spelling_proposals",
         "crates/rava-compiler/tests/pattern_explanations.rs::pattern_fields_retain_owner_candidates_and_both_duplicate_origins",
-        "crates/rava-compiler/tests/resolution_diagnostics.rs::fields_stay_on_the_resolved_owner_and_use_the_actual_field_type"
+        "crates/rava-compiler/tests/resolution_diagnostics.rs::fields_stay_on_the_resolved_owner_and_use_the_actual_field_type",
+        "crates/rava-compiler/tests/members_fields.rs::unused_field_declarations_are_checked_at_the_field_token"
       ]
     },
     "MissingFields": {
@@ -1953,6 +1959,7 @@
         "Requirement"
       ],
       "producers": [
+        "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::field_selector",
         "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::selector"
       ],
       "codes": [
@@ -1976,7 +1983,8 @@
         "plain editor message and related locations"
       ],
       "fixtures": [
-        "crates/rava-compiler/tests/narrative_explanations.rs::vocabulary_contracts_explain_subject_selector_and_sentence_shape"
+        "crates/rava-compiler/tests/narrative_explanations.rs::vocabulary_contracts_explain_subject_selector_and_sentence_shape",
+        "crates/rava-compiler/tests/members_fields.rs::unused_field_declarations_are_checked_at_the_field_token"
       ]
     },
     "UnknownNoun": {
@@ -7458,7 +7466,7 @@
     {
       "producer": "crates/rava-codegen/src/lib.rs::emit_for_entry",
       "constructors": 1,
-      "sha256": "37392c978ba6f6b0ce7e17c4b7fc0e2ba9628ae1ba41e91b44b3fde9ffd37ea2"
+      "sha256": "cf0b045462fcad23d76f22dfb924b7f14f26bd6703f3421478bb69c1d1e04be7"
     },
     {
       "producer": "crates/rava-compiler/src/concept_lowering.rs::failure",
@@ -7643,7 +7651,7 @@
     {
       "producer": "crates/rava-compiler/src/elaboration/narrative.rs::register_rules",
       "constructors": 2,
-      "sha256": "61b38d5820c8f341e6b45fa2052c3ccb59f168b35820f1aabe81bfecfcb97f1e"
+      "sha256": "9ec11b6e041929de3b664a05d00c26cb8b39fedf39155e233cae149ad6f25c84"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::nominal",
@@ -7654,6 +7662,11 @@
       "producer": "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::selector",
       "constructors": 1,
       "sha256": "b68ef099118bcebf43a07eeff655219279041cb8efca60ed8558b2e01e433d69"
+    },
+    {
+      "producer": "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::field_selector",
+      "constructors": 1,
+      "sha256": "aa6147db37d19b9c1c69e1ccecd18658262e117a834e03daac374d478971fdf4"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::sentence_name",
@@ -7728,7 +7741,7 @@
     {
       "producer": "crates/rava-compiler/src/elaboration/resolution_diagnostics.rs::argument_problem",
       "constructors": 1,
-      "sha256": "dcb4527234c95cf0b0a0867fea1537aad1dde35e28b96b964426208cb7c236e3"
+      "sha256": "4a68a5b46fda7f9396ed1cb199a602d65c8ab59519ede4d0721517399424fa0b"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/resolution_diagnostics.rs::field_problem",
@@ -7986,6 +7999,11 @@
       "sha256": "2adbb453f3f79c2aae24cd50a79a2699c77db1459b665cfb07d86e2ab89f892e"
     },
     {
+      "producer": "crates/rava-syntax/src/diagnostics.rs::record_field_join",
+      "constructors": 1,
+      "sha256": "7770fdc083d2356fc3fae51e8da25b24ecd46f63305d17a194a7ca9b1953e459"
+    },
+    {
       "producer": "crates/rava-syntax/src/diagnostics.rs::expected",
       "constructors": 1,
       "sha256": "be13965150739b8823c4c5ce2b5a022721633d3899154d27fbc8e663c518789c"
@@ -7993,7 +8011,7 @@
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::grammar_at",
       "constructors": 1,
-      "sha256": "5e01e3a8e3dd2976faa8135c78d59134956b8e499cdf87d104b14fcf3d25ccad"
+      "sha256": "5f1abea215fef4f9f553749cc1637538907819818174a9055a18f7a58822b329"
     },
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::delimiter",
@@ -8356,7 +8374,9 @@
         "crates/rava-compiler/tests/modules.rs",
         "crates/rava-cli/tests/packages.rs",
         "crates/rava-compiler/tests/concept_diagnostics.rs",
-        "crates/rava-compiler/tests/concept_qualification.rs"
+        "crates/rava-compiler/tests/concept_qualification.rs",
+        "crates/rava-syntax/tests/records.rs::missing_and_has_an_exact_insertion_in_original_crlf_source",
+        "crates/rava-syntax/tests/records.rs::first_field_join_has_a_removal_that_preserves_indentation"
       ]
     },
     {
@@ -15476,6 +15496,38 @@
           ]
         },
         {
+          "name": "SummaryStyle",
+          "kind": "variant",
+          "fields": [
+            [
+              "Focused",
+              ""
+            ],
+            [
+              "Detailed",
+              ""
+            ]
+          ]
+        },
+        {
+          "name": "SummaryLength",
+          "kind": "variant",
+          "fields": [
+            [
+              "Brief",
+              ""
+            ],
+            [
+              "Words",
+              "Nat"
+            ],
+            [
+              "Automatic",
+              ""
+            ]
+          ]
+        },
+        {
           "name": "Summary",
           "kind": "record",
           "fields": [
@@ -16084,6 +16136,10 @@
             [
               "Section",
               "Text"
+            ],
+            [
+              "Joined",
+              "List<Text>"
             ]
           ]
         },
@@ -17775,7 +17831,7 @@
         }
       ],
       "source_contracts": {
-        "crates/rava-compiler/src/elaboration/narrative.rs": "9c429e26cbf1c7a029e73f6e5fcd7742b9450f27c3bb323f4155c0ed06bc081d",
+        "crates/rava-compiler/src/elaboration/narrative.rs": "4dd73a5e3342d13ca1e1b2ee6a1ea467f25af504dc4877e7ccbe326415497fca",
         "crates/rava-compiler/src/elaboration/normalize/prelude.rs": "93ff458655fec6b011b46d65fdc92050f40e792ab722e1af737b66356323f2d2",
         "crates/rava-compiler/src/elaboration/resources.rs": "af125682659e20b1ca44242bc872e12571a22a9b6b6cfd6f640d8f2fa4923bba",
         "crates/rava-compiler/src/elaboration/tree.rs": "4003b85a30b3f071d6ae72c95232ef05d1ec3d4f61879a571f91a1c0f52e8ffc",
@@ -17800,7 +17856,9 @@
       "crates/rava-services/tests/decisions.rs::replies_that_do_not_match_the_questions_are_refused",
       "crates/rava-media/tests/images.rs::every_truncated_prefix_and_trailing_payload_is_rejected",
       "crates/rava-media/tests/images.rs::configured_limits_refuse_before_decode_and_can_be_raised",
-      "tools/verify_http.py::verify"
+      "tools/verify_http.py::verify",
+      "crates/rava-compiler/tests/text.rs::exhaustive_text_block_matches_require_joined",
+      "crates/rava-compiler/tests/summary.rs::summary_controls_are_typed_and_cannot_hide_the_network_effect"
     ]
   }
 }

@@ -43,7 +43,9 @@ public type EnvironmentIssue is either
 ## ```rava
 ## domain SelectedValue
 ## import Rava.Environment as Environment
-## def main(settings of Environment.EnvironmentGrant) ret Bool requires [Environment] =
+## def main(settings of Environment.EnvironmentGrant)
+##     ret Bool
+##     requires [Environment] =
 ##   return when call Environment.environment value(named: "APP_MODE", using: settings)
 ##     is perfect with value then
 ##       yield true
@@ -91,7 +93,9 @@ public def environment value(
 ## ```rava
 ## domain NarrowEnvironment
 ## import Rava.Environment as Environment
-## def main(settings of Environment.EnvironmentGrant) ret Bool requires [Environment] =
+## def main(settings of Environment.EnvironmentGrant)
+##     ret Bool
+##     requires [Environment] =
 ##   return when call Environment.narrow environment(to: ["APP_MODE"], from: settings)
 ##     is perfect with _ then
 ##       yield true

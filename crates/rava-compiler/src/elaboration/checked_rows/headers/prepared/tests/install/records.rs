@@ -16,10 +16,10 @@ use std::collections::BTreeSet;
 const NOMINAL_SOURCE: &str = r#"domain Child
 public type Node has
   next of Option of Node
-  checked of Validated of Int by positive
+  and checked of Validated of Int by positive
 public type Envelope with any Item has
   value of Item
-  private secret of Int
+  and private secret of Int
 public closed type Box with any A, B has
   value of A
   supports equality using function box key

@@ -332,6 +332,7 @@ pub struct Parameter {
     pub ty_span: Span,
     pub span: Span,
     pub name_span: Span,
+    pub default: Option<Expr>,
 }
 #[derive(Clone, Debug)]
 pub struct Function {
@@ -455,10 +456,19 @@ type StringHole = (usize, String, Span);
 fn string_literal(
     source: &SourceSnapshot,
     start: usize,
+    interpolate: bool,
 ) -> Result<(String, usize, Vec<StringHole>), Diagnostic> {
     let mut holes = Vec::new();
     let mut value = String::new();
-    let end = decode_string(source, start, start + 1, None, &mut value, &mut holes)?;
+    let end = decode_string(
+        source,
+        start,
+        start + 1,
+        None,
+        &mut value,
+        &mut holes,
+        interpolate,
+    )?;
     Ok((value, end, holes))
 }
 /// A multi-line literal: `"""` ends its line, the content starts on the next one, and the
@@ -468,6 +478,7 @@ fn string_literal(
 fn multiline_literal(
     source: &SourceSnapshot,
     start: usize,
+    interpolate: bool,
 ) -> Result<(String, usize, Vec<StringHole>), Diagnostic> {
     let text = source.text();
     let after_open = start + 3;
@@ -515,7 +526,7 @@ fn multiline_literal(
                 escaped = false;
             } else if byte == b'\\' {
                 escaped = true;
-            } else if line[at..].starts_with("\"\"\"") {
+            } else if line.as_bytes()[at..].starts_with(b"\"\"\"") {
                 return Err(error(
                     source,
                     line_start + at,
@@ -579,6 +590,7 @@ fn multiline_literal(
             Some(to),
             &mut value,
             &mut holes,
+            interpolate,
         )?;
     }
     Ok((value, close_end, holes))
@@ -593,6 +605,7 @@ fn decode_string(
     segment: Option<usize>,
     value: &mut String,
     holes: &mut Vec<StringHole>,
+    interpolate: bool,
 ) -> Result<usize, Diagnostic> {
     let text = source.text();
     let bytes = text.as_bytes();
@@ -690,11 +703,11 @@ fn decode_string(
                 value.push(ch);
                 i += 1;
             }
-            b'$' if bytes.get(i + 1) == Some(&b'$') => {
+            b'$' if interpolate && bytes.get(i + 1) == Some(&b'$') => {
                 value.push('$');
                 i += 2;
             }
-            b'$' if bytes.get(i + 1) == Some(&b'{') => {
+            b'$' if interpolate && bytes.get(i + 1) == Some(&b'{') => {
                 let name_start = i + 2;
                 let mut end = name_start;
                 while bytes
@@ -996,7 +1009,15 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
                     i += 1;
                 }
                 let word = &text[start..i];
-                if ["json", "html", "markdown", "jsx"].contains(&word)
+                if word == "literal" && bytes.get(i) == Some(&b'"') {
+                    let (value, end, _) = if text[i..].starts_with("\"\"\"") {
+                        multiline_literal(source, i, false)?
+                    } else {
+                        string_literal(source, i, false)?
+                    };
+                    i = end;
+                    Kind::String(value)
+                } else if ["json", "html", "markdown", "jsx"].contains(&word)
                     && text[i..].starts_with("\"\"\"")
                 {
                     let body_start = i + 3;
@@ -1134,9 +1155,9 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
             }
             b'"' => {
                 let (value, end, holes) = if text[i..].starts_with("\"\"\"") {
-                    multiline_literal(source, start)?
+                    multiline_literal(source, start, true)?
                 } else {
-                    string_literal(source, start)?
+                    string_literal(source, start, true)?
                 };
                 i = end;
                 if holes.is_empty() {
@@ -1260,6 +1281,7 @@ pub fn parse_type(source: &SourceSnapshot) -> Result<Type, Diagnostic> {
         tokens,
         pos: 0,
         editor: false,
+        legacy_record_fields: false,
         recovered: Vec::new(),
         holes: 0,
         rule_predicate: false,
@@ -1280,14 +1302,19 @@ pub fn parse(source: &SourceSnapshot) -> Result<Module, Vec<Diagnostic>> {
     }
 }
 pub fn parse_recovering(source: &SourceSnapshot) -> Parsed {
-    parse_mode(source, false)
+    parse_mode(source, false, false)
 }
 /// Retain declarations and preceding statements around an incomplete editor statement.
 /// This syntax-only result must not be passed to compilation as accepted source.
 pub fn parse_for_editor(source: &SourceSnapshot) -> Parsed {
-    parse_mode(source, true)
+    parse_mode(source, true, false)
 }
-fn parse_mode(source: &SourceSnapshot, editor: bool) -> Parsed {
+/// Admit the preceding record-field spelling for source migration and formatting.
+/// Its result must pass the strict parser before compilation.
+pub fn parse_for_formatting(source: &SourceSnapshot) -> Parsed {
+    parse_mode(source, false, true)
+}
+fn parse_mode(source: &SourceSnapshot, editor: bool, legacy_record_fields: bool) -> Parsed {
     let tokens = match lex_mode(source, editor) {
         Ok(t) => t,
         Err(e) => {
@@ -1307,6 +1334,7 @@ fn parse_mode(source: &SourceSnapshot, editor: bool) -> Parsed {
         tokens: significant,
         pos: 0,
         editor,
+        legacy_record_fields,
         recovered: Vec::new(),
         holes: 0,
         rule_predicate: false,
@@ -1521,6 +1549,7 @@ struct Parser {
     tokens: Vec<Token>,
     pos: usize,
     editor: bool,
+    legacy_record_fields: bool,
     recovered: Vec<Diagnostic>,
     holes: usize,
     rule_predicate: bool,

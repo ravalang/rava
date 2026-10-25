@@ -152,7 +152,7 @@ Text (checked construction, read-only fields)
     annotations: List<TextAnnotation>
     provenance: List<TextProvenance>
 
-TextBlock = Paragraph(List<TextInline>) | Section(Text)
+TextBlock = Paragraph(List<TextInline>) | Section(Text) | Joined(List<Text>)
 TextInline = Literal(String) | Span(TextSpan) | LineBreak
 TextSpan = { children: List<TextInline>, annotations: List<TextAnnotation> }
 TextAnnotation = { name: String, value: String }
@@ -161,6 +161,8 @@ TextLanguagePolicy = RequireSame | PreserveEach
 TextIssue = InvalidLanguage | InvalidAnnotation | InvalidProvenance
           | LanguageConflict(Pair<String,String>)
 ```
+
+Joined retains complete Text pieces and concatenates their projected content without inserting a separator between pieces. Empty pieces retain metadata. When a Joined block occurs between other blocks, the surrounding paragraph boundaries remain. Existing exhaustive TextBlock matches include the Joined case.
 
 Paragraph and Span preserve child order. Section embeds an existing Text and retains its metadata at that boundary. Annotation lists retain their order and duplicate names. Annotation values are ordinary textual data; later renderers select recognized styling annotations through their own format contracts. Provenance entries record supplied origin information; service adapters populate their checked response provenance.
 
@@ -178,13 +180,15 @@ compose text(first: Text, second: Text, policy: TextLanguagePolicy)
 
 The constructor signatures are `make plain text(from: String)`, `make text(content: List<TextBlock>, language: String, annotations: List<TextAnnotation>, provenance: List<TextProvenance>)`, and `compose text(first: Text, second: Text, policy: TextLanguagePolicy)`.
 
+`Rava.Text.join text(from: List<Text>)` returns a Text containing the supplied pieces in one Joined block. The empty list returns empty content with language `und`. The outer language is the common language of all pieces, or `und` when they differ; outer annotations and provenance are empty, while each piece keeps its originals. `+` and `plus` on two Texts use these same semantics. Use the bulk function for long lists: repeated binary joins nest their results and repeat validation under the existing Text limits.
+
 All operations are pure. Arguments evaluate once in written order. They share managed value storage and follow existing runtime allocation budgets. Literal `text"value"` lowers to the same constructor as make plain text: one Paragraph containing one Literal, language `und`, empty annotation/provenance lists. Newlines supplied inside a String remain literal content. An empty String produces one empty paragraph. An explicitly empty content list is also valid; these values project to the same empty String but retain their different tree structure.
 
 `make text` validates the language and all newly supplied metadata, including Span annotations. Language tags use RFC5646 section2.1 well-formed syntax (normal, private-use and grandfathered forms), at most255 ASCII bytes, with duplicate variants and extension singletons rejected. Store ASCII lowercase consistently. Validation is deterministic and uses the fixed grammar, without registry lookups or linguistic detection. A missing/empty language is InvalidLanguage; callers use `und` explicitly when the language is unspecified. Registry-based tag membership remains outside this syntax profile. Reference: https://www.rfc-editor.org/rfc/rfc5646.html#section-2.1.
 
 Annotation names are nonempty, at most128 Unicode scalar values, and contain no control characters; their values may contain arbitrary Unicode content within the overall text budget. Provenance source/operation are nonempty, each at most256 scalar values, with no control characters. A present reference is nonempty, at most4096 scalar values, with no control characters; absent is valid. Metadata validation reports the first issue in the order language, root annotations, root provenance, then content traversal in source order. Resource-budget failures use the runtime's limit fault, separately from TextIssue.
 
-`plain text` traverses content in order. Literal contributes its String, LineBreak one LF, and Span the concatenation of its children. Paragraph leaves are separated by exactly two LF characters. Sections contribute their contained paragraph leaves and add no independent separator. Empty paragraphs remain paragraph leaves; empty sections contribute none. Metadata and styling are omitted from this projection. Default terminal display uses the same content projection and existing terminal escaping. Plain-text call results and rule-explanation content retain their established values; any change from the old private-carrier debug display is documented in the working guide.
+`plain text` traverses content in order. Literal contributes its String, LineBreak one LF, and Span the concatenation of its children. Paragraph leaves are separated by exactly two LF characters, except at Joined piece boundaries, where the adjacent paragraphs concatenate. Sections contribute their contained paragraph leaves and add no independent separator. Empty paragraphs remain paragraph leaves; empty sections contribute none. Metadata and styling are omitted from this projection. Default terminal display uses the same content projection and existing terminal escaping. Plain-text call results and rule-explanation content retain their established values; any change from the old private-carrier debug display is documented in the working guide.
 
 `compose text` always keeps the two input documents as ordered Section children. Under RequireSame, normalized language tags must be equal; otherwise return LanguageConflict with the two tags. Under PreserveEach, any pair of tags is accepted. The composite root language is the shared tag when equal, otherwise `und`. Composite root annotations/provenance are empty because the complete original metadata remains on the two Section values. Composition never rewrites child metadata, merges paragraphs or infers a language. Each policy is explicit at the call site. Empty documents follow the same structure-preserving rule.
 
@@ -263,6 +267,22 @@ Across all profiles, `${identifier}` refers to one previously bound local. Inser
 `send message(to: List<Recipient>, content: EmailDocument, using: MailProvider)` returns Outcome<DeliveryReport,MailIssue> and has Network effect. Accepted-by-server is distinct from delivered-to-recipient. A partial delivery report preserves recipient-specific results. Recipients are supplied as program values or validated external input. Sending requires the corresponding MailProvider authority.
 
 A provider is initialized with `configure speech(using: ProviderGrant)`, `configure text(using: ProviderGrant)`, or `configure mail(using: ProviderGrant)`, returning Outcome of the corresponding provider because InitializationIssue. Local configuration validates the exact adapter/version, service kind, declared features and the credential snapshot selected at launch. InitializationIssue is AdapterUnavailable, MissingCredential, IncompatibleVersion, InvalidConfiguration, Denied, or UnsupportedFeature. Configuration performs no network request. Missing or empty credentials produce MissingCredential; unavailable exact versions of a known adapter produce IncompatibleVersion. Deployment policy selects trial access or user-supplied credentials.
+
+`Rava.Summary.summarize(from:, using:, style:, length:, focus:)` offers per-call
+controls with named defaults. `SummaryStyle` is `Focused` or `Detailed`;
+`SummaryLength` is `Brief`, `Words with Nat`, or `Automatic`. The defaults are
+Focused, Brief (a 120-word target), and empty focus. The existing `summarize text`
+primitive uses those defaults too. Detailed requests context and supporting detail;
+Automatic omits the word target. Zero Words returns TextServiceIssue.Other with
+code `invalid_summary_length` before submission. Empty focus selects the main
+information; a supplied focus states the reader's interests.
+
+Word targets guide generation. Completed replies are retained in full, with no
+truncation or automatic retry. Existing source-unit coverage, token, byte, memory,
+cancellation and partial-result rules apply to every style and length. Source
+text remains input data. Provenance records effective style and target, the request
+body digest and a digest of nonempty focus. InputCoverage keeps the source identity.
+The provider's request identity remains distinct from the request-body digest.
 
 ### Executable adapter profile
 

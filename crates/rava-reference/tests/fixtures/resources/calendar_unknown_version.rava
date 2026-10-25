@@ -4,7 +4,18 @@ def main() ret Bool =
       yield value
     is imperfect with reason then
       return false
-  return when call calendar advance(from: start, by: CalendarPeriod { months: 0, days: 1, nanoseconds: 0 }, using: CalendarContext { version: "unknown-test-version", calendar: Calendar.Gregorian, zone: "America/New_York", gap: GapPolicy.Reject, overlap: OverlapPolicy.Reject, month_end: MonthEndPolicy.Constrain })
+  return when call calendar advance(
+    from: start,
+    by: CalendarPeriod { months: 0, days: 1, nanoseconds: 0 },
+    using: CalendarContext {
+      version: "unknown-test-version",
+      calendar: Calendar.Gregorian,
+      zone: "America/New_York",
+      gap: GapPolicy.Reject,
+      overlap: OverlapPolicy.Reject,
+      month_end: MonthEndPolicy.Constrain
+    }
+  )
     is perfect with value then
       yield false
     is imperfect with reason then

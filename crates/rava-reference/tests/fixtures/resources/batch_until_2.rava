@@ -2,7 +2,11 @@ type Issue is either
   Bad with Int
 def process(item of Int) ret Outcome of Int because Issue =
   return when item < 0 then (imperfect with Issue.Bad with item) otherwise (perfect with item * 2)
-def main() ret Bool requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task] =
+def main()
+    ret Bool
+    requires [
+      FileRead, FileWrite, Network, Clock, Random, Console, State, Task
+    ] =
   let zero_items as List of Int be []
   let items as List of Int be [-1, 2, 3]
   let result be call process until imperfect(in: items, using: function process)
@@ -12,5 +16,8 @@ def main() ret Bool requires [FileRead, FileWrite, Network, Clock, Random, Conso
     is absent then
       yield false
     is present with failure then
-      yield failure.index.value is call size(of: zero_items) and failure.value is (Issue.Bad with -1)
+      yield (
+        failure.index.value is call size(of: zero_items)
+        and failure.value is (Issue.Bad with -1)
+      )
   return failure_ok and result.completed is completed and result.remaining is remaining

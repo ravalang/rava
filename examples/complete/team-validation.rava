@@ -1,14 +1,14 @@
 type Member has
   id of Int
-  administrator of Bool
+  and administrator of Bool
 
 type Team has
   members of List of Member
 
 type Review has
   accepted of Bool
-  administrators of List of Int
-  explanation of String
+  and administrators of List of Int
+  and explanation of String
 
 def administrator ids(for team of Team) ret Set of Int =
   let ids be from team's members as member
@@ -26,40 +26,30 @@ def review(for team of Team) ret Review =
       let ids be call administrator ids(for: checked.value)
       yield Review {
         accepted: true,
-        administrators: call ordered values(
-          in: ids
-        ),
+        administrators: call ordered values(in: ids),
         explanation: "Three distinct administrators verified"
       }
     is imperfect with violation then
       let ids be call administrator ids(for: violation.subject)
       yield Review {
         accepted: false,
-        administrators: call ordered values(
-          in: ids
-        ),
+        administrators: call ordered values(in: ids),
         explanation: call plain text(from: violation.explanation)
       }
 
 def main() ret List of Review =
   let good be Team {
     members: [
-      Member {
-        id: 3,
-        administrator: true
-      },
-      Member {id: 1, administrator: true},
-      Member {id: 2, administrator: true}
+      Member { id: 3, administrator: true },
+      Member { id: 1, administrator: true },
+      Member { id: 2, administrator: true }
     ]
   }
   let duplicate be Team {
     members: [
-      Member {
-        id: 1,
-        administrator: true
-      },
-      Member {id: 1, administrator: true},
-      Member {id: 2, administrator: true}
+      Member { id: 1, administrator: true },
+      Member { id: 1, administrator: true },
+      Member { id: 2, administrator: true }
     ]
   }
   return [call review(for: good), call review(for: duplicate)]

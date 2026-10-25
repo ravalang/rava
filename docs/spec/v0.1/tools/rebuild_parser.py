@@ -8,9 +8,10 @@ from lark import Lark, __version__
 from lark.indenter import Indenter
 from lark.parsers.lalr_analysis import LALR_Analyzer
 from lark.tools.standalone import gen_standalone
+from layout import HeaderLayout
 
 ROOT = Path(__file__).resolve().parent.parent
-class RavaIndenter(Indenter):
+class RavaIndenter(HeaderLayout, Indenter):
     NL_type = '_NL'
     OPEN_PAREN_types = ['LPAR', 'LSQB', 'LBRACE']
     CLOSE_PAREN_types = ['RPAR', 'RSQB', 'RBRACE']

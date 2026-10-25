@@ -2,7 +2,9 @@ domain RuntimeFiles
 
 let replacement be "updated"
 
-def main(input reader of FileRead, output writer of FileWrite) ret Bool requires [FileRead, FileWrite, State] =
+def main(input reader of FileRead, output writer of FileWrite)
+    ret Bool
+    requires [FileRead, FileWrite, State] =
   let source be when call path(value: "input.txt")
     is perfect with value then
       yield value
@@ -23,7 +25,12 @@ def main(input reader of FileRead, output writer of FileWrite) ret Bool requires
       yield value
     is imperfect with reason then
       return false
-  let changed be when call replace file(content: call encode utf8(from: replacement), to: destination, expected: receipt.content_hash, using: writer)
+  let changed be when call replace file(
+    content: call encode utf8(from: replacement),
+    to: destination,
+    expected: receipt.content_hash,
+    using: writer
+  )
     is perfect with value then
       yield value
     is imperfect with reason then
@@ -48,7 +55,11 @@ def main(input reader of FileRead, output writer of FileWrite) ret Bool requires
           yield false
       yield when closed
         is perfect with acknowledgement then
-          yield content_ok and changed.atomic and changed.byte_count is call size(of: [0, 0, 0, 0, 0, 0, 0])
+          yield (
+            content_ok
+            and changed.atomic
+            and changed.byte_count is call size(of: [0, 0, 0, 0, 0, 0, 0])
+          )
         is imperfect with reason then
           yield false
     is imperfect with reason then

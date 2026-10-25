@@ -390,12 +390,17 @@ fn missing_or_substituted_successful_selector_headers_are_rejected() {
                         checker.checked_headers.members.remove(&key);
                     }
                     1 => {
-                        checker
-                            .checked_headers
-                            .members
-                            .get_mut(&key)
-                            .unwrap()
-                            .function = checker.names["unrelated"];
+                        let headers::CheckedMembersSelector::Function { function, .. } =
+                            &mut checker
+                                .checked_headers
+                                .members
+                                .get_mut(&key)
+                                .unwrap()
+                                .selector
+                        else {
+                            panic!()
+                        };
+                        *function = checker.names["unrelated"];
                     }
                     _ => {
                         checker

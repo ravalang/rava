@@ -6,10 +6,10 @@ def token key(from token of Token) ret Int =
   return token.rank
 
 def left operand() ret Token =
-  return Token {rank: 42}
+  return Token { rank: 42 }
 
 def right operand() ret Token =
-  return Token {rank: 42}
+  return Token { rank: 42 }
 
 def main() ret Bool =
   return call left operand() is call right operand()

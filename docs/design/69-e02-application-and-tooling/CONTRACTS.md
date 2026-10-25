@@ -25,7 +25,7 @@ domain Rava.Failure
 
 public type Failure with any E, C has
   reason of E
-  context of C
+  and context of C
 ```
 
 The Arguments module owns these exact pure signatures:

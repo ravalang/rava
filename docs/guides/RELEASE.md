@@ -21,9 +21,9 @@ All three language profiles offer `Rava.List`, `Rava.Mathematics`, `Rava.Statist
 `Rava.Binary` (hex, base64, fixed-width integers), `Rava.Pattern` (bounded regular
 expressions), `Rava.Url`, `Rava.Http` (header and cookie values), `Rava.Csv` and
 `Rava.Toml`, beside `Rava.String`, `Rava.Bytes`, `Rava.Text`, `Rava.Codec`, `Rava.Json`,
-`Rava.Arguments`, `Rava.Failure` and `Rava.Random`. Language 0.0.2 and later also
+`Rava.Arguments`, `Rava.Failure`, `Rava.Random` and `Rava.Summary`. Language 0.0.2 and later also
 provide `Rava.HttpClient`, `Rava.HttpServer`, `Rava.Database` and `Rava.Decisions`.
-The bundled library contains 28 modules; the installed documentation and site reference
+The bundled library contains 29 modules; the installed documentation and site reference
 list their signatures and checked examples. [HTTP clients and API servers](HTTP.md)
 explains the client and server APIs. `rava init` creates 0.0.3 projects.
 

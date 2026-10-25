@@ -1,7 +1,7 @@
 //! Declared rules and typed, pure callbacks for narrative data processing.
 use super::*;
 use RecipeDefinition::{Argument, Named, Scalar};
-use checked_rows::headers::{CheckedMembersHeader, CheckedNoun};
+use checked_rows::headers::{CheckedMembersHeader, CheckedMembersSelector, CheckedNoun};
 use rava_source::diagnostic::Reason;
 use resolution_diagnostics::Candidate;
 use types::{FixedMember, FixedShape, RecipeDefinition, ShapeKind, ShapeScalar};
@@ -172,6 +172,7 @@ pub(super) struct RuleInfo {
     pub declaration: ast::RuleDeclaration,
     pub predicate: ast::Expr,
     pub selector: Option<String>,
+    pub members_phrase: Option<String>,
     pub policy: Option<String>,
     pub threshold: Option<String>,
     pub fingerprint: String,
@@ -303,9 +304,15 @@ impl Checker<'_> {
             .linked_symbols
             .as_ref()
             .and_then(|symbols| symbols.key(name))
+            .or_else(|| {
+                self.standard_intrinsics
+                    .declarations
+                    .get(name)
+                    .map(|origin| &origin.key)
+            })
             .filter(|key| key.kind == rava_source::identity::SymbolKind::Rule)
             .and_then(|key| key.name.first())
-            .map_or(name, String::as_str)
+            .map_or_else(|| name.rsplit('.').next().unwrap_or(name), String::as_str)
     }
     fn rule_key(&self, name: &str) -> String {
         self.module
@@ -380,20 +387,47 @@ impl Checker<'_> {
                 ));
             }
             let ty = c.resolve_type(&declaration.ty, &BTreeMap::new())?;
-            if !matches!(&ty,Ty::Named(name,_) if c.declarations.contains_key(name) || c.imported_headers.nominal(name).is_some()) {
-                return Err(narrative_diagnostics::nominal(c.presentation_context(),
-                    &declaration.name,
-                    "members phrase",
-                    &ty,
-                    declaration.name_span,
-                ));
-            }
+            let selector = match &declaration.selector {
+                ast::MembersSelector::Field(name) => {
+                    let ordinary_record = match &ty {
+                        Ty::Named(owner, _) => match c.declarations.get(owner) {
+                            Some(Declaration::Record(record)) => record.closed_span.is_none(),
+                            Some(Declaration::Variant(_)) => false,
+                            None => c.imported_headers.nominal(owner).is_some_and(|imported|
+                                imported.concept.representation == concepts::Representation::Ordinary &&
+                                matches!(imported.concept.members, concepts::CheckedMembers::Record(_))),
+                        },
+                        _ => false,
+                    };
+                    if !ordinary_record {
+                        return Err(narrative_diagnostics::field_selector(c.presentation_context(), name,
+                            &ty, "an ordinary record", declaration.selector_span));
+                    }
+                    c.source_field_access(&ty, name, declaration.selector_span)?;
+                    let fields = c.source_fields(&ty, declaration.selector_span)?;
+                    let (_, collection, origin) = fields.iter().find(|(field, _, _)| field == name)
+                        .ok_or_else(|| c.field_problem(Reason::UnknownField, &ty, name,
+                            declaration.selector_span, &fields, &[]))?;
+                    let collection = c.solver.resolve_checked(collection, declaration.selector_span)?;
+                    if !matches!(&collection, Ty::Named(name, _) if name == "List" || name == "Set") {
+                        return Err(narrative_diagnostics::field_selector(c.presentation_context(), name,
+                            &collection, "a List or Set field", declaration.selector_span));
+                    }
+                    c.solver.determined(&collection, declaration.selector_span)?;
+                    c.name_origin(name, "field", declaration.selector_span, Some(*origin), false)?;
+                    CheckedMembersSelector::Field { name: name.clone(), collection }
+                }
+                ast::MembersSelector::Function(function) => {
+                    if !matches!(&ty, Ty::Named(name, _) if c.declarations.contains_key(name) || c.imported_headers.nominal(name).is_some()) {
+                        return Err(narrative_diagnostics::nominal(c.presentation_context(),
+                            &declaration.name, "members phrase", &ty, declaration.name_span));
+                    }
             let index = c
                 .names
-                .get(&declaration.function)
+                .get(function)
                 .copied()
                 .ok_or_else(|| {
-                    c.name_problem(Reason::UnknownSelector, "E_VOCABULARY", &declaration.function, declaration.function_span,
+                    c.name_problem(Reason::UnknownSelector, "E_VOCABULARY", function, declaration.selector_span,
                         c.names.iter().filter_map(|(name, index)| {
                             let signature = c.checked_signature(*index).ok()?;
                             (signature.effects == 0 && signature.parameters.len() == 1 && signature.parameters[0].1 == ty && matches!(&signature.result, Ty::Named(name, _) if name == "List" || name == "Set")).then(|| Candidate::signature(name, signature, c.callable_location(*index)))
@@ -402,9 +436,9 @@ impl Checker<'_> {
             let (sig, _) = c.instantiate_signature(index, declaration.span)?;
             if sig.effects != 0 || sig.parameters.len() != 1 {
                 return Err(narrative_diagnostics::selector(c.presentation_context(),
-                    &declaration.function,
+                    function,
                     &sig,
-                    declaration.function_span,
+                    declaration.selector_span,
                     c.callable_location(index).unwrap_or(declaration.span),
                     false,
                 ));
@@ -414,37 +448,29 @@ impl Checker<'_> {
             let result = c.solver.resolve_checked(&sig.result, declaration.span)?;
             if !matches!(&result,Ty::Named(name,_) if matches!(name.as_str(),"List"|"Set")) {
                 return Err(narrative_diagnostics::selector(c.presentation_context(),
-                    &declaration.function,
+                    function,
                     &Signature {
                         result: result.clone(),
                         ..sig.clone()
                     },
-                    declaration.function_span,
+                    declaration.selector_span,
                     sig.origins.result.unwrap_or(declaration.span),
                     true,
                 ));
             }
             c.solver.determined(&result, declaration.span)?;
-            c.name_origin(
-                &declaration.name,
-                "members",
-                declaration.name_span,
-                Some(declaration.name_span),
-                true,
-            )?;
-            c.name_origin(
-                &declaration.function,
-                "function",
-                declaration.span,
-                Some(c.callable_location(index).unwrap_or(declaration.span)),
-                false,
-            )?;
+            c.name_origin(function, "function", declaration.selector_span,
+                Some(c.callable_location(index).unwrap_or(declaration.span)), false)?;
+            CheckedMembersSelector::Function { function: index, signature: Signature { result, ..sig } }
+                }
+            };
+            c.name_origin(&declaration.name, "members", declaration.name_span,
+                Some(declaration.name_span), true)?;
             members.insert(
                 (declaration.span.file(), declaration.name.clone()),
                 CheckedMembersHeader {
                     subject: ty,
-                    function: index,
-                    signature: Signature { result, ..sig },
+                    selector,
                     name_span: declaration.name_span,
                     declaration_span: declaration.span,
                 },
@@ -477,6 +503,7 @@ impl Checker<'_> {
                     ));
                 }
                 let mut selector = None;
+                let mut members_phrase = None;
                 let mut policy = None;
                 let mut threshold = None;
                 let (subject, predicate) = match &declaration.body {
@@ -551,21 +578,25 @@ impl Checker<'_> {
                         // The object is a members phrase, or a rule's name followed by one,
                         // and the longest members phrase that ends it is the phrase.
                         let file = declaration.span.file();
-                        let rule_names: BTreeSet<String> = module
+                        let rule_names: BTreeMap<String, String> = module
                             .rules
                             .iter()
-                            .map(|rule| c.authored_rule_name(&rule.name).to_owned())
+                            .filter(|rule| rule.span.file() == file)
+                            .map(|rule| (c.authored_rule_name(&rule.name).to_owned(), rule.name.clone()))
                             .collect();
                         let pieces: Vec<&str> = written.split_whitespace().collect();
                         let split = (1..pieces.len()).find_map(|cut| {
                             let rest = pieces[cut..].join(" ");
                             let qualifier = pieces[..cut].join(" ");
-                            (members.contains_key(&(file, rest.clone()))
-                                && rule_names.contains(&qualifier))
-                            .then_some((qualifier, rest))
+                            if members.contains_key(&(file, rest.clone())) {
+                                rule_names.get(&qualifier).map(|name| (name.clone(), rest))
+                            } else {
+                                None
+                            }
                         });
                         let whole = members.contains_key(&(file, written.clone()));
                         if whole && let Some((qualifier, rest)) = &split {
+                            let qualifier = c.authored_rule_name(qualifier);
                             return Err(crate::issue(
                                 "E_VOCABULARY",
                                 "R035",
@@ -577,11 +608,11 @@ impl Checker<'_> {
                             Some((qualifier, rest)) => (Some(qualifier), rest),
                             None => (None, written.clone()),
                         };
+                        members_phrase = Some(phrase.clone());
                         let phrase = &phrase;
                         let CheckedMembersHeader {
                             subject: member_subject,
-                            function: index,
-                            signature: sig,
+                            selector: member_selector,
                             name_span: member_span,
                             ..
                         } = members
@@ -657,42 +688,36 @@ impl Checker<'_> {
                             ),
                             _ => return Err(narrative_diagnostics::sentence_threshold(*members_span)),
                         };
-                        let function_name = c
-                            .callable_name(*index)
-                            .ok_or_else(|| {
-                                interface_concepts::reference_failure(
-                                    "members selector",
-                                    "A checked members selector needs its receiving callable name.",
-                                    declaration.span,
-                                )
-                            })?
-                            .to_owned();
-                        selector = Some(function_name.clone());
-                        let counting = if c.solver.outer_name(&sig.result) == Some("Set") {
+                        let subject_value = ast::Expr::new(ast::ExprKind::Name("it".into()), declaration.span);
+                        let input = match member_selector {
+                            CheckedMembersSelector::Function { function: index, signature: sig } => {
+                                let function_name = c.callable_name(*index).ok_or_else(||
+                                    interface_concepts::reference_failure("members selector",
+                                        "A checked members selector needs its receiving callable name.", declaration.span))?.to_owned();
+                                selector = Some(function_name.clone());
+                                ast::Expr::new(ast::ExprKind::Call {
+                                    name: function_name, name_span: Box::new(declaration.span),
+                                    arguments: vec![ast::Argument { label: sig.parameters[0].0.clone(),
+                                        span: declaration.span, value: subject_value }],
+                                }, declaration.span)
+                            }
+                            CheckedMembersSelector::Field { name, .. } => {
+                                selector = Some(format!("field {name}"));
+                                ast::Expr::new(ast::ExprKind::Projection(Box::new(ast::ProjectionExpr {
+                                    value: subject_value, field: name.clone(), field_span: declaration.span,
+                                })), declaration.span)
+                            }
+                        };
+                        let counting = if c.solver.outer_name(member_selector.collection()) == Some("Set") {
                             "distinct values"
                         } else {
                             "occurrences"
                         };
                         policy = Some(match &qualifier {
-                            Some(rule) => format!("{counting} qualified by {rule}"),
+                            Some(rule) => format!("{counting} qualified by {}", c.authored_rule_name(rule)),
                             None => counting.into(),
                         });
                         threshold = Some(shown);
-                        let input = ast::Expr::new(
-                            ast::ExprKind::Call {
-                                name: function_name,
-                                name_span: Box::new(declaration.span),
-                                arguments: vec![ast::Argument {
-                                    label: sig.parameters[0].0.clone(),
-                                    span: declaration.span,
-                                    value: ast::Expr::new(
-                                        ast::ExprKind::Name("it".into()),
-                                        declaration.span,
-                                    ),
-                                }],
-                            },
-                            declaration.span,
-                        );
                         let predicate = match &qualifier {
                             Some(rule) => ast::Expr::new(
                                 ast::ExprKind::Narrative(Box::new(ast::NarrativeExpr::Check {
@@ -775,6 +800,7 @@ impl Checker<'_> {
                         declaration: declaration.clone(),
                         predicate,
                         selector,
+                        members_phrase,
                         policy,
                         threshold,
                         fingerprint: String::new(),

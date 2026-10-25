@@ -45,7 +45,7 @@ tracing is reported separately, as in Design 53.
 ```rava
 public type ListSizes has
   left of Nat
-  right of Nat
+  and right of Nat
 
 public type ListShapeIssue is either
   SizeMismatch with ListSizes
@@ -91,20 +91,20 @@ integer(value: count)` once, then ordinary arithmetic), with no public change.
 ```rava
 public type ItemRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type ReversedItemRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type OutsideVectorRange has
   start of Index
-  until of Index
-  length of Nat
+  and until of Index
+  and length of Nat
 
 public type OutsideVectorIndex has
   at of Index
-  length of Nat
+  and length of Nat
 
 public type VectorRangeIssue is either
   ReversedRange with ReversedItemRange
@@ -136,7 +136,7 @@ Tests 4, 8, 10, 11.
 ```rava
 public type Removal with any Item has
   item of Item
-  remaining of Queue of (Item)
+  and remaining of Queue of (Item)
 ```
 
 `Queue of (Item)` is the opaque type owned by this module: an immutable
@@ -170,7 +170,7 @@ value repeatedly pays `O(log n)` each time. Tests 5, 8, 10, 11.
 ```rava
 public type Extraction with any Key, Item has
   entry of Pair of Key and Item
-  remaining of PriorityQueue of (Key, Item)
+  and remaining of PriorityQueue of (Key, Item)
 ```
 
 `PriorityQueue of (Key, Item)` is the opaque type owned by this module: an
@@ -203,15 +203,15 @@ as `items` orders them, in kernel temporaries, and compared entry by entry.
 ```rava
 public type CapacityLimit has
   requested of Nat
-  maximum of Nat
+  and maximum of Nat
 
 public type OutsideBitset has
   value of Nat
-  capacity of Nat
+  and capacity of Nat
 
 public type CapacityPair has
   left of Nat
-  right of Nat
+  and right of Nat
 
 public type BitsetIssue is either
   CapacityTooLarge with CapacityLimit
@@ -268,7 +268,7 @@ domain Rava.List
 
 public type ListSizes has
   left of Nat
-  right of Nat
+  and right of Nat
 
 public type ListShapeIssue is either
   SizeMismatch with ListSizes
@@ -276,15 +276,15 @@ public type ListShapeIssue is either
 
 type Chunking with any Item has
   remaining of List of Item
-  current of List of Item
-  filled of Index
-  completed of List of (List of Item)
+  and current of List of Item
+  and filled of Index
+  and completed of List of (List of Item)
 
 type Pairing with any Left, Right has
   lefts of List of Left
-  rights of List of Right
-  paired of List of (Pair of Left and Right)
-  consumed of Index
+  and rights of List of Right
+  and paired of List of (Pair of Left and Right)
+  and consumed of Index
 
 def next index(after current of Index) ret Index =
   let following be call as position(value: current)

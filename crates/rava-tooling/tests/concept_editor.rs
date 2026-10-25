@@ -71,7 +71,7 @@ fn analyze(f: &Fixture, text: &str) -> (String, Arc<Analysis>) {
 fn closed_owner_completion_keeps_original_snapshot_authority_in_incomplete_source() {
     for projection in [".", "'s "] {
         let text = format!(
-            "closed type Account has\r\n  name of String\r\n  secret of Int\r\ndef inspect(value of Account) ret String =\r\n  let label be \"🌱\"\r\n  return value{projection}\r\n"
+            "closed type Account has\r\n  name of String\r\n  and secret of Int\r\ndef inspect(value of Account) ret String =\r\n  let label be \"🌱\"\r\n  return value{projection}\r\n"
         );
         let f = Fixture::new();
         let (uri, analysis) = analyze(&f, &text);
@@ -161,7 +161,7 @@ fn public_hover_reports_guarantees_without_private_key_or_layout() {
 #[test]
 fn mixed_visibility_and_private_alias_receivers_follow_owner_and_caller() {
     for projection in [".", "'s "] {
-        let model = "domain Model\npublic type Account has\n  name of String\n  private secret of Int\ntype Hidden has\n  data of String\npublic alias Handle to Hidden\npublic def make() ret Handle =\n  return Hidden {data: \"kept\"}\n";
+        let model = "domain Model\npublic type Account has\n  name of String\n  and private secret of Int\ntype Hidden has\n  data of String\npublic alias Handle to Hidden\npublic def make() ret Handle =\n  return Hidden {data: \"kept\"}\n";
         for (header, binding, expected) in [
             (
                 "def inspect(value of M.Account) ret Unit =\n",
@@ -246,7 +246,7 @@ fn value_hover_uses_actual_generic_arguments_and_refreshed_selection() {
 #[test]
 fn public_access_edit_replaces_receiver_cache_without_leaking_private_members() {
     let f = Fixture::new();
-    let model = "domain Model\npublic type Account has\n  name of String\n  token of Int\n";
+    let model = "domain Model\npublic type Account has\n  name of String\n  and token of Int\n";
     let app = "domain App\nimport Model as M\ndef inspect(value of M.Account) ret Unit =\n  return value.\n";
     let (uri, mut workspace, first) = f.package(model, app);
     let p = position(app, app.find("value.\n").unwrap() + 6);
@@ -257,7 +257,11 @@ fn public_access_edit_replaces_receiver_cache_without_leaking_private_members() 
     let model_uri = uri_from_path(&f.0.join("model.rava")).unwrap();
     workspace.open(&model_uri, 1, model).unwrap();
     workspace
-        .change(&model_uri, 2, &model.replace("  token", "  private token"))
+        .change(
+            &model_uri,
+            2,
+            &model.replace("and token", "and private token"),
+        )
         .unwrap();
     let second = workspace.analyze(&uri).unwrap();
     assert_eq!(labels(&editor::completion(&second, &uri, p)), ["name"]);

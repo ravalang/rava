@@ -1326,3 +1326,104 @@ fn decisions_refuse_aggregate_image_requests_before_provider_traffic() {
         assert_eq!(host.active_provider_requests(), 0);
     }
 }
+
+#[test]
+fn summary_module_controls_and_defaults_reach_https_on_both_engines() {
+    for (arguments, expected_target, expected_style, focus) in [
+        ("", Some("120"), "focused", ""),
+        (
+            ", style: SummaryStyle.Detailed, length: SummaryLength.Words with 37, focus: \"Owners and dates\"",
+            Some("37"),
+            "detailed",
+            "Owners and dates",
+        ),
+        (", length: SummaryLength.Automatic", None, "focused", ""),
+    ] {
+        let f = Fixture::new();
+        let source = format!(
+            "import Rava.Summary as Summaries\n{}",
+            SUMMARY
+                .replace("call summarize text", "call Summaries.summarize")
+                .replace(
+                    "from: text\"Meeting notes.\", using: provider)",
+                    &format!("from: text\"Meeting notes.\", using: provider{arguments})")
+                )
+        );
+        let p = library_program(&f, &source);
+        let bin = native(&f, &p);
+        let long = "Retained material. ".repeat(140);
+        let mut reply = summary_body(true, "completed");
+        let mut content: Value =
+            serde_json::from_str(reply["output"][0]["content"][0]["text"].as_str().unwrap())
+                .unwrap();
+        content["paragraphs"] = json!([long]);
+        reply["output"][0]["content"][0]["text"] = content.to_string().into();
+        let server = Server::new(vec![Reply::json(reply.clone()), Reply::json(reply)]);
+        let (host, grants) = configured_host(
+            0,
+            server.port,
+            &f.0,
+            false,
+            "complete",
+            2_000_000,
+            Duration::from_secs(2),
+        );
+        let reference = rava_reference::execute_with_host(&p, Default::default(), host, grants)
+            .unwrap()
+            .output;
+        let native = execute_native(&bin, &f, 0, server.port, false, "complete");
+        assert_eq!(reference, native);
+        assert!(reference.starts_with("perfect("), "{reference}");
+        assert!(reference.contains(&long), "{reference}");
+        assert_eq!(server.count(), 2);
+        for request in server.requests.lock().unwrap().iter() {
+            let offset = request.windows(4).position(|b| b == b"\r\n\r\n").unwrap() + 4;
+            let body: Value = serde_json::from_slice(&request[offset..]).unwrap();
+            let instructions = body["instructions"].as_str().unwrap();
+            assert!(instructions.contains(&format!("{expected_style} narrative")));
+            if let Some(target) = expected_target {
+                assert!(instructions.contains(&format!("Target {target} words")));
+            } else {
+                assert!(!instructions.contains("Target "));
+            }
+            assert!(instructions.contains(focus));
+            assert_eq!(body["tools"], json!([]));
+        }
+    }
+}
+
+#[test]
+fn zero_summary_target_is_typed_before_transport_on_both_engines() {
+    let f = Fixture::new();
+    let source = format!(
+        "import Rava.Summary as Summaries\n{}",
+        SUMMARY
+            .replace("call summarize text", "call Summaries.summarize")
+            .replace(
+                "from: text\"Meeting notes.\", using: provider)",
+                "from: text\"Meeting notes.\", using: provider, length: SummaryLength.Words with 0)"
+            )
+    );
+    let p = library_program(&f, &source);
+    let bin = native(&f, &p);
+    let server = Server::new(vec![]);
+    let (host, grants) = configured_host(
+        0,
+        server.port,
+        &f.0,
+        false,
+        "complete",
+        2_000_000,
+        Duration::from_secs(2),
+    );
+    let reference = rava_reference::execute_with_host(&p, Default::default(), host, grants)
+        .unwrap()
+        .output;
+    assert_eq!(
+        reference,
+        execute_native(&bin, &f, 0, server.port, false, "complete")
+    );
+    assert!(reference.starts_with("imperfect("));
+    assert!(reference.contains("invalid_summary_length"));
+    assert_eq!(server.count(), 0);
+}

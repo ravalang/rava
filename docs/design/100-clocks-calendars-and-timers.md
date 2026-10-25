@@ -188,21 +188,21 @@ public type MissedTicks is either
 
 public type Tick has
   schedule of Schedule
-  missed of Nat
+  and missed of Nat
 
 public type DateParts has
   year of Int
-  month of Nat
-  day of Nat
+  and month of Nat
+  and day of Nat
 
 public type CivilParts has
   year of Int
-  month of Nat
-  day of Nat
-  hour of Nat
-  minute of Nat
-  second of Nat
-  nanosecond of Nat
+  and month of Nat
+  and day of Nat
+  and hour of Nat
+  and minute of Nat
+  and second of Nat
+  and nanosecond of Nat
 
 public type Weekday is either
   Monday

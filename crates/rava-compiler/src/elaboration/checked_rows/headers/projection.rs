@@ -33,6 +33,11 @@ pub(in crate::elaboration) enum HeaderKind<'s> {
     Constant(InlineType),
     Rule(HeaderRule<'s>),
     Noun(InlineType),
+    FieldMembers {
+        subject: InlineType,
+        field: &'s str,
+        collection: InlineType,
+    },
     Members {
         subject: InlineType,
         selector: &'s SymbolKey,
@@ -173,6 +178,14 @@ impl AdmittedHeader<'_> {
             }
             HeaderKind::Alias(value) | HeaderKind::Constant(value) | HeaderKind::Noun(value) => {
                 visit(Some(value))?
+            }
+            HeaderKind::FieldMembers {
+                subject,
+                collection,
+                ..
+            } => {
+                visit(Some(subject))?;
+                visit(Some(collection))?;
             }
             HeaderKind::Function(value) => signature(value, &mut visit)?,
             HeaderKind::Rule(value) => visit(Some(&value.subject))?,
@@ -343,18 +356,32 @@ impl<'s> SharedHeaderInventory<'s> {
                 if members.declaration_span != at {
                     return Err(empty());
                 }
-                let (selector, _) = roots::checked_function(checker, members.function, at)?;
-                HeaderKind::Members {
-                    subject: form(checker, &members.subject, key, &[], at, &mut budget)?,
-                    selector,
-                    signature: signature_value(
-                        checker,
-                        &members.signature,
-                        selector,
-                        &members.signature.rigids,
-                        at,
-                        &mut budget,
-                    )?,
+                match &members.selector {
+                    CheckedMembersSelector::Function {
+                        function,
+                        signature,
+                    } => {
+                        let (selector, _) = roots::checked_function(checker, *function, at)?;
+                        HeaderKind::Members {
+                            subject: form(checker, &members.subject, key, &[], at, &mut budget)?,
+                            selector,
+                            signature: signature_value(
+                                checker,
+                                signature,
+                                selector,
+                                &signature.rigids,
+                                at,
+                                &mut budget,
+                            )?,
+                        }
+                    }
+                    CheckedMembersSelector::Field { name, collection } => {
+                        HeaderKind::FieldMembers {
+                            subject: form(checker, &members.subject, key, &[], at, &mut budget)?,
+                            field: name,
+                            collection: form(checker, collection, key, &[], at, &mut budget)?,
+                        }
+                    }
                 }
             }
             _ => return Err(empty()),

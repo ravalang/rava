@@ -8,17 +8,17 @@ public closed type CivilDate has
 
 public type CivilParts has
   year of Int
-  month of Nat
-  day of Nat
-  hour of Nat
-  minute of Nat
-  second of Nat
-  nanosecond of Nat
+  and month of Nat
+  and day of Nat
+  and hour of Nat
+  and minute of Nat
+  and second of Nat
+  and nanosecond of Nat
 
 public type DateParts has
   year of Int
-  month of Nat
-  day of Nat
+  and month of Nat
+  and day of Nat
 
 public type MissedTicks is either
   Skip
@@ -26,17 +26,17 @@ public type MissedTicks is either
 
 public closed type Schedule has
   domain of Int
-  next of Int
-  interval of Int
-  missed of MissedTicks
+  and next of Int
+  and interval of Int
+  and missed of MissedTicks
 
 public closed type Stopwatch has
   domain of Int
-  instant of Int
+  and instant of Int
 
 public type Tick has
   schedule of Schedule
-  missed of Nat
+  and missed of Nat
 
 public type TimeTextIssue is either
   Unexpected with Strings.UnexpectedScalar
@@ -93,9 +93,11 @@ def date key(from value of CivilDate) ret Int =
 ## @example start-stopwatch check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(using argument0 of Clock) ret Outcome of (Times.Stopwatch) because (Times.TimerIssue) requires [Clock] =
+## import Rava.Time as Times
+## def example(using argument0 of Clock)
+##     ret Outcome of (Times.Stopwatch) because (Times.TimerIssue)
+##     requires [Clock] =
 ##   return call Times.start stopwatch(using: argument0)
 ## def main() ret Int =
 ##   return 0
@@ -137,9 +139,11 @@ public def start stopwatch(using argument0 of Clock)
 ## @example elapsed-time check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(of argument0 of Times.Stopwatch, using argument1 of Clock) ret Outcome of (Duration) because (Times.TimerIssue) requires [Clock] =
+## import Rava.Time as Times
+## def example(of argument0 of Times.Stopwatch, using argument1 of Clock)
+##     ret Outcome of (Duration) because (Times.TimerIssue)
+##     requires [Clock] =
 ##   return call Times.elapsed time(of: argument0, using: argument1)
 ## def main() ret Int =
 ##   return 0
@@ -181,9 +185,11 @@ public def elapsed time(of argument0 of Stopwatch, using argument1 of Clock)
 ## @example wait check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(for argument0 of Duration, using argument1 of Clock) ret Outcome of (Unit) because (Times.TimerIssue) requires [Clock] =
+## import Rava.Time as Times
+## def example(for argument0 of Duration, using argument1 of Clock)
+##     ret Outcome of (Unit) because (Times.TimerIssue)
+##     requires [Clock] =
 ##   return call Times.wait(for: argument0, using: argument1)
 ## def main() ret Int =
 ##   return 0
@@ -225,9 +231,11 @@ public def wait(for argument0 of Duration, using argument1 of Clock)
 ## @example wait-until check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(deadline argument0 of IO.Deadline, using argument1 of Clock) ret Outcome of (Unit) because (Times.TimerIssue) requires [Clock] =
+## import Rava.Time as Times
+## def example(deadline argument0 of IO.Deadline, using argument1 of Clock)
+##     ret Outcome of (Unit) because (Times.TimerIssue)
+##     requires [Clock] =
 ##   return call Times.wait until(deadline: argument0, using: argument1)
 ## def main() ret Int =
 ##   return 0
@@ -272,9 +280,15 @@ public def wait until(
 ## @example start-schedule check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(every argument0 of Duration, missed argument1 of Times.MissedTicks, using argument2 of Clock) ret Outcome of (Times.Schedule) because (Times.TimerIssue) requires [Clock] =
+## import Rava.Time as Times
+## def example(
+##     every argument0 of Duration,
+##     missed argument1 of Times.MissedTicks,
+##     using argument2 of Clock
+## )
+##     ret Outcome of (Times.Schedule) because (Times.TimerIssue)
+##     requires [Clock] =
 ##   return call Times.start schedule(every: argument0, missed: argument1, using: argument2)
 ## def main() ret Int =
 ##   return 0
@@ -320,9 +334,11 @@ public def start schedule(
 ## @example wait-for-next-tick check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(of argument0 of Times.Schedule, using argument1 of Clock) ret Outcome of (Times.Tick) because (Times.TimerIssue) requires [Clock] =
+## import Rava.Time as Times
+## def example(of argument0 of Times.Schedule, using argument1 of Clock)
+##     ret Outcome of (Times.Tick) because (Times.TimerIssue)
+##     requires [Clock] =
 ##   return call Times.wait for next tick(of: argument0, using: argument1)
 ## def main() ret Int =
 ##   return 0
@@ -367,10 +383,21 @@ public def wait for next tick(
 ## @example calendar-context check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(zone argument0 of String, gap argument1 of GapPolicy, overlap argument2 of OverlapPolicy, month_end argument3 of MonthEndPolicy) ret Outcome of (CalendarContext) because (CalendarIssue) =
-##   return call Times.calendar context(zone: argument0, gap: argument1, overlap: argument2, month_end: argument3)
+## import Rava.Time as Times
+## def example(
+##     zone argument0 of String,
+##     gap argument1 of GapPolicy,
+##     overlap argument2 of OverlapPolicy,
+##     month_end argument3 of MonthEndPolicy
+## )
+##     ret Outcome of (CalendarContext) because (CalendarIssue) =
+##   return call Times.calendar context(
+##     zone: argument0,
+##     gap: argument1,
+##     overlap: argument2,
+##     month_end: argument3
+##   )
 ## def main() ret Int =
 ##   return 0
 ## ```
@@ -420,9 +447,10 @@ public def calendar context(
 ## @example as-civil-time check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(value argument0 of Instant, using argument1 of CalendarContext) ret Outcome of (CivilTime) because (CalendarIssue) =
+## import Rava.Time as Times
+## def example(value argument0 of Instant, using argument1 of CalendarContext)
+##     ret Outcome of (CivilTime) because (CalendarIssue) =
 ##   return call Times.as civil time(value: argument0, using: argument1)
 ## def main() ret Int =
 ##   return 0
@@ -466,9 +494,10 @@ public def as civil time(
 ## @example as-instant check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(value argument0 of CivilTime, using argument1 of CalendarContext) ret Outcome of (Instant) because (CalendarIssue) =
+## import Rava.Time as Times
+## def example(value argument0 of CivilTime, using argument1 of CalendarContext)
+##     ret Outcome of (Instant) because (CalendarIssue) =
 ##   return call Times.as instant(value: argument0, using: argument1)
 ## def main() ret Int =
 ##   return 0
@@ -512,9 +541,10 @@ public def as instant(
 ## @example civil-date check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(value argument0 of String) ret Outcome of (Times.CivilDate) because (CalendarIssue) =
+## import Rava.Time as Times
+## def example(value argument0 of String)
+##     ret Outcome of (Times.CivilDate) because (CalendarIssue) =
 ##   return call Times.civil date(value: argument0)
 ## def main() ret Int =
 ##   return 0
@@ -555,9 +585,10 @@ public def civil date(value argument0 of String)
 ## @example make-civil-date check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(year argument0 of Int, month argument1 of Nat, day argument2 of Nat) ret Outcome of (Times.CivilDate) because (CalendarIssue) =
+## import Rava.Time as Times
+## def example(year argument0 of Int, month argument1 of Nat, day argument2 of Nat)
+##     ret Outcome of (Times.CivilDate) because (CalendarIssue) =
 ##   return call Times.make civil date(year: argument0, month: argument1, day: argument2)
 ## def main() ret Int =
 ##   return 0
@@ -602,8 +633,8 @@ public def make civil date(
 ## @example date-part check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
+## import Rava.Time as Times
 ## def example(of argument0 of CivilTime) ret Times.CivilDate =
 ##   return call Times.date part(of: argument0)
 ## def main() ret Int =
@@ -644,8 +675,8 @@ public def date part(of argument0 of CivilTime) ret CivilDate =
 ## @example civil-parts check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
+## import Rava.Time as Times
 ## def example(of argument0 of CivilTime) ret Times.CivilParts =
 ##   return call Times.civil parts(of: argument0)
 ## def main() ret Int =
@@ -686,8 +717,8 @@ public def civil parts(of argument0 of CivilTime) ret CivilParts =
 ## @example date-parts check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
+## import Rava.Time as Times
 ## def example(of argument0 of Times.CivilDate) ret Times.DateParts =
 ##   return call Times.date parts(of: argument0)
 ## def main() ret Int =
@@ -728,8 +759,8 @@ public def date parts(of argument0 of CivilDate) ret DateParts =
 ## @example weekday check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
+## import Rava.Time as Times
 ## def example(of argument0 of Times.CivilDate) ret Times.Weekday =
 ##   return call Times.weekday(of: argument0)
 ## def main() ret Int =
@@ -770,9 +801,10 @@ public def weekday(of argument0 of CivilDate) ret Weekday =
 ## @example days-between check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(from argument0 of Times.CivilDate, to argument1 of Times.CivilDate) ret Int =
+## import Rava.Time as Times
+## def example(from argument0 of Times.CivilDate, to argument1 of Times.CivilDate)
+##     ret Int =
 ##   return call Times.days between(from: argument0, to: argument1)
 ## def main() ret Int =
 ##   return 0
@@ -813,10 +845,21 @@ public def days between(from argument0 of CivilDate, to argument1 of CivilDate)
 ## @example advance-date check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(from argument0 of Times.CivilDate, months argument1 of Int, days argument2 of Int, month_end argument3 of MonthEndPolicy) ret Outcome of (Times.CivilDate) because (CalendarIssue) =
-##   return call Times.advance date(from: argument0, months: argument1, days: argument2, month_end: argument3)
+## import Rava.Time as Times
+## def example(
+##     from argument0 of Times.CivilDate,
+##     months argument1 of Int,
+##     days argument2 of Int,
+##     month_end argument3 of MonthEndPolicy
+## )
+##     ret Outcome of (Times.CivilDate) because (CalendarIssue) =
+##   return call Times.advance date(
+##     from: argument0,
+##     months: argument1,
+##     days: argument2,
+##     month_end: argument3
+##   )
 ## def main() ret Int =
 ##   return 0
 ## ```
@@ -866,9 +909,10 @@ public def advance date(
 ## @example render-instant check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(value argument0 of Instant) ret Outcome of (String) because (Times.TimeTextIssue) =
+## import Rava.Time as Times
+## def example(value argument0 of Instant)
+##     ret Outcome of (String) because (Times.TimeTextIssue) =
 ##   return call Times.render instant(value: argument0)
 ## def main() ret Int =
 ##   return 0
@@ -909,9 +953,10 @@ public def render instant(value argument0 of Instant)
 ## @example parse-instant check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(from argument0 of String) ret Outcome of (Instant) because (Times.TimeTextIssue) =
+## import Rava.Time as Times
+## def example(from argument0 of String)
+##     ret Outcome of (Instant) because (Times.TimeTextIssue) =
 ##   return call Times.parse instant(from: argument0)
 ## def main() ret Int =
 ##   return 0
@@ -952,8 +997,8 @@ public def parse instant(from argument0 of String)
 ## @example render-civil-time check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
+## import Rava.Time as Times
 ## def example(value argument0 of CivilTime) ret String =
 ##   return call Times.render civil time(value: argument0)
 ## def main() ret Int =
@@ -994,8 +1039,8 @@ public def render civil time(value argument0 of CivilTime) ret String =
 ## @example render-civil-date check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
+## import Rava.Time as Times
 ## def example(value argument0 of Times.CivilDate) ret String =
 ##   return call Times.render civil date(value: argument0)
 ## def main() ret Int =
@@ -1036,8 +1081,8 @@ public def render civil date(value argument0 of CivilDate) ret String =
 ## @example render-duration check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
+## import Rava.Time as Times
 ## def example(value argument0 of Duration) ret String =
 ##   return call Times.render duration(value: argument0)
 ## def main() ret Int =
@@ -1078,9 +1123,10 @@ public def render duration(value argument0 of Duration) ret String =
 ## @example parse-duration check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
-## def example(from argument0 of String) ret Outcome of (Duration) because (Times.TimeTextIssue) =
+## import Rava.Time as Times
+## def example(from argument0 of String)
+##     ret Outcome of (Duration) because (Times.TimeTextIssue) =
 ##   return call Times.parse duration(from: argument0)
 ## def main() ret Int =
 ##   return 0
@@ -1121,8 +1167,8 @@ public def parse duration(from argument0 of String)
 ## @example time-data-version check
 ## ```rava
 ## domain TimeExample
-## import Rava.Time as Times
 ## import Rava.IO as IO
+## import Rava.Time as Times
 ## def example() ret String =
 ##   return call Times.time data version()
 ## def main() ret Int =

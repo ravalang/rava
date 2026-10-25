@@ -5,10 +5,11 @@ import Rava.Codec as Codecs
 # nullable; mode defaults only when absent. Empty Strings remain present.
 type Profile has
   name of Option of String
-  nickname of Option of (Option of String)
-  mode of String
+  and nickname of Option of (Option of String)
+  and mode of String
 
-def nullable string(from node of DataNode) ret Outcome of (Option of String) because Codecs.FieldFailure =
+def nullable string(from node of DataNode)
+    ret Outcome of (Option of String) because Codecs.FieldFailure =
   return when node
     is DataNode.NullNode then
       yield perfect with absent
@@ -16,7 +17,8 @@ def nullable string(from node of DataNode) ret Outcome of (Option of String) bec
       let text be (call Codecs.decode string(from: node))?
       yield perfect with (present with text)
 
-def optional nullable(from node of Option of DataNode) ret Outcome of (Option of (Option of String)) because Codecs.FieldFailure =
+def optional nullable(from node of Option of DataNode)
+    ret Outcome of (Option of (Option of String)) because Codecs.FieldFailure =
   return when node
     is absent then
       yield perfect with absent
@@ -24,7 +26,8 @@ def optional nullable(from node of Option of DataNode) ret Outcome of (Option of
       let decoded be (call nullable string(from: value))?
       yield perfect with (present with decoded)
 
-def read profile(from node of DataNode) ret Outcome of Profile because Codecs.FieldFailure =
+def read profile(from node of DataNode)
+    ret Outcome of Profile because Codecs.FieldFailure =
   let fields be (call Codecs.record fields(from: node, allowing: ["name", "nickname", "mode"]))?
   let name be (call Codecs.required field(named: "name", in: fields))?
   let decoded_name be (call nullable string(from: name))?
@@ -34,7 +37,7 @@ def read profile(from node of DataNode) ret Outcome of Profile because Codecs.Fi
       yield "auto"
     is present with value then
       yield (call Codecs.decode string(from: value))?
-  return perfect with Profile {name: decoded_name, nickname: nickname, mode: mode}
+  return perfect with Profile { name: decoded_name, nickname: nickname, mode: mode }
 
 def write nullable(value of Option of String) ret DataNode =
   return when value
@@ -48,9 +51,17 @@ def write profile(value of Profile) ret DataNode =
   let mode be DataNode.StringNode with value.mode
   return when value.nickname
     is absent then
-      yield DataNode.ObjectNode with (a dictionary of String to DataNode with {"name": name, "mode": mode})
+      yield DataNode.ObjectNode with (
+        a dictionary of String to DataNode with { "name": name, "mode": mode }
+      )
     is present with nickname then
-      yield DataNode.ObjectNode with (a dictionary of String to DataNode with {"name": name, "nickname": call write nullable(value: nickname), "mode": mode})
+      yield DataNode.ObjectNode with (
+        a dictionary of String to DataNode with {
+          "name": name,
+          "nickname": call write nullable(value: nickname),
+          "mode": mode
+        }
+      )
 
 def round trip(value of Profile) ret Bool =
   return when call read profile(from: call write profile(value: value))
@@ -67,16 +78,59 @@ def rejects(node of DataNode, reason of Codecs.FieldIssue) ret Bool =
       yield failure.reason is reason
 
 def main() ret Bool =
-  let missing be Profile {name: absent, nickname: absent, mode: "auto"}
-  let null be Profile {name: present with "Lina", nickname: present with absent, mode: ""}
-  let empty be Profile {name: present with "", nickname: present with (present with ""), mode: "manual"}
-  let supplied be Profile {name: absent, nickname: present with (present with "Rava"), mode: "manual"}
-  let defaulted be when call read profile(from: DataNode.ObjectNode with (a dictionary of String to DataNode with {"name": DataNode.NullNode}))
+  let missing be Profile { name: absent, nickname: absent, mode: "auto" }
+  let null be Profile { name: present with "Lina", nickname: present with absent, mode: "" }
+  let empty be Profile {
+    name: present with "",
+    nickname: present with (present with ""),
+    mode: "manual"
+  }
+  let supplied be Profile {
+    name: absent,
+    nickname: present with (present with "Rava"),
+    mode: "manual"
+  }
+  let defaulted be when call read profile(
+    from: DataNode.ObjectNode with (
+      a dictionary of String to DataNode with { "name": DataNode.NullNode }
+    )
+  )
     is perfect with value then
       yield value is missing
     is imperfect with _ then
       yield false
-  let missing_required be call rejects(node: DataNode.ObjectNode with (a dictionary of String to DataNode with {}), reason: Codecs.FieldIssue.Required)
-  let invalid_default_candidate be call rejects(node: DataNode.ObjectNode with (a dictionary of String to DataNode with {"name": DataNode.NullNode, "mode": DataNode.NullNode}), reason: Codecs.FieldIssue.NullDisallowed)
-  let wrong_nickname be call rejects(node: DataNode.ObjectNode with (a dictionary of String to DataNode with {"name": DataNode.NullNode, "nickname": DataNode.BoolNode with false}), reason: Codecs.FieldIssue.WrongKind with Codecs.NodeMismatch {expected: Codecs.NodeKind.String, actual: Codecs.NodeKind.Boolean})
-  return (call round trip(value: missing)) and (call round trip(value: null)) and (call round trip(value: empty)) and (call round trip(value: supplied)) and defaulted and missing_required and invalid_default_candidate and wrong_nickname
+  let missing_required be call rejects(
+    node: DataNode.ObjectNode with (a dictionary of String to DataNode with {}),
+    reason: Codecs.FieldIssue.Required
+  )
+  let invalid_default_candidate be call rejects(
+    node: DataNode.ObjectNode with (
+      a dictionary of String to DataNode with {
+        "name": DataNode.NullNode,
+        "mode": DataNode.NullNode
+      }
+    ),
+    reason: Codecs.FieldIssue.NullDisallowed
+  )
+  let wrong_nickname be call rejects(
+    node: DataNode.ObjectNode with (
+      a dictionary of String to DataNode with {
+        "name": DataNode.NullNode,
+        "nickname": DataNode.BoolNode with false
+      }
+    ),
+    reason: Codecs.FieldIssue.WrongKind with Codecs.NodeMismatch {
+      expected: Codecs.NodeKind.String,
+      actual: Codecs.NodeKind.Boolean
+    }
+  )
+  return (
+    (call round trip(value: missing))
+    and (call round trip(value: null))
+    and (call round trip(value: empty))
+    and (call round trip(value: supplied))
+    and defaulted
+    and missing_required
+    and invalid_default_candidate
+    and wrong_nickname
+  )

@@ -1,12 +1,13 @@
 domain Example1
-import Rava.Url as Urls
 import Rava.String as Strings
+import Rava.Url as Urls
 
 type SearchIssue is either
   InvalidBase with Urls.ParseUrlIssue
   or UnusableSegment with Urls.SegmentIssue
 
-def search url(base of String, term of String, page of Nat) ret Outcome of Urls.Url because SearchIssue =
+def search url(base of String, term of String, page of Nat)
+    ret Outcome of Urls.Url because SearchIssue =
   when call Urls.parse url(from: base)
     is imperfect with issue then
       return imperfect with InvalidBase with issue
@@ -17,7 +18,11 @@ def search url(base of String, term of String, page of Nat) ret Outcome of Urls.
         is perfect with located then
           let searched be call Urls.append query parameter(to: located, name: "q", value: term)
           let spelling be call Strings.render natural(value: page, base: Strings.NumberBase.Decimal)
-          return perfect with call Urls.append query parameter(to: searched, name: "page", value: spelling)
+          return perfect with call Urls.append query parameter(
+            to: searched,
+            name: "page",
+            value: spelling
+          )
 
 def main() ret String =
   when call search url(base: "HTTPS://Api.Example.COM:443/v1/", term: "café & crème", page: 2)

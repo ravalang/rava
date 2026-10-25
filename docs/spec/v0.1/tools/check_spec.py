@@ -13,13 +13,14 @@ import sys
 import unittest
 
 import generated_parser as gp
+from layout import HeaderLayout, LayoutError
 
 ROOT = Path(__file__).resolve().parent.parent
 
 class LexicalError(ValueError):
     pass
 
-class RavaIndenter(gp.Indenter):
+class RavaIndenter(HeaderLayout, gp.Indenter):
     NL_type = '_NL'
     OPEN_PAREN_types = ['LPAR', 'LSQB', 'LBRACE']
     CLOSE_PAREN_types = ['RPAR', 'RSQB', 'RBRACE']
@@ -52,16 +53,24 @@ def lexical_check(source):
             i = end + 3
             continue
         text_prefix = source.startswith('text"', i)
-        if source[i] == '"' or text_prefix:
-            i += 5 if text_prefix else 1
+        literal_prefix = source.startswith('literal"', i)
+        if source[i] == '"' or text_prefix or literal_prefix:
+            i += 4 if text_prefix else 7 if literal_prefix else 0
+            multiline = source.startswith('"""', i)
+            i += 3 if multiline else 1
             while True:
                 if i >= len(source):
                     raise LexicalError('Unterminated string')
                 c = source[i]
+                if multiline and source.startswith('"""', i):
+                    i += 3
+                    break
                 if c == '"':
                     i += 1
-                    break
-                if c in '\r\n':
+                    if not multiline:
+                        break
+                    continue
+                if c in '\r\n' and not multiline:
                     raise LexicalError('Literal newline in a single-line string')
                 if c != '\\':
                     i += 1
@@ -87,7 +96,7 @@ def normalize_source(source):
     """Layout normalization; literal contents remain untouched."""
     # CRLF inside literal content is meaningful, so protect complete literals.
     chunks = []
-    pattern = re.compile(r'(?:json|html|markdown|jsx)""".*?"""|(?:text)?"(?:[^"\\\r\n]|\\.)*"', re.S)
+    pattern = re.compile(r'(?:json|html|markdown|jsx)""".*?"""|(?:text|literal)?"""(?:[^"\\]|\\.|"(?!""))*"""|(?:text|literal)?"(?:[^"\\\r\n]|\\.)*"', re.S)
     cursor = 0
     for match in pattern.finditer(source):
         chunks.append(source[cursor:match.start()].replace('\r\n', '\n').replace('\r', '\n'))
@@ -102,7 +111,10 @@ def create_parser():
 
 def parse_source(parser, source):
     lexical_check(source)
-    tree = parser.parse(normalize_source(source))
+    try:
+        tree = parser.parse(normalize_source(source))
+    except LayoutError as error:
+        raise LexicalError(str(error)) from error
     validate_rule_continuations(tree)
     return tree
 

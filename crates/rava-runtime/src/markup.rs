@@ -404,6 +404,34 @@ impl Runtime {
                     .ok_or(RuntimeError::InvalidKind)?;
                 self.variant_payload(root, node, 4, out)
             }
+            470 => {
+                let documents = self.list_values(value, kind)?;
+                let element = self.list_shape(kind)?.1;
+                let node = self.field_kind(out, 0)?;
+                let mut events = Vec::new();
+                let mut shared = Vec::new();
+                for document in documents {
+                    let root = self.markup_root(document, element)?;
+                    markdown::validate(&root).map_err(fault)?;
+                    let Value::Array(mut more) = root else {
+                        return Err(RuntimeError::InvalidKind);
+                    };
+                    self.temporary(more.len(), std::mem::size_of::<Value>() + 8)?;
+                    events
+                        .try_reserve(more.len())
+                        .map_err(|_| RuntimeError::allocation("Markdown join events", None))?;
+                    events.append(&mut more);
+                    let root = self.markup_handle(document, element)?;
+                    let children = self.markup_array_values(root, node)?;
+                    shared
+                        .try_reserve(children.len())
+                        .map_err(|_| RuntimeError::allocation("Markdown join nodes", None))?;
+                    shared.extend(children);
+                }
+                markdown::validate(&Value::Array(events)).map_err(fault)?;
+                let root = self.markup_array(node, &shared)?;
+                self.build_record(out, &[root])
+            }
             _ => Err(RuntimeError::InvalidKind),
         }
     }

@@ -1465,6 +1465,63 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn default_arguments_fill_only_omitted_direct_labels() {
+        let declaration =
+            "def add(first a of Int, second b of Int default 2) ret Int =\n  return a + b\n";
+        for args in ["first: 40", "second: 1, first: 41"] {
+            compile(&source(&format!(
+                "{declaration}def main() ret Int =\n  return call add({args})\n"
+            )))
+            .unwrap();
+        }
+        for args in [
+            "",
+            "second: 2",
+            "first: 1, second: 2, second: 3",
+            "first: 1, wrong: 2",
+        ] {
+            assert_eq!(
+                code(&format!(
+                    "{declaration}def main() ret Int =\n  return call add({args})\n"
+                )),
+                "E_LABEL"
+            );
+        }
+        assert_eq!(
+            code(&format!(
+                "{declaration}def main() ret Int =\n  let f be function add\n  return call f(first: 40)\n"
+            )),
+            "E_LABEL"
+        );
+    }
+
+    #[test]
+    fn default_arguments_validate_unused_declarations_and_generic_literals() {
+        assert_eq!(
+            code(
+                "def bad(value of Int default true) ret Int =\n  return value\ndef main() ret Int =\n  return 0\n"
+            ),
+            "E_TYPE"
+        );
+        for default in ["1 + 2", "call answer()", "other", "[1]", "present with 1"] {
+            assert_eq!(
+                code(&format!(
+                    "def bad(value of Int default {default}) ret Int =\n  return value\n"
+                )),
+                "E_UNSUPPORTED_FEATURE"
+            );
+        }
+        compile(&source("def values with any Item(in items of List of Item default []) ret List of Item =\n  return items\ndef main() ret List of Int =\n  return call values()\n")).unwrap();
+        compile(&source("def value with any Item(in item of Option of Item default absent) ret Option of Item =\n  return item\ndef main() ret Option of Int =\n  return call value()\n")).unwrap();
+        assert_eq!(
+            code(
+                "def bad with any Item(value of Item default 1) ret Item =\n  return value\ndef main() ret Int =\n  return 0\n"
+            ),
+            "E_TYPE"
+        );
+    }
     #[test]
     fn subject_and_scope() {
         assert_eq!(code("def main() ret Int =\n  return it"), "E_SUBJECT");

@@ -1,3 +1,4 @@
-def bad(value of Outcome of Int because String) ret Outcome of Int because Bool =
+def bad(value of Outcome of Int because String)
+    ret Outcome of Int because Bool =
   let number be value?
   return perfect with number

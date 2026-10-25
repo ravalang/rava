@@ -1,6 +1,42 @@
 use rava_source::{SourceLimit, SourceStore};
 
-const TOKEN: &str = "closed type Token has\n  rank of Int\n  serial of Int\n  supports order using function token key\ndef token key(from token of Token) ret Int =\n  return token.rank\n";
+const TOKEN: &str = "closed type Token has\n  rank of Int\n  and serial of Int\n  supports order using function token key\ndef token key(from token of Token) ret Int =\n  return token.rank\n";
+
+#[test]
+fn default_arguments_match_in_both_engines() {
+    engines(
+        include_str!("../../rava-compiler/tests/fixtures/concepts/default-arguments.rava"),
+        &format!("[{}]\n", ["true"; 9].join(", ")),
+        65536,
+    );
+}
+
+#[test]
+fn literal_strings_match_in_both_engines() {
+    engines(
+        "def main() ret String =\n  return literal\"\"\"\n    Olá 🌱 ${missing}\n    $$5\n    \"\"\"\n",
+        "Olá 🌱 ${missing}\n$$5\n",
+        65536,
+    );
+}
+
+#[test]
+fn joined_text_matches_in_both_engines() {
+    engines(
+        include_str!("../../rava-compiler/tests/fixtures/concepts/text-joining.rava"),
+        "perfect(true)\n",
+        262144,
+    );
+}
+
+#[test]
+fn joined_markup_matches_in_both_engines() {
+    engines(
+        include_str!("../../rava-compiler/tests/fixtures/concepts/markup-joining.rava"),
+        "true\n",
+        524288,
+    );
+}
 
 fn engines(text: &str, expected: &str, heap_bytes: usize) {
     let source = SourceStore::default()
@@ -96,7 +132,7 @@ fn native_selected_collections_preserve_stability_and_replacement() {
 fn native_selected_string_keys_keep_operand_and_result_roots_in_long_loops() {
     let padding = "a".repeat(256);
     let source = format!(
-        "closed type Label has\n  name of String\n  serial of Int\n  supports equality using function label key\ndef label key(from label of Label) ret String =\n  let padded be call concatenate(left: \"{padding}\", right: label.name)\n  return call concatenate(left: padded, right: padded)\ndef main() ret Bool =\n  let left be Label {{name: \"same\", serial: 1}}\n  let right be Label {{name: \"same\", serial: 2}}\n  return repeat with remaining be 2000\n    when remaining\n      is 0 then\n        finish with true\n      otherwise\n        when left is right\n          is false then\n            finish with false\n          is true then\n            next with remaining minus 1\n"
+        "closed type Label has\n  name of String\n  and serial of Int\n  supports equality using function label key\ndef label key(from label of Label) ret String =\n  let padded be call concatenate(left: \"{padding}\", right: label.name)\n  return call concatenate(left: padded, right: padded)\ndef main() ret Bool =\n  let left be Label {{name: \"same\", serial: 1}}\n  let right be Label {{name: \"same\", serial: 2}}\n  return repeat with remaining be 2000\n    when remaining\n      is 0 then\n        finish with true\n      otherwise\n        when left is right\n          is false then\n            finish with false\n          is true then\n            next with remaining minus 1\n"
     );
     engines(&source, "true\n", 32768);
 }
@@ -296,4 +332,13 @@ fn linked_closed_values_and_comparison_carriers_execute_in_both_engines() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(output.stdout, b"true\n");
+}
+
+#[test]
+fn members_fields_match_in_both_engines() {
+    engines(
+        include_str!("../../rava-compiler/tests/fixtures/concepts/members-fields.rava"),
+        &format!("[{}]\n", ["true"; 10].join(", ")),
+        65536,
+    );
 }

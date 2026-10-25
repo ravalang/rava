@@ -36,7 +36,7 @@ WORKERS = 6
 PRODUCT_WORKERS = 2
 COMPLETED = 'Rust, Python, specification, and native source verification completed.'
 PYTHON_ROOTS = ('tools/', 'docs/spec/v0.1/tools/')
-RUST_EXCLUDED = ('tools/', 'editors/')
+RUST_EXCLUDED = ('tools/', 'editors/', 'site/', 'examples/', 'fixtures/')
 PRODUCT_EXCLUDED = ()
 # Every file under docs/ except the specification is a note: no stage reads it unless its
 # code names it.
@@ -559,6 +559,7 @@ class Gate:
                     dependencies.update(target.get(section, {}))
             packages[value['package']['name']] = (str(manifest.parent.relative_to(self.root)) + '/', dependencies)
         digests = {}
+        self.crate_inputs = {}
         for name in packages:
             closure, stack = set(), [name]
             while stack:
@@ -569,7 +570,12 @@ class Gate:
                 stack.extend(packages[current][1])
             prefixes = tuple(packages[member][0] for member in closure)
             literals = rust_literals(self.root, {f: v for f, v in files.items() if f.startswith(prefixes)})
-            digests[name] = digest_files(files, narrow(files, literals, roots=RUST_EXCLUDED, sources=True).include)[0]
+            selected = narrow(files, literals, roots=RUST_EXCLUDED, sources=True)
+            digests[name], count = digest_files(files, selected.include)
+            self.crate_inputs[name] = {'data_digest': digests[name], 'files': count,
+                                      'dependencies': sorted(closure),
+                                      'restored_roots': sorted(set(selected.kept_roots)),
+                                      'restored_files': sorted(selected.kept_files)}
         return digests
 
     def runner_environment(self, files, environment, events):
@@ -578,6 +584,7 @@ class Gate:
         data, count = digest_files(files, narrowing.include)
         data_map = Path(str(events) + '.crates.json')
         data_map.write_text(json.dumps(self.crate_data(files), sort_keys=True))
+        Path(str(events) + '.inputs.json').write_text(json.dumps(self.crate_inputs, sort_keys=True))
         variable = 'CARGO_TARGET_' + (triple[1] if triple else 'unknown').upper().replace('-', '_') + '_RUNNER'
         rust_environment = {**environment, 'RUST_TEST_THREADS': self.env.get('RUST_TEST_THREADS')}
         return {variable: f'{self.python} -B {self.root / "tools/gate_runner.py"}',

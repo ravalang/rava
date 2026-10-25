@@ -1,6 +1,6 @@
 type Counter has
   remaining of Int
-  total of Int
+  and total of Int
 
 def sum down(from count of Int) ret Int =
   let result be repeat with state be Counter { remaining: count, total: 0 }

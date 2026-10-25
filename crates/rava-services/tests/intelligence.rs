@@ -661,3 +661,149 @@ fn incomplete_reason_and_scratch_profiles_are_checked() {
         prepare_summary(&text("complete"), &source, "pt", Default::default()).unwrap();
     assert!(serde_json::from_slice::<Value>(&request.body).is_ok());
 }
+
+#[test]
+fn summary_defaults_and_explicit_controls_bind_the_request_without_changing_input_identity() {
+    let config = text("complete");
+    let (default_request, default_context) =
+        prepare_summary(&config, "a\n\nb", "pt", Default::default()).unwrap();
+    let (explicit, _) = prepare_summary_with_options(
+        &config,
+        "a\n\nb",
+        "pt",
+        SummaryOptions::default(),
+        Default::default(),
+    )
+    .unwrap();
+    assert_eq!(default_request.body, explicit.body);
+    let default: Value = serde_json::from_slice(&default_request.body).unwrap();
+    assert!(
+        default["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("Target 120 words")
+    );
+    let count = num_bigint::BigInt::from(37);
+    let options = SummaryOptions {
+        style: SummaryStyle::Detailed,
+        length: SummaryLength::Words(&count),
+        focus: "Owners, dates and unresolved questions",
+    };
+    let (custom_request, custom_context) =
+        prepare_summary_with_options(&config, "a\n\nb", "pt", options, Default::default()).unwrap();
+    let custom: Value = serde_json::from_slice(&custom_request.body).unwrap();
+    let instructions = custom["instructions"].as_str().unwrap();
+    assert!(instructions.contains("Target 37 words"));
+    assert!(instructions.contains("detailed narrative"));
+    assert!(instructions.contains(options.focus));
+    assert_eq!(custom["max_output_tokens"], default["max_output_tokens"]);
+    assert_eq!(custom["tools"], json!([]));
+    let original =
+        read_summary(&default_context, &envelope(summary_content(), "completed")).unwrap();
+    let changed = read_summary(&custom_context, &envelope(summary_content(), "completed")).unwrap();
+    assert_eq!(
+        original.coverage.input_identity,
+        changed.coverage.input_identity
+    );
+    let identity = |value: &SummaryValue| {
+        value
+            .provenance
+            .requested_features
+            .iter()
+            .find(|s| s.starts_with("summary-request-sha256:"))
+            .unwrap()
+            .clone()
+    };
+    assert_ne!(identity(&original), identity(&changed));
+    assert!(
+        changed
+            .provenance
+            .requested_features
+            .iter()
+            .any(|s| s.starts_with("summary-focus-sha256:"))
+    );
+    assert!(!format!("{:?}", changed.provenance).contains(options.focus));
+    for alternative in [
+        SummaryOptions {
+            style: SummaryStyle::Detailed,
+            ..Default::default()
+        },
+        SummaryOptions {
+            length: SummaryLength::Words(&count),
+            ..Default::default()
+        },
+        SummaryOptions {
+            focus: options.focus,
+            ..Default::default()
+        },
+    ] {
+        let (request, _) =
+            prepare_summary_with_options(&config, "a\n\nb", "pt", alternative, Default::default())
+                .unwrap();
+        assert_ne!(request.body, default_request.body);
+    }
+}
+
+#[test]
+fn automatic_summary_omits_word_target_and_preserves_long_replies_and_partial_coverage() {
+    let long = "material ".repeat(250);
+    let mut content = summary_content();
+    content["paragraphs"] = json!([long]);
+    for length in [SummaryLength::Brief, SummaryLength::Automatic] {
+        for policy in ["complete", "allow-partial"] {
+            let (request, context) = prepare_summary_with_options(
+                &text(policy),
+                "a\n\nb",
+                "pt",
+                SummaryOptions {
+                    length,
+                    ..Default::default()
+                },
+                Default::default(),
+            )
+            .unwrap();
+            let request: Value = serde_json::from_slice(&request.body).unwrap();
+            assert_eq!(
+                request["instructions"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Target 120 words"),
+                length == SummaryLength::Brief
+            );
+            let complete = read_summary(&context, &envelope(content.clone(), "completed")).unwrap();
+            assert_eq!(complete.content.paragraphs, vec![long.clone()]);
+            let mut partial = content.clone();
+            partial["references"] = json!(["unit:0"]);
+            partial["complete"] = false.into();
+            let result = read_summary(&context, &envelope(partial.clone(), "completed"));
+            if policy == "complete" {
+                assert!(
+                    matches!(result, Err(TextServiceIssue::Incomplete(p)) if p.content.content.paragraphs == vec![long.clone()])
+                );
+            } else {
+                assert_eq!(result.unwrap().content.paragraphs, vec![long.clone()]);
+            }
+            assert!(matches!(
+                read_summary(&context, &envelope(partial, "incomplete")),
+                Err(TextServiceIssue::Incomplete(_))
+            ));
+        }
+    }
+}
+
+#[test]
+fn summary_controls_refuse_zero_and_bound_focus_before_preparing_a_request() {
+    for count in [num_bigint::BigInt::from(0), num_bigint::BigInt::from(-1)] {
+        assert!(
+            matches!(prepare_summary_with_options(&text("complete"), "notes", "en", SummaryOptions { length: SummaryLength::Words(&count), ..Default::default() }, Default::default()), Err(TextServiceIssue::Other(d)) if d.code == "invalid_summary_length")
+        );
+    }
+    let focus = "x".repeat(4096);
+    assert!(
+        matches!(prepare_summary_with_options(&text("complete"), "notes", "en", SummaryOptions { focus: &focus, ..Default::default() }, ServiceLimits { request_bytes: 4096, ..Default::default() }), Err(TextServiceIssue::Other(d)) if d.code == "service_request_limit")
+    );
+    let huge = num_bigint::BigInt::from(1) << 65536;
+    assert!(
+        matches!(prepare_summary_with_options(&text("complete"), "notes", "en", SummaryOptions { length: SummaryLength::Words(&huge), ..Default::default() }, ServiceLimits { request_bytes: 4096, ..Default::default() }), Err(TextServiceIssue::Other(d)) if d.code == "service_request_limit")
+    );
+}

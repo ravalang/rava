@@ -11,7 +11,7 @@ mod callables;
 mod receiving;
 mod records;
 
-const SOURCE: &str = "domain Child\npublic type Node has\n  next of Option of Node\npublic type Duo with any First, Second has\n  left of First\n  right of Second\nrule positive for Int =\n  it > 0\npublic def keep with any Element(from value of Element) ret Element =\n  return value\npublic def accept(value of Int) ret Outcome of (Validated of Int by positive) because RuleViolation of (Int) =\n  return value must satisfy positive\n";
+const SOURCE: &str = "domain Child\npublic type Node has\n  next of Option of Node\npublic type Duo with any First, Second has\n  left of First\n  and right of Second\nrule positive for Int =\n  it > 0\npublic def keep with any Element(from value of Element) ret Element =\n  return value\npublic def accept(value of Int) ret Outcome of (Validated of Int by positive) because RuleViolation of (Int) =\n  return value must satisfy positive\n";
 
 fn with_imports<T>(
     operation: impl FnOnce(&mut PreparedImports<'_, '_>, &crate::standard_intrinsics::Calls, usize) -> T,

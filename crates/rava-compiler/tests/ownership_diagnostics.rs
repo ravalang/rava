@@ -111,7 +111,7 @@ fn branch_transfer_names_its_condition_without_claiming_it_always_happens() {
 #[test]
 fn aggregate_path_does_not_blame_the_independent_field() {
     let code = format!(
-        "{RELEASE}type Owners has\n  left of Stream of (Int, StreamIssue)\n  right of Stream of (Int, StreamIssue)\ndef scenario(owners of Owners) ret Unit requires [FileRead, State] =\n  perform call release owned(resource: owners.left)\n  perform call release owned(resource: owners.left)\n  perform call release owned(resource: owners.right)\n  return ()\ndef main() ret Int =\n  return 0\n"
+        "{RELEASE}type Owners has\n  left of Stream of (Int, StreamIssue)\n  and right of Stream of (Int, StreamIssue)\ndef scenario(owners of Owners) ret Unit requires [FileRead, State] =\n  perform call release owned(resource: owners.left)\n  perform call release owned(resource: owners.left)\n  perform call release owned(resource: owners.right)\n  return ()\ndef main() ret Int =\n  return 0\n"
     );
     let source = source(&code);
     let diagnostic = failure(&source);
@@ -191,6 +191,6 @@ fn task_capture_keeps_callback_binding_and_cell_creation_origins() {
         source
             .slice(label.span)
             .unwrap()
-            .contains("new cell(value:42")
+            .contains("new cell(value: 42")
     }));
 }

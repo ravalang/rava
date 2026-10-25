@@ -436,3 +436,72 @@ fn imported_callable_slots_follow_local_generics_and_keep_original_bodies_in_sto
         }
     });
 }
+
+#[test]
+fn field_members_rebind_imported_record_layouts_without_selector_callables() {
+    let child = "domain Child\npublic type Team with any Item has\n  ids of List of Item\npublic members values of Team of (Int) use its ids\n";
+    let parent = "domain App\nimport Library.Child as Lib\nnoun team names Lib.Team of (Int)\nmembers people of Lib.Team of (Int) use its ids\nrule positive for Int =\n  it > 0\npublic A small team must have at most 3 positive people\npublic def answer() ret Int =\n  return 42\n";
+    receiving(parent, child, |checker, store, retained| {
+        let imported = checker
+            .imported_headers
+            .members
+            .iter()
+            .find(|m| m.original.key.name == ["values"])
+            .unwrap();
+        assert!(imported.selector.is_none());
+        let crate::elaboration::checked_rows::headers::CheckedMembersSelector::Field {
+            name,
+            collection,
+        } = &imported.checked.selector
+        else {
+            panic!()
+        };
+        assert_eq!(name, "ids");
+        assert_eq!(collection, &Ty::list(Ty::Int));
+        let before = store.metadata_bytes();
+        checker.fingerprint_rules_imported(store, retained).unwrap();
+        let rule = checker
+            .rules
+            .values()
+            .find(|rule| rule.members_phrase.is_some())
+            .unwrap();
+        assert!(rule.dependencies.iter().any(|name| name.contains("Team")));
+        assert!(rava_source::identity::valid_digest(&rule.fingerprint));
+        assert_eq!(store.metadata_bytes(), before);
+    });
+}
+
+#[test]
+fn qualified_field_members_keep_local_fingerprint_parity() {
+    let parent = "domain App\ntype Team has\n  ids of List of Int\nnoun team names Team\nmembers people of Team use its ids\nrule positive for Int =\n  it > 0\npublic A small team must have at most 3 positive people\npublic def answer() ret Int =\n  return 42\n";
+    let mut hashes = Vec::new();
+    for parent in [parent.to_owned(), parent.replace("ids", "people")] {
+        receiving(&parent, "domain Child\n", |checker, store, retained| {
+            checker.fingerprint_rules().unwrap();
+            let expected: Vec<_> = checker
+                .rules
+                .values()
+                .map(|rule| rule.fingerprint.clone())
+                .collect();
+            checker.fingerprint_rules_imported(store, retained).unwrap();
+            assert_eq!(
+                checker
+                    .rules
+                    .values()
+                    .map(|rule| rule.fingerprint.clone())
+                    .collect::<Vec<_>>(),
+                expected
+            );
+            hashes.push(
+                checker
+                    .rules
+                    .values()
+                    .find(|rule| rule.members_phrase.is_some())
+                    .unwrap()
+                    .fingerprint
+                    .clone(),
+            );
+        });
+    }
+    assert_ne!(hashes[0], hashes[1]);
+}

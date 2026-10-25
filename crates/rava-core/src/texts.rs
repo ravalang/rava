@@ -1,17 +1,26 @@
 //! Closed contract of the bundled Rava.Text kernel (Design 72 decision 9):
-//! the paragraph projection of a Text, code 235.
+//! paragraph projection and metadata-preserving composition.
 //! This descriptor is not a Core source binding.
 use crate::resources::{Operation, Pattern, Schema};
 use crate::verification::Check as V;
 use crate::{VerificationError, err};
 
-pub const OPERATIONS: &[Operation] = &[Operation {
-    name: "paragraph strings",
-    code: 235,
-    parameters: &[("of", "Text")],
-    result: "List<String>",
-    effects: 0,
-}];
+pub const OPERATIONS: &[Operation] = &[
+    Operation {
+        name: "paragraph strings",
+        code: 235,
+        parameters: &[("of", "Text")],
+        result: "List<String>",
+        effects: 0,
+    },
+    Operation {
+        name: "join text",
+        code: 469,
+        parameters: &[("from", "List<Text>")],
+        result: "Text",
+        effects: 0,
+    },
+];
 
 /// Whether `code` names a Rava.Text kernel.
 pub fn is_operation(code: u32) -> bool {

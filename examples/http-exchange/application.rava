@@ -1,7 +1,7 @@
 domain Application
 import Rava.HttpClient as Client
-import Rava.Url as Url
 import Rava.IO as IO
+import Rava.Url as Url
 
 public type Issue is either
   InvalidUrl with Url.ParseUrlIssue
@@ -9,7 +9,9 @@ public type Issue is either
   or ExchangeFailed with Client.ExchangeFailure
   or NoResponse
 
-def main(using web of Client.HttpGrant) ret Outcome of Nat because Issue requires [Network] =
+def main(using web of Client.HttpGrant)
+    ret Outcome of Nat because Issue
+    requires [Network] =
   let url be when call Url.parse url(from: "http://127.0.0.1:8080/")
     is perfect with value then
       yield value
@@ -20,9 +22,19 @@ def main(using web of Client.HttpGrant) ret Outcome of Nat because Issue require
       yield value
     is imperfect with issue then
       return imperfect with Issue.InvalidCookies with issue
-  let request be Client.Request {method: Client.Method.Get, url: url, headers: [], body: call encode utf8(from: "")}
+  let request be Client.Request {
+    method: Client.Method.Get,
+    url: url,
+    headers: [],
+    body: call encode utf8(from: "")
+  }
   let options be call Client.exchange options(follow: true, cookies: present with jar)
-  return when call Client.send exchange(request: request, options: options, using: web, wait: IO.Wait.Unbounded)
+  return when call Client.send exchange(
+    request: request,
+    options: options,
+    using: web,
+    wait: IO.Wait.Unbounded
+  )
     is imperfect with issue then
       yield imperfect with Issue.ExchangeFailed with issue
     is perfect with exchange then

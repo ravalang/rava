@@ -28,8 +28,10 @@ def read settings(from node of DataNode) ret Outcome of Settings because Issue =
     is perfect with value then
       yield value
     is imperfect with failure then
-      return imperfect with Issue.Field with (call Codecs.at codec field(named: "limit", failure: failure))
-  return perfect with Settings {limit: limit}
+      return imperfect with Issue.Field with (
+        call Codecs.at codec field(named: "limit", failure: failure)
+      )
+  return perfect with Settings { limit: limit }
 
 def write settings(value of Settings) ret Outcome of DataNode because Issue =
   let number be when call finite decimal(value: call as number(value: value.limit))
@@ -37,7 +39,9 @@ def write settings(value of Settings) ret Outcome of DataNode because Issue =
       yield value
     is imperfect with reason then
       return imperfect with Issue.Encoding with reason
-  return perfect with DataNode.ObjectNode with (a dictionary of String to DataNode with {"limit": DataNode.NumberNode with number})
+  return perfect with DataNode.ObjectNode with (
+    a dictionary of String to DataNode with { "limit": DataNode.NumberNode with number }
+  )
 
 def validate settings(value of Settings) ret Outcome of Unit because Issue =
   return when value.limit > 0 then (perfect with ()) otherwise (imperfect with Issue.NonPositive)
@@ -62,11 +66,13 @@ def validate settings(value of Settings) ret Outcome of Unit because Issue =
 ##     is imperfect with _ then
 ##       yield false
 ## ```
-public def settings codec() ret Codecs.ValueCodec of (DataNode, Settings, Issue) =
-  let plain be Codecs.ValueCodec {decode: function read settings, encode: function write settings}
+public def settings codec()
+    ret Codecs.ValueCodec of (DataNode, Settings, Issue) =
+  let plain be Codecs.ValueCodec { decode: function read settings, encode: function write settings }
   return call Codecs.constrain codec(using: plain, checking: function validate settings)
 
 ## @rava 1
 ## Preserve the imported Failure record and its exact field context.
-public def retained field(failure of Codecs.FieldFailure) ret Failures.Failure of (Codecs.FieldIssue, Codecs.CodecContext) =
-  return Failures.Failure {reason: failure.reason, context: failure.context}
+public def retained field(failure of Codecs.FieldFailure)
+    ret Failures.Failure of (Codecs.FieldIssue, Codecs.CodecContext) =
+  return Failures.Failure { reason: failure.reason, context: failure.context }

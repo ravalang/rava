@@ -223,6 +223,24 @@ impl Host {
         limits: ServiceLimits,
         cancel: Cancellation,
     ) -> Result<SummaryValue, SummaryError> {
+        self.summarize_text_with_options(
+            provider,
+            text,
+            language,
+            SummaryOptions::default(),
+            limits,
+            cancel,
+        )
+    }
+    pub fn summarize_text_with_options(
+        &self,
+        provider: ProviderHandle,
+        text: &str,
+        language: &str,
+        options: SummaryOptions<'_>,
+        limits: ServiceLimits,
+        cancel: Cancellation,
+    ) -> Result<SummaryValue, SummaryError> {
         let start = Instant::now();
         if provider.kind() != ServiceKind::Text {
             return Err(TextServiceIssue::UnsupportedFeature);
@@ -233,7 +251,8 @@ impl Host {
         if cancel.is_cancelled() {
             return Err(TextServiceIssue::Cancelled(CommitState::NotSubmitted));
         }
-        let (prepared, context) = prepare_summary(&config, text, language, limits)?;
+        let (prepared, context) =
+            prepare_summary_with_options(&config, text, language, options, limits)?;
         let wire = WireRequest {
             body: prepared.body,
             content_type: prepared.content_type,

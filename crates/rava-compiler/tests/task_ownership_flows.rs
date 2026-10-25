@@ -48,7 +48,7 @@ fn saved_review_regressions_are_compile_errors() {
 fn repeat_capture_flow_reaches_a_fixed_point() {
     for width in [3, 5, 9, 17] {
         let fields = (0..width)
-            .map(|i| format!("  slot{i} of Job\n"))
+            .map(|i| format!("  {}slot{i} of Job\n", if i == 0 { "" } else { "and " }))
             .collect::<String>();
         let initial = (0..width)
             .map(|i| format!("slot{i}:{}", if i == width - 1 { "local" } else { "safe" }))
@@ -58,7 +58,7 @@ fn repeat_capture_flow_reaches_a_fixed_point() {
             .map(|i| format!("slot{i}:state.slot{}", (i + 1).min(width - 1)))
             .collect::<Vec<_>>()
             .join(",");
-        let prefix = format!("type Rotating has\n{fields}  step of Int\n");
+        let prefix = format!("type Rotating has\n{fields}  and step of Int\n");
         let body = format!(
             "{SETUP}let selected be repeat with state be Rotating {{{initial},step:0}}\n  when state.step\n    is {} then\n      finish with state.slot0\n    otherwise\n      next with Rotating {{{next},step:state.step+1}}\n{}",
             width - 1,
@@ -70,7 +70,7 @@ fn repeat_capture_flow_reaches_a_fixed_point() {
 
 #[test]
 fn repeated_field_routes_keep_safe_jobs_independent_of_outer_captures() {
-    let prefix = "type Jobs has\n  first of Job\n  second of Job\n  step of Int\n";
+    let prefix = "type Jobs has\n  first of Job\n  and second of Job\n  and step of Int\n";
     for branches in [
         "is 1 then\n  finish with state.first\notherwise\n  next with Jobs {first:state.second,second:state.second,step:state.step+1}",
         "is 0 then\n  next with Jobs {first:state.second,second:state.second,step:state.step+1}\notherwise\n  finish with state.first",
@@ -245,7 +245,7 @@ fn alternative_callees_join_their_store_effects() {
 }
 #[test]
 fn ordinary_recursive_data_construction_converges() {
-    let prefix = "type Chain is either\n  End\n  or More with Chain\ntype Builder has\n  chain of Chain\n  step of Int\n";
+    let prefix = "type Chain is either\n  End\n  or More with Chain\ntype Builder has\n  chain of Chain\n  and step of Int\n";
     let body = format!(
         "let chain be repeat with state be Builder {{chain:End,step:0}}\n  when state.step\n    is 100 then\n      finish with state.chain\n    otherwise\n      next with Builder {{chain:More with state.chain,step:state.step+1}}\nlet work be function() ret Outcome of Chain because String =\n  return perfect with chain\n{}",
         submit("work")

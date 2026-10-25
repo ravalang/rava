@@ -10,7 +10,8 @@ public type ProfileIssue is either
   or UnknownTag
   or WrongPayload
 
-def read choice(from node of DataNode) ret Outcome of Choice because ProfileIssue =
+def read choice(from node of DataNode)
+    ret Outcome of Choice because ProfileIssue =
   let fields be when call Codecs.record fields(from: node, allowing: ["case", "value"])
     is perfect with value then
       yield value
@@ -25,22 +26,34 @@ def read choice(from node of DataNode) ret Outcome of Choice because ProfileIssu
     is perfect with value then
       yield value
     is imperfect with failure then
-      return imperfect with ProfileIssue.Field with (call Codecs.at codec field(named: "case", failure: failure))
+      return imperfect with ProfileIssue.Field with (
+        call Codecs.at codec field(named: "case", failure: failure)
+      )
   let payload be when call Codecs.required field(named: "value", in: fields)
     is perfect with value then
       yield value
     is imperfect with failure then
       return imperfect with ProfileIssue.Field with failure
-  return when tag is "nothing" then (call empty choice(payload: payload)) otherwise (when tag is "some" then (call some choice(payload: payload)) otherwise (imperfect with ProfileIssue.UnknownTag))
+  return (
+    when tag is "nothing"
+    then (call empty choice(payload: payload))
+    otherwise (
+      when tag is "some"
+      then (call some choice(payload: payload))
+      otherwise (imperfect with ProfileIssue.UnknownTag)
+    )
+  )
 
-def empty choice(payload of DataNode) ret Outcome of Choice because ProfileIssue =
+def empty choice(payload of DataNode)
+    ret Outcome of Choice because ProfileIssue =
   return when payload
     is DataNode.NullNode then
       yield perfect with Choice.Nothing
     otherwise
       yield imperfect with ProfileIssue.WrongPayload
 
-def some choice(payload of DataNode) ret Outcome of Choice because ProfileIssue =
+def some choice(payload of DataNode)
+    ret Outcome of Choice because ProfileIssue =
   return when payload
     is DataNode.StringNode with text then
       yield perfect with Choice.Some with text
@@ -50,21 +63,34 @@ def some choice(payload of DataNode) ret Outcome of Choice because ProfileIssue 
 def write choice(value of Choice) ret Outcome of DataNode because ProfileIssue =
   return when value
     is Choice.Nothing then
-      yield perfect with DataNode.ObjectNode with (a dictionary of String to DataNode with {"case": DataNode.StringNode with "nothing", "value": DataNode.NullNode})
+      yield perfect with DataNode.ObjectNode with (
+        a dictionary of String to DataNode with {
+          "case": DataNode.StringNode with "nothing",
+          "value": DataNode.NullNode
+        }
+      )
     is Choice.Some with text then
-      yield perfect with DataNode.ObjectNode with (a dictionary of String to DataNode with {"case": DataNode.StringNode with "some", "value": DataNode.StringNode with text})
+      yield perfect with DataNode.ObjectNode with (
+        a dictionary of String to DataNode with {
+          "case": DataNode.StringNode with "some",
+          "value": DataNode.StringNode with text
+        }
+      )
 
 # choice-envelope/1 preserves exact Strings, including empty; each variant
 # carries an explicit value field. Only owner callbacks construct Choice.
 type SecretRecord has
   choice of Choice
 
-def read secret(from node of DataNode) ret Outcome of SecretRecord because ProfileIssue =
+def read secret(from node of DataNode)
+    ret Outcome of SecretRecord because ProfileIssue =
   let choice be (call read choice(from: node))?
-  return perfect with SecretRecord {choice: choice}
+  return perfect with SecretRecord { choice: choice }
 
-def write secret(value of SecretRecord) ret Outcome of DataNode because ProfileIssue =
+def write secret(value of SecretRecord)
+    ret Outcome of DataNode because ProfileIssue =
   return call write choice(value: value.choice)
 
-public def codec() ret Codecs.ValueCodec of (DataNode, SecretRecord, ProfileIssue) =
-  return Codecs.ValueCodec {decode: function read secret, encode: function write secret}
+public def codec()
+    ret Codecs.ValueCodec of (DataNode, SecretRecord, ProfileIssue) =
+  return Codecs.ValueCodec { decode: function read secret, encode: function write secret }

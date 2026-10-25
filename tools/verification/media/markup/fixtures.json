@@ -2562,7 +2562,7 @@
   },
   {
     "name": "jsx_function_property",
-    "source": "type LabelProperties has\n  value of String\n  transform of Function(value of String) ret (String) requires []\npublic def label(properties of LabelProperties, children of List of Ui) ret Ui =\n  let transform be properties.transform\n  return call ui text(from: call transform(value: properties.value))\ndef bracket(value of String) ret String =\n  return call concatenate(left: \"[\", right: call concatenate(left: value, right: \"]\"))\n\ndef main() ret String =\n  let transform be function bracket\n  return call render ui(value: jsx\"\"\"<Label value=\"typed\" transform=\"${transform}\"/>\"\"\")\n",
+    "source": "type LabelProperties has\n  value of String\n  and transform of Function(value of String) ret (String) requires []\npublic def label(properties of LabelProperties, children of List of Ui) ret Ui =\n  let transform be properties.transform\n  return call ui text(from: call transform(value: properties.value))\ndef bracket(value of String) ret String =\n  return call concatenate(left: \"[\", right: call concatenate(left: value, right: \"]\"))\n\ndef main() ret String =\n  let transform be function bracket\n  return call render ui(value: jsx\"\"\"<Label value=\"typed\" transform=\"${transform}\"/>\"\"\")\n",
     "expected": "[typed]",
     "diagnostic": null,
     "token": null,

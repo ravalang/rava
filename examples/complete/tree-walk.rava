@@ -5,8 +5,8 @@ type Tree is either
 
 type Traversal has
   leaves of List of Int
-  count of Int
-  total of Int
+  and count of Int
+  and total of Int
 
 def walk(tree of Tree, into accumulated of Traversal) ret Traversal =
   when tree
@@ -22,5 +22,5 @@ def walk(tree of Tree, into accumulated of Traversal) ret Traversal =
 
 def main() ret Traversal =
   let tree be Branch with ((Leaf with 2), (Branch with ((Leaf with 5), (Leaf with 7))))
-  let empty be Traversal {leaves: [], count: 0, total: 0}
+  let empty be Traversal { leaves: [], count: 0, total: 0 }
   return call walk(tree: tree, into: empty)

@@ -247,3 +247,248 @@ def f(values of List of Int) ret Int =
                                     (atom
                                       (literal
                                         (integer)))))))))))))))))))))
+
+==================
+Defaults and literal strings
+==================
+def greeting(for name of String, ending of String default literal"${suffix}") ret String =
+  return literal"""
+    Olá ${name}
+    $$
+    """
+
+---
+
+(source_file
+  (declaration
+    (function_definition
+      (definition_phrase
+        (name_word
+          (identifier)))
+      (parameters
+        (parameter
+          (label)
+          (identifier)
+          (type
+            (capital_path
+              (type_identifier))))
+        (parameter
+          (label
+            (identifier))
+          (type
+            (capital_path
+              (type_identifier)))
+          (expression
+            (or_expression
+              (and_expression
+                (not_expression
+                  (comparison_expression
+                    (sum_expression
+                      (product_expression
+                        (unary_expression
+                          (postfix_expression
+                            (atom
+                              (literal
+                                (string))))))))))))))
+      (type
+        (capital_path
+          (type_identifier)))
+      (suite
+        (statement
+          (return_statement
+            (rhs
+              (expression
+                (or_expression
+                  (and_expression
+                    (not_expression
+                      (comparison_expression
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (literal
+                                    (string)))))))))))))))))))
+
+==================
+Members from a direct field
+==================
+
+members people of Team use its people
+members computed people of Team use team people
+
+---
+
+(source_file
+  (declaration
+    (members_declaration
+      (phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (identifier)))
+  (declaration
+    (members_declaration
+      (phrase
+        (name_word
+          (identifier))
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (qualified_name
+        (phrase
+          (name_word
+            (identifier))
+          (name_word
+            (identifier)))))))
+
+==================
+Record fields joined by and
+==================
+type Contact has
+  name of String
+  and private note of String
+closed type Token has
+  value of Int
+  and version of Int
+  supports equality using function key
+
+---
+
+(source_file
+  (declaration
+    (record_declaration
+      (type_identifier)
+      (field_declaration
+        (identifier)
+        (type
+          (capital_path
+            (type_identifier))))
+      (field_declaration
+        (identifier)
+        (type
+          (capital_path
+            (type_identifier))))))
+  (declaration
+    (record_declaration
+      (type_identifier)
+      (field_declaration
+        (identifier)
+        (type
+          (capital_path
+            (type_identifier))))
+      (field_declaration
+        (identifier)
+        (type
+          (capital_path
+            (type_identifier))))
+      (comparison_clause
+        (qualified_name
+          (phrase
+            (name_word
+              (identifier))))))))
+
+==================
+Formatted multiline conditional and boolean expressions
+==================
+def main() ret Bool =
+  return (
+    when (
+      true
+      and false
+      or true
+    )
+    then true
+    otherwise false
+  )
+
+---
+
+(source_file
+  (declaration
+    (function_definition
+      (definition_phrase
+        (name_word
+          (identifier)))
+      (type
+        (capital_path
+          (type_identifier)))
+      (suite
+        (statement
+          (return_statement
+            (rhs
+              (expression
+                (or_expression
+                  (and_expression
+                    (not_expression
+                      (comparison_expression
+                        (sum_expression
+                          (product_expression
+                            (unary_expression
+                              (postfix_expression
+                                (atom
+                                  (expression
+                                    (conditional_expression
+                                      (or_expression
+                                        (and_expression
+                                          (not_expression
+                                            (comparison_expression
+                                              (sum_expression
+                                                (product_expression
+                                                  (unary_expression
+                                                    (postfix_expression
+                                                      (atom
+                                                        (expression
+                                                          (or_expression
+                                                            (and_expression
+                                                              (not_expression
+                                                                (comparison_expression
+                                                                  (sum_expression
+                                                                    (product_expression
+                                                                      (unary_expression
+                                                                        (postfix_expression
+                                                                          (atom
+                                                                            (literal))))))))
+                                                              (not_expression
+                                                                (comparison_expression
+                                                                  (sum_expression
+                                                                    (product_expression
+                                                                      (unary_expression
+                                                                        (postfix_expression
+                                                                          (atom
+                                                                            (literal)))))))))
+                                                            (and_expression
+                                                              (not_expression
+                                                                (comparison_expression
+                                                                  (sum_expression
+                                                                    (product_expression
+                                                                      (unary_expression
+                                                                        (postfix_expression
+                                                                          (atom
+                                                                            (literal))))))))))))))))))))
+                                      (expression
+                                        (or_expression
+                                          (and_expression
+                                            (not_expression
+                                              (comparison_expression
+                                                (sum_expression
+                                                  (product_expression
+                                                    (unary_expression
+                                                      (postfix_expression
+                                                        (atom
+                                                          (literal)))))))))))
+                                      (expression
+                                        (or_expression
+                                          (and_expression
+                                            (not_expression
+                                              (comparison_expression
+                                                (sum_expression
+                                                  (product_expression
+                                                    (unary_expression
+                                                      (postfix_expression
+                                                        (atom
+                                                          (literal))))))))))))))))))))))))))))))

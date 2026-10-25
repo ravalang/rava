@@ -16,7 +16,9 @@ domain Copy
 ## Copies in.txt to out.txt.
 ## @grant input The file to copy.
 ## @grant output Where the copy is written.
-def main(input reader of FileRead, output writer of FileWrite) ret String requires [FileRead, FileWrite] =
+def main(input reader of FileRead, output writer of FileWrite)
+    ret String
+    requires [FileRead, FileWrite] =
   let source be when call path(value: "in.txt")
     is perfect with value then
       yield value

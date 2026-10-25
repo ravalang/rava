@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { functionHeader } from './declaration.mjs';
 
 const site = path.resolve(import.meta.dirname, '..');
 const repo = path.resolve(site, '..');
@@ -194,7 +195,7 @@ for (const symbol of raw.symbols) {
     module.functions.push({
       name: key.name.join('.'),
       position,
-      header: declarationText(digest, position, false).trim(),
+      header: functionHeader(sources.get(digest).bytes.subarray(lineOf(digest, position).start, symbol.declaration.end).toString('utf8')),
       summary,
       capabilities: op?.capabilities ?? [],
       profiles: op?.profiles ?? [],

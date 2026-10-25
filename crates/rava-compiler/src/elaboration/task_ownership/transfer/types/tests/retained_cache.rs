@@ -373,7 +373,7 @@ fn retained_empty_cache_excludes_variable_and_rigid_signature_dependencies() {
 
 #[test]
 fn retained_empty_cache_excludes_external_recursion_cuts_between_queries() {
-    let text = "domain App\ntype A has\n  b of B\n  cell of Cell of (Int)\ntype B has\n  a of A\npublic def mono() ret Int =\n  return 42\n";
+    let text = "domain App\ntype A has\n  b of B\n  and cell of Cell of (Int)\ntype B has\n  a of A\npublic def mono() ret Int =\n  return 42\n";
     local(text, |view, source, retained| {
         let function = function(view, "mono");
         let incoming = empty_facts(function);
@@ -829,7 +829,7 @@ fn retained_empty_cache_hit_and_miss_work_remain_logarithmic_with_unrelated_entr
 
 #[test]
 fn retained_empty_cache_full_index_miss_uses_ordinary_traversal_and_keeps_prior_records() {
-    let text = "domain App\ntype Empty has\n  first of Int\n  second of String\npublic def mono() ret Int =\n  return 42\n";
+    let text = "domain App\ntype Empty has\n  first of Int\n  and second of String\npublic def mono() ret Int =\n  return 42\n";
     local(text, |view, source, retained| {
         let function = function(view, "mono");
         let incoming = empty_facts(function);

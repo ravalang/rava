@@ -103,7 +103,7 @@ fn with_local(text: &str, inspect: impl FnOnce(&Checker<'_>, usize)) {
 #[test]
 fn actual_scalar_local_cell_closure_and_ancestor_facts_match_the_full_adapter_and_receipts() {
     with_local(
-        "domain App\ntype Carrier with any T has\n  payload of T\n  entries of List of (Option of (T))\n  holder of Cell of (Int)\n\
+        "domain App\ntype Carrier with any T has\n  payload of T\n  and entries of List of (Option of (T))\n  and holder of Cell of (Int)\n\
          def inspect with any T(from value of Carrier of (T)) ret Int requires [Task] =\n  return 0\n\
          def keep with any U(value of U) ret U =\n  return value\n",
         |checker, retained| {

@@ -1,0 +1,77 @@
+domain Rava.Summary
+
+## @rava 1
+## Summarize a Text with a chosen level of detail, length target and reader focus.
+## @capabilities ["EXT-02"]
+## @since "0.0.3"
+## @profiles ["rava-0.0.1"]
+## @meaning
+## The default is a focused narrative targeting 120 words. Detailed retains more context;
+## Automatic lets the provider choose the length. Words takes a positive Nat. A target is
+## guidance: complete replies are retained even when they exceed it. Focus names the reader's
+## interests. The existing summarize text primitive uses the same defaults.
+## @origin
+## The caller supplies the Text, configured provider and optional controls.
+## @absence
+## Empty focus selects the main information. Empty source and a zero word target produce Other
+## with the safe codes empty_text and invalid_summary_length before submission.
+## @failure
+## TextServiceIssue retains provider, transport, refusal and incomplete-result cases. Complete
+## coverage requires all submitted source-unit IDs; allow-partial keeps coverage.complete false.
+## @faults
+## R011 retains execution, Text, request, response and managed-allocation limits.
+## @authority
+## Requires Network and the provider's summarize grant. Source and focus cannot expand authority.
+## @lifecycle
+## One request per call. Returned content and usable partial summaries own their storage.
+## @cancellation
+## Cancellation and deadlines preserve commitment and usable partial content. There is no
+## automatic retry or follow-up request to shorten a response.
+## @cost
+## Input preparation is linear in source and focus bytes. Provider cost depends on input and
+## generated output; Automatic can produce longer replies within the admitted limits.
+## @interoperability
+## Reference and native execution use the same request builder and response validation.
+## @compatibility
+## Summary's content, coverage, confidence and provenance fields remain unchanged.
+## @verification
+## Controlled HTTPS tests compare both engines; service tests check controls, coverage,
+## malformed replies, length overshoot and retained partial content.
+## @example summarize check
+## ```rava
+## domain SummaryExample
+## import Rava.Summary as Summaries
+##
+## def brief(from notes of Text, using provider of TextProvider)
+##     ret Outcome of Summary because TextServiceIssue requires [Network] =
+##   return call Summaries.summarize(from: notes, using: provider)
+##
+## def detailed(from notes of Text, using provider of TextProvider)
+##     ret Outcome of Summary because TextServiceIssue requires [Network] =
+##   return call Summaries.summarize(
+##     from: notes,
+##     using: provider,
+##     style: SummaryStyle.Detailed,
+##     length: SummaryLength.Automatic,
+##     focus: "Decisions, owners and unresolved questions"
+##   )
+##
+## def main() ret Bool =
+##   return true
+## ```
+public def summarize(
+    from document of Text,
+    using provider of TextProvider,
+    style of SummaryStyle default SummaryStyle.Focused,
+    length of SummaryLength default SummaryLength.Brief,
+    focus of String default ""
+)
+    ret Outcome of Summary because TextServiceIssue
+    requires [Network] =
+  return call _rava_summary_summarize(
+    from: document,
+    using: provider,
+    style: style,
+    length: length,
+    focus: focus
+  )

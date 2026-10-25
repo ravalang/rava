@@ -41,6 +41,34 @@ fn three_native_bodies() {
         }
     }
 }
+
+#[test]
+fn structured_joining_keeps_blocks_nodes_and_escaping() {
+    assert_eq!(
+        run(include_str!("fixtures/concepts/markup-joining.rava")),
+        "true\n"
+    );
+}
+
+#[test]
+fn structured_joining_rejects_mixed_types_and_json() {
+    for expression in [
+        "text\"a\" + \"b\"",
+        "\"a\" + text\"b\"",
+        "html\"\"\"<p>a</p>\"\"\" + jsx\"\"\"<p>b</p>\"\"\"",
+        "json\"\"\"{}\"\"\" + json\"\"\"{}\"\"\"",
+    ] {
+        let text = format!("def main() ret Bool =\n  let result be {expression}\n  return true\n");
+        let source = SourceStore::default()
+            .add("mixed.rava", text.as_bytes(), SourceLimit::default())
+            .unwrap();
+        let errors = rava_compiler::compile(&source).unwrap_err();
+        assert!(
+            errors.iter().any(|e| e.code == "E_TYPE"),
+            "{expression}: {errors:?}"
+        );
+    }
+}
 #[test]
 fn component_properties_children_and_generics() {
     assert_eq!(

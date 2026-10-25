@@ -2,7 +2,7 @@ domain Rava.List
 
 public type ListSizes has
   left of Nat
-  right of Nat
+  and right of Nat
 
 public type ListShapeIssue is either
   SizeMismatch with ListSizes
@@ -10,15 +10,15 @@ public type ListShapeIssue is either
 
 type Chunking with any Item has
   remaining of List of Item
-  current of List of Item
-  filled of Index
-  completed of List of (List of Item)
+  and current of List of Item
+  and filled of Index
+  and completed of List of (List of Item)
 
 type Pairing with any Left, Right has
   lefts of List of Left
-  rights of List of Right
-  paired of List of (Pair of Left and Right)
-  consumed of Index
+  and rights of List of Right
+  and paired of List of (Pair of Left and Right)
+  and consumed of Index
 
 def next index(after current of Index) ret Index =
   return call index(value: current.value + 1)
@@ -272,7 +272,9 @@ public def items after first with any Item(
 ## domain ListPairedItemsExample
 ## import Rava.List as Lists
 ##
-## def main() ret Outcome of (List of (Pair of Int and String)) because Lists.ListShapeIssue =
+## def main()
+##     ret Outcome of (List of (Pair of Int and String))
+##         because Lists.ListShapeIssue =
 ##   return call Lists.paired items(left: [1, 2], right: ["a", "b"])
 ## ```
 public def paired items with any Left, Right(

@@ -1,6 +1,6 @@
 domain Rava.HttpServer
-import Rava.HttpClient as Client
 import Rava.Http as Http
+import Rava.HttpClient as Client
 import Rava.IO as IO
 
 public alias HttpListener to KernelHttpListener
@@ -13,51 +13,51 @@ public closed type RequestContext has
 
 public type Parameter has
   name of String
-  value of String
+  and value of String
 
 public type Request has
   method of Client.Method
-  path of String
-  query of (List of (Parameter))
-  headers of (List of (Client.ReceivedHeader))
-  body of Bytes
-  peer of String
-  context of RequestContext
+  and path of String
+  and query of (List of (Parameter))
+  and headers of (List of (Client.ReceivedHeader))
+  and body of Bytes
+  and peer of String
+  and context of RequestContext
 
 public type Arrival has
   request of Request
-  reply of Reply
+  and reply of Reply
 
 public type Response has
   status of Nat
-  headers of (List of (Http.Header))
-  body of Bytes
-  compress of Bool
+  and headers of (List of (Http.Header))
+  and body of Bytes
+  and compress of Bool
 
 public type Route with any N has
   method of Client.Method
-  path of String
-  name of N
+  and path of String
+  and name of N
 
 public closed type RouteTable with any N has
   entries of (List of ((Route of (N))))
 
 public type RouteMatch with any N has
   name of N
-  parameters of (List of (Parameter))
+  and parameters of (List of (Parameter))
 
 public type ServeReport has
   accepted of Nat
-  served of Nat
-  successful of Nat
-  redirections of Nat
-  client_errors of Nat
-  server_errors of Nat
-  handler_faults of Nat
-  cancellations of Nat
-  refused of Nat
-  longest_nanoseconds of Nat
-  reason of StopReason
+  and served of Nat
+  and successful of Nat
+  and redirections of Nat
+  and client_errors of Nat
+  and server_errors of Nat
+  and handler_faults of Nat
+  and cancellations of Nat
+  and refused of Nat
+  and longest_nanoseconds of Nat
+  and reason of StopReason
 
 public type Acceptance is either
   Arrived with Arrival
@@ -123,9 +123,13 @@ public type StopReason is either
 ## Labels and named result cases form the public contract.
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
-public def serve with any C, H(on argument0 of HttpListener, with argument1 of C, handling argument2 of H)
-  ret (Outcome of ServeReport because ServerIssue)
-  requires [Network] =
+public def serve with any C, H(
+    on argument0 of HttpListener,
+    with argument1 of C,
+    handling argument2 of H
+)
+    ret (Outcome of ServeReport because ServerIssue)
+    requires [Network] =
   return call _rava_httpserver_serve(on: argument0, with: argument1, handling: argument2)
 
 ## @rava 1
@@ -158,8 +162,8 @@ public def serve with any C, H(on argument0 of HttpListener, with argument1 of C
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
 public def server addresses(of argument0 of HttpListener)
-  ret (Outcome of (List of (String)) because ServerIssue)
-  requires [Network] =
+    ret (Outcome of (List of (String)) because ServerIssue)
+    requires [Network] =
   return call _rava_httpserver_server_addresses(of: argument0)
 
 ## @rava 1
@@ -191,9 +195,12 @@ public def server addresses(of argument0 of HttpListener)
 ## Labels and named result cases form the public contract.
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
-public def accept request(on argument0 of HttpListener, wait argument1 of IO.Wait)
-  ret (Outcome of Acceptance because ServerIssue)
-  requires [Network] =
+public def accept request(
+    on argument0 of HttpListener,
+    wait argument1 of IO.Wait
+)
+    ret (Outcome of Acceptance because ServerIssue)
+    requires [Network] =
   return call _rava_httpserver_accept_request(on: argument0, wait: argument1)
 
 ## @rava 1
@@ -226,8 +233,8 @@ public def accept request(on argument0 of HttpListener, wait argument1 of IO.Wai
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
 public def respond(to argument0 of Reply, with argument1 of Response)
-  ret (Outcome of Unit because ServerIssue)
-  requires [Network] =
+    ret (Outcome of Unit because ServerIssue)
+    requires [Network] =
   return call _rava_httpserver_respond(to: argument0, with: argument1)
 
 ## @rava 1
@@ -260,8 +267,8 @@ public def respond(to argument0 of Reply, with argument1 of Response)
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
 public def discard reply(reply argument0 of Reply)
-  ret (Outcome of Unit because ServerIssue)
-  requires [Network] =
+    ret (Outcome of Unit because ServerIssue)
+    requires [Network] =
   return call _rava_httpserver_discard_reply(reply: argument0)
 
 ## @rava 1
@@ -294,8 +301,8 @@ public def discard reply(reply argument0 of Reply)
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
 public def stop serving(on argument0 of HttpListener)
-  ret (Outcome of Unit because ServerIssue)
-  requires [Network] =
+    ret (Outcome of Unit because ServerIssue)
+    requires [Network] =
   return call _rava_httpserver_stop_serving(on: argument0)
 
 ## @rava 1
@@ -328,7 +335,7 @@ public def stop serving(on argument0 of HttpListener)
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
 public def routes with any N(from argument0 of (List of ((Route of (N)))))
-  ret (Outcome of (RouteTable of (N)) because ServerIssue) =
+    ret (Outcome of (RouteTable of (N)) because ServerIssue) =
   return call _rava_httpserver_routes(from: argument0)
 
 ## @rava 1
@@ -360,8 +367,11 @@ public def routes with any N(from argument0 of (List of ((Route of (N)))))
 ## Labels and named result cases form the public contract.
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
-public def route with any N(of argument0 of Request, in argument1 of (RouteTable of (N)))
-  ret (Outcome of (Routed of (N)) because ServerIssue) =
+public def route with any N(
+    of argument0 of Request,
+    in argument1 of (RouteTable of (N))
+)
+    ret (Outcome of (Routed of (N)) because ServerIssue) =
   return call _rava_httpserver_route(of: argument0, in: argument1)
 
 ## @rava 1
@@ -394,7 +404,7 @@ public def route with any N(of argument0 of Request, in argument1 of (RouteTable
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
 public def text response(content argument0 of String, status argument1 of Nat)
-  ret Response =
+    ret Response =
   return call _rava_httpserver_text_response(content: argument0, status: argument1)
 
 ## @rava 1
@@ -426,9 +436,17 @@ public def text response(content argument0 of String, status argument1 of Nat)
 ## Labels and named result cases form the public contract.
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
-public def bytes response(content argument0 of Bytes, status argument1 of Nat, media argument2 of String)
-  ret (Outcome of Response because ServerIssue) =
-  return call _rava_httpserver_bytes_response(content: argument0, status: argument1, media: argument2)
+public def bytes response(
+    content argument0 of Bytes,
+    status argument1 of Nat,
+    media argument2 of String
+)
+    ret (Outcome of Response because ServerIssue) =
+  return call _rava_httpserver_bytes_response(
+    content: argument0,
+    status: argument1,
+    media: argument2
+  )
 
 ## @rava 1
 ## Empty response.
@@ -459,8 +477,7 @@ public def bytes response(content argument0 of Bytes, status argument1 of Nat, m
 ## Labels and named result cases form the public contract.
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
-public def empty response(status argument0 of Nat)
-  ret Response =
+public def empty response(status argument0 of Nat) ret Response =
   return call _rava_httpserver_empty_response(status: argument0)
 
 ## @rava 1
@@ -492,8 +509,11 @@ public def empty response(status argument0 of Nat)
 ## Labels and named result cases form the public contract.
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
-public def header values(named argument0 of Http.HeaderName, in argument1 of Request)
-  ret (List of (Bytes)) =
+public def header values(
+    named argument0 of Http.HeaderName,
+    in argument1 of Request
+)
+    ret (List of (Bytes)) =
   return call _rava_httpserver_header_values(named: argument0, in: argument1)
 
 ## @rava 1
@@ -526,7 +546,7 @@ public def header values(named argument0 of Http.HeaderName, in argument1 of Req
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
 public def query values(named argument0 of String, in argument1 of Request)
-  ret (List of (String)) =
+    ret (List of (String)) =
   return call _rava_httpserver_query_values(named: argument0, in: argument1)
 
 ## @rava 1
@@ -559,7 +579,7 @@ public def query values(named argument0 of String, in argument1 of Request)
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
 public def text body(of argument0 of Request)
-  ret (Outcome of String because ServerIssue) =
+    ret (Outcome of String because ServerIssue) =
   return call _rava_httpserver_text_body(of: argument0)
 
 ## @rava 1
@@ -592,10 +612,9 @@ public def text body(of argument0 of Request)
 ## @verification
 ## Real socket tests, native and reference programs, grant refusal and bounded concurrency checks.
 public def request stopped(context argument0 of RequestContext)
-  ret Bool
-  requires [Network] =
+    ret Bool
+    requires [Network] =
   return call _rava_httpserver_request_stopped(context: argument0)
-
 
 public type ServerLimit is either
   Workers
@@ -643,8 +662,7 @@ public type ServerLimit is either
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def request id(of argument0 of Request)
-  ret Nat =
+public def request id(of argument0 of Request) ret Nat =
   return call _rava_httpserver_request_id(of: argument0)
 
 ## @rava 1
@@ -677,8 +695,8 @@ public def request id(of argument0 of Request)
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
 public def request remaining(context argument0 of RequestContext)
-  ret Duration
-  requires [Network] =
+    ret Duration
+    requires [Network] =
   return call _rava_httpserver_request_remaining(context: argument0)
 
 ## @rava 1
@@ -710,9 +728,12 @@ public def request remaining(context argument0 of RequestContext)
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def narrow listener to addresses(addresses argument0 of (List of (String)), from argument1 of HttpListener)
-  ret (Outcome of HttpListener because ServerIssue)
-  requires [Network] =
+public def narrow listener to addresses(
+    addresses argument0 of (List of (String)),
+    from argument1 of HttpListener
+)
+    ret (Outcome of HttpListener because ServerIssue)
+    requires [Network] =
   return call _rava_httpserver_narrow_listener_to_addresses(addresses: argument0, from: argument1)
 
 ## @rava 1
@@ -744,9 +765,12 @@ public def narrow listener to addresses(addresses argument0 of (List of (String)
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def narrow listener to peers(peers argument0 of (List of (String)), from argument1 of HttpListener)
-  ret (Outcome of HttpListener because ServerIssue)
-  requires [Network] =
+public def narrow listener to peers(
+    peers argument0 of (List of (String)),
+    from argument1 of HttpListener
+)
+    ret (Outcome of HttpListener because ServerIssue)
+    requires [Network] =
   return call _rava_httpserver_narrow_listener_to_peers(peers: argument0, from: argument1)
 
 ## @rava 1
@@ -778,11 +802,14 @@ public def narrow listener to peers(peers argument0 of (List of (String)), from 
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def limit listener(limit argument0 of ServerLimit, to argument1 of Nat, from argument2 of HttpListener)
-  ret (Outcome of HttpListener because ServerIssue)
-  requires [Network] =
+public def limit listener(
+    limit argument0 of ServerLimit,
+    to argument1 of Nat,
+    from argument2 of HttpListener
+)
+    ret (Outcome of HttpListener because ServerIssue)
+    requires [Network] =
   return call _rava_httpserver_limit_listener(limit: argument0, to: argument1, from: argument2)
-
 
 public type BodyIssue is either
   InvalidUtf8 with DecodeIssue
@@ -817,7 +844,8 @@ public type BodyIssue is either
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def json body(of request of Request) ret Outcome of Json because BodyIssue =
+public def json body(of request of Request)
+    ret Outcome of Json because BodyIssue =
   when call decode utf8(from: request.body)
     is imperfect with issue then
       return imperfect with BodyIssue.InvalidUtf8 with issue
@@ -857,9 +885,14 @@ public def json body(of request of Request) ret Outcome of Json because BodyIssu
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def json response(content value of Json, status status of Nat) ret Outcome of Response because ServerIssue =
+public def json response(content value of Json, status status of Nat)
+    ret Outcome of Response because ServerIssue =
   let rendered be call render json(value: value)
-  return call bytes response(content: call encode utf8(from: rendered), status: status, media: "application/json; charset=utf-8")
+  return call bytes response(
+    content: call encode utf8(from: rendered),
+    status: status,
+    media: "application/json; charset=utf-8"
+  )
 
 ## @rava 1
 ## Html response.
@@ -890,9 +923,14 @@ public def json response(content value of Json, status status of Nat) ret Outcom
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def html response(content value of Html, status status of Nat) ret Outcome of Response because ServerIssue =
+public def html response(content value of Html, status status of Nat)
+    ret Outcome of Response because ServerIssue =
   let rendered be call render html(value: value)
-  return call bytes response(content: call encode utf8(from: rendered), status: status, media: "text/html; charset=utf-8")
+  return call bytes response(
+    content: call encode utf8(from: rendered),
+    status: status,
+    media: "text/html; charset=utf-8"
+  )
 
 ## @rava 1
 ## With response headers.
@@ -923,5 +961,14 @@ public def html response(content value of Html, status status of Nat) ret Outcom
 ## Existing one-attempt requests retain their operation and result types.
 ## @verification
 ## Public native/reference programs and focused protocol, policy and state tests.
-public def response headers(headers headers of List of Http.Header, on response of Response) ret Response =
-  return Response {status: response.status, headers: call concatenate lists(left: response.headers, right: headers), body: response.body, compress: response.compress}
+public def response headers(
+    headers headers of List of Http.Header,
+    on response of Response
+)
+    ret Response =
+  return Response {
+    status: response.status,
+    headers: call concatenate lists(left: response.headers, right: headers),
+    body: response.body,
+    compress: response.compress
+  }

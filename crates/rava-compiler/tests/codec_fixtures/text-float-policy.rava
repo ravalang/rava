@@ -18,14 +18,16 @@ def read text(from node of DataNode) ret Outcome of Text because PolicyIssue =
 def write text(value of Text) ret Outcome of DataNode because PolicyIssue =
   return perfect with DataNode.StringNode with (call plain text(from: value))
 
-def reject approximate(from value of Float64) ret Outcome of DataNode because PolicyIssue =
+def reject approximate(from value of Float64)
+    ret Outcome of DataNode because PolicyIssue =
   return imperfect with PolicyIssue.ApproximateNumber
 
-def reject approximate encoding(value of DataNode) ret Outcome of Float64 because PolicyIssue =
+def reject approximate encoding(value of DataNode)
+    ret Outcome of Float64 because PolicyIssue =
   return imperfect with PolicyIssue.ApproximateNumber
 
 def main() ret Bool =
-  let text_codec be Codecs.ValueCodec {decode: function read text, encode: function write text}
+  let text_codec be Codecs.ValueCodec { decode: function read text, encode: function write text }
   let source be DataNode.StringNode with "é"
   let normalized be when call Codecs.decode value(from: source, using: text_codec)
     is perfect with text then
@@ -41,7 +43,10 @@ def main() ret Bool =
       yield value
     is imperfect with _ then
       return false
-  let exact_only be Codecs.ValueCodec {decode: function reject approximate, encode: function reject approximate encoding}
+  let exact_only be Codecs.ValueCodec {
+    decode: function reject approximate,
+    encode: function reject approximate encoding
+  }
   let rejected be when call Codecs.decode value(from: approximate, using: exact_only)
     is perfect with _ then
       yield false

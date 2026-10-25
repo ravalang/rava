@@ -37,7 +37,7 @@ integers. Each of these is written by hand today, and paid for in traversal:
 ```rava
 type Turn has
   waiting of List of Int
-  served of List of Int
+  and served of List of Int
 
 def serve next(in state of Turn) ret Turn =
   when state.waiting
@@ -289,7 +289,7 @@ The records and variants, in Rava declaration syntax:
 ```rava
 public type ListSizes has
   left of Nat
-  right of Nat
+  and right of Nat
 
 public type ListShapeIssue is either
   SizeMismatch with ListSizes
@@ -297,20 +297,20 @@ public type ListShapeIssue is either
 
 public type ItemRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type ReversedItemRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type OutsideVectorRange has
   start of Index
-  until of Index
-  length of Nat
+  and until of Index
+  and length of Nat
 
 public type OutsideVectorIndex has
   at of Index
-  length of Nat
+  and length of Nat
 
 public type VectorRangeIssue is either
   ReversedRange with ReversedItemRange
@@ -319,23 +319,23 @@ public type VectorRangeIssue is either
 
 public type Removal with any Item has
   item of Item
-  remaining of Queue of (Item)
+  and remaining of Queue of (Item)
 
 public type Extraction with any Key, Item has
   entry of Pair of Key and Item
-  remaining of PriorityQueue of (Key, Item)
+  and remaining of PriorityQueue of (Key, Item)
 
 public type CapacityLimit has
   requested of Nat
-  maximum of Nat
+  and maximum of Nat
 
 public type OutsideBitset has
   value of Nat
-  capacity of Nat
+  and capacity of Nat
 
 public type CapacityPair has
   left of Nat
-  right of Nat
+  and right of Nat
 
 public type BitsetIssue is either
   CapacityTooLarge with CapacityLimit

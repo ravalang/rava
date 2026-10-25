@@ -7,7 +7,11 @@ def main() ret Bool =
       yield value
     is imperfect with reason then
       return false
-  return when call window events(in: ordered, from: call instant(nanoseconds: 0), until: call instant(nanoseconds: 0))
+  return when call window events(
+    in: ordered,
+    from: call instant(nanoseconds: 0),
+    until: call instant(nanoseconds: 0)
+  )
     is perfect with value then
       yield value.events is expected_empty
     is imperfect with reason then

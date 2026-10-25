@@ -7,7 +7,13 @@ def main() ret Bool =
       yield value
     is imperfect with reason then
       return false
-  return when call recent events(in: ordered, duration: 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 nanoseconds, reference: call instant(nanoseconds: 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000))
+  return when call recent events(
+    in: ordered,
+    duration: 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 nanoseconds,
+    reference: call instant(
+      nanoseconds: 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    )
+  )
     is perfect with value then
       yield value.events is expected_empty
     is imperfect with reason then

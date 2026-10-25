@@ -13,6 +13,6 @@ def token key(from token of Token) ret Int =
       yield call right never finishes(from: 0)
 
 def main() ret Bool =
-  let left be Token {rank: 0}
-  let right be Token {rank: 1}
+  let left be Token { rank: 0 }
+  let right be Token { rank: 1 }
   return left is right

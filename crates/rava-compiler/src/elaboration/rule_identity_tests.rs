@@ -15,7 +15,7 @@ use std::{
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 const PROJECT: &str = "[project]\nname='rule-identities'\nlanguage='0.0.1'\nunicode='16.0.0'\nmarkdown='commonmark-0.31.2-safe'\n[grants]\n";
-const RULES: &str = "domain Rules\nimport Left.Shared as Left\nimport Right.Shared as Right\ntype Payload has\n  count of Int\nalias Detail to Payload\npublic type Team has\n  people of List of Int\n  detail of Detail\nnoun team names Team\ndef selected(value of Team) ret List of Int =\n  return [call Left.answer(), call Right.answer()]\nmembers people of Team use selected\npublic A valid team must have at least 2 people\npublic def accepted(value of Team) ret Bool =\n  return value satisfies valid team\n";
+const RULES: &str = "domain Rules\nimport Left.Shared as Left\nimport Right.Shared as Right\ntype Payload has\n  count of Int\nalias Detail to Payload\npublic type Team has\n  people of List of Int\n  and detail of Detail\nnoun team names Team\ndef selected(value of Team) ret List of Int =\n  return [call Left.answer(), call Right.answer()]\nmembers people of Team use selected\npublic A valid team must have at least 2 people\npublic def accepted(value of Team) ret Bool =\n  return value satisfies valid team\n";
 
 struct Fixture(PathBuf);
 impl Fixture {

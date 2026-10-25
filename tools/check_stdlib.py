@@ -105,7 +105,7 @@ def unique(values, message):
 # The accepted Design 69 closed schema-2 ABI. This is the canonical signature-table digest,
 # independently pinned beside the Rust build_support::bridge_contract table.
 # Formatting of bridge-signatures.json does not change this contract identity.
-BRIDGE_SIGNATURE_SHA256 = '28ac6fcc4ca9a27ca08df3d0cc83a73cf5f828548143ce510d348bea71c6cd2c'
+BRIDGE_SIGNATURE_SHA256 = '1f83bf06f32e220dccdbe5b971b1510bb1a1c31e03192facfabd6e33839127d4'
 BRIDGE_CODES = {'Rava.Arguments': range(133, 136), 'Rava.Binary': range(279, 287), 'Rava.Bytes': range(226, 235),
                 'Rava.Codec': range(136, 138), 'Rava.Csv': range(324, 326), 'Rava.Files': [*range(328, 352), *range(381, 387), *range(394, 399)], 'Rava.Console': [*range(352, 358), *range(388, 394)], 'Rava.Time': range(358, 381), 'Rava.Toml': range(326, 328),
                 'Rava.Environment': [142, 387], 'Rava.Failure': range(0),
@@ -113,7 +113,7 @@ BRIDGE_CODES = {'Rava.Arguments': range(133, 136), 'Rava.Binary': range(279, 287
                 'Rava.Json': range(138, 140), 'Rava.List': range(236, 238),
                 'Rava.Mathematics': range(238, 271), 'Rava.Pattern': range(287, 300), 'Rava.Url': range(300, 315), 'Rava.Http': range(315, 324), 'Rava.HttpClient': [*range(403, 418), *range(459, 464)], 'Rava.HttpServer': [*range(444, 459), *range(464, 469)], 'Rava.Database': range(418, 441), 'Rava.Decisions': range(442, 444), 'Rava.Random': range(140, 142),
                 'Rava.Security': range(158, 200), 'Rava.Statistics': range(271, 279),
-                'Rava.String': [*range(117, 133), *range(200, 226), 399], 'Rava.Text': [235],
+                'Rava.String': [*range(117, 133), *range(200, 226), 399], 'Rava.Text': [235, 469], 'Rava.Summary': [471],
                 'Rava.Work': range(144, 148)}
 # The bundled carriers (Design 112): each public type's private kernel.
 CARRIER_BINDINGS = {'Rava.Arguments.Arguments': 'KernelArguments',
@@ -178,7 +178,7 @@ def signatures_valid(value):
                 raise ValueError('invalid bridge operation')
             names.append(row['name'])
             all_codes.append(row['code'])
-            if not isinstance(row['parameters'], list) or not 0 <= len(row['parameters']) <= 4:
+            if not isinstance(row['parameters'], list) or not 0 <= len(row['parameters']) <= 5:
                 raise ValueError('bridge parameters required')
             labels = []
             for parameter in row['parameters']:
@@ -223,7 +223,7 @@ def signatures_valid(value):
     unique(all_codes, 'duplicate bridge opcode')
     unique(all_types, 'duplicate bridge type')
     # 148 is `run workers`, which lowers to a Core operation of its own.
-    if sorted(all_codes) != [*range(117, 148), *range(149, 155), *range(158, 400), *range(403, 441), *range(442, 469)] or digest(canonical(value)) != BRIDGE_SIGNATURE_SHA256:
+    if sorted(all_codes) != [*range(117, 148), *range(149, 155), *range(158, 400), *range(403, 441), *range(442, 470), 471] or digest(canonical(value)) != BRIDGE_SIGNATURE_SHA256:
         raise ValueError('closed bridge signature contract differs')
 
 
@@ -540,7 +540,7 @@ def toml_composition(root):
 def files_composition(root):
     raw = (root / 'crates/rava-compiler/tests/fixtures/standard-files.json').read_bytes()
     host = (root / 'crates/rava-compiler/tests/fixtures/standard-files-host.rava').read_bytes()
-    if digest(raw) != '9d8a14080638ebf685de02b1ba0c7a6a075f4f81fefcf1dbb143a65c0770318c' or digest(host) != '7927a4c67bc3ff9ab1b8d1567065c94f5a66a22794e25b87359d23b06e0f3470':
+    if digest(raw) != '9d8a14080638ebf685de02b1ba0c7a6a075f4f81fefcf1dbb143a65c0770318c' or digest(host) != '3596a07571abff7a2f6ff52471f43946c100a8554b0dc43255173705035d66ef':
         raise ValueError('Files composition identity differs')
     case = parse_json(raw)
     if case['profile'] != 'rava-files-0.0.2' or len(case['labels']) != 23:
@@ -553,7 +553,7 @@ def files_composition(root):
 def console_composition(root):
     raw = (root / 'crates/rava-compiler/tests/fixtures/standard-console.json').read_bytes()
     host = (root / 'crates/rava-compiler/tests/fixtures/standard-console-host.rava').read_bytes()
-    if digest(raw) != '5bd41cec05f359096a07969e663acdbef8a88da5b5cde13600090111f6225bd0' or digest(host) != 'b311738b99298c88f331c774a5f464cad861f3c2904ee494a56bc92e0e839b8a':
+    if digest(raw) != '5bd41cec05f359096a07969e663acdbef8a88da5b5cde13600090111f6225bd0' or digest(host) != '6a410e51906afc3982c0ce5b504a598ce34f3ed0eabc2407be38654f08d428ef':
         raise ValueError('Console composition identity differs')
     case = parse_json(raw)
     expected = set(re.findall(r'^public def (.*?)\(', (root / 'stdlib/Rava/Console.rava').read_text(), re.M))
@@ -564,7 +564,7 @@ def console_composition(root):
 def time_composition(root):
     raw = (root / 'crates/rava-compiler/tests/fixtures/standard-time.json').read_bytes()
     host = (root / 'crates/rava-compiler/tests/fixtures/standard-time-host.rava').read_bytes()
-    if digest(raw) != '559633cf3ba5867b30ae6472e905a2252d27f9ebe6c18214e14f9aaf5a077ef4' or digest(host) != '40fb7cca63b78b634aa3562be1f8689f08bbdf68335c1150363c3aee6814fef9':
+    if digest(raw) != '559633cf3ba5867b30ae6472e905a2252d27f9ebe6c18214e14f9aaf5a077ef4' or digest(host) != '66c03e8b213f70af9ad4e7ed195879a896ecbdd43d7de527a1e2aa2547f7d719':
         raise ValueError('Time composition identity differs')
     case = parse_json(raw)
     expected = set(re.findall(r'^public def (.*?)\(', (root / 'stdlib/Rava/Time.rava').read_text(), re.M))

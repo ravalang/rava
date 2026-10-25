@@ -1,4 +1,6 @@
-def bad(values of List of Int, cell of Cell of (Int)) ret List of Unit requires [State] =
+def bad(values of List of Int, cell of Cell of (Int))
+    ret List of Unit
+    requires [State] =
   let answer be from values as value in parallel
     then transform each to call write cell(to: cell, value: value) as written
   return answer

@@ -184,7 +184,9 @@ public def argument strings(from value of Arguments)
 ## domain ArgumentRenderIssue
 ## import Rava.Arguments as Args
 ## def main() ret Bool =
-##   return when call Args.arguments(from: [call encode utf8(from: "ok"), call encode utf8(from: "a\u{0}b")])
+##   return when call Args.arguments(
+##     from: [call encode utf8(from: "ok"), call encode utf8(from: "a\u{0}b")]
+##   )
 ##     is perfect with value then
 ##       yield false
 ##     is imperfect with reason then

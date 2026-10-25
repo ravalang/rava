@@ -22,6 +22,8 @@
   function: (qualified_call_name) @function.call)
 (function_reference
   function: (qualified_name) @function)
+(comparison_clause
+  key: (qualified_name) @function)
 
 ; Types, variants, constructors
 (record_declaration
@@ -86,6 +88,8 @@
 ; Control and declaration keywords
 [
   "public"
+  "closed"
+  "private"
   "domain"
   "import"
   "as"

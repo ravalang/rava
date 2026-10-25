@@ -39,7 +39,7 @@ def day key(from day of Day) ret Int =
 
 public type Account has
   name of String
-  private reference of Int
+  and private reference of Int
 ```
 
 `Day` is an illustrative local concept, separate from the pending Time API.

@@ -1,0 +1,7 @@
+def main() ret String =
+  return """
+    Today's menu
+
+    Espresso
+    Cortado
+    """

@@ -111,12 +111,31 @@ class Checker(unittest.TestCase):
         self.assertEqual(examples.collect(self.root)[1], [])
 
     def test_a_project_is_checked_through_its_manifest(self):
-        self.write('examples/learn/project/rava.toml', '[project]\nname = "p"\n')
+        self.write('examples/learn/project/rava.toml', '[project]\nname = "p"\n[modules]\nApp = "app.rava"\n')
+        self.write('examples/learn/project/app.rava', 'domain App\ndef main() ret Int =\n  return 42\n')
         self.write('site/content/a.md', '<!-- example: examples/learn/project/rava.toml -->\n')
         code, output = self.run_checker()
         self.assertEqual(code, 0)
         record = json.loads(output.read_text())
         self.assertEqual(record['examples']['file:examples/learn/project/rava.toml']['status'], 'run')
+        self.assertEqual(record['examples']['file:examples/learn/project/rava.toml']['package'], ['app.rava'])
+
+    def test_package_entry_with_grant_is_checked_without_running(self):
+        self.write('examples/server/rava.toml', '[modules]\nServer = "server.rava"\n')
+        self.write('examples/server/server.rava',
+                   'domain Server\ndef main(using grant of HttpGrant) ret Unit =\n  FAULT\n')
+        self.write('site/content/a.md', '<!-- example: examples/server/rava.toml -->\n')
+        code, output = self.run_checker()
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output.read_text())['examples'][
+            'file:examples/server/rava.toml']['status'], 'checked')
+
+    def test_included_package_cannot_read_a_source_outside_the_repository(self):
+        self.write('examples/server/rava.toml', '[modules]\nServer = "../../../outside.rava"\n')
+        self.write('site/content/a.md', '<!-- example: examples/server/rava.toml -->\n')
+        code, output = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertFalse(output.exists())
 
     PACKAGE = ('```toml\n[project]\nname = "p"\n\n[modules]\nModels = "models.rava"\nApplication = "application.rava"\n```\n\n'
                '```rava\n# models.rava\ndomain Models\n```\n\n`application.rava`:\n\n'

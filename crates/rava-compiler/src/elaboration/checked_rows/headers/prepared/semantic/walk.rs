@@ -69,6 +69,14 @@ pub(super) fn header(
             form(ty, owner, 0, at, budget, work, &mut visit)?;
         }
         HeaderKind::Rule(rule) => form(&rule.subject, owner, 0, at, budget, work, &mut visit)?,
+        HeaderKind::FieldMembers {
+            subject,
+            collection,
+            ..
+        } => {
+            form(subject, owner, 0, at, budget, work, &mut visit)?;
+            form(collection, owner, 0, at, budget, work, &mut visit)?;
+        }
         HeaderKind::Members {
             subject,
             selector,

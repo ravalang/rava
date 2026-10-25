@@ -1,6 +1,6 @@
 type Customer has
   name of String
-  age of Int
+  and age of Int
 
 def describe(for customer of Customer) ret String =
   return when customer

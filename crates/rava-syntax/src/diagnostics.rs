@@ -247,6 +247,68 @@ fn token_name(kind: &Kind) -> String {
 }
 
 impl Parser {
+    pub(super) fn record_field_join(&self, first: bool) -> Diagnostic {
+        use rava_source::diagnostic::{
+            Proposal, ProposalKind, SourceEdit, ValidationResult, ValidationScope,
+        };
+        let token = self.current();
+        let (at, edit, headline, help) = if first {
+            let end = self
+                .following_token()
+                .filter(|next| matches!(next.kind, Kind::Word(_)))
+                .map_or(token.span, |next| {
+                    joined(token.span, next.span.start_anchor())
+                });
+            (
+                token.span,
+                SourceEdit {
+                    span: end,
+                    replacement: String::new(),
+                },
+                "The first record field starts with its name; `and` joins the later fields.",
+                "Remove `and` before the first field.",
+            )
+        } else {
+            let at = token.span.start_anchor();
+            (
+                at,
+                SourceEdit {
+                    span: at,
+                    replacement: "and ".into(),
+                },
+                "A record field after the first needs `and` before its name.",
+                "Add `and` here, or run `rava format` to migrate this file.",
+            )
+        };
+        let mut explanation = Explanation::new(Reason::ExpectedSyntax);
+        explanation.fact(
+            FactValue::Syntax {
+                expected: vec![if first {
+                    "a field name".into()
+                } else {
+                    "and ⟨field⟩ of ⟨Type⟩".into()
+                }],
+                found: token_name(&token.kind),
+            },
+            Some(token.span),
+        );
+        explanation.proposals.push(Proposal {
+            kind: ProposalKind::Hint,
+            preferred: true,
+            needs_ownership_check: false,
+            message: help.into(),
+            preview: String::new(),
+            preview_changes: vec![],
+            assumption: None,
+            edits: vec![edit],
+            evidence: vec![0],
+            validation: Some((ValidationScope::Constraint, ValidationResult::Incomplete)),
+        });
+        let mut diagnostic = Diagnostic::at("E_PARSE", "R013", headline, at);
+        diagnostic.notes.push(help.into());
+        diagnostic.explained(explanation)
+    }
+
     pub(super) fn expected(&self, kind: Kind) -> Diagnostic {
         let expected = token_name(&kind);
         let current = self.current();
@@ -535,6 +597,7 @@ pub(super) enum Grammar {
     ParameterOf,
     ConstructorWith,
     OrdinaryName,
+    MembersField,
     CapitalName,
     ConstructorOperand,
     SubjectProjection,
@@ -547,6 +610,8 @@ pub(super) enum Grammar {
     Declaration,
     StatementProfile,
     ExpressionProfile,
+    ConstantDefault,
+    NamedDefault,
     PatternProfile,
     FieldPattern,
     TypeEnd,
@@ -776,6 +841,11 @@ impl Parser {
                 &["let ⟨name⟩ be ⟨outcome⟩?"],
                 "Use an intermediate binding so each `?` has its own Outcome and failure path.",
             ),
+            Grammar::MembersField => (
+                "A field selector needs one field name after `its`.",
+                &["members ⟨phrase⟩ of ⟨Type⟩ use its ⟨field⟩"],
+                "Name a direct List or Set field. Use a pure function to select a nested or computed collection.",
+            ),
             Grammar::OrdinaryName => (
                 "This binding needs an ordinary lowercase name.",
                 &["a lowercase identifier other than a reserved word"],
@@ -883,6 +953,16 @@ impl Parser {
                 "This expression form needs its complete syntax.",
                 &["a complete Rava expression"],
                 "Check the words and delimiters required by this construct.",
+            ),
+            Grammar::ConstantDefault => (
+                "A default must be a literal, `absent`, `[]` or a variant case without a payload.",
+                &["a constant default value"],
+                "Write the value in the signature; supply computed values explicitly at the call.",
+            ),
+            Grammar::NamedDefault => (
+                "Defaults belong to named function declarations.",
+                &["a parameter without a default"],
+                "Remove this default. A call through a function value supplies every labelled argument.",
             ),
             Grammar::PatternProfile => (
                 "This pattern form is unavailable for this source profile.",

@@ -481,7 +481,7 @@ fn private_rule_identity_comparison_reports_both_original_alternatives() {
 
 #[test]
 fn recursive_nominals_and_generic_selected_members_close_before_validation() {
-    let child = "domain Child\npublic type Node has\n  next of Option of Node\n  mark of Validated of Int by positive\nrule positive for Int =\n  it > 0\npublic type Team with any T has\n  ids of List of T\ndef entries with any T(from team of Team of (T)) ret List of T =\n  return team.ids\npublic members values of Team of (Int) use entries\n";
+    let child = "domain Child\npublic type Node has\n  next of Option of Node\n  and mark of Validated of Int by positive\nrule positive for Int =\n  it > 0\npublic type Team with any T has\n  ids of List of T\ndef entries with any T(from team of Team of (T)) ret List of T =\n  return team.ids\npublic members values of Team of (Int) use entries\n";
     let modules = graph(child, None, false);
     let schedule = RowSchedule::new(&modules, 0).unwrap();
     let parsed = ParsedOriginals::new(&schedule, 0).unwrap();

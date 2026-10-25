@@ -10,10 +10,12 @@ def main() ret Outcome of String because TextIssue =
     ],
     language: "EN",
     annotations: [TextAnnotation { name: "purpose", value: "review" }],
-    provenance: [TextProvenance {
-      source: "meeting-notes",
-      operation: "compose",
-      reference: present with "report-42"
-    }]
+    provenance: [
+      TextProvenance {
+        source: "meeting-notes",
+        operation: "compose",
+        reference: present with "report-42"
+      }
+    ]
   )?
   return perfect with call plain text(from: document)

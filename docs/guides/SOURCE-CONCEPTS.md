@@ -8,6 +8,25 @@ contract used by that implementation.
 A type gives a concept its identity. Its owner chooses which data callers can
 observe, which functions create values, and what equality or order means.
 
+## Joining record fields
+
+The first field follows `has` on an indented line. Each later field starts with
+`and`, including `and private` for an owner-only field. This makes the complete
+record read as one declaration:
+
+```rava
+type Contact has
+  name of String
+  and address of String
+  and private note of String
+```
+
+For files written before this spelling, run `rava format path/to/file.rava`.
+The formatter inserts the field joins and checks the resulting syntax. Review
+its changes before updating a shared project. Comments and literal contents
+remain intact. A compiler diagnostic also offers the insertion at the field
+that needs it.
+
 ## A public concept with an owned representation
 
 A closed type keeps its fields or cases inside its defining module. Public
@@ -43,17 +62,17 @@ def day key(from day of Day) ret Int =
   return day's ordinal
 
 public def day(ordinal of Int) ret Day =
-  return Day {ordinal: ordinal}
+  return Day { ordinal: ordinal }
 
 public def ordinal(of day of Day) ret Int =
   return day's ordinal
 
 public type Appointment has
   day of Day
-  private note of String
+  and private note of String
 
 public def appointment(on day of Day, note of String) ret Appointment =
-  return Appointment {day: day, note: note}
+  return Appointment { day: day, note: note }
 ```
 
 `application.rava`:
@@ -105,8 +124,8 @@ def ticket key(from ticket of Ticket) ret Int =
   return ticket.number
 
 def main() ret Bool =
-  let first be Ticket {number: 7}
-  let second be Ticket {number: 7}
+  let first be Ticket { number: 7 }
+  let second be Ticket { number: 7 }
   return first is equal to second
 ```
 
@@ -119,12 +138,14 @@ closed type Box with any Item has
 for Box
   supports equality using function box key
 
-def box key with any Value(from box of Box of (Value)) ret Value where Value supports equality =
+def box key with any Value(from box of Box of (Value))
+    ret Value
+    where Value supports equality =
   return box.value
 
 def main() ret Bool =
-  let left be Box {value: 42}
-  let right be Box {value: 42}
+  let left be Box { value: 42 }
+  let right be Box { value: 42 }
   return left is right
 ```
 

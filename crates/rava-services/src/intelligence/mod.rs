@@ -21,7 +21,10 @@ use rava_format::Value;
 use sha2::{Digest, Sha256};
 pub use speech::{AudioSource, SpeechContext, prepare_speech, speech_response};
 use std::{collections::BTreeMap, io::Write};
-pub use summary::{SummaryContext, prepare_summary, summary_response};
+pub use summary::{
+    SummaryContext, SummaryLength, SummaryOptions, SummaryStyle, prepare_summary,
+    prepare_summary_with_options, summary_response,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Document {

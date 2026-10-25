@@ -1,7 +1,7 @@
 type UnsavedReport has
   transcript of Transcript
-  summary of Summary
-  issue of FileWriteIssue
+  and summary of Summary
+  and issue of FileWriteIssue
 
 type MeetingIssue is either
   TranscriptionProblem with SpeechIssue
@@ -10,10 +10,18 @@ type MeetingIssue is either
 
 type MeetingReport has
   transcript of Transcript
-  summary of Summary
-  saved of WriteReceipt
+  and summary of Summary
+  and saved of WriteReceipt
 
-def prepare meeting report(from audio of Audio, using speech of SpeechProvider, through language of TextProvider, to destination of RelativePath, via files of FileWrite) ret Outcome of MeetingReport because MeetingIssue requires [Network, FileWrite] =
+def prepare meeting report(
+    from audio of Audio,
+    using speech of SpeechProvider,
+    through language of TextProvider,
+    to destination of RelativePath,
+    via files of FileWrite
+)
+    ret Outcome of MeetingReport because MeetingIssue
+    requires [Network, FileWrite] =
   let transcript be when call transcribe audio(from: audio, using: speech)
     is perfect with value then
       yield value
@@ -29,5 +37,9 @@ def prepare meeting report(from audio of Audio, using speech of SpeechProvider, 
     is perfect with saved then
       yield saved
     is imperfect with reason then
-      return imperfect with NotSaved with UnsavedReport { transcript: transcript, summary: summary, issue: reason }
+      return imperfect with NotSaved with UnsavedReport {
+        transcript: transcript,
+        summary: summary,
+        issue: reason
+      }
   return perfect with MeetingReport { transcript: transcript, summary: summary, saved: receipt }

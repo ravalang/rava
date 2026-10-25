@@ -1,0 +1,16 @@
+schema = 2
+profile = "local-v1"
+[bindings]
+on = "cafe"
+[grants.cafe]
+kind = "http-server"
+listen = ["127.0.0.1:8081"]
+peers = ["loopback"]
+workers = 6
+maximum_connections = 32
+maximum_pending_requests = 32
+maximum_request_bytes = 65536
+maximum_response_bytes = 1048576
+maximum_in_flight_bytes = 8388608
+request_timeout_seconds = 10
+drain_seconds = 3

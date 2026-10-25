@@ -455,16 +455,16 @@ domain Rava.Bytes
 
 public type ByteRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type ReversedByteRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type OutsideByteRange has
   start of Index
-  until of Index
-  length of Nat
+  and until of Index
+  and length of Nat
 
 public type ByteRangeIssue is either
   ReversedRange with ReversedByteRange
@@ -472,14 +472,14 @@ public type ByteRangeIssue is either
 
 public type OutsideByteSearch has
   start of Index
-  length of Nat
+  and length of Nat
 
 public type ByteSearchIssue is either
   SearchStartOutsideBytes with OutsideByteSearch
 
 public type InvalidByteValue has
   at of Index
-  value of Nat
+  and value of Nat
 
 public type ByteValueIssue is either
   OutOfRange with InvalidByteValue
@@ -489,13 +489,13 @@ public type Utf8Decoder has
 
 public type DecodedChunk has
   decoded of String
-  decoder of Utf8Decoder
+  and decoder of Utf8Decoder
 
 public type MalformedUtf8Chunk has
   decoded of String
-  at of Index
-  invalid of Nat
-  pending of Nat
+  and at of Index
+  and invalid of Nat
+  and pending of Nat
 
 public type Utf8ChunkIssue is either
   MalformedUtf8 with MalformedUtf8Chunk
@@ -596,7 +596,7 @@ import Rava.String as Strings
 
 type Setting has
   name of String
-  value of Int
+  and value of Int
 
 type SettingIssue is either
   MissingSeparator
@@ -677,7 +677,7 @@ import Rava.Bytes as Bytes
 
 type Progress has
   decoder of Bytes.Utf8Decoder
-  decoded of String
+  and decoded of String
 
 type DecodeIssue is either
   MalformedInput with Bytes.MalformedUtf8Chunk
@@ -685,7 +685,7 @@ type DecodeIssue is either
 
 type DecodeStop has
   decoded of String
-  issue of DecodeIssue
+  and issue of DecodeIssue
 
 def decode chunks(items of List of Bytes) ret Outcome of String because DecodeStop =
   let finished be repeat with state be (items, Progress { decoder: call Bytes.new utf8 decoder(), decoded: "" })

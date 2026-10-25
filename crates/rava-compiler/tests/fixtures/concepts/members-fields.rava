@@ -1,0 +1,47 @@
+domain Members
+
+type Team has
+  people of List of Int
+
+type Roster has
+  people of Set of Int
+
+type Bucket with any Item has
+  items of List of Item
+
+alias Numbers to Bucket of (Int)
+
+noun team names Team
+noun roster names Roster
+noun group names Numbers
+members people of Team use its people
+members distinct people of Roster use its people
+members items of Numbers use its items
+members computed people of Team use team people
+
+def team people(of team of Team) ret List of Int =
+  return team.people
+
+A small team must have at most 3 people
+A computed team must have at most 3 computed people
+A small roster must have at most 3 distinct people
+A small group must have at most 3 items
+
+rule positive for Int =
+  it > 0
+
+A few team must have at most 2 positive people
+
+def main() ret List of Bool =
+  return [
+    Team { people: [] } satisfies small team,
+    Team { people: [1, 2, 3] } satisfies small team,
+    not (Team { people: [1, 2, 3, 4] } satisfies small team),
+    Team { people: [1, 2, 3] } satisfies computed team,
+    not (Team { people: [1, 1, 1, 1] } satisfies small team),
+    Roster { people: a set of Int with [1, 1, 1, 1] } satisfies small roster,
+    not (Roster { people: a set of Int with [1, 2, 3, 4] } satisfies small roster),
+    Bucket { items: [1, 2, 3] } satisfies small group,
+    Team { people: [1, 0, -1, 2] } satisfies few team,
+    not (Team { people: [1, 2, 3] } satisfies few team)
+  ]

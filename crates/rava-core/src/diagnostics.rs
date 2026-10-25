@@ -101,6 +101,7 @@ impl CollectionOp {
                     .chain(crate::decisions::OPERATIONS)
                     .chain(crate::time::OPERATIONS)
                     .chain(crate::texts::OPERATIONS)
+                    .chain(crate::summaries::OPERATIONS)
                     .chain(crate::lists::OPERATIONS)
                     .chain(crate::statistics::OPERATIONS)
                     .chain(crate::mathematics::OPERATIONS)
@@ -116,9 +117,10 @@ impl CollectionOp {
 mod tests {
     #[test]
     fn every_collection_operation_has_a_surface_identity() {
-        for code in 0..=468 {
+        for code in 0..=471 {
             if let Ok(op) = super::CollectionOp::from_code(code) {
                 assert!(!op.diagnostic_name().is_empty());
+                assert!(op.arity() <= 5, "native collection entry capacity: {op:?}");
             }
         }
     }

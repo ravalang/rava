@@ -26,7 +26,7 @@ Numbers, truth, text and names: the things a program talks about, and how Rava c
 - L08 · Fractions and decimals: Calculate with exact decimals and fractions, and see why 0.1 + 0.2 equals 0.3.
 - L09 · Counting numbers: Use Nat, the number that cannot be negative, and know why Rava keeps it apart from Int.
 - L10 · Truth and comparison: Ask questions of values, and combine the answers.
-- L11 · Text: Write, join and compare text, and understand what a character is.
+- [L11 · Text](/learn/11-text/): Write, join and compare text, and understand what a character is.
 - L12 · Operators: Know every operator Rava has, how tightly each one binds, and what Rava leaves out on purpose.
 - L13 · Types and the checker: See what a type is, what the checker promises, and how to read a type message.
 - L14 · Finding and fixing mistakes: Learn the habits that find a mistake quickly, and write your first checks.
@@ -201,3 +201,8 @@ Native code at the edge, how Rava works inside, what is not here yet, and capsto
 - L103 · How Rava works inside: See the whole design from the top: the core, the typing rules and the promises.
 - L104 · What is not here yet: Know the edges of the language today, and where the roadmap is heading.
 - L105 · Capstone projects: Build complete programs that use the whole language.
+
+## Put the pieces together
+
+[Build and call a café API](/learn/cafe/) combines checked markup, JSON, routes, outcomes
+and separate server/client grants.

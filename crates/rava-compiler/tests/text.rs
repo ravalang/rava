@@ -138,6 +138,30 @@ fn composition_retains_metadata_and_explicit_policy() {
         "perfect(true)\n"
     );
 }
+
+#[test]
+fn joined_text_preserves_metadata_and_exact_content() {
+    assert_eq!(
+        run(include_str!("fixtures/concepts/text-joining.rava")),
+        "perfect(true)\n"
+    );
+}
+
+#[test]
+fn exhaustive_text_block_matches_require_joined() {
+    let old = "def describe(block of TextBlock) ret String =\n  return when block\n    is TextBlock.Paragraph with _ then\n      yield \"paragraph\"\n    is TextBlock.Section with _ then\n      yield \"section\"\ndef main() ret String =\n  return call describe(block: TextBlock.Joined with [text\"a\", text\"b\"])\n";
+    let errors = rava_compiler::compile(&source(old)).unwrap_err();
+    assert!(
+        errors.iter().any(|e| e.code == "E_EXHAUSTIVE"),
+        "{errors:?}"
+    );
+    assert!(format!("{errors:?}").contains("Joined"));
+    let complete = old.replace(
+        "def main()",
+        "    is TextBlock.Joined with _ then\n      yield \"joined\"\ndef main()",
+    );
+    assert_eq!(run(&complete), "joined\n");
+}
 #[test]
 fn metadata_equality_and_generic_captures() {
     assert_eq!(

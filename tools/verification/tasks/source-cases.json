@@ -100,7 +100,7 @@
   },
   {
     "name": "capture_record",
-    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ntype Payload has\n  first of Int\n  second of Int\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let captured be Payload { first: 19, second: 23 }\n  let job be function() ret JobResult =\n    return perfect with captured.first + captured.second\n  return when call run tasks(in: [job], maximum: 2, using: workers)\n    is perfect with values then\n      yield values is [perfect with 42]\n    is imperfect with issue then\n      yield false\n",
+    "source": "alias JobResult to Outcome of Int because String\nalias Job to Function () ret (JobResult) requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task]\nalias BatchResult to Outcome of (List of JobResult) because (TaskIssue of (Int,String))\ntype Payload has\n  first of Int\n  and second of Int\ndef main(using workers of TaskAuthority) ret Bool requires [FileRead,FileWrite,Network,Clock,Random,Console,State,Task] =\n  let captured be Payload { first: 19, second: 23 }\n  let job be function() ret JobResult =\n    return perfect with captured.first + captured.second\n  return when call run tasks(in: [job], maximum: 2, using: workers)\n    is perfect with values then\n      yield values is [perfect with 42]\n    is imperfect with issue then\n      yield false\n",
     "output": "true\n",
     "diagnostic": null,
     "basis": "R058",

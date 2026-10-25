@@ -214,7 +214,19 @@ def execute(rava, root, example):
             target = root / example['path']
             code = target.read_text(encoding='utf-8')
             selection = ['--manifest', str(target)] if target.name == 'rava.toml' else [str(target)]
-        run = target.name == 'rava.toml' or bool(ENTRY_WITHOUT_PARAMETERS.search(code))
+        if target.name == 'rava.toml':
+            try:
+                modules = tomllib.loads(code).get('modules', {})
+                sources = [target.parent / name for name in modules.values()]
+                if any(not inside(root, source) for source in sources):
+                    return {**result, 'status': 'failed', 'detail': 'package source is outside the repository'}
+                result['package'] = sorted(modules.values())
+                run = any(ENTRY_WITHOUT_PARAMETERS.search(source.read_text(encoding='utf-8'))
+                          for source in sources)
+            except (OSError, TypeError, AttributeError, tomllib.TOMLDecodeError) as error:
+                return {**result, 'status': 'failed', 'detail': str(error)}
+        else:
+            run = bool(ENTRY_WITHOUT_PARAMETERS.search(code))
         return {**result, **run_selection(rava, scratch, selection, run)}
 
 

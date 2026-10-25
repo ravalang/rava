@@ -1,2 +1,3 @@
-def bad(audio of Audio, provider of SpeechProvider) ret Outcome of Transcript because SpeechIssue =
+def bad(audio of Audio, provider of SpeechProvider)
+    ret Outcome of Transcript because SpeechIssue =
   return call transcribe audio(from: audio, using: provider)

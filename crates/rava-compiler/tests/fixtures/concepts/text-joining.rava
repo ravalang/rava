@@ -1,0 +1,61 @@
+def main() ret Outcome of Bool because TextIssue =
+  let first be call make text(
+    content: [TextBlock.Paragraph with [TextInline.Literal with "Olá, "]],
+    language: "pt",
+    annotations: [TextAnnotation { name: "speaker", value: "first" }],
+    provenance: [TextProvenance { source: "sample", operation: "read", reference: absent }]
+  )?
+  let last be call make text(
+    content: [
+      TextBlock.Paragraph with [TextInline.Literal with "Ana"],
+      TextBlock.Paragraph with []
+    ],
+    language: "pt",
+    annotations: [],
+    provenance: []
+  )?
+  let empty be call make text(
+    content: [],
+    language: "en",
+    annotations: [TextAnnotation { name: "empty", value: "kept" }],
+    provenance: []
+  )?
+  let joined be first + last
+  let mixed be joined plus empty
+  let expected be call make text(
+    content: [TextBlock.Joined with [first, last]],
+    language: "pt",
+    annotations: [],
+    provenance: []
+  )?
+  let expected_mixed be call make text(
+    content: [TextBlock.Joined with [joined, empty]],
+    language: "und",
+    annotations: [],
+    provenance: []
+  )?
+  let empty_block be call make text(
+    content: [TextBlock.Joined with []],
+    language: "und",
+    annotations: [],
+    provenance: []
+  )?
+  let nested be call make text(
+    content: [
+      TextBlock.Paragraph with [TextInline.Literal with "before"],
+      TextBlock.Joined with [empty_block, first, empty, last, empty_block],
+      TextBlock.Paragraph with [TextInline.Literal with "after"]
+    ],
+    language: "und",
+    annotations: [],
+    provenance: []
+  )?
+  return perfect with (
+    joined == expected and mixed == expected_mixed and call plain text(
+      from: joined
+    ) == "Olá, Ana\n\n" and call plain text(
+      from: mixed
+    ) == call plain text(
+      from: joined
+    ) and call plain text(from: nested) == "before\n\nOlá, Ana\n\n\n\nafter"
+  )

@@ -289,6 +289,20 @@ pub const SHAPES: &[Shape] = &[
         ],
     },
     Shape {
+        name: "SummaryStyle",
+        generics: &[],
+        kind: "variant",
+        constructible: true,
+        fields: &[("Focused", ""), ("Detailed", "")],
+    },
+    Shape {
+        name: "SummaryLength",
+        generics: &[],
+        kind: "variant",
+        constructible: true,
+        fields: &[("Brief", ""), ("Words", "Nat"), ("Automatic", "")],
+    },
+    Shape {
         name: "Summary",
         generics: &[],
         kind: "record",
@@ -597,7 +611,11 @@ pub const SHAPES: &[Shape] = &[
         generics: &[],
         kind: "variant",
         constructible: true,
-        fields: &[("Paragraph", "List<TextInline>"), ("Section", "Text")],
+        fields: &[
+            ("Paragraph", "List<TextInline>"),
+            ("Section", "Text"),
+            ("Joined", "List<Text>"),
+        ],
     },
     Shape {
         name: "TextInline",
@@ -1360,6 +1378,13 @@ pub const OPERATIONS: &[Operation] = &[
         code: 94,
         parameters: &[("value", "Markdown")],
         result: "List<DataNode>",
+        effects: 0,
+    },
+    Operation {
+        name: "_markdown_join",
+        code: 470,
+        parameters: &[("children", "List<Markdown>")],
+        result: "Markdown",
         effects: 0,
     },
     Operation {

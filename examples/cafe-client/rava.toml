@@ -1,0 +1,10 @@
+[project]
+name = "rava-cafe-client"
+language = "0.0.3"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants]
+[standard]
+modules = ["Rava.HttpClient", "Rava.Url", "Rava.IO"]
+[modules]
+Application = "application.rava"

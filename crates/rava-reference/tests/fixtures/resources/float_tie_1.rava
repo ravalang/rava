@@ -1,10 +1,14 @@
 def main() ret Bool =
-  let actual be when call approximate(value: 1.00000000000000033306690738754696212708950042724609375)
+  let actual be when call approximate(
+    value: 1.00000000000000033306690738754696212708950042724609375
+  )
     is perfect with value then
       yield value
     is imperfect with reason then
       return false
-  let expected be when call approximate(value: 1.000000000000000444089209850062616169452667236328125)
+  let expected be when call approximate(
+    value: 1.000000000000000444089209850062616169452667236328125
+  )
     is perfect with value then
       yield value
     is imperfect with reason then

@@ -33,17 +33,17 @@ def sorted numbers descending(in values of List of Number) ret List of Number =
 
 type Walk has
   remaining of List of Number
-  steps of Int
+  and steps of Int
 
 def number at(in values of List of Number, offset of Int) ret Option of Number =
-  let found be repeat with state be Walk {remaining: values, steps: offset}
+  let found be repeat with state be Walk { remaining: values, steps: offset }
     when state.remaining
       has first as head and rest as tail then
         when state.steps <= 0
           is true then
             finish with (when state.steps is 0 then (present with head) otherwise absent)
           is false then
-            next with Walk {remaining: tail, steps: state.steps - 1}
+            next with Walk { remaining: tail, steps: state.steps - 1 }
       is empty then
         finish with absent
   return found
@@ -109,7 +109,10 @@ def number at(in values of List of Number, offset of Int) ret Option of Number =
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -144,10 +147,10 @@ public def median(in values of List of Number) ret Option of Number =
 
 type Run has
   remaining of List of Number
-  current of Option of Number
-  length of Int
-  best of Int
-  modes of List of Number
+  and current of Option of Number
+  and length of Int
+  and best of Int
+  and modes of List of Number
 
 ## @rava 1
 ## Most frequent values.
@@ -210,7 +213,10 @@ type Run has
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -321,7 +327,10 @@ public def most frequent values(in values of List of Number)
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -329,7 +338,9 @@ public def most frequent values(in values of List of Number)
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call Stats.variance(in: [1.0, 3.0], policy: Stats.VariancePolicy.Sample)) == (present with 2.0)
+##   return (
+##     call Stats.variance(in: [1.0, 3.0], policy: Stats.VariancePolicy.Sample)
+##   ) == (present with 2.0)
 ## ```
 public def variance(in values of List of Number, policy of VariancePolicy)
     ret Option of Number =
@@ -414,7 +425,10 @@ public def variance(in values of List of Number, policy of VariancePolicy)
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -422,7 +436,9 @@ public def variance(in values of List of Number, policy of VariancePolicy)
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call Stats.quantile(in: [0.0, 10.0], at: 0.25, policy: Stats.QuantilePolicy.Linear)) == (perfect with present with 2.5)
+##   return (
+##     call Stats.quantile(in: [0.0, 10.0], at: 0.25, policy: Stats.QuantilePolicy.Linear)
+##   ) == (perfect with present with 2.5)
 ## ```
 public def quantile(
     in values of List of Number,
@@ -534,7 +550,10 @@ public def quantile(
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -542,7 +561,11 @@ public def quantile(
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call Math.exact number(value: call Stats.approximate total(in: [call float(value: 1.0), call float(value: 3.0)]))) == (perfect with 4.0)
+##   return (
+##     call Math.exact number(
+##       value: call Stats.approximate total(in: [call float(value: 1.0), call float(value: 3.0)])
+##     )
+##   ) == (perfect with 4.0)
 ## ```
 public def approximate total(in values of List of Float64) ret Float64 =
   return call _rava_statistics_approximate_total(in: values)
@@ -609,7 +632,10 @@ public def approximate total(in values of List of Float64) ret Float64 =
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -617,7 +643,11 @@ public def approximate total(in values of List of Float64) ret Float64 =
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call exact option(value: call Stats.approximate average(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 2.0)
+##   return (
+##     call exact option(
+##       value: call Stats.approximate average(in: [call float(value: 1.0), call float(value: 3.0)])
+##     )
+##   ) == (present with 2.0)
 ## ```
 public def approximate average(in values of List of Float64)
     ret Option of Float64 =
@@ -686,7 +716,10 @@ public def approximate average(in values of List of Float64)
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -694,7 +727,14 @@ public def approximate average(in values of List of Float64)
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call exact option(value: call Stats.approximate variance(in: [call float(value: 1.0), call float(value: 3.0)], policy: Stats.VariancePolicy.Sample))) == (present with 2.0)
+##   return (
+##     call exact option(
+##       value: call Stats.approximate variance(
+##         in: [call float(value: 1.0), call float(value: 3.0)],
+##         policy: Stats.VariancePolicy.Sample
+##       )
+##     )
+##   ) == (present with 2.0)
 ## ```
 public def approximate variance(
     in values of List of Float64,
@@ -765,7 +805,10 @@ public def approximate variance(
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -773,7 +816,14 @@ public def approximate variance(
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call exact option(value: call Stats.approximate standard deviation(in: [call float(value: 1.0), call float(value: 3.0)], policy: Stats.VariancePolicy.Population))) == (present with 1.0)
+##   return (
+##     call exact option(
+##       value: call Stats.approximate standard deviation(
+##         in: [call float(value: 1.0), call float(value: 3.0)],
+##         policy: Stats.VariancePolicy.Population
+##       )
+##     )
+##   ) == (present with 1.0)
 ## ```
 public def approximate standard deviation(
     in values of List of Float64,
@@ -845,7 +895,10 @@ public def approximate standard deviation(
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -853,7 +906,11 @@ public def approximate standard deviation(
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call exact option(value: call Stats.approximate median(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 2.0)
+##   return (
+##     call exact option(
+##       value: call Stats.approximate median(in: [call float(value: 1.0), call float(value: 3.0)])
+##     )
+##   ) == (present with 2.0)
 ## ```
 public def approximate median(in values of List of Float64)
     ret Option of Float64 =
@@ -924,7 +981,10 @@ public def approximate median(in values of List of Float64)
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -932,7 +992,15 @@ public def approximate median(in values of List of Float64)
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call exact quantile(value: call Stats.approximate quantile(in: [call float(value: 1.0), call float(value: 3.0)], at: 0.25, policy: Stats.QuantilePolicy.Linear))) == (perfect with present with 1.5)
+##   return (
+##     call exact quantile(
+##       value: call Stats.approximate quantile(
+##         in: [call float(value: 1.0), call float(value: 3.0)],
+##         at: 0.25,
+##         policy: Stats.QuantilePolicy.Linear
+##       )
+##     )
+##   ) == (perfect with present with 1.5)
 ## ```
 public def approximate quantile(
     in values of List of Float64,
@@ -1002,7 +1070,10 @@ public def approximate quantile(
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -1010,7 +1081,11 @@ public def approximate quantile(
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call exact option(value: call Stats.approximate minimum(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 1.0)
+##   return (
+##     call exact option(
+##       value: call Stats.approximate minimum(in: [call float(value: 1.0), call float(value: 3.0)])
+##     )
+##   ) == (present with 1.0)
 ## ```
 public def approximate minimum(in values of List of Float64)
     ret Option of Float64 =
@@ -1076,7 +1151,10 @@ public def approximate minimum(in values of List of Float64)
 ##         is imperfect with reason then
 ##           yield absent
 ##
-## def exact quantile(value of Outcome of (Option of Float64) because Stats.QuantileIssue) ret Outcome of (Option of Number) because Stats.QuantileIssue =
+## def exact quantile(
+##     value of Outcome of (Option of Float64) because Stats.QuantileIssue
+## )
+##     ret Outcome of (Option of Number) because Stats.QuantileIssue =
 ##   return when value
 ##     is perfect with result then
 ##       yield perfect with call exact option(value: result)
@@ -1084,7 +1162,11 @@ public def approximate minimum(in values of List of Float64)
 ##       yield imperfect with reason
 ##
 ## def main() ret Bool =
-##   return (call exact option(value: call Stats.approximate maximum(in: [call float(value: 1.0), call float(value: 3.0)]))) == (present with 3.0)
+##   return (
+##     call exact option(
+##       value: call Stats.approximate maximum(in: [call float(value: 1.0), call float(value: 3.0)])
+##     )
+##   ) == (present with 3.0)
 ## ```
 public def approximate maximum(in values of List of Float64)
     ret Option of Float64 =

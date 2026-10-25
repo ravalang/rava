@@ -1140,6 +1140,34 @@ impl<'a> Checker<'a> {
             );
             return self.complete_expression(joined.kind, Ty::String, flow, span, expected);
         }
+        let composition = if *op == ast::Binary::Add {
+            match self.solver.resolve_checked(&left.ty, span)? {
+                Ty::Named(ref name, _) if name == "Text" => Some(("Text", 469, "from")),
+                Ty::Named(ref name, _) if name == "Markdown" => Some(("Markdown", 470, "children")),
+                Ty::Named(ref name, _) if name == "Html" => Some(("Html", 90, "children")),
+                Ty::Named(ref name, _) if name == "Ui" => Some(("Ui", 84, "children")),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if let Some((name, code, label)) = composition {
+            let ty = Ty::named(name, vec![]);
+            let flow = sequence(&left.exits, &right.exits);
+            let pieces = Expr {
+                kind: Kind::List(vec![left, right]),
+                ty: Ty::list(ty.clone()),
+                span,
+                exits: flow.clone(),
+            };
+            let joined = self.internal_call(
+                &format!("_collection_{code}"),
+                vec![(label.into(), pieces)],
+                ty.clone(),
+                0,
+            );
+            return self.complete_expression(joined.kind, ty, flow, span, expected);
+        }
         let ty = match op {
             ast::Binary::Add | ast::Binary::Subtract | ast::Binary::Multiply => {
                 self.require_for(

@@ -1642,9 +1642,38 @@ mod abi {
         with(|r| {
             let op = rava_core::CollectionOp::from_code(operation)
                 .map_err(|e| RuntimeError::Verification(Box::new(e)))?;
+            let arguments = [(a, ak), (b, bk), (c, ck), (d, dk)];
+            let arguments = arguments
+                .get(..op.arity())
+                .ok_or(RuntimeError::InvalidKind)?;
+            r.collection(operation, arguments, out)
+        })
+    }
+    /// Five-argument operations keep the earlier four-slot entry compatible.
+    #[unsafe(no_mangle)]
+    pub extern "C-unwind" fn rava_collection5(
+        operation: u32,
+        a: u64,
+        ak: u32,
+        b: u64,
+        bk: u32,
+        c: u64,
+        ck: u32,
+        d: u64,
+        dk: u32,
+        e: u64,
+        ek: u32,
+        out: u32,
+    ) -> u64 {
+        with(|r| {
+            let op = rava_core::CollectionOp::from_code(operation)
+                .map_err(|e| RuntimeError::Verification(Box::new(e)))?;
+            if op.arity() != 5 {
+                return Err(RuntimeError::InvalidKind);
+            }
             r.collection(
                 operation,
-                &[(a, ak), (b, bk), (c, ck), (d, dk)][..op.arity()],
+                &[(a, ak), (b, bk), (c, ck), (d, dk), (e, ek)],
                 out,
             )
         })

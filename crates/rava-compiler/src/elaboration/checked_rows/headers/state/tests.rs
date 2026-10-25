@@ -14,7 +14,7 @@ use rava_source::{
 };
 use std::{mem::size_of, sync::Arc};
 
-const SOURCE: &str = "domain App\npublic type Team with any T has\n  ids of List of T\npublic type Node has\n  next of Option of Node\n  mark of Validated of Int by positive\npublic closed type Stone has\n  id of Int\npublic type Answer is either\n  Yes\n  or No with Int\npublic type ScalarRange has\n  value of Int\nalias Roster to Team of (Int)\nalias Positive to Validated of Int by positive\ndef entries with any T(from team of Team of (T)) ret List of T =\n  return team.ids\npublic noun team names Roster\npublic members values of Roster use entries\nrule positive for Int =\n  it > 0\nlet amount be 7\npublic def answer() ret Int =\n  return amount\n";
+const SOURCE: &str = "domain App\npublic type Team with any T has\n  ids of List of T\npublic type Node has\n  next of Option of Node\n  and mark of Validated of Int by positive\npublic closed type Stone has\n  id of Int\npublic type Answer is either\n  Yes\n  or No with Int\npublic type ScalarRange has\n  value of Int\nalias Roster to Team of (Int)\nalias Positive to Validated of Int by positive\ndef entries with any T(from team of Team of (T)) ret List of T =\n  return team.ids\npublic noun team names Roster\npublic members values of Roster use entries\nrule positive for Int =\n  it > 0\nlet amount be 7\npublic def answer() ret Int =\n  return amount\n";
 
 // This leaf copies the owned record shape before the separately reviewed
 // installer assigns receiving spellings, fresh rigids and bodyless slot ordinals.
@@ -81,14 +81,16 @@ fn records(checker: &Checker<'_>, entries: &[CommonHeaderRef<'_>]) -> ImportedHe
             }),
             SymbolKind::Members => state.members.push(ImportedMembers {
                 original: original(),
-                selector: checker.functions[entry.members.unwrap().function]
-                    .as_ref()
-                    .unwrap()
-                    .source_origin
-                    .as_ref()
-                    .unwrap()
-                    .declaration
-                    .clone(),
+                selector: Some(
+                    checker.functions[entry.members.unwrap().function()]
+                        .as_ref()
+                        .unwrap()
+                        .source_origin
+                        .as_ref()
+                        .unwrap()
+                        .declaration
+                        .clone(),
+                ),
                 checked: entry.members.unwrap().clone(),
             }),
             SymbolKind::Function => {}
@@ -202,9 +204,9 @@ fn owned_records_clone_and_detach_complete_original_checked_values() {
         assert_eq!(state.constant("amount").unwrap().ty, Ty::Int);
         let members = &state.members[0];
         assert!(Arc::ptr_eq(
-            &members.checked.signature.origins,
+            &members.checked.signature().origins,
             &checker.checked_headers.members[&(source.file(), "values".into())]
-                .signature
+                .signature()
                 .origins
         ));
         assert_eq!(
@@ -256,9 +258,9 @@ fn owned_records_clone_and_detach_complete_original_checked_values() {
         assert!(Arc::ptr_eq(
             &attached.imported_headers.members[0]
                 .checked
-                .signature
+                .signature()
                 .origins,
-            &members.checked.signature.origins
+            &members.checked.signature().origins
         ));
     });
 }

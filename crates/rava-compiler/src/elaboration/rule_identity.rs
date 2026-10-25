@@ -286,7 +286,7 @@ impl Checker<'_> {
         start..end
     }
     fn rule_vocabulary(&self, rule: &narrative::RuleInfo, pieces: &mut BTreeSet<String>) {
-        if let ast::RuleBody::Sentence { members, .. } = &rule.declaration.body {
+        if let Some(members) = &rule.members_phrase {
             let noun = self
                 .authored_rule_name(&rule.declaration.name)
                 .split_whitespace()

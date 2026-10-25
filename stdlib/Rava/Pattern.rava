@@ -9,7 +9,7 @@ public type UnsupportedConstruct is either
 
 public type UnsupportedPattern has
   construct of UnsupportedConstruct
-  range of Strings.ScalarRange
+  and range of Strings.ScalarRange
 
 public type PatternPart is either
   Escape
@@ -23,19 +23,19 @@ public type PatternPart is either
 
 public type MalformedPattern has
   part of PatternPart
-  range of Strings.ScalarRange
+  and range of Strings.ScalarRange
 
 public type NestingExceeded has
   maximum of Nat
-  at of Index
+  and at of Index
 
 public type GroupsExceeded has
   maximum of Nat
-  at of Index
+  and at of Index
 
 public type SourceLimit has
   requested of Nat
-  maximum of Nat
+  and maximum of Nat
 
 public type ProgramBound is either
   ProgramBytes
@@ -44,7 +44,7 @@ public type ProgramBound is either
 
 public type BoundExceeded has
   bound of ProgramBound
-  maximum of Nat
+  and maximum of Nat
 
 public type PatternIssue is either
   Unsupported with UnsupportedPattern
@@ -62,13 +62,13 @@ public type ReplacementIssue is either
 
 public type Capture has
   range of Strings.ScalarRange
-  text of String
+  and text of String
 
 public type Match has
   range of Strings.ScalarRange
-  text of String
-  groups of List of (Option of Capture)
-  named of Dictionary of String to (Option of Capture)
+  and text of String
+  and groups of List of (Option of Capture)
+  and named of Dictionary of String to (Option of Capture)
 
 public alias Pattern to KernelPattern
 public alias Replacement to KernelReplacement
@@ -392,7 +392,13 @@ public def has match(in text of String, using pattern of Pattern) ret Bool =
 ##             is absent then
 ##               return false
 ##             is present with found then
-##               return found's text == "é" and found's range == Strings.ScalarRange {start: call index(value: 1), until: call index(value: 2)}
+##               return (
+##                 found's text == "é"
+##                 and found's range == Strings.ScalarRange {
+##                   start: call index(value: 1),
+##                   until: call index(value: 2)
+##                 }
+##               )
 ## ```
 public def first match(
     in text of String,
@@ -460,7 +466,9 @@ public def first match(
 ##     is imperfect with reason then
 ##       return false
 ##     is perfect with pattern then
-##       return (call texts(values: call Patterns.all matches(in: "baab", using: pattern))) == ["", "aa", "", ""]
+##       return (
+##         call texts(values: call Patterns.all matches(in: "baab", using: pattern))
+##       ) == ["", "aa", "", ""]
 ## ```
 public def all matches(in text of String, using pattern of Pattern)
     ret List of Match =
@@ -989,7 +997,9 @@ public def group count(of pattern of Pattern) ret Nat =
 ##     is imperfect with reason then
 ##       return false
 ##     is perfect with pattern then
-##       return (call Patterns.replace each match(in: "aba", using: pattern, with: function bracket)) == "[a]b[a]"
+##       return (
+##         call Patterns.replace each match(in: "aba", using: pattern, with: function bracket)
+##       ) == "[a]b[a]"
 ## ```
 public def replace each match(
     in text of String,

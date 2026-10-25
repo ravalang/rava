@@ -6,7 +6,8 @@ type SessionIssue is either
   InvalidCookie with Http.CookieIssue
   or UnreadableHeader with Http.CookieHeaderIssue
 
-def session header(id of String) ret Outcome of Http.HeaderValue because SessionIssue =
+def session header(id of String)
+    ret Outcome of Http.HeaderValue because SessionIssue =
   when call Http.cookie(name: "session", value: id)
     is imperfect with issue then
       return imperfect with InvalidCookie with issue
@@ -17,7 +18,8 @@ def session header(id of String) ret Outcome of Http.HeaderValue because Session
         is perfect with theme then
           return perfect with call Http.cookie header(from: [session, theme])
 
-def cookie names(in header of Http.HeaderValue) ret Outcome of String because SessionIssue =
+def cookie names(in header of Http.HeaderValue)
+    ret Outcome of String because SessionIssue =
   when call Http.parse cookie header(from: header)
     is imperfect with issue then
       return imperfect with UnreadableHeader with issue
@@ -58,5 +60,11 @@ def main() ret String =
         is imperfect with issue then
           return "unreadable cookie header"
         is perfect with names then
-          let parts be [call Http.header value text(value: header), names, call check value(text: "a b"), call check name(text: "Content-Type"), call check name(text: "Content Type")]
+          let parts be [
+            call Http.header value text(value: header),
+            names,
+            call check value(text: "a b"),
+            call check name(text: "Content-Type"),
+            call check name(text: "Content Type")
+          ]
           return call Strings.join strings(in: parts, separator: " | ")

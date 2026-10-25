@@ -523,6 +523,15 @@ impl<'a> Checker<'a> {
                 result: Some(f.result_span),
                 constraints: f.constraints.iter().map(|c| c.span).collect(),
                 effects: f.effects_span.or(Some(f.result_span)),
+                defaults: f
+                    .parameters
+                    .iter()
+                    .filter_map(|p| {
+                        p.default
+                            .as_ref()
+                            .map(|value| (p.label.clone(), value.clone()))
+                    })
+                    .collect(),
             }),
             parameters,
             result,
@@ -855,6 +864,27 @@ impl<'a> Checker<'a> {
             repeats: Vec::new(),
             fors: Vec::new(),
         };
+        for (label, value) in &sig.origins.defaults {
+            let ty = sig
+                .parameters
+                .iter()
+                .find(|(name, _)| name == label)
+                .unwrap()
+                .1
+                .clone();
+            self.expr_expected(
+                value,
+                &mut ctx,
+                diagnostics::Expectation {
+                    ty,
+                    reason: diagnostics::ExpectationReason::Argument {
+                        function: function.name.clone(),
+                        label: label.clone(),
+                    },
+                    origin: sig.origins.parameters.get(label).copied(),
+                },
+            )?;
+        }
         let params = self.bind_parameters(function, &sig, &mut ctx);
         let (body, exits) = self.statements(&function.statements, &mut ctx)?;
         if exits.contains(&Exit::Local) {
@@ -1108,6 +1138,26 @@ impl<'a> Checker<'a> {
             )?;
             flow = sequence(&flow, &value.exits);
             result.push((a.label.clone(), value));
+        }
+        for (label, ty) in &sig.parameters {
+            if !seen.contains(label)
+                && let Some(default) = sig.origins.defaults.get(label)
+            {
+                let value = self.expr_expected(
+                    default,
+                    ctx,
+                    diagnostics::Expectation {
+                        ty: ty.clone(),
+                        reason: diagnostics::ExpectationReason::Argument {
+                            function: sig.origins.name.clone(),
+                            label: label.clone(),
+                        },
+                        origin: sig.origins.parameters.get(label).copied(),
+                    },
+                )?;
+                seen.insert(label.clone());
+                result.push((label.clone(), value));
+            }
         }
         if let Some((name, _)) = sig
             .parameters

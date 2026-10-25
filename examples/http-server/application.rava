@@ -1,12 +1,16 @@
 domain Application
-import Rava.HttpServer as Server
 import Rava.HttpClient as Client
+import Rava.HttpServer as Server
 
 public type Endpoint is either
   Home
   or Echo
 
-def answer(request request of Server.Request, with routes of Server.RouteTable of (Endpoint)) ret Server.Response =
+def answer(
+    request request of Server.Request,
+    with routes of Server.RouteTable of (Endpoint)
+)
+    ret Server.Response =
   return when call Server.route(of: request, in: routes)
     is imperfect with _ then
       yield call Server.text response(content: "Invalid request", status: 400)
@@ -21,8 +25,15 @@ def answer(request request of Server.Request, with routes of Server.RouteTable o
             is Endpoint.Echo then
               yield call Server.text response(content: request.path, status: 200)
 
-def main(on listener of Server.HttpListener) ret Outcome of Server.ServeReport because Server.ServerIssue requires [Network] =
-  let routes be when call Server.routes(from: [Server.Route {method: Client.Method.Get, path: "/", name: Endpoint.Home}, Server.Route {method: Client.Method.Get, path: "/echo/{name}", name: Endpoint.Echo}])
+def main(on listener of Server.HttpListener)
+    ret Outcome of Server.ServeReport because Server.ServerIssue
+    requires [Network] =
+  let routes be when call Server.routes(
+    from: [
+      Server.Route { method: Client.Method.Get, path: "/", name: Endpoint.Home },
+      Server.Route { method: Client.Method.Get, path: "/echo/{name}", name: Endpoint.Echo }
+    ]
+  )
     is imperfect with issue then
       return imperfect with issue
     is perfect with routes then

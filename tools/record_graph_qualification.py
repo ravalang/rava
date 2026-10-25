@@ -19,7 +19,7 @@ PROFILE_RANK.setdefault(PROFILE, 8)
 
 
 def record(name, fields):
-    return f'type {name} has\n' + ''.join(f'  {field} of {kind}\n' for field,kind in fields)
+    return f'type {name} has\n' + ''.join(f'  {"and " if index else ""}{field} of {kind}\n' for index,(field,kind) in enumerate(fields))
 
 
 def instance(name, fields):

@@ -2,6 +2,23 @@
 use super::*;
 type ParsedEffects = (Vec<String>, Vec<Span>, Option<Span>);
 
+fn constant_default(value: &Expr) -> bool {
+    match &value.kind {
+        ExprKind::Integer(_)
+        | ExprKind::Number(_)
+        | ExprKind::String(_)
+        | ExprKind::Bool(_)
+        | ExprKind::Unit => true,
+        ExprKind::List(items) => items.is_empty(),
+        ExprKind::Constructor(case) => case.payload.is_none(),
+        ExprKind::Narrative(value) => matches!(value.as_ref(), NarrativeExpr::Text(_)),
+        ExprKind::Unary(Unary::Plus | Unary::Negate, value) => {
+            matches!(value.kind, ExprKind::Integer(_) | ExprKind::Number(_))
+        }
+        _ => false,
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TypeApplication {
     pub name: String,
@@ -176,6 +193,21 @@ impl Parser {
             let ty_start = self.current().span;
             let ty = self.ty()?;
             let ty_span = joined(ty_start, self.tokens[self.pos - 1].span);
+            let default = if self.word("default") {
+                self.bump();
+                let value = self.expr(0, 0)?;
+                if !constant_default(&value) {
+                    return Err(self.grammar_at(
+                        diagnostics::Grammar::ConstantDefault,
+                        value.span,
+                        "E_UNSUPPORTED_FEATURE",
+                        "R016",
+                    ));
+                }
+                Some(value)
+            } else {
+                None
+            };
             parameters.push(Parameter {
                 label,
                 name,
@@ -183,6 +215,7 @@ impl Parser {
                 ty_span,
                 span: t.span,
                 name_span,
+                default,
             });
             if parameters.len() > 64 {
                 return Err(self.limit("function parameters", 64, parameters.len()));
@@ -206,6 +239,16 @@ impl Parser {
             return Err(self.limit("function nesting levels", MAX_DEPTH - 1, nesting));
         }
         let parameters = self.parameters()?;
+        if name.is_empty()
+            && let Some(value) = parameters.iter().find_map(|p| p.default.as_ref())
+        {
+            return Err(self.grammar_at(
+                diagnostics::Grammar::NamedDefault,
+                value.span,
+                "E_UNSUPPORTED_FEATURE",
+                "R016",
+            ));
+        }
         self.expect_word("ret")?;
         let result_start = self.current().span;
         let result = self.ty()?;

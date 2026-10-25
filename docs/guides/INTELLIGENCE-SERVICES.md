@@ -58,6 +58,36 @@ OpenAI's duration field describes input audio. WAV and FLAC durations must agree
 
 `summarize text(from: Text, using: TextProvider)` projects structured Text into its plain-text content and language. Double-line-feed boundaries define source units with stable IDs such as `unit:0`. The request supplies those units as user data and asks for the configured language, paragraphs, source references and completion flag. The projection and source-unit convention are included in provenance.
 
+The default request asks for a focused narrative targeting 120 words. To choose detail,
+length or reader focus, admit `Rava.Summary` in `[standard].modules` and import it:
+
+```rava
+import Rava.Summary as Summaries
+
+def summarize notes(from notes of Text, using provider of TextProvider)
+    ret Outcome of Summary because TextServiceIssue requires [Network] =
+  return call Summaries.summarize(
+    from: notes,
+    using: provider,
+    style: SummaryStyle.Detailed,
+    length: SummaryLength.Automatic,
+    focus: "Decisions, owners and unresolved questions"
+  )
+```
+
+Omitting the last three arguments selects `SummaryStyle.Focused`, `SummaryLength.Brief`
+(the 120-word target), and the source's main information. `SummaryLength.Words with 200`
+requests another positive target. `SummaryLength.Automatic` lets the provider choose
+the length. Zero produces `Other` with code `invalid_summary_length` before submission.
+
+Targets guide the provider; returned content stays complete even when longer than
+requested. The configured output-token and response-byte limits still apply.
+Detailed and Automatic can cost more. Each call makes one request, with no automatic
+retry to shorten the response. The style, target, focus digest and complete request
+body digest are recorded in provenance. Coverage policy remains independently
+configured: a complete source-ID list establishes input accounting, while factual
+faithfulness and useful brevity require review against the source.
+
 The OpenAI Responses API request uses the configured model and output-token allowance with a strict JSON schema, `store=false`, synchronous nonstreaming execution and an empty tool list. The adapter validates one assistant message. Refusal returns Refused; unexpected tool output returns UnsupportedFeature. Extra fields, invented or duplicate source references, conflicting language/model metadata and malformed JSON produce typed failures.
 
 Summary coverage records the submitted input identity, returned source-unit references and completion. A complete summary must account for all source units. `summary_policy="complete"` returns an Incomplete value when only part of the input is covered. `allow-partial` permits a completed provider response to return a Summary with `coverage.complete=false`. An API response whose status is incomplete retains usable structured content in Incomplete regardless of that policy.

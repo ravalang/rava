@@ -1,6 +1,6 @@
 type Member has
   id of Int
-  administrator of Bool
+  and administrator of Bool
 
 type Team has
   members of List of Member
@@ -19,4 +19,12 @@ def acceptable(for team of Team) ret Bool =
   return team satisfies valid team
 
 def main() ret Bool =
-  return call acceptable(for: Team { members: [Member { id: 1, administrator: true }, Member { id: 2, administrator: true }, Member { id: 3, administrator: true }] })
+  return call acceptable(
+    for: Team {
+      members: [
+        Member { id: 1, administrator: true },
+        Member { id: 2, administrator: true },
+        Member { id: 3, administrator: true }
+      ]
+    }
+  )

@@ -34,6 +34,8 @@ struct Parameter<'a> {
     label: &'a str,
     #[serde(rename = "type")]
     ty: Type<'a>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    default: Option<super::defaults::Literal<'a>>,
 }
 #[derive(Clone, Copy)]
 enum Shape<'a> {
@@ -126,6 +128,10 @@ impl<'a> Serialize for Row<'a> {
                         view: |p: &'a ast::Parameter| Parameter {
                             label: &p.label,
                             ty: Type(&p.ty),
+                            default: p
+                                .default
+                                .as_ref()
+                                .map(|value| super::defaults::Literal { value, calls: None }),
                         },
                     },
                 )?;
@@ -154,7 +160,10 @@ impl<'a> Serialize for Row<'a> {
                 m.serialize_entry("kind", "members")?;
                 m.serialize_entry("name", &n.name)?;
                 m.serialize_entry("type", &Type(&n.ty))?;
-                m.serialize_entry("function", &n.function)?;
+                match &n.selector {
+                    ast::MembersSelector::Function(name) => m.serialize_entry("function", name)?,
+                    ast::MembersSelector::Field(name) => m.serialize_entry("field", name)?,
+                }
             }
         }
         if let Some(ModuleOrigin::Standard {

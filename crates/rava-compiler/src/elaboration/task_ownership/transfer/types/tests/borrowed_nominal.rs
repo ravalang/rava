@@ -149,7 +149,7 @@ fn borrowed_nominal_recipe_matches_materialized_head_facts_profiles_and_fallback
     });
     for text in [
         EMPTY_COMPONENTS,
-        "domain App\ntype A has\n  b of B\n  cell of Cell of (Int)\ntype B has\n  a of A\npublic def mono() ret Int =\n  return 42\n",
+        "domain App\ntype A has\n  b of B\n  and cell of Cell of (Int)\ntype B has\n  a of A\npublic def mono() ret Int =\n  return 42\n",
     ] {
         local(text, |view, source, retained| {
             let function = function(view, "mono");

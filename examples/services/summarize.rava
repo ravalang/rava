@@ -4,7 +4,9 @@ type SummaryAppIssue is either
   Configuration with InitializationIssue
   or Summarization with TextServiceIssue
 
-def main(using grant of ProviderGrant) ret Outcome of Summary because SummaryAppIssue requires [Network] =
+def main(using grant of ProviderGrant)
+    ret Outcome of Summary because SummaryAppIssue
+    requires [Network] =
   let provider be when call configure text(using: grant)
     is perfect with value then
       yield value

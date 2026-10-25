@@ -3,7 +3,7 @@ use crate::elaboration::checked_rows::{CheckedRowSummary, test_support::*};
 use crate::package::local::all_rows::schedule::RowSchedule;
 use rava_source::package_identity::Digest;
 
-const SOURCE: &str = "domain App\npublic type Team has\n  ids of List of Int\n  private secret of String\npublic type Answer is either\n  Yes\n  or No with Int\nalias Roster to Team\ndef entries(from team of Team) ret List of Int =\n  return team.ids\npublic noun team names Roster\npublic members values of Roster use entries\npublic rule positive for Int =\n  it > 0\nalias Positive to Validated of Int by positive\nlet amount be 7\npublic def answer() ret Int =\n  return amount\n";
+const SOURCE: &str = "domain App\npublic type Team has\n  ids of List of Int\n  and private secret of String\npublic type Answer is either\n  Yes\n  or No with Int\nalias Roster to Team\ndef entries(from team of Team) ret List of Int =\n  return team.ids\npublic noun team names Roster\npublic members values of Roster use entries\npublic rule positive for Int =\n  it > 0\nalias Positive to Validated of Int by positive\nlet amount be 7\npublic def answer() ret Int =\n  return amount\n";
 
 fn with_row(text: &str, f: impl FnOnce(&mut CheckedRowSummary<'_>, &PreparedRow<'_>, &Digest)) {
     let modules = modules(text, text);
@@ -343,6 +343,11 @@ fn exact_header_roots_inherit_their_canonical_admission_and_refuse_equal_copies(
                     .chain(value.constraints.iter().map(|(value, _)| value))
                     .collect(),
                 HeaderKind::Rule(value) => vec![&value.subject],
+                HeaderKind::FieldMembers {
+                    subject,
+                    collection,
+                    ..
+                } => vec![subject, collection],
                 HeaderKind::Members {
                     subject, signature, ..
                 } => [subject]
@@ -460,7 +465,7 @@ fn absent_foreign_or_changed_checked_components_keep_registered_original_failure
 
 #[test]
 fn several_owned_forms_keep_exact_peak_and_repeatable_receipts_with_live_predecessor() {
-    let source = "domain App\npublic type Bundle has\n  first of List of List of String\n  second of Function (from of String) ret (List of Int) requires [State]\n  third of List of String\n";
+    let source = "domain App\npublic type Bundle has\n  first of List of List of String\n  and second of Function (from of String) ret (List of Int) requires [State]\n  and third of List of String\n";
     with_row(source, |summary, prepared, instance| {
         let at = prepared.source.span(0..0).unwrap();
         let inventory = CommonHeaderInventory::new(summary, instance, 4096, at).unwrap();
@@ -547,4 +552,35 @@ fn generic_selector_and_members_phrase_preserve_distinct_checked_signatures() {
         );
         assert!(prepared.source.slice(members.declaration_span()).is_ok());
     });
+}
+
+#[test]
+fn field_members_project_checked_collection_without_a_callable() {
+    with_row(
+        &SOURCE.replace("use entries", "use its ids"),
+        |summary, prepared, instance| {
+            let at = prepared.source.span(0..0).unwrap();
+            let inventory = CommonHeaderInventory::new(summary, instance, 4096, at).unwrap();
+            let projected = inventory
+                .project(key(&inventory, "values"), at, 4096)
+                .unwrap();
+            let HeaderKind::FieldMembers {
+                subject,
+                field,
+                collection,
+            } = projected.kind()
+            else {
+                panic!()
+            };
+            named(subject, "Team");
+            assert_eq!(*field, "ids");
+            named(collection, "List");
+            projected
+                .admitted_type(subject, at, &mut |_| Ok(()))
+                .unwrap();
+            projected
+                .admitted_type(collection, at, &mut |_| Ok(()))
+                .unwrap();
+        },
+    );
 }

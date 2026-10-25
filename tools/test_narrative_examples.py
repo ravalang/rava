@@ -15,10 +15,12 @@ class NarrativeExampleTests(unittest.TestCase):
         manifest=json.loads((ROOT/'examples/native/narrative-examples.json').read_text())
         self.assertEqual(len(manifest),11)
         self.assertEqual(len({item['path'] for item in manifest}),11)
+        parser=check_spec.create_parser()
         for item in manifest:
             source=(ROOT/item['path']).read_bytes()
             with self.subTest(path=item['path']):
-                self.assertEqual(source,cases[item['case']].source)
+                self.assertEqual(check_spec.parse_source(parser,source.decode()),
+                                 check_spec.parse_source(parser,cases[item['case']].source.decode()))
                 self.assertEqual(item['output'],cases[item['case']].output)
                 self.assertEqual(output(source.decode()),item['output'])
 

@@ -259,7 +259,7 @@ fn selected_contract_and_private_layout_edits_invalidate_transitive_importers() 
         CONCEPT_CORE
             .replace("public closed type", "public type")
             .replace("  supports order using function key\n", ""),
-        CONCEPT_CORE.replace("code of Int", "code of Int\n  label of String"),
+        CONCEPT_CORE.replace("code of Int", "code of Int\n  and label of String"),
     ] {
         let f = Fixture::new();
         let mut w = f.workspace();

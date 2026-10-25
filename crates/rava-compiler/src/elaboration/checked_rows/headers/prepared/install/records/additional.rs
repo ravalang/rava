@@ -5,7 +5,7 @@ use crate::elaboration::{
     Requirement, Signature, SignatureOrigins,
     checked_rows::{
         headers::{
-            CheckedMembersHeader, CheckedNoun,
+            CheckedMembersHeader, CheckedMembersSelector, CheckedNoun,
             slots::CallableCandidate,
             state::{
                 ImportedAlias, ImportedConstant, ImportedMembers, ImportedNoun, ImportedOriginal,
@@ -79,7 +79,7 @@ pub(in crate::elaboration::checked_rows::headers::prepared) fn additional(
             HeaderKind::Rule(_) => 1,
             HeaderKind::Constant(_) => 2,
             HeaderKind::Noun(_) => 3,
-            HeaderKind::Members { .. } => 4,
+            HeaderKind::Members { .. } | HeaderKind::FieldMembers { .. } => 4,
             _ => continue,
         };
         counts[index] += 1;
@@ -137,6 +137,27 @@ pub(in crate::elaboration::checked_rows::headers::prepared) fn additional(
                     declaration_span: at,
                 },
             }),
+            HeaderKind::FieldMembers {
+                subject,
+                field,
+                collection,
+            } => {
+                members.push(ImportedMembers {
+                    original: original(row, budget, work)?,
+                    selector: None,
+                    checked: CheckedMembersHeader {
+                        subject: rebind(subject, row, identities, context, at, budget, work)?,
+                        selector: CheckedMembersSelector::Field {
+                            name: text(field, budget, work)?,
+                            collection: rebind(
+                                collection, row, identities, context, at, budget, work,
+                            )?,
+                        },
+                        name_span: row.header.name_span(),
+                        declaration_span: at,
+                    },
+                });
+            }
             HeaderKind::Members {
                 subject, selector, ..
             } => {
@@ -170,11 +191,13 @@ pub(in crate::elaboration::checked_rows::headers::prepared) fn additional(
                 )?;
                 members.push(ImportedMembers {
                     original: original(row, budget, work)?,
-                    selector: key(selector, budget, work)?,
+                    selector: Some(key(selector, budget, work)?),
                     checked: CheckedMembersHeader {
                         subject: rebind(subject, row, identities, context, at, budget, work)?,
-                        function: ordinal,
-                        signature: checked,
+                        selector: CheckedMembersSelector::Function {
+                            function: ordinal,
+                            signature: checked,
+                        },
                         name_span: row.header.name_span(),
                         declaration_span: at,
                     },

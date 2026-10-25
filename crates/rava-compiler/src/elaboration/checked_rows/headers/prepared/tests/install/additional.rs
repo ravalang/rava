@@ -16,7 +16,7 @@ use crate::elaboration::checked_rows::{
 const RECORD_SOURCE: &str = r#"domain Child
 public type Node has
   next of Option of Node
-  checked of Validated of Int by positive
+  and checked of Validated of Int by positive
 public type Team with any T has
   ids of List of T
 public alias Roster to Team of (Int)
@@ -256,15 +256,15 @@ fn complete_local_records_preserve_alias_rule_and_specialized_vocabulary_meaning
         }
         for member in &owned.members {
             original(&member.original, &identities, imports);
-            assert_eq!(&member.selector, selector.header.key());
-            assert_eq!(member.checked.function, ordinal);
+            assert_eq!(member.selector.as_ref(), Some(selector.header.key()));
+            assert_eq!(member.checked.function(), ordinal);
             assert_eq!(member.checked.subject, expected_subject);
             assert_eq!(member.checked.name_span, member.original.name_span);
             assert_eq!(
                 member.checked.declaration_span,
                 member.original.declaration_span
             );
-            let specialized = &member.checked.signature;
+            let specialized = &member.checked.signature();
             assert!(specialized.rigids.is_empty() && specialized.generic_names.is_empty());
             assert_eq!(
                 specialized.parameters,
@@ -282,11 +282,11 @@ fn complete_local_records_preserve_alias_rule_and_specialized_vocabulary_meaning
             )];
             assert!(Arc::ptr_eq(
                 &specialized.origins,
-                &checked.signature.origins
+                &checked.signature().origins
             ));
             assert_eq!(
                 specialized.constraints.len(),
-                checked.signature.constraints.len()
+                checked.signature().constraints.len()
             );
         }
         assert!(

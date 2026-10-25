@@ -142,7 +142,7 @@ fn generators_have_no_equality_and_no_project_stand_in() {
     fixture.refused("equality", &seeded("generator == generator"), "Generator");
     fixture.refused(
         "stand-in",
-        "domain App\nimport Rava.Random as Random\ntype Generator has\n  seed of Bytes\n  position of Nat\ndef main() ret Bool =\n  let fake be Generator {seed: call encode utf8(from: \"rava random seed example 32bytes\"), position: 0}\n  return when call Random.generate bytes(count: 1, using: fake)\n    is perfect with _ then\n      yield true\n    is imperfect with _ then\n      yield false\n",
+        "domain App\nimport Rava.Random as Random\ntype Generator has\n  seed of Bytes\n  and position of Nat\ndef main() ret Bool =\n  let fake be Generator {seed: call encode utf8(from: \"rava random seed example 32bytes\"), position: 0}\n  return when call Random.generate bytes(count: 1, using: fake)\n    is perfect with _ then\n      yield true\n    is imperfect with _ then\n      yield false\n",
         "Generator",
     );
 }

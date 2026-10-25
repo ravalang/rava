@@ -301,6 +301,7 @@ fn emit_for_entry(
     ir.push_str("declare void @rava_variant_schema_begin(i32, i32)\ndeclare void @rava_variant_schema_name(i32, i32, i32)\ndeclare void @rava_variant_schema_case(i32, i32, i32)\ndeclare i64 @rava_variant_new(i32, i32, i64, i32)\ndeclare i64 @rava_variant_is(i64, i32, i32)\ndeclare i64 @rava_variant_payload(i64, i32, i32, i32)\ndeclare i32 @rava_variant_compare(i64, i64)\n");
     ir.push_str("declare void @rava_semantic_work_begin_v1()\ndeclare void @rava_semantic_work_tick_v1()\ndeclare void @rava_semantic_work_end_v1()\n");
     ir.push_str("declare i64 @rava_collection(i32, i64, i32, i64, i32, i64, i32, i64, i32, i32)\n");
+    ir.push_str("declare i64 @rava_collection5(i32, i64, i32, i64, i32, i64, i32, i64, i32, i64, i32, i32)\n");
     ir.push_str("declare void @rava_type_nominal(i32, ptr, i64)\ndeclare void @rava_type_form(i32, ptr, i64, i32)\ndeclare void @rava_type_rule(ptr, i64)\ndeclare void @rava_type_role(i32, i32)\ndeclare void @rava_type_label(i32, i32)\ndeclare i64 @rava_exact_divide(i64, i64, i32)\ndeclare void @rava_invalid_function() noreturn\n");
     ir.push_str("declare void @rava_task_poll()\ndeclare void @rava_task_stack_check(i64)\ndeclare i64 @rava_tasks(ptr, i64, i32, i64, i32, i64, i32, i32, i32, i32)\n");
     for metadata in program.metadata() {
@@ -809,7 +810,12 @@ fn emit_function(
                     arguments,
                 } => {
                     let mut args = vec![format!("i32 {}", *operation as u32)];
-                    for i in 0..4 {
+                    let (entry, slots) = if arguments.len() == 5 {
+                        ("rava_collection5", 5)
+                    } else {
+                        ("rava_collection", 4)
+                    };
+                    for i in 0..slots {
                         if let Some(value) = arguments.get(i) {
                             args.push(format!(
                                 "i64 %r{}, i32 {}",
@@ -821,12 +827,8 @@ fn emit_function(
                         }
                     }
                     args.push(format!("i32 {}", kind(f.registers[r].ty)));
-                    writeln!(
-                        ir,
-                        "  %r{r} = call i64 @rava_collection({})",
-                        args.join(", ")
-                    )
-                    .expect("String write");
+                    writeln!(ir, "  %r{r} = call i64 @{entry}({})", args.join(", "))
+                        .expect("String write");
                 }
                 Operation::Adapter {
                     adapter,

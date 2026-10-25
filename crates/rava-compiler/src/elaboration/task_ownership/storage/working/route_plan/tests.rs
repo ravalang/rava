@@ -21,7 +21,7 @@ fn source() -> SourceSnapshot {
             "routes-ação.rava",
             concat!(
                 "# pré😸\r\n",
-                "type Routes has\r\n  first of Int\r\n  second of Int\r\n",
+                "type Routes has\r\n  first of Int\r\n  and second of Int\r\n",
                 "def main(initial of Routes) ret Int =\r\n",
                 "  return repeat with state be initial\r\n",
                 "    when 0\r\n      is 1 then\r\n",

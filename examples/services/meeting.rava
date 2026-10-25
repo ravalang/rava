@@ -2,8 +2,8 @@ domain MeetingExample
 
 type UnsavedReport has
   transcript of Transcript
-  summary of Summary
-  issue of FileWriteIssue
+  and summary of Summary
+  and issue of FileWriteIssue
 
 type MeetingIssue is either
   TranscriptionProblem with SpeechIssue
@@ -12,10 +12,18 @@ type MeetingIssue is either
 
 type MeetingReport has
   transcript of Transcript
-  summary of Summary
-  saved of WriteReceipt
+  and summary of Summary
+  and saved of WriteReceipt
 
-def prepare meeting report(from audio of Audio, using speech of SpeechProvider, through language of TextProvider, to destination of RelativePath, via files of FileWrite) ret Outcome of MeetingReport because MeetingIssue requires [Network, FileWrite] =
+def prepare meeting report(
+    from audio of Audio,
+    using speech of SpeechProvider,
+    through language of TextProvider,
+    to destination of RelativePath,
+    via files of FileWrite
+)
+    ret Outcome of MeetingReport because MeetingIssue
+    requires [Network, FileWrite] =
   let transcript be when call transcribe audio(from: audio, using: speech)
     is perfect with value then
       yield value
@@ -31,7 +39,11 @@ def prepare meeting report(from audio of Audio, using speech of SpeechProvider, 
     is perfect with saved then
       yield saved
     is imperfect with reason then
-      return imperfect with NotSaved with UnsavedReport { transcript: transcript, summary: summary, issue: reason }
+      return imperfect with NotSaved with UnsavedReport {
+        transcript: transcript,
+        summary: summary,
+        issue: reason
+      }
   return perfect with MeetingReport { transcript: transcript, summary: summary, saved: receipt }
 
 type ReportAppIssue is either
@@ -42,7 +54,14 @@ type ReportAppIssue is either
   or Media with AudioIssue
   or Preparation with MeetingIssue
 
-def main(input reader of FileRead, speech speech_grant of ProviderGrant, language text_grant of ProviderGrant, output writer of FileWrite) ret Outcome of MeetingReport because ReportAppIssue requires [FileRead, FileWrite, Network] =
+def main(
+    input reader of FileRead,
+    speech speech_grant of ProviderGrant,
+    language text_grant of ProviderGrant,
+    output writer of FileWrite
+)
+    ret Outcome of MeetingReport because ReportAppIssue
+    requires [FileRead, FileWrite, Network] =
   let speech be when call configure speech(using: speech_grant)
     is perfect with value then
       yield value
@@ -73,7 +92,13 @@ def main(input reader of FileRead, speech speech_grant of ProviderGrant, languag
       yield value
     is imperfect with issue then
       return imperfect with ReportAppIssue.Media with issue
-  return when call prepare meeting report(from: audio, using: speech, through: language, to: destination, via: writer)
+  return when call prepare meeting report(
+    from: audio,
+    using: speech,
+    through: language,
+    to: destination,
+    via: writer
+  )
     is perfect with value then
       yield perfect with value
     is imperfect with issue then

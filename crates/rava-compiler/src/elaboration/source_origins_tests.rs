@@ -442,7 +442,7 @@ fn unavailable_generic_key_keeps_storage_without_specializing_its_body() {
 fn original_member_access_and_variant_case_spans_survive_normalization() {
     use rava_core::concepts::{MemberAccess, SourceRepresentation};
     let (prepared, source, _) = prepare(
-        "public type Account has\n  name of String\n  private secret of Int\nclosed type Status is either\n  Active with Account\n  or Idle\ndef main() ret String =\n  let account be Account {name: \"Ana\", secret: 7}\n  let status be Status.Active with account\n  return when status\n    is Status.Active with value then\n      yield value.name\n    is Status.Idle then\n      yield \"idle\"\n",
+        "public type Account has\n  name of String\n  and private secret of Int\nclosed type Status is either\n  Active with Account\n  or Idle\ndef main() ret String =\n  let account be Account {name: \"Ana\", secret: 7}\n  let status be Status.Active with account\n  return when status\n    is Status.Active with value then\n      yield value.name\n    is Status.Idle then\n      yield \"idle\"\n",
     );
     let account = prepared
         .source_concepts

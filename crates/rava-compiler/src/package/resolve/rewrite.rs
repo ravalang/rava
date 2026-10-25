@@ -133,7 +133,9 @@ pub(super) fn append(
     }
     for member in &mut m.members {
         r.ty(&mut member.ty, &empty)?;
-        member.function = r.resolve(&member.function, "value", member.span)?;
+        if let ast::MembersSelector::Function(function) = &mut member.selector {
+            *function = r.resolve(function, "value", member.selector_span)?;
+        }
     }
     for rule in &mut m.rules {
         rule.name = r.qualify(&rule.name, "rule")?;

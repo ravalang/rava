@@ -11,12 +11,21 @@ def split once(from line of String) ret Option of (Pair of String and String) =
           return absent
         is present with range then
           let length be call Strings.scalar count(of: line)
-          let head be call Strings.slice scalars(from: line, range: Strings.ScalarRange { start: call index(value: 0), until: range's start })
+          let head be call Strings.slice scalars(
+            from: line,
+            range: Strings.ScalarRange { start: call index(value: 0), until: range's start }
+          )
           when head
             is imperfect with issue then
               return absent
             is perfect with name then
-              let tail be call Strings.slice scalars(from: line, range: Strings.ScalarRange { start: range's until, until: call index(value: length) })
+              let tail be call Strings.slice scalars(
+                from: line,
+                range: Strings.ScalarRange {
+                  start: range's until,
+                  until: call index(value: length)
+                }
+              )
               when tail
                 is imperfect with issue then
                   return absent

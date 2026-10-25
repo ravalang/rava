@@ -104,6 +104,36 @@ pub(super) fn selector(
     p.finish(d.explained(e))
 }
 
+pub(super) fn field_selector(
+    presentation: presentation::Context<'_>,
+    name: &str,
+    ty: &Ty,
+    required: &str,
+    span: Span,
+) -> Diagnostic {
+    let p = rendered!(Presentation::prepare(presentation, span, &[ty], &[]));
+    let mut explanation = Explanation::new(Reason::VocabularySelector);
+    explanation.fact(FactValue::ActualType(rendered!(p.ty(ty))), Some(span));
+    explanation.fact(
+        FactValue::Requirement {
+            rule: "R033".into(),
+            detail: required.into(),
+        },
+        Some(span),
+    );
+    let mut d = issue(
+        "E_TYPE",
+        "R033",
+        rendered!(p.text(format_args!(
+            "`its {name}` needs {required}; this is {}.",
+            rendered!(p.ty(ty))
+        ))),
+        span,
+    );
+    d.notes.push("Use a direct List or Set field of an ordinary record, or select the collection with a pure function.".into());
+    p.finish(d.explained(explanation))
+}
+
 pub(super) fn sentence_name(name: &str, span: Span) -> Diagnostic {
     let mut e = Explanation::new(Reason::SentenceQualifier);
     e.fact(

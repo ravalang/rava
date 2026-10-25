@@ -22,12 +22,14 @@ constraints: "where" constraint ("and" constraint)*
 constraint: TYPE_NAME "supports" ("equality" | "order")
 definition: "def" definition_phrase generics? "(" params? ")" "ret" type effects? constraints? "=" suite
 params: param ("," param)* [","]
-param: label NAME? "of" type
+param: label NAME? "of" type ("default" default_value)?
+?default_value: INT | NUMBER | STRING | TEXT | "true" | "false" | "(" ")"
+              | ("+" | "-") (INT | NUMBER) | "absent" | "[" "]" | capital_path
 label: NAME | "in" | "from" | "for" | "with" | "to" | "on" | "at" | "using" | "where" | "of" | "by"
 effects: "requires" "[" [TYPE_NAME ("," TYPE_NAME)*] "]"
-record_decl: "type" TYPE_NAME generics? "has" _NL _INDENT field_decl+ _DEDENT
+record_decl: "type" TYPE_NAME generics? "has" _NL _INDENT field_decl ("and" field_decl)* _DEDENT
 field_decl: NAME "of" type _NL | PRIVATE_MODIFIER NAME "of" type _NL
-closed_record_decl: "closed" "type" TYPE_NAME generics? "has" _NL _INDENT closed_field_decl+ comparison_clause* _DEDENT
+closed_record_decl: "closed" "type" TYPE_NAME generics? "has" _NL _INDENT closed_field_decl ("and" closed_field_decl)* comparison_clause* _DEDENT
 closed_field_decl: NAME "of" type _NL
 closed_variant_decl: "closed" "type" TYPE_NAME generics? "is" "either" _NL _INDENT variant_field ("or" variant_field)* comparison_clause* _DEDENT
 comparison_clause: COMPARISON_SUPPORTS ("equality" | "order") "using" "function" comparison_key _NL
@@ -41,7 +43,7 @@ variant_decl: "type" TYPE_NAME generics? "is" "either" _NL _INDENT variant_field
 variant_field: TYPE_NAME ["with" type] _NL
 alias_decl: "alias" TYPE_NAME "to" type _NL
 noun_decl: "noun" NAME "names" type _NL
-members_decl: "members" phrase "of" type "use" qualified_name _NL
+members_decl: "members" phrase "of" type "use" (qualified_name | "its" NAME) _NL
 rule_decl: "rule" phrase "for" type "=" _NL _INDENT inline_expr _NL _DEDENT
 sentence_rule: ("A" | "An") phrase "must" "have" sentence_bound phrase _NL
 sentence_bound: count_bound count_atom | count_bound PERCENT | "only" | "no"
@@ -192,7 +194,7 @@ QMARK_OTHERWISE.5: /\?[ \t]+otherwise\b/
 TEXT.4: /text"""[ \t]*(?:#[^\n]*)?\r?\n(?:(?:[^"\\\n]|\\.|"(?!""))*\r?\n)*[ ]*"""/ | /text"(?:[^"\\\n]|\\.)*"/
 TEMPLATE.5: /(?:json|html|markdown|jsx)"""(?s:.*?)"""/
 // A multi-line literal (R012): `"""`, a line break, its lines, and `"""` alone on the last line.
-STRING: /"""[ \t]*(?:#[^\n]*)?\r?\n(?:(?:[^"\\\n]|\\.|"(?!""))*\r?\n)*[ ]*"""/ | /"(?:[^"\\\n]|\\.)*"/
+STRING: /(?:literal)?"""[ \t]*(?:#[^\n]*)?\r?\n(?:(?:[^"\\\n]|\\.|"(?!""))*\r?\n)*[ ]*"""/ | /(?:literal)?"(?:[^"\\\n]|\\.)*"/
 QUOTED_NAME: /`[a-z_][a-zA-Z0-9_]*(?: +[a-z_][a-zA-Z0-9_]*)*`/
 NAME: /[a-z_][a-zA-Z0-9_]*/
 TYPE_PATH.2: /[A-Z][a-zA-Z0-9_]*(?:\.[A-Z][a-zA-Z0-9_]*)+/

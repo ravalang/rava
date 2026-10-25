@@ -112,6 +112,8 @@ struct Parameter<'a> {
     label: &'a str,
     #[serde(rename = "type")]
     ty: Type<'a>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    default: Option<super::defaults::Literal<'a>>,
 }
 #[derive(Serialize)]
 struct Field<'a> {
@@ -159,6 +161,7 @@ impl<'a> Serialize for Type<'a> {
                         view: |(label, ty): &'a (String, ast::Type)| Parameter {
                             label,
                             ty: child(ty),
+                            default: None,
                         },
                     },
                 )?;
@@ -188,7 +191,7 @@ pub(super) enum Shape<'a> {
     Noun(&'a ast::NounDeclaration),
     Members {
         declaration: &'a ast::MembersDeclaration,
-        function: &'a SymbolKey,
+        function: Option<&'a SymbolKey>,
     },
 }
 #[derive(Clone, Copy)]
@@ -356,6 +359,10 @@ impl<'a> Serialize for ShapeView<'a> {
                         view: |p: &'a ast::Parameter| Parameter {
                             label: &p.label,
                             ty: ty(&p.ty, &f.generics),
+                            default: p.default.as_ref().map(|value| super::defaults::Literal {
+                                value,
+                                calls: Some(row.calls),
+                            }),
                         },
                     },
                 )?;
@@ -385,7 +392,12 @@ impl<'a> Serialize for ShapeView<'a> {
                 map.serialize_entry("kind", "members")?;
                 map.serialize_entry("name", &m.name)?;
                 map.serialize_entry("type", &ty(&m.ty, &[]))?;
-                map.serialize_entry("function", function)?;
+                match &m.selector {
+                    ast::MembersSelector::Function(_) => {
+                        map.serialize_entry("function", &function)?
+                    }
+                    ast::MembersSelector::Field(name) => map.serialize_entry("field", name)?,
+                }
             }
         }
         if let Some(ModuleOrigin::Standard {

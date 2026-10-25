@@ -1,6 +1,10 @@
 domain TaskExample
 
-def main(using workers of TaskAuthority) ret Bool requires [FileRead, FileWrite, Network, Clock, Random, Console, State, Task] =
+def main(using workers of TaskAuthority)
+    ret Bool
+    requires [
+      FileRead, FileWrite, Network, Clock, Random, Console, State, Task
+    ] =
   let first be function() ret Outcome of Int because String =
     return perfect with 21
   let second be function() ret Outcome of Int because String =

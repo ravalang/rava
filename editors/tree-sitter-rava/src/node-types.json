@@ -252,6 +252,22 @@
     "fields": {}
   },
   {
+    "type": "comparison_clause",
+    "named": true,
+    "fields": {
+      "key": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "qualified_name",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "comparison_expression",
     "named": true,
     "fields": {},
@@ -1265,9 +1281,19 @@
     "type": "members_declaration",
     "named": true,
     "fields": {
+      "field": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
       "function": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "qualified_name",
@@ -1507,6 +1533,16 @@
     "type": "parameter",
     "named": true,
     "fields": {
+      "default": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "expression",
+            "named": true
+          }
+        ]
+      },
       "label": {
         "multiple": false,
         "required": true,
@@ -1993,6 +2029,10 @@
       "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "comparison_clause",
+          "named": true
+        },
         {
           "type": "field_declaration",
           "named": true
@@ -2754,6 +2794,10 @@
     "named": false
   },
   {
+    "type": "closed",
+    "named": false
+  },
+  {
     "type": "comment",
     "named": true,
     "extra": true
@@ -2764,6 +2808,10 @@
   },
   {
     "type": "def",
+    "named": false
+  },
+  {
+    "type": "default",
     "named": false
   },
   {
@@ -3056,6 +3104,10 @@
   },
   {
     "type": "present",
+    "named": false
+  },
+  {
+    "type": "private",
     "named": false
   },
   {

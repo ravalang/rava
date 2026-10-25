@@ -3,13 +3,14 @@ import Rava.String as Strings
 
 type Setting has
   name of String
-  value of Int
+  and value of Int
 
 type SettingIssue is either
   MissingSeparator
   or InvalidValue with Strings.IntegerParseIssue
 
-def parse setting(item line of String) ret Outcome of Setting because SettingIssue =
+def parse setting(item line of String)
+    ret Outcome of Setting because SettingIssue =
   when call Strings.split string once(of: line, separator: "=")
     is absent then
       return imperfect with MissingSeparator

@@ -20,10 +20,10 @@ public def card(properties of CardProperties, children of List of Ui) ret Ui =
 
 type Bundle has
   data of Json
-  prose of Text
-  markup of Html
-  notes of Markdown
-  view of Ui
+  and prose of Text
+  and markup of Html
+  and notes of Markdown
+  and view of Ui
 
 def make bundle(title of String) ret Outcome of Bundle because String =
   let prose be when call make text(
@@ -98,7 +98,7 @@ def make_cases():
     target='let destination be when call path(value:"report.html")\n  is perfect with value then\n    yield value\n  is imperfect with issue then\n    return false\n'
     digest=hashlib.sha256(VIEW.encode()).hexdigest()
     add('durable_document_from_worker',PACKET+target+'let job be function() ret Outcome of WriteReceipt because FileWriteIssue requires [FileWrite] =\n  let content be call encode utf8(from:call render ui(value:packet.view))\n  return call save file(content:content, to:destination, using:writer)\n'+first('call run tasks(in:[job], maximum:1, using:workers)','value.atomic and value.persistence is Persistence.Durable and value.content_hash is '+lit(digest)),outputs={'report.html':VIEW.encode().hex()})
-    pending='type Pending has\n  bundle of Bundle\n  issue of FileWriteIssue\n'
+    pending='type Pending has\n  bundle of Bundle\n  and issue of FileWriteIssue\n'
     add('save_collision_preserves_document',PACKET+target+'let job be function() ret Outcome of WriteReceipt because Pending requires [FileWrite] =\n  let bytes be call encode utf8(from:call render ui(value:packet.view))\n  return when call save file(content:bytes, to:destination, using:writer)\n    is perfect with receipt then\n      yield perfect with receipt\n    is imperfect with issue then\n      yield imperfect with Pending { bundle:packet, issue:issue }\n'+first('call run tasks(in:[job], maximum:1, using:workers)','false','issue.issue is FileWriteIssue.AlreadyExists and call verify bundle(value:issue.bundle)'),extra=pending,existing={'report.html':b'original report\n'.hex()},outputs={'report.html':b'original report\n'.hex()})
     add('stopped_batch_keeps_late_effect_unstarted',PACKET+target+'let ready be function() ret Outcome of Bundle because String =\n  return perfect with packet\nlet stop be function() ret Outcome of Bundle because String =\n  return imperfect with "review"\nlet late be function() ret Outcome of Bundle because String requires [FileWrite] =\n  return when call save file(content:call encode utf8(from:"unexpected"), to:destination, using:writer)\n    is perfect with receipt then\n      yield perfect with packet\n    is imperfect with issue then\n      yield imperfect with "write"\nlet report be call run until imperfect(in:[ready,stop,late], maximum:1, using:workers)\nreturn when report.state\n  is TaskStop.Imperfect with stop_index then\n    yield stop_index is call index(value:1) and report.progress.total is 3 and call size(of:report.progress.settled) is 2 and report.progress.unstarted is [call index(value:2)] and call size(of:report.progress.interrupted) is 0\n  otherwise\n    yield false',maximum=1)
     json_in=b'{"z":1.000,"a":[9007199254740993,2]}'

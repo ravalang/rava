@@ -1,0 +1,4 @@
+def main() ret List of String =
+  let name be "Ana"
+  let count be 3
+  return ["Hello, " + name + ".", "${name} ordered ${count} coffees."]

@@ -217,6 +217,7 @@ struct Signature {
 struct SignatureOrigins {
     name: String,
     parameters: BTreeMap<String, Span>,
+    defaults: BTreeMap<String, ast::Expr>,
     result: Option<Span>,
     constraints: Vec<Span>,
     effects: Option<Span>,
@@ -1059,7 +1060,7 @@ fn needs_elaboration(module: &ast::Module) -> bool {
             !f.generics.is_empty()
                 || !f.constraints.is_empty()
                 || ty(&f.result)
-                || f.parameters.iter().any(|p| ty(&p.ty))
+                || f.parameters.iter().any(|p| ty(&p.ty) || p.default.is_some())
                 || f.statements.iter().any(statement)
         })
 }

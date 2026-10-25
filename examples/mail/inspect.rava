@@ -1,10 +1,14 @@
 def main() ret Outcome of String because MailIssue =
   let person be call recipient(from: "Lina@EXAMPLE.TEST")?
   let document be call make email(
-    subject: "Report", body: text"Ready for review.",
-    html: absent, attachments: []
+    subject: "Report",
+    body: text"Ready for review.",
+    html: absent,
+    attachments: []
   )?
   let address be call recipient address(from: person)
   let subject be call email subject(from: document)
   let body be call plain text(from: call email text(from: document))
-  return perfect with call render json(value: json"""{"to": ${address}, "subject": ${subject}, "body": ${body}}""")
+  return perfect with call render json(
+    value: json"""{"to": ${address}, "subject": ${subject}, "body": ${body}}"""
+  )

@@ -454,7 +454,7 @@ impl<'a, 'm> Walk<'a, 'm> {
         rule: &narrative::RuleInfo,
     ) -> Result<(), Diagnostic> {
         use crate::package::local::LinkedSymbols;
-        if let ast::RuleBody::Sentence { members, .. } = &rule.declaration.body {
+        if let Some(members) = &rule.members_phrase {
             let workspace = LinkedSymbols::query_work_metadata_bytes()
                 + size_of::<std::str::SplitWhitespace<'_>>()
                 + 10 * size_of::<usize>();

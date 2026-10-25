@@ -22,7 +22,8 @@ const CAPTIONS: { [status: string]: string } = {
 };
 
 function caption(status: string, source: string | null, packageFiles: string[] | undefined): string {
-  const parts = [`<span>${CAPTIONS[status]}${status === 'illustrative' ? '' : ` on release ${escapeHtml(exampleRelease)}`}</span>`];
+  const build = process.env.RAVA_SITE_PREVIEW === '1' ? 'development build based on' : 'release';
+  const parts = [`<span>${CAPTIONS[status]}${status === 'illustrative' ? '' : ` on ${build} ${escapeHtml(exampleRelease)}`}</span>`];
   if (source) parts.push(`<span><code>${escapeHtml(source)}</code></span>`);
   const others = (packageFiles ?? []).filter((file) => file !== source);
   if (others.length) parts.push(`<span>in one package with ${others.map((file) => `<code>${escapeHtml(file)}</code>`).join(', ')}</span>`);
@@ -32,6 +33,12 @@ function caption(status: string, source: string | null, packageFiles: string[] |
 function exampleFigure(key: string, language: string, code: string): string {
   const result = example(key);
   let out = `<figure class="example">${caption(result.status, result.source, result.package)}<pre><code class="language-${language}">${highlight(language, code)}</code></pre>`;
+  if (result.kind === 'file' && result.source?.endsWith('/rava.toml')) {
+    for (const file of result.package ?? []) {
+      const source = resolveRepoPath(result.source, file);
+      out += `<div class="example-caption"><code>${escapeHtml(file)}</code></div><pre><code class="language-rava">${highlight('rava', readRepo(source))}</code></pre>`;
+    }
+  }
   if (result.status === 'run' && result.stdout !== undefined && result.stdout.trim() !== '') {
     out += `<div class="example-output" role="note" aria-label="Output">${escapeHtml(result.stdout.replace(/\n$/, ''))}</div>`;
   }

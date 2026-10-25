@@ -280,7 +280,7 @@ fn every_bundled_module_documents_and_exports_its_metadata() {
         .iter()
         .map(|row| row["domain"].as_str().unwrap().to_owned())
         .collect::<Vec<_>>();
-    assert_eq!(modules.len(), 28);
+    assert_eq!(modules.len(), 29);
     for module in modules {
         let fixture = Fixture::new(
             "0.0.2",

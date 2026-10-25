@@ -2,16 +2,16 @@ domain Rava.Bytes
 
 public type ByteRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type ReversedByteRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type OutsideByteRange has
   start of Index
-  until of Index
-  length of Nat
+  and until of Index
+  and length of Nat
 
 public type ByteRangeIssue is either
   ReversedRange with ReversedByteRange
@@ -19,14 +19,14 @@ public type ByteRangeIssue is either
 
 public type OutsideByteSearch has
   start of Index
-  length of Nat
+  and length of Nat
 
 public type ByteSearchIssue is either
   SearchStartOutsideBytes with OutsideByteSearch
 
 public type InvalidByteValue has
   at of Index
-  value of Nat
+  and value of Nat
 
 public type ByteValueIssue is either
   OutOfRange with InvalidByteValue
@@ -36,13 +36,13 @@ public type Utf8Decoder has
 
 public type DecodedChunk has
   decoded of String
-  decoder of Utf8Decoder
+  and decoder of Utf8Decoder
 
 public type MalformedUtf8Chunk has
   decoded of String
-  at of Index
-  invalid of Nat
-  pending of Nat
+  and at of Index
+  and invalid of Nat
+  and pending of Nat
 
 public type Utf8ChunkIssue is either
   MalformedUtf8 with MalformedUtf8Chunk
@@ -140,7 +140,9 @@ public def byte count(of value of Bytes) ret Nat =
 ## import Rava.Bytes as Bytes
 ##
 ## def main() ret Bool =
-##   return (call Bytes.byte at(in: call encode utf8(from: "A"), at: call index(value: 0))) == (present with 65)
+##   return (
+##     call Bytes.byte at(in: call encode utf8(from: "A"), at: call index(value: 0))
+##   ) == (present with 65)
 ## ```
 public def byte at(in value of Bytes, at index of Index) ret Option of Nat =
   return call _rava_bytes_byte_at(in: value, at: index)
@@ -188,7 +190,10 @@ public def byte at(in value of Bytes, at index of Index) ret Option of Nat =
 ## import Rava.Bytes as Bytes
 ##
 ## def main() ret Bool =
-##   return when call Bytes.slice bytes(from: call encode utf8(from: "hello"), range: Bytes.ByteRange {start: call index(value: 1), until: call index(value: 3)})
+##   return when call Bytes.slice bytes(
+##     from: call encode utf8(from: "hello"),
+##     range: Bytes.ByteRange { start: call index(value: 1), until: call index(value: 3) }
+##   )
 ##     is perfect with part then
 ##       yield part == call encode utf8(from: "el")
 ##     is imperfect with _ then
@@ -339,7 +344,12 @@ public def byte list(of value of Bytes) ret List of Nat =
 ## import Rava.Bytes as Bytes
 ##
 ## def main() ret Bool =
-##   return (call Bytes.concatenate bytes(left: call encode utf8(from: "ab"), right: call encode utf8(from: "c"))) == (call encode utf8(from: "abc"))
+##   return (
+##     call Bytes.concatenate bytes(
+##       left: call encode utf8(from: "ab"),
+##       right: call encode utf8(from: "c")
+##     )
+##   ) == (call encode utf8(from: "abc"))
 ## ```
 public def concatenate bytes(left of Bytes, right of Bytes) ret Bytes =
   return call _rava_bytes_concatenate_bytes(left: left, right: right)
@@ -388,7 +398,18 @@ public def concatenate bytes(left of Bytes, right of Bytes) ret Bytes =
 ## import Rava.Bytes as Bytes
 ##
 ## def main() ret Bool =
-##   return (call Bytes.find bytes(in: call encode utf8(from: "banana"), matching: call encode utf8(from: "ana"), starting: call index(value: 0))) == (perfect with present with Bytes.ByteRange {start: call index(value: 1), until: call index(value: 4)})
+##   return (
+##     call Bytes.find bytes(
+##       in: call encode utf8(from: "banana"),
+##       matching: call encode utf8(from: "ana"),
+##       starting: call index(value: 0)
+##     )
+##   ) == (
+##     perfect with present with Bytes.ByteRange {
+##       start: call index(value: 1),
+##       until: call index(value: 4)
+##     }
+##   )
 ## ```
 public def find bytes(
     in value of Bytes,
@@ -498,7 +519,7 @@ public def decode utf8 lossy(from value of Bytes) ret String =
 ##   return (call Bytes.byte count(of: decoder's pending)) == (0)
 ## ```
 public def new utf8 decoder() ret Utf8Decoder =
-  return Utf8Decoder {pending: call encode utf8(from: "")}
+  return Utf8Decoder { pending: call encode utf8(from: "") }
 
 ## @rava 1
 ## Decode the next chunk of a UTF-8 stream.
@@ -611,5 +632,5 @@ public def end utf8 decoding(using decoder of Utf8Decoder)
   return (
     when pending is 0
     then (perfect with ())
-    otherwise (imperfect with Utf8EndIssue.Truncated with TruncatedUtf8 {pending: pending})
+    otherwise (imperfect with Utf8EndIssue.Truncated with TruncatedUtf8 { pending: pending })
   )

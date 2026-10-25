@@ -34,7 +34,8 @@ project before publishing it. Existing files, directories and links are preserve
 ```rava
 import Rava.Arguments as Args
 
-def main(supplied of Args.Arguments) ret Outcome of (List of String) because Args.ArgumentIssue =
+def main(supplied of Args.Arguments)
+    ret Outcome of (List of String) because Args.ArgumentIssue =
   return call Args.argument strings(from: supplied)
 ```
 

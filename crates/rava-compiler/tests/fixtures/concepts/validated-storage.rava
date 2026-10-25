@@ -9,7 +9,7 @@ def amount key(from amount of Amount) ret Int =
   return amount.value.value
 
 def make(from value of Validated of Int by positive) ret Amount =
-  return Amount {value: value}
+  return Amount { value: value }
 
 def main() ret Bool =
   return when 42 must satisfy positive

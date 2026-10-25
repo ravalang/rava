@@ -414,7 +414,7 @@ mod tests {
     #[test]
     fn private_member_and_case_rows_preserve_complete_written_types() {
         let (snapshot, module) = source(
-            "type Data has\n  private amount of Int\n  supports of String\ntype Choice is either\n  Value with Data\n  or Missing\ndef main() ret Int =\n  return 0\n",
+            "type Data has\n  private amount of Int\n  and supports of String\ntype Choice is either\n  Value with Data\n  or Missing\ndef main() ret Int =\n  return 0\n",
         );
         let identity = ModuleIdentity::Standalone { domain: None };
         let table = check(vec![collect(snapshot.clone(), &module, identity.clone())]).unwrap();

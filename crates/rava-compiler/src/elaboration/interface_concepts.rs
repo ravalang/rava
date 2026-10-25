@@ -838,7 +838,10 @@ mod tests {
         use crate::package::interface::admission::{Budget, MAXIMUM};
         let mut text = String::from("public type Wide has\n");
         for i in 0..64 {
-            text.push_str(&format!("  field{i} of Int\n"));
+            text.push_str(&format!(
+                "  {}field{i} of Int\n",
+                if i == 0 { "" } else { "and " }
+            ));
         }
         text.push_str("public closed type Token with any T has\n  value of T\n  supports equality using function key\ndef key with any T(from token of Token of (T)) ret Int =\n  return 1\n");
         inspect(&text, |checker| {

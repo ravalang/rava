@@ -1,0 +1,3 @@
+def main() ret List of String =
+  let name be "Ana"
+  return ["Hello, ${name}", literal"Hello, ${name}", literal"First\nSecond"]

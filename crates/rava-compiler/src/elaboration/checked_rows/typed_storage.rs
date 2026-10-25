@@ -77,8 +77,14 @@ fn visit_add_signature<'a>(
             result: _,
             constraints,
             effects: _,
+            defaults,
         } = value;
         size.text(name)?;
+        size.map(defaults)?;
+        for (label, value) in defaults {
+            size.text(label)?;
+            super::syntax_storage::add_expr(value, size)?;
+        }
         size.map(parameters)?;
         for name in parameters.keys() {
             size.text(name)?;
@@ -457,6 +463,7 @@ fn add_rule(value: &narrative::RuleInfo, size: &mut RetainedSize<'_>) -> Result<
         declaration,
         predicate,
         selector,
+        members_phrase,
         policy,
         threshold,
         fingerprint,
@@ -465,7 +472,10 @@ fn add_rule(value: &narrative::RuleInfo, size: &mut RetainedSize<'_>) -> Result<
     add_type(subject, size)?;
     syntax_storage::add_rule(declaration, size)?;
     syntax_storage::add_expr(predicate, size)?;
-    for value in [selector, policy, threshold].into_iter().flatten() {
+    for value in [selector, members_phrase, policy, threshold]
+        .into_iter()
+        .flatten()
+    {
         size.text(value)?;
     }
     size.text(fingerprint)?;
@@ -588,14 +598,13 @@ pub(super) fn add_checker(
     for ((_, name), value) in members {
         let super::headers::CheckedMembersHeader {
             subject,
-            function: _,
-            signature,
+            selector,
             name_span: _,
             declaration_span: _,
         } = value;
         size.text(name)?;
         add_type(subject, size)?;
-        add_signature(signature, size)?;
+        selector.add_storage(size)?;
     }
     size.map(generic_origins)?;
     size.map(rigid_names)?;

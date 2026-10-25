@@ -1,0 +1,51 @@
+def greeting(for name of String, punctuation of String default "!") ret String =
+  return "Hello, " + name + punctuation
+
+def select(
+    mode of Bool default true,
+    count of Nat default 2,
+    delta of Int default - 3,
+    ratio of Number default 1.5,
+    ignored of Unit default ()
+)
+    ret Bool =
+  return mode and count is 2 and delta is -3 and ratio is 1.5 and ignored is ()
+
+type Choice is either
+  First
+  or Last
+
+def choice(value of Choice default Choice.First) ret Choice =
+  return value
+
+def values with any Item(in items of List of Item default []) ret List of Item =
+  return items
+
+def optional with any Item(in value of Option of Item default absent)
+    ret Option of Item =
+  return value
+
+def prose(value of Text default text"Hello") ret Text =
+  return value
+
+def main() ret List of Bool =
+  let usual be call greeting(for: "Ana")
+  let calm be call greeting(punctuation: ".", for: "Rui")
+  let forwarded be take "Eva"
+    then call greeting(for: it)
+    yield it
+  let make be function greeting
+  let explicit be call make(for: "Leo", punctuation: "?")
+  let empty as List of Int be call values()
+  let missing as Option of String be call optional()
+  return [
+    usual is "Hello, Ana!",
+    calm is "Hello, Rui.",
+    forwarded is "Hello, Eva!",
+    explicit is "Hello, Leo?",
+    call select(),
+    call choice() is Choice.First,
+    empty is [],
+    missing is absent,
+    call prose() is text"Hello"
+  ]

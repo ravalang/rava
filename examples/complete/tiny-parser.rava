@@ -28,33 +28,34 @@ type ParseIssue is either
 
 type Digits has
   value of Int
-  rest of List of Character
+  and rest of List of Character
 
 type Parsed has
   expression of Expression
-  rest of List of Token
+  and rest of List of Token
 
 type ParserReport has
   value of Int
-  malformed_rejected of Bool
+  and malformed_rejected of Bool
 
-def digits(
-  in characters of List of Character,
-  value accumulated of Int
-) ret Outcome of Digits because ParseIssue =
+def digits(in characters of List of Character, value accumulated of Int)
+    ret Outcome of Digits because ParseIssue =
   when characters
     is empty then
-      return perfect with Digits {value: accumulated, rest: []}
+      return perfect with Digits { value: accumulated, rest: [] }
     has first as character and rest as rest then
       when character
         is Digit with digit then
-          return when digit < 0 or digit > 9 then (
-            imperfect with ParseIssue.BadDigit
-          ) otherwise (call digits(in: rest, value: accumulated * 10 + digit))
+          return (
+            when digit < 0 or digit > 9
+            then (imperfect with ParseIssue.BadDigit)
+            otherwise (call digits(in: rest, value: accumulated * 10 + digit))
+          )
         otherwise
-          return perfect with Digits {value: accumulated, rest: characters}
+          return perfect with Digits { value: accumulated, rest: characters }
 
-def lex(in characters of List of Character) ret Outcome of (List of Token) because ParseIssue =
+def lex(in characters of List of Character)
+    ret Outcome of (List of Token) because ParseIssue =
   when characters
     is empty then
       return perfect with []
@@ -91,26 +92,23 @@ def atom(in tokens of List of Token) ret Outcome of Parsed because ParseIssue =
     has first as token and rest as rest then
       when token
         is Token.Integer with number then
-          return perfect with Parsed {expression: Expression.Literal with number, rest: rest}
+          return perfect with Parsed { expression: Expression.Literal with number, rest: rest }
         is Token.Open then
           let inside be call sum(in: rest)?
           when inside.rest
             has first as closing and rest as after then
-              return when closing is Token.Close then (
-                perfect with Parsed {
-                  expression: inside.expression,
-                  rest: after
-                }
-              ) otherwise (imperfect with ParseIssue.MissingClose)
+              return (
+                when closing is Token.Close
+                then (perfect with Parsed { expression: inside.expression, rest: after })
+                otherwise (imperfect with ParseIssue.MissingClose)
+              )
             is empty then
               return imperfect with ParseIssue.MissingClose
         otherwise
           return imperfect with ParseIssue.Unexpected
 
-def more product(
-  left of Expression,
-  in tokens of List of Token
-) ret Outcome of Parsed because ParseIssue =
+def more product(left of Expression, in tokens of List of Token)
+    ret Outcome of Parsed because ParseIssue =
   when tokens
     has first as token and rest as rest where token is Token.Times then
       let right be call atom(in: rest)?
@@ -119,28 +117,28 @@ def more product(
         in: right.rest
       )
     otherwise
-      return perfect with Parsed {expression: left, rest: tokens}
+      return perfect with Parsed { expression: left, rest: tokens }
 
-def product(in tokens of List of Token) ret Outcome of Parsed because ParseIssue =
+def product(in tokens of List of Token)
+    ret Outcome of Parsed because ParseIssue =
   let first be call atom(in: tokens)?
   return call more product(left: first.expression, in: first.rest)
 
-def more sum(
-  left of Expression,
-  in tokens of List of Token
-) ret Outcome of Parsed because ParseIssue =
+def more sum(left of Expression, in tokens of List of Token)
+    ret Outcome of Parsed because ParseIssue =
   when tokens
     has first as token and rest as rest where token is Token.Plus then
       let right be call product(in: rest)?
       return call more sum(left: Expression.Sum with (left, right.expression), in: right.rest)
     otherwise
-      return perfect with Parsed {expression: left, rest: tokens}
+      return perfect with Parsed { expression: left, rest: tokens }
 
 def sum(in tokens of List of Token) ret Outcome of Parsed because ParseIssue =
   let first be call product(in: tokens)?
   return call more sum(left: first.expression, in: first.rest)
 
-def parse(in characters of List of Character) ret Outcome of Expression because ParseIssue =
+def parse(in characters of List of Character)
+    ret Outcome of Expression because ParseIssue =
   let tokens be call lex(in: characters)?
   let parsed be call sum(in: tokens)?
   return when parsed.rest

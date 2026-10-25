@@ -7,28 +7,28 @@ public type Question is either
 
 public type PredicateQuestion has
   name of String
-  ask of String
-  image of Option of Image
+  and ask of String
+  and image of Option of Image
 
 public type ChoiceQuestion has
   name of String
-  ask of String
-  choices of List of Choice
-  image of Option of Image
+  and ask of String
+  and choices of List of Choice
+  and image of Option of Image
 
 public type ScoreQuestion has
   name of String
-  ask of String
-  levels of List of Level
-  image of Option of Image
+  and ask of String
+  and levels of List of Level
+  and image of Option of Image
 
 public type Choice has
   value of String
-  meaning of String
+  and meaning of String
 
 public type Level has
   label of String
-  meaning of String
+  and meaning of String
 
 public type ImageFormat is either
   Png
@@ -38,9 +38,9 @@ public type ImageFormat is either
 
 public closed type Image has
   format of ImageFormat
-  width of Nat
-  height of Nat
-  bytes of Bytes
+  and width of Nat
+  and height of Nat
+  and bytes of Bytes
 
 public type ImageIssue is either
   UnsupportedFormat
@@ -54,23 +54,23 @@ public type Evidence is either
 
 public type Likelihood has
   value of String
-  probability of Number
+  and probability of Number
 
 public type PredicateAnswer has
   name of String
-  probability of Number
+  and probability of Number
 
 public type ChoiceAnswer has
   name of String
-  choice of String
-  probabilities of List of Likelihood
-  confidence of Number
+  and choice of String
+  and probabilities of List of Likelihood
+  and confidence of Number
 
 public type ScoreAnswer has
   name of String
-  score of Number
-  probabilities of List of Likelihood
-  confidence of Number
+  and score of Number
+  and probabilities of List of Likelihood
+  and confidence of Number
 
 public type Answer is either
   Probability with PredicateAnswer
@@ -80,11 +80,11 @@ public type Answer is either
 
 public type Decisions has
   answers of List of Answer
-  provenance of ServiceProvenance
+  and provenance of ServiceProvenance
 
 public type QuestionProblem has
   name of String
-  problem of String
+  and problem of String
 
 public type DecisionIssue is either
   InvalidQuestion with QuestionProblem
@@ -134,9 +134,19 @@ public type DecisionIssue is either
 ## domain DecisionsExampleDecide
 ## import Rava.Decisions as Decisions
 ##
-## def ask(about notes of Text, using grant of ProviderGrant) ret Outcome of Decisions.Decisions because Decisions.DecisionIssue requires [Network] =
-##   let budget be Decisions.Question.Predicate with Decisions.PredicateQuestion {name: "budget", ask: "Does the text contain a budget with amounts?", image: absent}
-##   return call Decisions.decide(questions: [budget], from: [Decisions.Evidence.Words with notes], using: grant)
+## def ask(about notes of Text, using grant of ProviderGrant)
+##     ret Outcome of Decisions.Decisions because Decisions.DecisionIssue
+##     requires [Network] =
+##   let budget be Decisions.Question.Predicate with Decisions.PredicateQuestion {
+##     name: "budget",
+##     ask: "Does the text contain a budget with amounts?",
+##     image: absent
+##   }
+##   return call Decisions.decide(
+##     questions: [budget],
+##     from: [Decisions.Evidence.Words with notes],
+##     using: grant
+##   )
 ##
 ## def main() ret Bool =
 ##   return true
@@ -230,7 +240,9 @@ public def decode image(from bytes of Bytes)
 ## import Rava.Decisions as Decisions
 ##
 ## def main() ret Bool =
-##   let answers be [Decisions.Answer.Probability with Decisions.PredicateAnswer {name: "car", probability: 0.92}]
+##   let answers be [
+##     Decisions.Answer.Probability with Decisions.PredicateAnswer { name: "car", probability: 0.92 }
+##   ]
 ##   let car be (call Decisions.probability of(name: "car", in: answers))? otherwise 0
 ##   return car == 0.92
 ## ```
@@ -281,7 +293,14 @@ public def probability of(name of String, in answers of List of Answer)
 ## import Rava.Decisions as Decisions
 ##
 ## def main() ret Bool =
-##   let answers be [Decisions.Answer.Chosen with Decisions.ChoiceAnswer {name: "department", choice: "billing", probabilities: [], confidence: 1}]
+##   let answers be [
+##     Decisions.Answer.Chosen with Decisions.ChoiceAnswer {
+##       name: "department",
+##       choice: "billing",
+##       probabilities: [],
+##       confidence: 1
+##     }
+##   ]
 ##   let department be (call Decisions.choice of(name: "department", in: answers))? otherwise ""
 ##   return department == "billing"
 ## ```
@@ -332,7 +351,14 @@ public def choice of(name of String, in answers of List of Answer)
 ## import Rava.Decisions as Decisions
 ##
 ## def main() ret Bool =
-##   let answers be [Decisions.Answer.Scored with Decisions.ScoreAnswer {name: "urgency", score: 1.3, probabilities: [], confidence: 0.55}]
+##   let answers be [
+##     Decisions.Answer.Scored with Decisions.ScoreAnswer {
+##       name: "urgency",
+##       score: 1.3,
+##       probabilities: [],
+##       confidence: 0.55
+##     }
+##   ]
 ##   let urgency be (call Decisions.score of(name: "urgency", in: answers))? otherwise 0
 ##   return urgency == 1.3
 ## ```

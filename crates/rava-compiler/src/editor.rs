@@ -4,6 +4,51 @@ use rava_source::Span;
 use rava_syntax::{self as ast, ExprKind as E, Statement as S};
 use std::{ops::Range, sync::Arc};
 
+pub(crate) fn parameter_display(ty: &str, default: Option<&ast::Expr>) -> String {
+    fn quoted(value: &str) -> String {
+        use std::fmt::Write;
+        let mut result = String::from("\"");
+        for c in value.chars() {
+            match c {
+                '"' => result.push_str("\\\""),
+                '\\' => result.push_str("\\\\"),
+                '\n' => result.push_str("\\n"),
+                '\r' => result.push_str("\\r"),
+                '\t' => result.push_str("\\t"),
+                '$' => result.push_str("$$"),
+                c if c.is_control() => write!(result, "\\u{{{:x}}}", c as u32).unwrap(),
+                c => result.push(c),
+            }
+        }
+        result.push('"');
+        result
+    }
+    fn literal(value: &ast::Expr) -> String {
+        match &value.kind {
+            E::String(s) => quoted(s),
+            E::Integer(s) | E::Number(s) => s.clone(),
+            E::Bool(value) => value.to_string(),
+            E::Unit => "()".into(),
+            E::List(_) => "[]".into(),
+            E::Constructor(case) => case.name.clone(),
+            E::Unary(op, value) => format!(
+                "{}{}",
+                if *op == ast::Unary::Negate { "-" } else { "+" },
+                literal(value)
+            ),
+            E::Narrative(n) => match n.as_ref() {
+                ast::NarrativeExpr::Text(s) => format!("text{}", quoted(s)),
+                _ => unreachable!("checked constant default"),
+            },
+            _ => unreachable!("checked constant default"),
+        }
+    }
+    default.map_or_else(
+        || ty.to_owned(),
+        |value| format!("{ty} default {}", literal(value)),
+    )
+}
+
 /// Complete retained syntax for one original editor copy. Borrowed source
 /// fragments keep their exact original arena and version authority.
 pub fn syntax_metadata_bytes(
@@ -351,7 +396,12 @@ pub fn symbols(module: &ast::Module, bytes: usize) -> Vec<Symbol> {
         s.parameters = f
             .parameters
             .iter()
-            .map(|p| (p.label.clone(), display_type(&p.ty)))
+            .map(|p| {
+                (
+                    p.label.clone(),
+                    parameter_display(&display_type(&p.ty), p.default.as_ref()),
+                )
+            })
             .collect();
         s.effects = f.effects.clone();
         s.public = module.public.contains(&format!("value:{}", f.name));

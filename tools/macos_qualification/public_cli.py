@@ -178,9 +178,9 @@ class Campaign:
             self.manifest('closed-model', 'Library', 'library.rava', package=True))
         self.put(self.root, 'closed-model-library/library.rava',
             'domain Library\ntype HiddenKey has\n  ordinal of Int\n'
-            'public closed type Token has\n  code of Int\n  note of String\n  supports equality using function key\n'
+            'public closed type Token has\n  code of Int\n  and note of String\n  supports equality using function key\n'
             'def key(from token of Token) ret HiddenKey =\n  return HiddenKey {ordinal: token.code}\n'
-            'public type Envelope has\n  token of Token\n  private stamp of Int\n'
+            'public type Envelope has\n  token of Token\n  and private stamp of Int\n'
             'public def make(code of Int, note of String) ret Envelope =\n'
             '  return Envelope {token: Token {code: code, note: note}, stamp: 7}\n'
             'public def stamp(from envelope of Envelope) ret Int =\n  return envelope.stamp\n')

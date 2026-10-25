@@ -7,7 +7,9 @@ type SpeechAppIssue is either
   or Media with AudioIssue
   or Transcription with SpeechIssue
 
-def main(input reader of FileRead, using grant of ProviderGrant) ret Outcome of Transcript because SpeechAppIssue requires [FileRead, Network] =
+def main(input reader of FileRead, using grant of ProviderGrant)
+    ret Outcome of Transcript because SpeechAppIssue
+    requires [FileRead, Network] =
   let provider be when call configure speech(using: grant)
     is perfect with value then
       yield value

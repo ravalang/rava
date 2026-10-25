@@ -9,7 +9,7 @@ fn compile(text: &str) -> Result<rava_core::VerifiedProgram, Vec<rava_source::Di
 fn error(text: &str) -> &'static str {
     compile(text).unwrap_err()[0].code
 }
-const ITEM: &str = "type Item has\n  value of Int\n  name of String\n";
+const ITEM: &str = "type Item has\n  value of Int\n  and name of String\n";
 fn body(value: &str) -> String {
     format!("{ITEM}def main() ret Item =\n  return {value}\n")
 }
@@ -81,7 +81,10 @@ fn forward_and_recursive_signatures_resolve() {
 fn declaration_errors_are_source_diagnostics() {
     for (source, code) in [
         ("type Item has\n  value of Missing\n", "E_TYPE"),
-        ("type Item has\n  value of Int\n  value of Int\n", "E_TYPE"),
+        (
+            "type Item has\n  value of Int\n  and value of Int\n",
+            "E_TYPE",
+        ),
         ("type Int has\n  value of Int\n", "E_SCOPE"),
         (
             "type Item has\n  value of Int\ntype Item has\n  other of Int\n",
@@ -227,7 +230,7 @@ fn annotations_resolve_even_when_initialization_returns_early() {
 
 #[test]
 fn nested_record_fields_preserve_written_order_with_binary_values() {
-    let text = "type Inner has\n  left of Int\n  right of Int\ntype Outer has\n  first of Inner\n  last of Int\ndef main() ret Outer =\n  return Outer {last: 90, first: Inner {right: 20 plus 2, left: 10 plus 1}}\n";
+    let text = "type Inner has\n  left of Int\n  and right of Int\ntype Outer has\n  first of Inner\n  and last of Int\ndef main() ret Outer =\n  return Outer {last: 90, first: Inner {right: 20 plus 2, left: 10 plus 1}}\n";
     let program = compile(text).unwrap();
     let main = program
         .functions()

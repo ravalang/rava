@@ -294,7 +294,7 @@ impl Drop for Project {
 
 #[test]
 fn consumer_guidance_keeps_hidden_members_and_factory_arguments_private() {
-    let model = "domain Model\npublic closed type Account has\n  hidden_balance of Int\n  hidden_pin of String\n  supports equality using function private account key\ndef private account key(from account of Account) ret Int =\n  return account.hidden_balance\npublic closed type Decision is either\n  Granted with Account\n  or HiddenReview with String\npublic def account() ret Account =\n  return Account {hidden_balance: 42, hidden_pin: \"pin\"}\npublic def decision() ret Decision =\n  return Decision.Granted with call account()\n";
+    let model = "domain Model\npublic closed type Account has\n  hidden_balance of Int\n  and hidden_pin of String\n  supports equality using function private account key\ndef private account key(from account of Account) ret Int =\n  return account.hidden_balance\npublic closed type Decision is either\n  Granted with Account\n  or HiddenReview with String\npublic def account() ret Account =\n  return Account {hidden_balance: 42, hidden_pin: \"pin\"}\npublic def decision() ret Decision =\n  return Decision.Granted with call account()\n";
     for body in [
         "  let account be call M.account()\n  return account.unknown_field\n",
         "  let account be M.Account {unknown_field: 1}\n  return 0\n",

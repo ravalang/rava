@@ -1,6 +1,6 @@
 domain Example4
-import Rava.Text as Texts
 import Rava.String as Strings
+import Rava.Text as Texts
 
 def spell(amount of Number) ret String =
   when call Strings.render decimal(value: amount, places: 2)
@@ -27,5 +27,15 @@ def main() ret String =
       return "invalid language tag"
     is perfect with document then
       let count be call size(of: call Texts.paragraph strings(of: document))
-      let amounts be call Strings.join strings(in: [call spell(amount: 1.5), call spell(amount: call two thirds())], separator: " and ")
-      return call Strings.join strings(in: [call Strings.render natural(value: count, base: Strings.NumberBase.Decimal), call plain text(from: document), amounts], separator: ": ")
+      let amounts be call Strings.join strings(
+        in: [call spell(amount: 1.5), call spell(amount: call two thirds())],
+        separator: " and "
+      )
+      return call Strings.join strings(
+        in: [
+          call Strings.render natural(value: count, base: Strings.NumberBase.Decimal),
+          call plain text(from: document),
+          amounts
+        ],
+        separator: ": "
+      )

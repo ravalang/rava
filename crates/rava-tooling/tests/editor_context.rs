@@ -73,7 +73,7 @@ fn fields(value: &Value) -> Vec<(String, String)> {
 
 #[test]
 fn both_projection_spellings_follow_nested_generic_and_alias_types() {
-    let prelude = "type Sale has\n  amount of Int\n  region of String\ntype Box with any T has\n  value of T\nalias SalesBox to Box of (Sale)\n";
+    let prelude = "type Sale has\n  amount of Int\n  and region of String\ntype Box with any T has\n  value of T\nalias SalesBox to Box of (Sale)\n";
     for receiver in [
         "box.value.",
         "box's value's ",

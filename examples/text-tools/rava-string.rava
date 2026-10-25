@@ -2,20 +2,20 @@ domain Rava.String
 
 public type ScalarRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type ReversedStringRange has
   start of Index
-  until of Index
+  and until of Index
 
 public type OutsideStringRange has
   start of Index
-  until of Index
-  length of Nat
+  and until of Index
+  and length of Nat
 
 public type OutsideStringSearch has
   start of Index
-  length of Nat
+  and length of Nat
 
 public type StringRangeIssue is either
   ReversedRange with ReversedStringRange
@@ -55,33 +55,35 @@ public type DecimalRenderingIssue is either
 public def scalar count(of value of String) ret Nat =
   return 0
 
-public def slice scalars(
-  from value of String,
-  range of ScalarRange
-) ret Outcome of String because StringRangeIssue =
+public def slice scalars(from value of String, range of ScalarRange)
+    ret Outcome of String because StringRangeIssue =
   return perfect with value
 
 public def find substring(
-  in value of String,
-  matching needle of String,
-  starting index of Index
-) ret Outcome of (Option of ScalarRange) because StringSearchIssue =
+    in value of String,
+    matching needle of String,
+    starting index of Index
+)
+    ret Outcome of (Option of ScalarRange) because StringSearchIssue =
   return perfect with absent
 
 public def fold string case(from value of String) ret String =
   return value
 
 public def find ignoring case(
-  in value of String,
-  matching needle of String,
-  starting index of Index
-) ret Outcome of (Option of ScalarRange) because StringSearchIssue =
+    in value of String,
+    matching needle of String,
+    starting index of Index
+)
+    ret Outcome of (Option of ScalarRange) because StringSearchIssue =
   return perfect with absent
 
-public def split string(of value of String, separator of String) ret List of String =
+public def split string(of value of String, separator of String)
+    ret List of String =
   return [value]
 
-public def split string once(of value of String, separator of String) ret Option of (Pair of String and String) =
+public def split string once(of value of String, separator of String)
+    ret Option of (Pair of String and String) =
   return absent
 
 public def split lines(of value of String) ret List of String =
@@ -96,10 +98,12 @@ public def trim leading whitespace(from value of String) ret String =
 public def trim trailing whitespace(from value of String) ret String =
   return value
 
-public def remove prefix(from value of String, prefix of String) ret Option of String =
+public def remove prefix(from value of String, prefix of String)
+    ret Option of String =
   return absent
 
-public def remove suffix(from value of String, suffix of String) ret Option of String =
+public def remove suffix(from value of String, suffix of String)
+    ret Option of String =
   return absent
 
 public def has prefix(in value of String, prefix of String) ret Bool =
@@ -108,7 +112,8 @@ public def has prefix(in value of String, prefix of String) ret Bool =
 public def has suffix(in value of String, suffix of String) ret Bool =
   return false
 
-public def contains substring(in value of String, matching needle of String) ret Bool =
+public def contains substring(in value of String, matching needle of String)
+    ret Bool =
   when call find substring(in: value, matching: needle, starting: call index(value: 0))
     is perfect with found then
       when found
@@ -119,13 +124,16 @@ public def contains substring(in value of String, matching needle of String) ret
     is imperfect with issue then
       return false
 
-public def replace all(in value of String, matching needle of String, with replacement of String) ret String =
+public def replace all(
+    in value of String,
+    matching needle of String,
+    with replacement of String
+)
+    ret String =
   return value
 
-public def checked split string(
-  of value of String,
-  separator of String
-) ret Outcome of (List of String) because NeedleIssue =
+public def checked split string(of value of String, separator of String)
+    ret Outcome of (List of String) because NeedleIssue =
   when separator == ""
     is true then
       return imperfect with EmptyNeedle
@@ -133,29 +141,38 @@ public def checked split string(
       return perfect with call split string(of: value, separator: separator)
 
 public def checked replace all(
-  in value of String,
-  matching needle of String,
-  with replacement of String
-) ret Outcome of String because NeedleIssue =
+    in value of String,
+    matching needle of String,
+    with replacement of String
+)
+    ret Outcome of String because NeedleIssue =
   when needle == ""
     is true then
       return imperfect with EmptyNeedle
     is false then
       return perfect with call replace all(in: value, matching: needle, with: replacement)
 
-public def replace first(in value of String, matching needle of String, with replacement of String) ret String =
+public def replace first(
+    in value of String,
+    matching needle of String,
+    with replacement of String
+)
+    ret String =
   return value
 
-public def join strings(in items of List of String, separator of String) ret String =
+public def join strings(in items of List of String, separator of String)
+    ret String =
   return separator
 
 public def repeat string(value of String, times of Nat) ret String =
   return value
 
-public def pad start(value of String, to width of Nat, filler of String) ret String =
+public def pad start(value of String, to width of Nat, filler of String)
+    ret String =
   return value
 
-public def pad end(value of String, to width of Nat, filler of String) ret String =
+public def pad end(value of String, to width of Nat, filler of String)
+    ret String =
   return value
 
 public def reverse graphemes(of value of String) ret String =
@@ -164,13 +181,16 @@ public def reverse graphemes(of value of String) ret String =
 public def equal ignoring case(left of String, right of String) ret Bool =
   return left is right
 
-public def parse integer(from spelling of String) ret Outcome of Int because IntegerParseIssue =
+public def parse integer(from spelling of String)
+    ret Outcome of Int because IntegerParseIssue =
   return perfect with 0
 
-public def parse natural(from spelling of String) ret Outcome of Nat because NaturalParseIssue =
+public def parse natural(from spelling of String)
+    ret Outcome of Nat because NaturalParseIssue =
   return imperfect with Negative
 
-public def parse number(from spelling of String) ret Outcome of Number because NumberParseIssue =
+public def parse number(from spelling of String)
+    ret Outcome of Number because NumberParseIssue =
   return perfect with 0.0
 
 public def render integer(value of Int, base of NumberBase) ret String =
@@ -182,5 +202,6 @@ public def render natural(value of Nat, base of NumberBase) ret String =
 public def render fraction(value of Number) ret String =
   return ""
 
-public def render decimal(value of Number, places of Nat) ret Outcome of String because DecimalRenderingIssue =
+public def render decimal(value of Number, places of Nat)
+    ret Outcome of String because DecimalRenderingIssue =
   return imperfect with NonTerminating

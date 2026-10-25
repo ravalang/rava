@@ -1,11 +1,13 @@
 domain JsonFile
 
-def main(output writer of FileWrite) ret Outcome of WriteReceipt because FileWriteIssue requires [FileWrite] =
+def main(output writer of FileWrite)
+    ret Outcome of WriteReceipt because FileWriteIssue
+    requires [FileWrite] =
   let destination be when call path(value: "user.json")
     is perfect with path then
       yield path
     is imperfect with reason then
-      return imperfect with FileWriteIssue.Other with SafeDiagnostic {code: "invalid-output-path"}
+      return imperfect with FileWriteIssue.Other with SafeDiagnostic { code: "invalid-output-path" }
   let name be "Lina"
   let document be json"""{"name":${name},"active":true,"balance":12.50}"""
   let content be call encode utf8(from: call render canonical json(value: document))

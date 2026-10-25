@@ -8,7 +8,11 @@ def main() ret Bool =
   let rebuilt be call Jsons.make json(from: tree)
   let original_render be call render json(value: original)
   let canonical be call render canonical json(value: original)
-  let bridge_values be rebuilt is original and (call render json(value: rebuilt)) is canonical and (call render json(value: original)) is original_render
+  let bridge_values be (
+    rebuilt is original
+    and (call render json(value: rebuilt)) is canonical
+    and (call render json(value: original)) is original_render
+  )
   let small be when call finite decimal(value: 1.25)
     is perfect with value then
       yield DataNode.NumberNode with value
@@ -63,15 +67,29 @@ def main() ret Bool =
       yield value is ""
     is imperfect with _ then
       yield false
-  let empty_object be when call Codecs.record fields(from: DataNode.ObjectNode with (a dictionary of String to DataNode with {}), allowing: [])
+  let empty_object be when call Codecs.record fields(
+    from: DataNode.ObjectNode with (a dictionary of String to DataNode with {}),
+    allowing: []
+  )
     is perfect with value then
       yield (call ordered entries(in: value)) is []
     is imperfect with _ then
       yield false
-  let empty_list be call Jsons.make json(from: DataTree {root: DataNode.ListNode with []})
+  let empty_list be call Jsons.make json(from: DataTree { root: DataNode.ListNode with [] })
   let unpaired_rejected be when call parse json(from: "\"\\ud800\"")
     is perfect with _ then
       yield false
     is imperfect with reason then
       yield reason is JsonIssue.MalformedSyntax
-  return bridge_values and fraction_rejected and negative_rejected and exact_large and exact_zero and false_present and empty_present and empty_object and ((call render json(value: empty_list)) is "[]") and unpaired_rejected
+  return (
+    bridge_values
+    and fraction_rejected
+    and negative_rejected
+    and exact_large
+    and exact_zero
+    and false_present
+    and empty_present
+    and empty_object
+    and ((call render json(value: empty_list)) is "[]")
+    and unpaired_rejected
+  )

@@ -13,22 +13,22 @@ public type EntryKind is either
 
 public type DirectoryEntry has
   name of EntryName
-  kind of EntryKind
+  and kind of EntryKind
 
 public type WalkEntry has
   parent of List of EntryName
-  name of EntryName
-  kind of EntryKind
-  depth of Nat
+  and name of EntryName
+  and kind of EntryKind
+  and depth of Nat
 
 public type FileInfo has
   kind of EntryKind
-  size of Nat
-  modified of Option of Instant
+  and size of Nat
+  and modified of Option of Instant
 
 public type Progress has
   completed of Nat
-  uncertain of Bool
+  and uncertain of Bool
 
 public type FileReadAction is either
   Read
@@ -57,15 +57,15 @@ public type FilesIssue is either
 
 public type ChangeReceipt has
   path of RelativePath
-  entries of Nat
-  persistence of Persistence
+  and entries of Nat
+  and persistence of Persistence
 
 public type SnapshotEntry has
   parent of List of EntryName
-  name of EntryName
-  kind of EntryKind
-  size of Nat
-  modified of Option of Instant
+  and name of EntryName
+  and kind of EntryKind
+  and size of Nat
+  and modified of Option of Instant
 
 public type DirectorySnapshot has
   entries of List of SnapshotEntry
@@ -77,8 +77,8 @@ public type ChangeKind is either
 
 public type Change has
   kind of ChangeKind
-  parent of List of EntryName
-  name of EntryName
+  and parent of List of EntryName
+  and name of EntryName
 
 public closed type TemporaryDirectory has
   handle of Int
@@ -157,7 +157,8 @@ public def root path() ret RelativePath =
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(of folder of RelativePath, name entry of String) ret Outcome of RelativePath because PathIssue =
+## def example(of folder of RelativePath, name entry of String)
+##     ret Outcome of RelativePath because PathIssue =
 ##   return call Files.child path(of: folder, name: entry)
 ##
 ## def main() ret Bool =
@@ -378,7 +379,9 @@ public def render path(value item of RelativePath) ret String =
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(to folder of RelativePath, from reads of FileRead) ret Outcome of FileRead because Files.FilesIssue requires [FileRead] =
+## def example(to folder of RelativePath, from reads of FileRead)
+##     ret Outcome of FileRead because Files.FilesIssue
+##     requires [FileRead] =
 ##   return call Files.narrow file read(to: folder, from: reads)
 ##
 ## def main() ret Bool =
@@ -424,7 +427,9 @@ public def narrow file read(to folder of RelativePath, from reads of FileRead)
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(to folder of RelativePath, from writes of FileWrite) ret Outcome of FileWrite because Files.FilesIssue requires [FileWrite] =
+## def example(to folder of RelativePath, from writes of FileWrite)
+##     ret Outcome of FileWrite because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.narrow file write(to: folder, from: writes)
 ##
 ## def main() ret Bool =
@@ -472,7 +477,9 @@ public def narrow file write(
 ## domain FilesExampleNarrowFileReadToFile
 ## import Rava.Files as Files
 ##
-## def example(to file of RelativePath, from reads of FileRead) ret Outcome of FileRead because Files.FilesIssue requires [FileRead] =
+## def example(to file of RelativePath, from reads of FileRead)
+##     ret Outcome of FileRead because Files.FilesIssue
+##     requires [FileRead] =
 ##   return call Files.narrow file read to file(to: file, from: reads)
 ##
 ## def main() ret Bool =
@@ -520,7 +527,9 @@ public def narrow file read to file(
 ## domain FilesExampleNarrowFileWriteToFile
 ## import Rava.Files as Files
 ##
-## def example(to file of RelativePath, from writes of FileWrite) ret Outcome of FileWrite because Files.FilesIssue requires [FileWrite] =
+## def example(to file of RelativePath, from writes of FileWrite)
+##     ret Outcome of FileWrite because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.narrow file write to file(to: file, from: writes)
 ##
 ## def main() ret Bool =
@@ -568,7 +577,9 @@ public def narrow file write to file(
 ## domain FilesExampleRestrictFileRead
 ## import Rava.Files as Files
 ##
-## def example(from reads of FileRead) ret Outcome of FileRead because Files.FilesIssue requires [FileRead] =
+## def example(from reads of FileRead)
+##     ret Outcome of FileRead because Files.FilesIssue
+##     requires [FileRead] =
 ##   return call Files.restrict file read(to: [Files.FileReadAction.Read], from: reads)
 ##
 ## def main() ret Bool =
@@ -616,7 +627,9 @@ public def restrict file read(
 ## domain FilesExampleRestrictFileWrite
 ## import Rava.Files as Files
 ##
-## def example(from writes of FileWrite) ret Outcome of FileWrite because Files.FilesIssue requires [FileWrite] =
+## def example(from writes of FileWrite)
+##     ret Outcome of FileWrite because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.restrict file write(to: [Files.FileWriteAction.Create], from: writes)
 ##
 ## def main() ret Bool =
@@ -664,7 +677,9 @@ public def restrict file write(
 ## domain FilesExampleLimitFileRead
 ## import Rava.Files as Files
 ##
-## def example(from reads of FileRead) ret Outcome of FileRead because Files.FilesIssue requires [FileRead] =
+## def example(from reads of FileRead)
+##     ret Outcome of FileRead because Files.FilesIssue
+##     requires [FileRead] =
 ##   return call Files.limit file read(to: 4096, from: reads)
 ##
 ## def main() ret Bool =
@@ -709,7 +724,9 @@ public def limit file read(to bytes of Nat, from reads of FileRead)
 ## domain FilesExampleLimitFileWrite
 ## import Rava.Files as Files
 ##
-## def example(from writes of FileWrite) ret Outcome of FileWrite because Files.FilesIssue requires [FileWrite] =
+## def example(from writes of FileWrite)
+##     ret Outcome of FileWrite because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.limit file write(to: 4096, from: writes)
 ##
 ## def main() ret Bool =
@@ -755,7 +772,9 @@ public def limit file write(to bytes of Nat, from writes of FileWrite)
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(at folder of RelativePath, using reads of FileRead) ret Outcome of (List of Files.DirectoryEntry) because Files.FilesIssue requires [FileRead] =
+## def example(at folder of RelativePath, using reads of FileRead)
+##     ret Outcome of (List of Files.DirectoryEntry) because Files.FilesIssue
+##     requires [FileRead] =
 ##   return call Files.list directory(at: folder, using: reads)
 ##
 ## def main() ret Bool =
@@ -801,7 +820,13 @@ public def list directory(at folder of RelativePath, using reads of FileRead)
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(at folder of RelativePath, depth levels of Nat, using reads of FileRead) ret Outcome of (List of Files.WalkEntry) because Files.FilesIssue requires [FileRead] =
+## def example(
+##     at folder of RelativePath,
+##     depth levels of Nat,
+##     using reads of FileRead
+## )
+##     ret Outcome of (List of Files.WalkEntry) because Files.FilesIssue
+##     requires [FileRead] =
 ##   return call Files.walk directory(at: folder, depth: levels, using: reads)
 ##
 ## def main() ret Bool =
@@ -851,7 +876,9 @@ public def walk directory(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(at item of RelativePath, using reads of FileRead) ret Outcome of Files.FileInfo because Files.FilesIssue requires [FileRead] =
+## def example(at item of RelativePath, using reads of FileRead)
+##     ret Outcome of Files.FileInfo because Files.FilesIssue
+##     requires [FileRead] =
 ##   return call Files.file info(at: item, using: reads)
 ##
 ## def main() ret Bool =
@@ -897,7 +924,13 @@ public def file info(at item of RelativePath, using reads of FileRead)
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(at folder of RelativePath, depth levels of Nat, using reads of FileRead) ret Outcome of Files.DirectorySnapshot because Files.FilesIssue requires [FileRead] =
+## def example(
+##     at folder of RelativePath,
+##     depth levels of Nat,
+##     using reads of FileRead
+## )
+##     ret Outcome of Files.DirectorySnapshot because Files.FilesIssue
+##     requires [FileRead] =
 ##   return call Files.directory snapshot(at: folder, depth: levels, using: reads)
 ##
 ## def main() ret Bool =
@@ -947,7 +980,11 @@ public def directory snapshot(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(from earlier of Files.DirectorySnapshot, to later of Files.DirectorySnapshot) ret Outcome of (List of Files.Change) because Files.FilesIssue =
+## def example(
+##     from earlier of Files.DirectorySnapshot,
+##     to later of Files.DirectorySnapshot
+## )
+##     ret Outcome of (List of Files.Change) because Files.FilesIssue =
 ##   return call Files.snapshot changes(from: earlier, to: later)
 ##
 ## def main() ret Bool =
@@ -995,7 +1032,10 @@ public def snapshot changes(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(from item of RelativePath, using reads of FileRead) ret Outcome of (IO.Reader of (FileReadIssue, CloseIssue)) because FileReadIssue requires [FileRead] =
+## def example(from item of RelativePath, using reads of FileRead)
+##     ret Outcome of (IO.Reader of (FileReadIssue, CloseIssue))
+##         because FileReadIssue
+##     requires [FileRead] =
 ##   return call Files.open file reader(from: item, using: reads)
 ##
 ## def main() ret Bool =
@@ -1042,7 +1082,9 @@ public def open file reader(from item of RelativePath, using reads of FileRead)
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(at folder of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+## def example(at folder of RelativePath, using writes of FileWrite)
+##     ret Outcome of Files.ChangeReceipt because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.create directory(at: folder, using: writes)
 ##
 ## def main() ret Bool =
@@ -1091,7 +1133,9 @@ public def create directory(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(at folder of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+## def example(at folder of RelativePath, using writes of FileWrite)
+##     ret Outcome of Files.ChangeReceipt because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.create directories(at: folder, using: writes)
 ##
 ## def main() ret Bool =
@@ -1140,7 +1184,9 @@ public def create directories(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(at item of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+## def example(at item of RelativePath, using writes of FileWrite)
+##     ret Outcome of Files.ChangeReceipt because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.remove file(at: item, using: writes)
 ##
 ## def main() ret Bool =
@@ -1186,7 +1232,9 @@ public def remove file(at item of RelativePath, using writes of FileWrite)
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(at folder of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+## def example(at folder of RelativePath, using writes of FileWrite)
+##     ret Outcome of Files.ChangeReceipt because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.remove empty directory(at: folder, using: writes)
 ##
 ## def main() ret Bool =
@@ -1235,7 +1283,9 @@ public def remove empty directory(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(at folder of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+## def example(at folder of RelativePath, using writes of FileWrite)
+##     ret Outcome of Files.ChangeReceipt because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.remove directory tree(at: folder, using: writes)
 ##
 ## def main() ret Bool =
@@ -1284,7 +1334,13 @@ public def remove directory tree(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(from source of RelativePath, to target of RelativePath, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+## def example(
+##     from source of RelativePath,
+##     to target of RelativePath,
+##     using writes of FileWrite
+## )
+##     ret Outcome of Files.ChangeReceipt because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.move path(from: source, to: target, using: writes)
 ##
 ## def main() ret Bool =
@@ -1334,7 +1390,10 @@ public def move path(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(to item of RelativePath, using writes of FileWrite) ret Outcome of (IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) because FileWriteIssue requires [FileWrite] =
+## def example(to item of RelativePath, using writes of FileWrite)
+##     ret Outcome of (IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue))
+##         because FileWriteIssue
+##     requires [FileWrite] =
 ##   return call Files.open file writer(to: item, using: writes)
 ##
 ## def main() ret Bool =
@@ -1381,7 +1440,9 @@ public def open file writer(to item of RelativePath, using writes of FileWrite)
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(inside folder of RelativePath, using writes of FileWrite) ret Outcome of Files.TemporaryDirectory because Files.FilesIssue requires [FileWrite] =
+## def example(inside folder of RelativePath, using writes of FileWrite)
+##     ret Outcome of Files.TemporaryDirectory because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.make temporary directory(inside: folder, using: writes)
 ##
 ## def main() ret Bool =
@@ -1430,7 +1491,9 @@ public def make temporary directory(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(using writes of FileWrite) ret Outcome of RelativePath because Files.FilesIssue requires [FileWrite] =
+## def example(using writes of FileWrite)
+##     ret Outcome of RelativePath because Files.FilesIssue
+##     requires [FileWrite] =
 ##   let temp be call Files.make temporary directory(inside: call Files.root path(), using: writes)?
 ##   let path be call Files.temporary path(of: temp)
 ##   let finished be call Files.finish temporary directory(directory: temp, using: writes)?
@@ -1477,7 +1540,12 @@ public def temporary path(of scratch of TemporaryDirectory) ret RelativePath =
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(directory scratch of Files.TemporaryDirectory, using writes of FileWrite) ret Outcome of Files.ChangeReceipt because Files.FilesIssue requires [FileWrite] =
+## def example(
+##     directory scratch of Files.TemporaryDirectory,
+##     using writes of FileWrite
+## )
+##     ret Outcome of Files.ChangeReceipt because Files.FilesIssue
+##     requires [FileWrite] =
 ##   return call Files.finish temporary directory(directory: scratch, using: writes)
 ##
 ## def main() ret Bool =
@@ -1526,7 +1594,9 @@ public def finish temporary directory(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(from reader of IO.Reader of (FileReadIssue, CloseIssue)) ret Outcome of (Option of Bytes) because IO.ReadFailure of (FileReadIssue) requires [FileRead] =
+## def example(from reader of IO.Reader of (FileReadIssue, CloseIssue))
+##     ret Outcome of (Option of Bytes) because IO.ReadFailure of (FileReadIssue)
+##     requires [FileRead] =
 ##   return call Files.read from file(from: reader, maximum: 64, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -1576,8 +1646,16 @@ public def read from file(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(to writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) ret Outcome of IO.WriteProgress because IO.WriteFailure of (FileWriteIssue) requires [FileWrite] =
-##   return call Files.write to file(content: call encode utf8(from: "line"), to: writer, wait: IO.Wait.Unbounded)
+## def example(
+##     to writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)
+## )
+##     ret Outcome of IO.WriteProgress because IO.WriteFailure of (FileWriteIssue)
+##     requires [FileWrite] =
+##   return call Files.write to file(
+##     content: call encode utf8(from: "line"),
+##     to: writer,
+##     wait: IO.Wait.Unbounded
+##   )
 ##
 ## def main() ret Bool =
 ##   return true
@@ -1626,7 +1704,10 @@ public def write to file(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) ret Outcome of WriteReceipt because IO.FlushFailure of (FileWriteIssue, WriteReceipt) requires [FileWrite] =
+## def example(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue))
+##     ret Outcome of WriteReceipt
+##         because IO.FlushFailure of (FileWriteIssue, WriteReceipt)
+##     requires [FileWrite] =
 ##   return call Files.flush file writer(writer: writer, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -1676,7 +1757,9 @@ public def flush file writer(
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(reader of IO.Reader of (FileReadIssue, CloseIssue)) ret Outcome of Unit because IO.CloseFailure of (CloseIssue) requires [FileRead] =
+## def example(reader of IO.Reader of (FileReadIssue, CloseIssue))
+##     ret Outcome of Unit because IO.CloseFailure of (CloseIssue)
+##     requires [FileRead] =
 ##   return call Files.close file reader(reader: reader)
 ##
 ## def main() ret Bool =
@@ -1722,7 +1805,9 @@ public def close file reader(reader of IO.Reader of (FileReadIssue, CloseIssue))
 ## import Rava.Files as Files
 ## import Rava.IO as IO
 ##
-## def example(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue)) ret Outcome of Unit because IO.CloseFailure of (CloseIssue) requires [FileWrite] =
+## def example(writer of IO.Writer of (FileWriteIssue, WriteReceipt, CloseIssue))
+##     ret Outcome of Unit because IO.CloseFailure of (CloseIssue)
+##     requires [FileWrite] =
 ##   return call Files.close file writer(writer: writer)
 ##
 ## def main() ret Bool =

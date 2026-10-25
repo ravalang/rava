@@ -5,6 +5,26 @@
 mod strings;
 
 #[test]
+fn literal_replacement_templates_preserve_named_captures_and_dollars() {
+    let fixture = strings::Fixture::new();
+    let source = r#"import Rava.Pattern as Patterns
+def main() ret String =
+  when call Patterns.compile pattern(from: "(?<given>[A-Za-z]+) (?<surname>[A-Za-z]+)")
+    is imperfect with reason then
+      return "invalid pattern"
+    is perfect with pattern then
+      when call Patterns.replacement(for: pattern, template: literal"${surname}, ${given} $$")
+        is imperfect with reason then
+          return "invalid template"
+        is perfect with rewrite then
+          return call Patterns.replace all matches(in: "Ada Lovelace", using: rewrite)
+"#;
+    for result in fixture.both(source, Default::default(), &[]) {
+        assert_eq!(result.unwrap(), "Lovelace, Ada $\n");
+    }
+}
+
+#[test]
 fn bounded_patterns_preserve_unicode_captures_progression_and_replacements() {
     let fixture = strings::Fixture::new();
     let case: serde_json::Value = serde_json::from_str(include_str!(

@@ -53,7 +53,7 @@ def cases():
       yield false
 '''
         out.append(Case('capture_'+kind,source))
-    good('capture_record','let captured be Payload { first: 19, second: 23 }\nlet job be function() ret JobResult =\n  return perfect with captured.first + captured.second\nreturn '+unwrap('call run tasks(in: [job], maximum: 2, using: workers)','values is [perfect with 42]'),'type Payload has\n  first of Int\n  second of Int\n')
+    good('capture_record','let captured be Payload { first: 19, second: 23 }\nlet job be function() ret JobResult =\n  return perfect with captured.first + captured.second\nreturn '+unwrap('call run tasks(in: [job], maximum: 2, using: workers)','values is [perfect with 42]'),'type Payload has\n  first of Int\n  and second of Int\n')
     good('capture_shared_list','let values be [1, 2, 3]\nlet pair be (values, values)\nlet job be function() ret JobResult =\n  return perfect with call total(in: pair.left) + call total(in: pair.right)\nreturn '+unwrap('call run tasks(in: [job,job], maximum: 2, using: workers)','values is [perfect with 12,perfect with 12]'))
     good('capture_nested_closure','let value be 42\nlet read be function() ret Int =\n  return value\nlet job be function() ret JobResult =\n  return perfect with call read()\nreturn '+unwrap('call run tasks(in: [job], maximum: 1, using: workers)','values is [perfect with 42]'))
     good('generic_job_factory','let left be call make(value: 7)\nlet right be call make(value: 9)\nreturn '+unwrap('call run tasks(in: [left,right], maximum: 2, using: workers)','values is [perfect with 7,perfect with 9]'),f'''def make with any T(value of T) ret Function () ret (Outcome of T because String) requires [] =

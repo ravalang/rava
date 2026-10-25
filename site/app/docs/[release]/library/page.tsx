@@ -17,7 +17,7 @@ export default async function Library({ params }: { params: Promise<{ release: s
       <div className="prose">
         <h1>Library reference</h1>
         <p>
-          The {modules.length} modules bundled with release {release}. Import a module explicitly and list it under
+          The {modules.length} modules {process.env.RAVA_SITE_PREVIEW === '1' ? 'in this development build based on' : 'bundled with release'} {release}. Import a module explicitly and list it under
           <code> [standard] modules</code> in the manifest. Modules marked <em>language 0.0.2</em> need a package that
           selects language 0.0.2.
         </p>

@@ -60,7 +60,7 @@ fn canonical_lexical_corpus() {
         &fs::read_to_string(root().join("conformance/lexical-cases.json")).unwrap(),
     )
     .unwrap();
-    assert_eq!(cases.as_array().unwrap().len(), 22);
+    assert_eq!(cases.as_array().unwrap().len(), 26);
     for case in cases.as_array().unwrap() {
         assert_eq!(
             check(case["source"].as_str().unwrap()).is_ok(),

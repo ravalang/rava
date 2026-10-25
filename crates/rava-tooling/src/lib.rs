@@ -55,7 +55,7 @@ pub struct FormatResult {
 enum Previous {
     WordLike,
     Prefix,
-    Open,
+    Open(char),
     Close,
     Symbol(char),
     Possessive,
@@ -134,7 +134,7 @@ fn prefix_word(word: &str) -> bool {
 fn prefix_allows_unary(previous: Option<Previous>) -> bool {
     matches!(
         previous,
-        None | Some(Previous::Open)
+        None | Some(Previous::Open(_))
             | Some(Previous::Prefix)
             | Some(Previous::Symbol(','))
             | Some(Previous::Symbol(':'))
@@ -165,7 +165,7 @@ fn classify(kind: &Kind) -> Option<Previous> {
     match kind {
         Kind::Possessive => Some(Previous::Possessive),
         Kind::Compare(_) => Some(Previous::Compare),
-        Kind::Symbol('(' | '[' | '{') => Some(Previous::Open),
+        Kind::Symbol(value @ ('(' | '[' | '{')) => Some(Previous::Open(*value)),
         Kind::Symbol(')' | ']' | '}') => Some(Previous::Close),
         Kind::Symbol(value) => Some(Previous::Symbol(*value)),
         _ => None,
@@ -311,7 +311,19 @@ fn delimiter_groups(
                     .rev()
                     .find(|token| !matches!(token.kind, Kind::Space | Kind::Newline));
                 groups[open_index] = Some(GroupLayout {
-                    flat_width: flattened_width(text),
+                    flat_width: if open == '{' || inner.iter().any(|t| t.kind == Kind::Symbol('{'))
+                    {
+                        // Include canonical inner brace spaces in enclosing groups too,
+                        // before any width decision. Otherwise a nested group can change
+                        // its layout again on a later formatting pass.
+                        let meaningful = tokens[open_index..=index]
+                            .iter()
+                            .filter(|t| !matches!(t.kind, Kind::Space | Kind::Newline))
+                            .collect::<Vec<_>>();
+                        header::flat(source, &meaningful).chars().count()
+                    } else {
+                        flattened_width(text)
+                    },
                     tail_width: flattened_width(tail),
                     element_tail_width: flattened_width(element_tail.trim_end()),
                     source_has_break: multiline_prefix[index]
@@ -341,6 +353,13 @@ fn needs_space(
         return false;
     }
 
+    if previous == Previous::Open('{') {
+        return !matches!(current, Kind::Symbol('}'));
+    }
+    if matches!(current, Kind::Symbol('}')) {
+        return true;
+    }
+
     // A Text literal is one surface literal even though the lossless lexer
     // exposes the text introducer and quoted payload as separate tokens.
     if matches!(current, Kind::String(_)) && phrase_words.last().is_some_and(|word| word == "text")
@@ -359,10 +378,10 @@ fn needs_space(
             if current_symbol == '(' && tight_open_paren(phrase_words) {
                 return false;
             }
-            return !matches!(previous, Previous::Open | Previous::Symbol('.'));
+            return !matches!(previous, Previous::Open(_) | Previous::Symbol('.'));
         }
         if is_operator_symbol(current_symbol) {
-            return !(matches!(current_symbol, '+' | '-') && previous == Previous::Open);
+            return !(matches!(current_symbol, '+' | '-') && matches!(previous, Previous::Open(_)));
         }
     }
 
@@ -371,7 +390,7 @@ fn needs_space(
     }
 
     match previous {
-        Previous::Open | Previous::Symbol('.') => false,
+        Previous::Open(_) | Previous::Symbol('.') => false,
         Previous::Symbol(',') | Previous::Symbol(':') | Previous::Compare => true,
         Previous::Symbol('%') => true,
         // `(step)? because Case` and `(step)? otherwise value`: a word follows the mark.
@@ -388,7 +407,18 @@ fn format_once(
     source: &SourceSnapshot,
     options: FormatOptions,
 ) -> Result<FormatResult, Vec<Diagnostic>> {
-    rava_syntax::parse(source)?;
+    let parsed = rava_syntax::parse_for_formatting(source);
+    if !parsed.diagnostics.is_empty() {
+        return Err(parsed.diagnostics);
+    }
+    let joined_fields: std::collections::BTreeSet<_> = parsed
+        .module
+        .records
+        .iter()
+        .flat_map(|record| record.fields.iter().skip(1))
+        .map(|field| field.private_span.unwrap_or(field.span).range().start)
+        .collect();
+    drop(parsed);
 
     let tokens = rava_syntax::lex(source).map_err(|diagnostic| vec![diagnostic])?;
     let groups = delimiter_groups(source, &tokens, options.line_width);
@@ -542,7 +572,10 @@ fn format_once(
 
         let break_inside_group = !line_start
             && delimiters.last().is_some_and(|delimiter| delimiter.broken)
-            && matches!(previous, Some(Previous::Open) | Some(Previous::Symbol(',')));
+            && matches!(
+                previous,
+                Some(Previous::Open(_)) | Some(Previous::Symbol(','))
+            );
         if break_inside_group {
             push_soft_newline(&mut output);
             line_start = true;
@@ -561,6 +594,9 @@ fn format_once(
             output.push_str(
                 &" ".repeat(INDENT_WIDTH * structural_indent.saturating_add(continuation)),
             );
+            if joined_fields.contains(&token.span.range().start) {
+                output.push_str("and ");
+            }
             line_start = false;
         } else {
             let spacing = needs_space(previous, &token.kind, previous_was_unary, &phrase_words);
@@ -715,6 +751,7 @@ pub fn format(
 ) -> Result<FormatResult, Vec<Diagnostic>> {
     let first = format_once(source, options)?;
     if !first.changed {
+        rava_syntax::parse(source)?;
         return Ok(first);
     }
     let formatted = rava_source::SourceStore::default()
@@ -731,8 +768,8 @@ pub fn format(
         })?;
     let second = format_once(&formatted, options)
         .map_err(|errors| vec![failure::format_output(source, &errors)])?;
-    if second.changed {
-        let final_source = rava_source::SourceStore::default()
+    let final_source = if second.changed {
+        rava_source::SourceStore::default()
             .add(
                 source.name(),
                 second.text.as_bytes(),
@@ -743,10 +780,12 @@ pub fn format(
                     source,
                     &[error.diagnostic(source.name())],
                 )]
-            })?;
-        rava_syntax::parse(&final_source)
-            .map_err(|errors| vec![failure::format_output(source, &errors)])?;
-    }
+            })?
+    } else {
+        formatted
+    };
+    rava_syntax::parse(&final_source)
+        .map_err(|errors| vec![failure::format_output(source, &errors)])?;
     Ok(FormatResult {
         changed: second.text != source.text(),
         text: second.text,
@@ -920,6 +959,30 @@ mod tests {
     }
 
     #[test]
+    fn braces_are_spaced_and_other_delimiters_remain_tight() {
+        let input = "def main() ret Int =\n  let record be Box {value:[-1,2]}\n  let nested be Box {value:Box {value:(-1)}}\n  let items be a dictionary of Int to String with {-1:\"minus\"}\n  let empty be a dictionary of Int to String with { }\n  return 0\n";
+        let expected = "def main() ret Int =\n  let record be Box { value: [-1, 2] }\n  let nested be Box { value: Box { value: (-1) } }\n  let items be a dictionary of Int to String with { -1: \"minus\" }\n  let empty be a dictionary of Int to String with {}\n  return 0\n";
+        assert_eq!(formatted(input), expected);
+        assert_eq!(formatted(expected), expected);
+    }
+
+    #[test]
+    fn default_arguments_and_literal_strings_keep_their_content() {
+        let expected = "def greeting(for name of String, ending of String default literal\"$${suffix}\")\n    ret String =\n  let template be literal\"\"\"\n    Olá ${name}\n    $$\n    \"\"\"\n  return template\n";
+        assert_eq!(formatted(expected), expected);
+        assert_eq!(formatted(&formatted(expected)), expected);
+    }
+
+    #[test]
+    fn formatter_migrates_record_joins_without_rewriting_literal_contents() {
+        let input = "# ação 🙂\r\ntype Contact has\r\n  name of String\r\n  # owner note\r\n  private note of String\r\nclosed type Token has\r\n  value of Int\r\n  version of Int\r\n  supports equality using function key\r\ndef example() ret String =\r\n  return literal\"type Fake has\\n  one of Int\\n  two of Int\\n\"\r\n";
+        let expected = "# ação 🙂\ntype Contact has\n  name of String\n  # owner note\n  and private note of String\nclosed type Token has\n  value of Int\n  and version of Int\n  supports equality using function key\ndef example() ret String =\n  return literal\"type Fake has\\n  one of Int\\n  two of Int\\n\"\n";
+        assert_eq!(formatted(input), expected);
+        assert_eq!(formatted(expected), expected);
+        assert!(rava_syntax::parse(&source("fixed.rava", expected)).is_ok());
+    }
+
+    #[test]
     fn possessive_projection_keeps_its_following_space() {
         let canonical = "def total(for group of Group of (String, Sale)) ret Int =
   let total be from group's items as sale
@@ -1068,9 +1131,11 @@ def amount of (sale of Sale) ret Int =
                 let inside_delimiter =
                     matches!(token.as_str(), "(" | "[" | "{") || matches!(next, ")" | "]" | "}");
                 if inside_delimiter {
+                    let spaced_brace =
+                        (token == "{" && next != "}") || (next == "}" && token != "{");
                     assert_eq!(
                         *output_gap,
-                        Gap::Tight,
+                        if spaced_brace { Gap::Space } else { Gap::Tight },
                         "{path:?}: space inside a grouping delimiter after {token:?}"
                     );
                     continue;
@@ -1427,7 +1492,7 @@ def amount of (sale of Sale) ret Int =
         // and the workaround; examples/learn adds the first lesson's program.
         assert_eq!(
             paths.len(),
-            119,
+            125,
             "update the qualified formatter corpus deliberately"
         );
 

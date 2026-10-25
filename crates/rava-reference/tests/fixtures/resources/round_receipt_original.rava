@@ -1,4 +1,8 @@
 def main() ret Bool =
   let places as List of Int be [0, 0]
-  let receipt be call round with receipt(value: -1.005, places: call size(of: places), mode: RoundingMode.NearestTiesEven)
+  let receipt be call round with receipt(
+    value: -1.005,
+    places: call size(of: places),
+    mode: RoundingMode.NearestTiesEven
+  )
   return receipt.original is -1.005 and receipt.rounded is -1.0

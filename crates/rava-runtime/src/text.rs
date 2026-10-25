@@ -9,6 +9,8 @@ struct Walk {
     bytes: usize,
     output: usize,
     paragraphs: usize,
+    leaves: usize,
+    join_next: bool,
     depth: usize,
     available: usize,
     issue: Option<usize>,
@@ -23,6 +25,8 @@ impl Walk {
             bytes: 0,
             output: 0,
             paragraphs: 0,
+            leaves: 0,
+            join_next: false,
             depth: 0,
             available,
             issue: None,
@@ -222,16 +226,22 @@ impl Runtime {
             let payload = self.text_payload(v, k, case, payload_kind)?;
             match case {
                 0 => {
-                    if walk.paragraphs > 0 {
-                        walk.emit("\n\n", output)?;
-                    }
-                    walk.paragraphs += 1;
-                    if let Some(starts) = walk.starts.as_mut() {
-                        starts.push(walk.output);
+                    let joins_previous = walk.join_next && walk.paragraphs > 0;
+                    walk.join_next = false;
+                    walk.leaves += 1;
+                    if !joins_previous {
+                        if walk.paragraphs > 0 {
+                            walk.emit("\n\n", output)?;
+                        }
+                        walk.paragraphs += 1;
+                        if let Some(starts) = walk.starts.as_mut() {
+                            starts.push(walk.output);
+                        }
                     }
                     self.text_inlines(payload, payload_kind, walk, depth + 2, output)?;
                 }
                 1 => self.text_document(payload, payload_kind, walk, depth + 2, output)?,
+                2 => self.text_joined(payload, payload_kind, walk, depth + 2, output)?,
                 _ => return Err(RuntimeError::InvalidKind),
             }
             if walk.issue.is_some() {
@@ -239,6 +249,87 @@ impl Runtime {
             }
         }
         Ok(())
+    }
+    fn text_joined(
+        &self,
+        mut pieces: u64,
+        list: u32,
+        walk: &mut Walk,
+        depth: usize,
+        output: &mut Option<&mut String>,
+    ) -> Result<(), RuntimeError> {
+        let before = walk.leaves;
+        let incoming = walk.join_next;
+        while let Some((piece, kind)) = self.text_list_next(&mut pieces, list, walk)? {
+            if walk.leaves > before {
+                walk.join_next = true;
+            }
+            self.text_document(piece, kind, walk, depth, output)?;
+            if walk.issue.is_some() {
+                return Ok(());
+            }
+        }
+        // An empty Joined block cannot consume an enclosing join boundary.
+        walk.join_next = if walk.leaves == before {
+            incoming
+        } else {
+            false
+        };
+        Ok(())
+    }
+
+    pub(super) fn join_text(&mut self, args: &[(u64, u32)], out: u32) -> Result<u64, RuntimeError> {
+        rava_core::texts::validate_operation(
+            self,
+            469,
+            &args.iter().map(|a| a.1).collect::<Vec<_>>(),
+            out,
+        )
+        .map_err(|e| RuntimeError::Verification(Box::new(e)))?;
+        let (pieces, list) = args[0];
+        let mut cursor = pieces;
+        let mut first_language = None;
+        let mut same = true;
+        let mut scan = Walk::new(self.text_available());
+        while let Some((piece, kind)) = self.text_list_next(&mut cursor, list, &mut scan)? {
+            let language = self.rf(piece, kind, 1)?;
+            if let Some(first) = first_language {
+                same &= self.get_string(first)? == self.get_string(language)?;
+            } else {
+                self.get_string(language)?;
+                first_language = Some(language);
+            }
+        }
+        let shared_language = first_language.filter(|_| same);
+        let mut walk = Walk::new(self.text_available());
+        walk.node(0)?;
+        walk.bytes(match shared_language {
+            Some(value) => self.get_string(value)?.len(),
+            None => 3,
+        })?;
+        if first_language.is_some() {
+            walk.node(0)?; // The result's content-list link.
+            walk.node(1)?; // Its Joined block.
+            self.text_joined(pieces, list, &mut walk, 2, &mut None)?;
+        }
+        if walk.issue.is_some() {
+            return Err(RuntimeError::InvalidKind);
+        }
+        let language = match shared_language {
+            Some(value) => value,
+            None => self.allocate_string("und".into())?,
+        };
+        let blocks = self.field_kind(out, 0)?;
+        let content = if first_language.is_some() {
+            let block = self.list_shape(blocks)?.1;
+            let joined = self.new_variant(block, 2, pieces, list)?;
+            self.build_list(blocks, &[joined])?
+        } else {
+            self.build_list(blocks, &[])?
+        };
+        let annotations = self.build_list(self.field_kind(out, 2)?, &[])?;
+        let provenance = self.build_list(self.field_kind(out, 3)?, &[])?;
+        self.build_record(out, &[content, language, annotations, provenance])
     }
     fn text_document(
         &self,
@@ -670,6 +761,7 @@ mod tests {
             let mut w = Self::new(heap);
             w.kind("Outcome<Text,TextIssue>");
             w.kind("TextLanguagePolicy");
+            w.kind("List<String>");
             w.r.seal_schemas().unwrap();
             w.r.enter().unwrap();
             w
@@ -695,6 +787,12 @@ mod tests {
                 ],
                 self.kinds["Outcome<Text,TextIssue>"],
             )
+        }
+        fn joined(&mut self, pieces: &[u64]) -> Result<u64, RuntimeError> {
+            let list = self.kinds["List<Text>"];
+            let values = self.r.build_list(list, pieces)?;
+            self.r
+                .collection(469, &[(values, list)], self.kinds["Text"])
         }
         fn unwrap(&mut self, out: u64) -> u64 {
             self.r
@@ -730,6 +828,155 @@ mod tests {
         assert_eq!(w.r.text_payload(blocks[0], bk, 1, t).unwrap(), a);
         assert_eq!(w.r.text_payload(blocks[1], bk, 1, t).unwrap(), a);
     }
+
+    #[test]
+    fn joined_shares_complete_inputs_and_merges_only_piece_boundaries() {
+        let mut w = World::ready(128 * 1024);
+        let t = w.kinds["Text"];
+        let a = w.plain("Olá");
+        let b = w.plain("🌱");
+        let empty = w.joined(&[]).unwrap();
+        let pieces =
+            w.r.build_list(w.kinds["List<Text>"], &[a, empty, b])
+                .unwrap();
+        let joined =
+            w.r.collection(469, &[(pieces, w.kinds["List<Text>"])], t)
+                .unwrap();
+        assert_eq!(w.r.text_projection(joined, t).unwrap(), "Olá🌱");
+        let blocks = w.kinds["List<TextBlock>"];
+        let content = w.r.rf(joined, t, 0).unwrap();
+        let block = w.r.list_values(content, blocks).unwrap()[0];
+        assert_eq!(
+            w.r.text_payload(block, w.kinds["TextBlock"], 2, w.kinds["List<Text>"])
+                .unwrap(),
+            pieces
+        );
+        let policy = w.policy(1);
+        let separated = w.compose(a, b, policy).unwrap();
+        let separated = w.unwrap(separated);
+        let nested = w.joined(&[empty, separated, empty, joined, empty]).unwrap();
+        assert_eq!(w.r.text_projection(nested, t).unwrap(), "Olá\n\n🌱Olá🌱");
+        let strings = w.kinds["List<String>"];
+        let result = w.r.collection(235, &[(nested, t)], strings).unwrap();
+        let paragraphs =
+            w.r.list_values(result, strings)
+                .unwrap()
+                .into_iter()
+                .map(|value| w.r.get_string(value).unwrap().to_owned())
+                .collect::<Vec<_>>();
+        assert_eq!(paragraphs, ["Olá", "🌱Olá🌱"]);
+        let outside = w.compose(nested, a, policy).unwrap();
+        let outside = w.unwrap(outside);
+        assert_eq!(
+            w.r.text_projection(outside, t).unwrap(),
+            "Olá\n\n🌱Olá🌱\n\nOlá"
+        );
+    }
+
+    #[test]
+    fn bulk_join_counts_logical_work_before_allocating_the_result() {
+        let mut w = World::ready(32 * 1024 * 1024);
+        let t = w.kinds["Text"];
+        let a = w.plain("ação 🌱");
+        let list = w.kinds["List<Text>"];
+        for count in [10, 1_000, 10_000] {
+            let pieces = w.r.build_list(list, &vec![a; count]).unwrap();
+            let before = w.r.charged_bytes();
+            let live = w.r.live_values();
+            let started = std::time::Instant::now();
+            let result = w.r.collection(469, &[(pieces, list)], t);
+            if count < 10_000 {
+                let joined = result.unwrap();
+                assert_eq!(
+                    w.r.text_projection(joined, t).unwrap(),
+                    "ação 🌱".repeat(count)
+                );
+                assert!(
+                    w.r.live_values() - live < 16,
+                    "the input sequence remains shared"
+                );
+                eprintln!(
+                    "join text: {count} pieces, passed, {:?}, managed bytes {}",
+                    started.elapsed(),
+                    w.r.charged_bytes() - before
+                );
+            } else {
+                assert!(matches!(result, Err(RuntimeError::Limit(_))));
+                assert_eq!(w.r.charged_bytes(), before);
+                assert_eq!(w.r.live_values(), live);
+                eprintln!(
+                    "join text: {count} pieces, Text node limit, {:?}",
+                    started.elapsed()
+                );
+            }
+        }
+        assert_eq!(w.r.text_projection(a, t).unwrap(), "ação 🌱");
+    }
+    #[test]
+    fn joined_allocation_failure_rolls_back_and_preserves_inputs() {
+        let mut w = World::ready(32768);
+        let t = w.kinds["Text"];
+        let a = w.plain("ação");
+        let b = w.plain("🌱");
+        let list = w.kinds["List<Text>"];
+        let pieces = w.r.build_list(list, &[a, b]).unwrap();
+        let bytes = w.r.charged_bytes();
+        let live = w.r.live_values();
+        for extra in [0, 64, 128, 256] {
+            w.r.heap_budget = bytes + extra;
+            assert!(matches!(
+                w.r.collection(469, &[(pieces, list)], t),
+                Err(RuntimeError::Limit(_))
+            ));
+            assert_eq!(w.r.charged_bytes(), bytes);
+            assert_eq!(w.r.live_values(), live);
+        }
+        w.r.heap_budget = 32768;
+        let limit = w.r.limits.values;
+        w.r.limits.values = live + 3;
+        assert!(matches!(
+            w.r.collection(469, &[(pieces, list)], t),
+            Err(RuntimeError::Limit(_))
+        ));
+        assert_eq!(w.r.charged_bytes(), bytes);
+        assert_eq!(w.r.live_values(), live);
+        w.r.limits.values = limit;
+        assert_eq!(w.r.text_projection(a, t).unwrap(), "ação");
+        assert_eq!(w.r.text_projection(b, t).unwrap(), "🌱");
+        let joined = w.r.collection(469, &[(pieces, list)], t).unwrap();
+        assert_eq!(w.r.text_projection(joined, t).unwrap(), "ação🌱");
+    }
+
+    #[test]
+    fn joined_document_cycles_are_bounded_before_result_allocation() {
+        let mut w = World::ready(4 * 1024 * 1024);
+        let t = w.kinds["Text"];
+        let a = w.plain("x");
+        let list = w.kinds["List<Text>"];
+        let pieces = w.r.build_list(list, &[a]).unwrap();
+        let joined = w.r.collection(469, &[(pieces, list)], t).unwrap();
+        let link_kind = w.r.payload_kind(list, 1).unwrap();
+        let link = w.r.text_payload(pieces, list, 1, link_kind).unwrap();
+        let index = w.r.index(link).unwrap();
+        let Some(ManagedValue::Record(record)) = w.r.slots[index].value.as_mut() else {
+            panic!()
+        };
+        record.fields[0] = Some(joined);
+        let before = w.r.charged_bytes();
+        let live = w.r.live_values();
+        assert!(matches!(
+            w.r.text_projection(joined, t),
+            Err(RuntimeError::Limit(_))
+        ));
+        assert!(matches!(
+            w.r.collection(469, &[(pieces, list)], t),
+            Err(RuntimeError::Limit(_))
+        ));
+        assert_eq!(w.r.charged_bytes(), before);
+        assert_eq!(w.r.live_values(), live);
+        assert_eq!(w.r.text_projection(a, t).unwrap(), "x");
+    }
+
     #[test]
     fn allocation_failure_rolls_back_and_preserves_inputs() {
         let mut w = World::ready(32768);

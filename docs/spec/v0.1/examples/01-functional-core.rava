@@ -9,8 +9,13 @@ def difference(left of Int, right of Int) ret Int =
 def nonnegative factorial(of value of Int) ret Int =
   return when value <= 1 then 1 otherwise (value * call nonnegative factorial(of: value - 1))
 
-public def factorial(of value of Int) ret Outcome of Int because FactorialIssue =
-  return when value < 0 then (imperfect with NegativeInput) otherwise (perfect with call nonnegative factorial(of: value))
+public def factorial(of value of Int)
+    ret Outcome of Int because FactorialIssue =
+  return (
+    when value < 0
+    then (imperfect with NegativeInput)
+    otherwise (perfect with call nonnegative factorial(of: value))
+  )
 
 def main() ret Outcome of Int because FactorialIssue =
   return call factorial(of: 5)

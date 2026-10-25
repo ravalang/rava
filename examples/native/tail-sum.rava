@@ -1,5 +1,9 @@
 def sum down(from count of Int, total accumulated of Int) ret Int =
-  return when count <= 0 then accumulated otherwise (call sum down(from: count - 1, total: accumulated + count))
+  return (
+    when count <= 0
+    then accumulated
+    otherwise (call sum down(from: count - 1, total: accumulated + count))
+  )
 
 def main() ret Int =
   return call sum down(from: 100000, total: 0)

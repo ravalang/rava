@@ -71,7 +71,7 @@ fn deeply_nested_records_and_projection_are_bounded() {
 #[test]
 fn record_field_and_name_limits_are_reported() {
     let fields = (0..129)
-        .map(|i| format!("  field{i} of Int\n"))
+        .map(|i| format!("  {}field{i} of Int\n", if i == 0 { "" } else { "and " }))
         .collect::<String>();
     assert_eq!(
         parse(&source(&(String::from("type Many has\n") + &fields))).unwrap_err()[0].code,
@@ -86,6 +86,51 @@ fn record_field_and_name_limits_are_reported() {
             .code,
         "E_LIMIT"
     );
+}
+
+#[test]
+fn field_joins_preserve_types_visibility_and_comparison_clauses() {
+    let text = "type Contact with any T has\n  name of String\n  # The pair's and belongs to its type.\n  and pair of Pair of T and Bool\n  and private note of String\nclosed type Token has\n  value of Int\n  and version of Int\n  supports equality using function key\n";
+    let module = parse(&source(text)).unwrap();
+    assert_eq!(module.records[0].fields.len(), 3);
+    assert!(module.records[0].fields[2].private_span.is_some());
+    assert_eq!(module.records[1].fields.len(), 2);
+    assert_eq!(module.comparisons.len(), 1);
+}
+
+#[test]
+fn missing_and_has_an_exact_insertion_in_original_crlf_source() {
+    let text = "# ação 🙂\r\ntype Contact has\r\n  name of String\r\n  # owner note\r\n  private note of String\r\n";
+    let src = source(text);
+    let errors = parse(&src).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].rule, Some("R013"));
+    assert_eq!(errors[0].code, "E_PARSE");
+    let proposal = &errors[0].explanation.as_ref().unwrap().proposals[0];
+    let edit = &proposal.edits[0];
+    let at = text.find("private note").unwrap();
+    assert_eq!(edit.span.range(), at..at);
+    assert_eq!(edit.replacement, "and ");
+    let mut fixed = text.to_owned();
+    fixed.replace_range(edit.span.range(), &edit.replacement);
+    assert!(parse(&source(&fixed)).is_ok());
+    assert!(
+        rava_syntax::parse_for_formatting(&src)
+            .diagnostics
+            .is_empty()
+    );
+}
+
+#[test]
+fn first_field_join_has_a_removal_that_preserves_indentation() {
+    let text = "type Contact has\n  and private note of String\n";
+    let errors = parse(&source(text)).unwrap_err();
+    let edit = &errors[0].explanation.as_ref().unwrap().proposals[0].edits[0];
+    assert_eq!(&text[edit.span.range()], "and ");
+    let mut fixed = text.to_owned();
+    fixed.replace_range(edit.span.range(), &edit.replacement);
+    assert_eq!(fixed, "type Contact has\n  private note of String\n");
+    assert!(parse(&source(&fixed)).is_ok());
 }
 
 #[test]

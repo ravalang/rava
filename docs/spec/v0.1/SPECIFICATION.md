@@ -54,7 +54,7 @@ Modules use qualified references such as `Accounts.compute balance`. Imported ty
 
 Underscores may separate non-empty digit groups; leading, trailing, and repeated underscores are static errors. Hexadecimal `Int` literals use `0x`. Version 0.0.2 writes a decimal `Number` with digits on both sides of the decimal point, optionally followed by an exponent. Spellings such as `.2`, `12.`, `1 000`, and number words are handled through explicit parsing or formatting operations rather than literal syntax.
 
-**R010 — Arithmetic.** `+`, `-`, and `*` operate on two `Int` operands or two `Number` operands, with the corresponding result type. `+` also joins two Strings (R012). `+` and `*` also operate on two `Nat` operands and return a `Nat`, because neither can produce a negative value; `-` does not, and a `Nat` converts to `Int` with `as integer`. Their word forms `plus`, `minus`, and `times` are exact lexical aliases with identical precedence and effects. `Int` and `Number` remain distinct; conversion between them uses a named library operation. `/` and `divided by` accept operands of the same numeric type and return `Outcome of Number because ArithmeticIssue`. A zero denominator produces `imperfect with DivisionByZero`; every other denominator produces `perfect with` the exact quotient. Integer quotient, remainder, rounding, machine-width arithmetic, and approximate floating-point computation use explicit library operations.
+**R010 — Arithmetic.** `+`, `-`, and `*` operate on two `Int` operands or two `Number` operands, with the corresponding result type. `+` also joins two values of the same document or string type: String, Text, Markdown, Html or Ui (R012). `+` and `*` also operate on two `Nat` operands and return a `Nat`, because neither can produce a negative value; `-` does not, and a `Nat` converts to `Int` with `as integer`. Their word forms `plus`, `minus`, and `times` are exact lexical aliases with identical precedence and effects. `Int` and `Number` remain distinct; conversion between them uses a named library operation. `/` and `divided by` accept operands of the same numeric type and return `Outcome of Number because ArithmeticIssue`. A zero denominator produces `imperfect with DivisionByZero`; every other denominator produces `perfect with` the exact quotient. Integer quotient, remainder, rounding, machine-width arithmetic, and approximate floating-point computation use explicit library operations.
 
 `Number` comparison is exact. Monetary values use a nominal amount type carrying a currency and a selected exact representation. Currency conversion and rounding require explicit operations and policies. Type aliases retain the properties of their underlying type. These numeric contracts apply to every backend.
 
@@ -64,7 +64,10 @@ Underscores may separate non-empty digit groups; leading, trailing, and repeated
 
 **R012 — Strings and human-oriented text.** A double-quoted literal is a `String`, an immutable sequence of Unicode scalar values. `text"..."` creates plain human-oriented `Text`. `Text` carries a structured content tree, a language tag or `und`, and explicit annotations/provenance. Assessments of its accuracy, style, or linguistic meaning are separate operations.
 
-String escapes are `\"`, `\\`, `\n`, `\r`, `\t`, and `\u{H...}` with one to six hex digits denoting a Unicode scalar. Other escapes, isolated surrogates, literal newlines in single-line strings, and malformed encoding are static errors. From version 0.0.3 `"""` opens a multi-line String and `text"""` a multi-line Text. The opening delimiter ends its line (only spaces and a comment may follow), the content starts on the next line, and the closing `"""` stands alone on its own line. The column of the closing delimiter is removed from every content line; a non-blank line indented less is a static error, a blank line is an empty line, and the margin is made of spaces. Content lines are joined with LF; the line break before the closing delimiter is not part of the value, so a final empty line gives a final LF, and a CRLF line ending is read as LF. The escapes and holes are those of single-line literals; a lone `"` needs no escape, and three quotes inside the content are written `\"""`. The formatter never changes the content. Text literals have the same escape rules. From version 0.0.3 a String or Text literal may hold holes: `"Hello, ${name}."` puts the value of the binding `name` in place. A hole holds one binding name; a String is inserted as it is, a Text as its plain text, an `Int` or `Nat` in decimal, a `Number` in the form results show it (a finite decimal, else a fraction), and a `Bool` as `true` or `false`; any other type is a static error. `$$` writes one `$`, and a `$` followed by neither `{` nor `$` is an ordinary character. A literal with holes means the `concatenate` of its pieces in order; in `text"..."` it is the plain Text of that String. `+` and `plus` also join two Strings; mixing a String with another type is a static error, and a value is shown in a String through a hole. `call concatenate(...)` remains for joining computed pieces. Text composition retains structure and requires a stated policy for conflicting language metadata. Translation is an explicit operation.
+String escapes are `\"`, `\\`, `\n`, `\r`, `\t`, and `\u{H...}` with one to six hex digits denoting a Unicode scalar. Other escapes, isolated surrogates, literal newlines in single-line strings, and malformed encoding are static errors. From version 0.0.3 `"""` opens a multi-line String and `text"""` a multi-line Text. The opening delimiter ends its line (only spaces and a comment may follow), the content starts on the next line, and the closing `"""` stands alone on its own line. The column of the closing delimiter is removed from every content line; a non-blank line indented less is a static error, a blank line is an empty line, and the margin is made of spaces. Content lines are joined with LF; the line break before the closing delimiter is not part of the value, so a final empty line gives a final LF, and a CRLF line ending is read as LF. The escapes and holes are those of single-line literals; a lone `"` needs no escape, and three quotes inside the content are written `\"""`. The formatter never changes the content. Text literals have the same escape rules. From version 0.0.3 a String or Text literal may hold holes: `"Hello, ${name}."` puts the value of the binding `name` in place. A hole holds one binding name; a String is inserted as it is, a Text as its plain text, an `Int` or `Nat` in decimal, a `Number` in the form results show it (a finite decimal, else a fraction), and a `Bool` as `true` or `false`; any other type is a static error. `$$` writes one `$`, and a `$` followed by neither `{` nor `$` is an ordinary character. A literal with holes means the `concatenate` of its pieces in order; in `text"..."` it is the plain Text of that String. `+` and `plus` also join two Strings; mixing a String with another type is a static error, and a value is shown in a String through a hole. `call concatenate(...)` remains for joining computed pieces. Text `+` retains each complete piece in a Joined block and concatenates their content without adding separators. Equal languages remain the outer language; differing languages give `und`. `Rava.Text.join text` provides the bulk form for a List of Text. The explicit `compose text` keeps section separation and its stated language policy. Markdown `+` appends checked blocks; Html and Ui `+` append checked fragments. These joins preserve their profiles and escaping; mixing types and joining JSON are static errors. Translation is an explicit operation.
+
+The contextual prefix `literal` immediately before a String quote disables dollar substitution: `literal"${name} costs $$5"` contains exactly `${name} costs $$5`. Both `literal"…"` and `literal"""…"""` produce String, with ordinary backslash escapes and the same multiline margins. `literal` remains available as a binding or function name. The prefix itself is part of the original source token preserved by the formatter.
+
 
 `Bytes` is an immutable octet sequence. Strict byte decoding returns an outcome when the input is malformed; replacement-character decoding belongs to a separately named lossy operation. String lengths are scalar counts, while human-visible text segmentation uses the Unicode 16.0.0 grapheme rules. Byte count, scalar count, grapheme count, word count, and display width are distinct operations. The pinned Unicode version keeps segmentation reproducible. [EXT-UNICODE]
 
@@ -72,12 +75,12 @@ String escapes are `\"`, `\\`, `\n`, `\r`, `\t`, and `\u{H...}` with one to six 
 
 ## 6. Types, construction, and polymorphism
 
-**R013 — Nominal declarations.** Record and variant declarations introduce nominal types. A record is constructed with its type name and exactly one value for every declared field; unknown, missing, and duplicate fields are static errors. A variant constructor belongs to one declared nominal type and is identified fully as `Type.Case`, with an import alias prefix when needed. The current module may use an unqualified constructor when that name is unique among its variants; ambiguous names require qualification. Prelude and imported cases use the owning type qualification, except for the fixed lowercase Option and Outcome constructors. A constructor has zero or one payload type, which may itself be a record or pair. Variant construction produces an ordinary value and leaves control flow unchanged.
+**R013 — Nominal declarations.** Record and variant declarations introduce nominal types. A record declaration begins its first field with the field name and each later field with `and`: `name of String`, followed on the next indented line by `and age of Int`. Private fields write `and private field of Type` after the first field. Closed records follow the same joining rule; their final `supports equality` or `supports order` clauses stand on their own. `and` inside a type such as `Pair of Int and Bool` remains part of that type. A record is constructed with its type name and exactly one value for every declared field; unknown, missing, and duplicate fields are static errors. A variant constructor belongs to one declared nominal type and is identified fully as `Type.Case`, with an import alias prefix when needed. The current module may use an unqualified constructor when that name is unique among its variants; ambiguous names require qualification. Prelude and imported cases use the owning type qualification, except for the fixed lowercase Option and Outcome constructors. A constructor has zero or one payload type, which may itself be a record or pair. Variant construction produces an ordinary value and leaves control flow unchanged.
 
 ```rava
 type Customer has
   name of String
-  age of Int
+  and age of Int
 
 type Lookup is either
   Found with Customer
@@ -216,7 +219,9 @@ selection retain the contracts in sections 14–15 and LIBRARY.md.
 
 **R016 — Explicit, labelled calls.** A declaration `def compute total(for orders of List of Int) ret Int = ...` has the external label `for`, internal binding `orders`, and phrase `compute total`. A one-word ordinary parameter may share its label and local name, as in `value of Int`. A contextual keyword used as a label requires a separate legal local name.
 
-Calls use `call compute total(for: orders)`. Every declared label appears exactly once with an explicit value, including in a pipeline. Reordering labels is legal; argument expressions still evaluate in their written order. Duplicate, missing, or unknown labels are rejected. Each function name denotes one binding in a scope, with a fixed label and type signature.
+Calls use `call compute total(for: orders)`. Every declared label without a default appears exactly once with an explicit value, including in a pipeline. A label with a default appears at most once. Reordering labels is legal; explicit argument expressions evaluate in their written order. Duplicate, missing required, or unknown labels are rejected. Each function name denotes one binding in a scope, with a fixed label and type signature.
+
+A named declaration may write `punctuation of String default "!"`. A default is a constant literal (including a signed number, Text, Bool or Unit), `absent`, `[]`, or a variant case without a payload. It must match the declared type; a generic default must be valid for every instantiation. Calls, expressions, other parameters and named constants are supplied explicitly instead. The compiler fills omitted defaults at direct call sites. Function types and anonymous functions carry no defaults, and calls through function values supply every argument. Defaults form part of the public interface and its fingerprint.
 
 `function compute total` creates a function value without invoking it. Such values retain labels and their effect signature. An anonymous function has the same explicitly typed parameters and explicit-return body as a named function. Functions can be passed, stored, returned, and captured. Partial application uses a closure that supplies the fixed arguments.
 
@@ -255,7 +260,7 @@ so it adds no construct after parsing:
 ```rava
 type Expense has
   amount of Number
-  receipt of Bool
+  and receipt of Bool
 
 type Approval is either
   Automatic
@@ -353,7 +358,9 @@ A validated value exposes a read-only `value` projection. The rule-checking prim
 rule positive for Int =
   it > 0
 
-def require positive(value of Int) ret Outcome of (Validated of Int by positive) because RuleViolation of (Int) =
+def require positive(value of Int)
+    ret Outcome of (Validated of Int by positive)
+        because RuleViolation of (Int) =
   return value must satisfy positive
 
 def review positive(value of Int) ret Assessment of (Int) =
@@ -366,7 +373,7 @@ The explanation of a violation or concern starts with the rule's name and names 
 
 ## 13. Executable narrative vocabulary
 
-**R033 — Declared narrative vocabulary.** A noun declaration such as `noun team names Team` binds one lowercase noun to one nominal type. A members declaration binds a phrase to a pure unary function on that type. The function returns a List or Set of a statically known element type. Its output gives the phrase its computational meaning. Vocabulary resolution uses these declarations exactly, including their spelling.
+**R033 — Declared narrative vocabulary.** A noun declaration such as `noun team names Team` binds one lowercase noun to one nominal type. A members declaration binds a phrase either to a pure unary function on that type (`members people of Team use team people`) or to a direct field of an ordinary record (`members people of Team use its people`). The selected value is a List or Set of a statically known element type: Lists count occurrences and Sets count distinct values. A field selector uses one field name, retains ordinary access checks, and excludes closed types and field chains; a computed collection uses the function form. Invalid field selectors are E_TYPE at the field name, even when unused. Rule identity includes the selected field and its record layout; `rava explain` shows `selector field people` for the field form. Vocabulary resolution uses these declarations exactly, including their spelling.
 
 **R034 — Requirement sentences are executable rule declarations.** The sentence `A valid team must have at least 3 administrators` declares a rule. Its final subject word, `team`, resolves to a noun declared in the local vocabulary; that noun may name an imported nominal type. Imported modules contribute types and functions through qualification, while sentence vocabulary is bound locally. The full subject phrase, `valid team`, becomes the rule name and contains at least one qualifier before the noun. `administrators` resolves to a members declaration on Team. The sentence elaborates to a count predicate over that selector and then to the rule mechanism in section 12.
 
@@ -377,7 +384,7 @@ The members phrase may be preceded by the name of a rule over its element type, 
 ```rava
 type Member has
   id of Int
-  administrator of Bool
+  and administrator of Bool
 
 type Team has
   members of List of Member
@@ -439,7 +446,7 @@ When averaging Int values, the result is an exact Number. For other arithmetic t
 ```rava
 type Sale has
   region of String
-  amount of Int
+  and amount of Int
 
 def regional total(for sales of List of Sale) ret Int =
   let total be from sales as sale
@@ -479,7 +486,7 @@ Fallible selection returns Option; statically guaranteed projection returns the 
 ```rava
 type Counter has
   remaining of Int
-  total of Int
+  and total of Int
 
 def sum down(from count of Int) ret Int =
   let result be repeat with state be Counter { remaining: count, total: 0 }
@@ -575,7 +582,7 @@ Adapter initialization returns AdapterUnavailable when the configured adapter is
 
 **R065 — Domains and module organization.** `domain Mathematics.LinearAlgebra` and `domain Commerce.Orders` are equally valid. A domain is a nominal module namespace available throughout the language. One source file declares at most one domain. The optional `[modules]` manifest table maps module names to relative source paths; a supplied standalone source is a separate compilation unit when no package table is present. A declared domain must equal its mapped name. The domain declaration, when present, precedes all imports and other declarations; conflicting module names, including filesystem-case collisions, are rejected before compilation.
 
-Declarations are private by default and become public with the `public` prefix. Every import supplies an alias, as in `import Commerce.Orders as Orders`, and imported declarations are referenced through that alias. Version 0.0.2 uses explicit imports instead of wildcard namespace injection. Public interfaces include function labels, types, effects, vocabulary signatures, rule fingerprints, and native-format component properties. They also carry the public construction and comparison guarantees of reachable nominal types. Public layouts omit private fields and hide closed/private nominal representations; an alias preserves its target contract.
+Declarations are private by default and become public with the `public` prefix. Every import supplies an alias, as in `import Commerce.Orders as Orders`, and imported declarations are referenced through that alias. Version 0.0.2 uses explicit imports instead of wildcard namespace injection. Public interfaces include function labels, default values, types, effects, vocabulary signatures, rule fingerprints, and native-format component properties. They also carry the public construction and comparison guarantees of reachable nominal types. Public layouts omit private fields and hide closed/private nominal representations; an alias preserves its target contract.
 
 Bundled modules are admitted through `[standard].modules` and resolved from the
 compiler-matched catalog. Standalone files may import those exact domains through

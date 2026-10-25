@@ -235,3 +235,20 @@ Implementation settled these points; they refine the decisions above.
 - Two concurrent writers of one key leave one entry (shape).
 - `run.json` lists `ran` and `reused` stages with their sources (13).
 - `--full` runs everything and stores results (14).
+
+## Data dependency refinement — 25 October 2026
+
+The approved per-package dependency guard now also excludes `site/`, top-level
+`examples/` and top-level `fixtures/` from Rust test data unless the package or its
+workspace dependencies name them. A named file stays an input; a named directory
+keeps its complete subtree; a dynamic name under a known root keeps that whole
+root. Compiled Rust and embedded data remain bound by executable bytes. Specification
+files, package-local non-Rust inputs and standard-library inputs retain their
+existing conservative scope. Product and source-publication stages keep their inputs.
+
+The run saves a per-package receipt with the dependency closure, data digest, file
+count and paths restored by the guard. Mutation checks cover unrelated site assets,
+changed fixtures, directory scans and interpolated paths. The existing exact
+executable/environment checks, verified stored logs and run-on-missing behavior
+remain in force. The first run under a changed input policy produces new keys;
+subsequent unrelated fixture, example and site edits reuse the unaffected passes.

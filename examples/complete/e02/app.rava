@@ -14,7 +14,8 @@ public type Issue is either
 
 ## @rava 1
 ## Decode and re-encode one configuration document, retaining typed outcomes.
-public def consume(from arguments of Args.Arguments) ret Outcome of Int because Issue =
+public def consume(from arguments of Args.Arguments)
+    ret Outcome of Int because Issue =
   let values be when call Args.argument strings(from: arguments)
     is perfect with values then
       yield values
@@ -46,15 +47,22 @@ public def consume(from arguments of Args.Arguments) ret Outcome of Int because 
       yield value
     is imperfect with reason then
       return imperfect with Issue.Configuration with reason
-  let rebuilt be call Jsons.make json(from: DataTree {root: encoded})
+  let rebuilt be call Jsons.make json(from: DataTree { root: encoded })
   let rendered be call render canonical json(value: rebuilt)
   let text_length be call Strings.grapheme count(of: rendered)
-  let decoded_again be when call Codecs.decode value(from: (call Jsons.json tree(from: rebuilt)).root, using: codec)
+  let decoded_again be when call Codecs.decode value(
+    from: (call Jsons.json tree(from: rebuilt)).root,
+    using: codec
+  )
     is perfect with value then
       yield value
     is imperfect with reason then
       return imperfect with Issue.Configuration with reason
-  return when decoded_again is settings and text_length > (call Strings.grapheme count(of: "")) then (perfect with settings.limit) otherwise (imperfect with Issue.RoundTrip)
+  return (
+    when decoded_again is settings and text_length > (call Strings.grapheme count(of: ""))
+    then (perfect with settings.limit)
+    otherwise (imperfect with Issue.RoundTrip)
+  )
 
 def status(of issue of Issue) ret Int =
   return when issue

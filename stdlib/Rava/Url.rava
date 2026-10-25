@@ -9,12 +9,12 @@ public type Host is either
 
 public type UrlComponents has
   scheme of String
-  host of Option of Host
-  port of Option of Nat
-  path of String
-  segments of Option of (List of String)
-  query of Option of String
-  fragment of Option of String
+  and host of Option of Host
+  and port of Option of Nat
+  and path of String
+  and segments of Option of (List of String)
+  and query of Option of String
+  and fragment of Option of String
 
 public type UrlIssue is either
   InvalidScalar with Strings.UnexpectedScalar
@@ -236,7 +236,15 @@ public def render url(value of Url) ret String =
 ##     is imperfect with issue then
 ##       return false
 ##     is perfect with url then
-##       return (call Urls.components(of: url)) == Urls.UrlComponents { scheme: "https", host: present with Urls.Host.Domain with "example.com", port: absent, path: "/a/b", segments: present with ["a", "b"], query: present with "x=1", fragment: present with "f" }
+##       return (call Urls.components(of: url)) == Urls.UrlComponents {
+##         scheme: "https",
+##         host: present with Urls.Host.Domain with "example.com",
+##         port: absent,
+##         path: "/a/b",
+##         segments: present with ["a", "b"],
+##         query: present with "x=1",
+##         fragment: present with "f"
+##       }
 ## ```
 public def components(of value of Url) ret UrlComponents =
   return call _rava_url_components(of: value)
@@ -830,7 +838,9 @@ public def origin(of value of Url) ret Option of String =
 ##         is imperfect with issue then
 ##           return false
 ##         is perfect with result then
-##           return (call Urls.render url(value: result)) == "https://example.com/a/b/x%20%2F%25%5C?x=1#f"
+##           return (
+##             call Urls.render url(value: result)
+##           ) == "https://example.com/a/b/x%20%2F%25%5C?x=1#f"
 ## ```
 public def append path segment(to base of Url, segment of String)
     ret Outcome of Url because SegmentIssue =
@@ -876,7 +886,9 @@ public def append path segment(to base of Url, segment of String)
 ##       return false
 ##     is perfect with url then
 ##       let result be call Urls.append query parameter(to: url, name: "q", value: "café &")
-##       return (call Urls.render url(value: result)) == "https://example.com/a/b?x=1&q=caf%C3%A9+%26#f"
+##       return (
+##         call Urls.render url(value: result)
+##       ) == "https://example.com/a/b?x=1&q=caf%C3%A9+%26#f"
 ## ```
 public def append query parameter(
     to base of Url,
@@ -1021,7 +1033,13 @@ public def replace fragment(in base of Url, with fragment of Option of String)
 ##       return false
 ##     is perfect with url then
 ##       let result be call Urls.normalized url(of: url)
-##       return (call Urls.render url(value: result)) == "https://a/~/%2F?x=A#b" and (call Urls.normalized url(of: result)) == result and (call Urls.parse url(from: call Urls.render url(value: result))) == (perfect with result)
+##       return (
+##         (call Urls.render url(value: result)) == "https://a/~/%2F?x=A#b"
+##         and (call Urls.normalized url(of: result)) == result
+##         and (
+##           call Urls.parse url(from: call Urls.render url(value: result))
+##         ) == (perfect with result)
+##       )
 ## ```
 public def normalized url(of value of Url) ret Url =
   return call _rava_url_normalized_url(of: value)
@@ -1061,7 +1079,12 @@ public def normalized url(of value of Url) ret Url =
 ## import Rava.Url as Urls
 ##
 ## def main() ret Bool =
-##   return (call Urls.percent encode(from: call encode utf8(from: "é /?#%\\'~"), set: Urls.EncodeSet.Component)) == "%C3%A9%20%2F%3F%23%25%5C%27~"
+##   return (
+##     call Urls.percent encode(
+##       from: call encode utf8(from: "é /?#%\\'~"),
+##       set: Urls.EncodeSet.Component
+##     )
+##   ) == "%C3%A9%20%2F%3F%23%25%5C%27~"
 ## ```
 public def percent encode(from value of Bytes, set of EncodeSet) ret String =
   return call _rava_url_percent_encode(from: value, set: set)
@@ -1101,7 +1124,9 @@ public def percent encode(from value of Bytes, set of EncodeSet) ret String =
 ## import Rava.Url as Urls
 ##
 ## def main() ret Bool =
-##   return (call Urls.percent encode string(from: "é /?#%\\'~", set: Urls.EncodeSet.Component)) == "%C3%A9%20%2F%3F%23%25%5C%27~"
+##   return (
+##     call Urls.percent encode string(from: "é /?#%\\'~", set: Urls.EncodeSet.Component)
+##   ) == "%C3%A9%20%2F%3F%23%25%5C%27~"
 ## ```
 public def percent encode string(from value of String, set of EncodeSet)
     ret String =

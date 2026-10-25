@@ -178,7 +178,7 @@ fn insertions_explain_types_and_markdown_block_placement() {
     assert!(errors[0].notes.iter().any(|n| n.contains("own paragraph")));
 }
 
-const COMPONENT: &str = "type Properties has\n  title of String\n  count of Int\n\npublic def panel(properties of Properties, children of List of Ui) ret Ui =\n  return jsx\"\"\"<div/>\"\"\"\n\ndef main() ret Ui =\n  let count be 7\n";
+const COMPONENT: &str = "type Properties has\n  title of String\n  and count of Int\n\npublic def panel(properties of Properties, children of List of Ui) ret Ui =\n  return jsx\"\"\"<div/>\"\"\"\n\ndef main() ret Ui =\n  let count be 7\n";
 
 #[test]
 fn component_names_and_properties_use_checked_spelling_proposals() {

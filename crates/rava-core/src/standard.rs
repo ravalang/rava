@@ -278,6 +278,7 @@ pub const MODULE_ALIASES: &[(&str, &str)] = &[
     ("Rava.Security", "Security"),
     ("Rava.Statistics", "Stats"),
     ("Rava.String", "Strings"),
+    ("Rava.Summary", "Summaries"),
     ("Rava.Text", "Texts"),
     ("Rava.Time", "Times"),
     ("Rava.Toml", "Tomls"),

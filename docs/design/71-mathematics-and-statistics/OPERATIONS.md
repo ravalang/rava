@@ -260,7 +260,7 @@ def sorted numbers descending(in values of List of Number) ret List of Number =
 
 type Walk has
   remaining of List of Number
-  steps of Int
+  and steps of Int
 
 def number at(in values of List of Number, offset of Int) ret Option of Number =
   let found be repeat with state be Walk { remaining: values, steps: offset }
@@ -300,10 +300,10 @@ public def median(in values of List of Number) ret Option of Number =
 
 type Run has
   remaining of List of Number
-  current of Option of Number
-  length of Int
-  best of Int
-  modes of List of Number
+  and current of Option of Number
+  and length of Int
+  and best of Int
+  and modes of List of Number
 
 public def most frequent values(in values of List of Number) ret List of Number =
   let ordered be call sorted numbers descending(in: values)

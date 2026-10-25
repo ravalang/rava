@@ -60,6 +60,44 @@ fn concept<'a>(interface: &'a Value, name: &str) -> &'a Value {
 const TOKEN: &str = "domain Model\npublic closed type Token has\n  code of Int\n  supports order using function key\ndef key(from token of Token) ret Int =\n  return token.code\ndef other key(from token of Token) ret Int =\n  return token.code\n";
 
 #[test]
+fn default_arguments_change_public_identity_and_work_across_imports() {
+    let model = "domain Model\npublic type Choice is either\n  First\n  or Last\npublic def chosen(value of Choice default Choice.First) ret Choice =\n  return value\npublic def answer(value of Int default 42) ret Int =\n  return value\n";
+    let f = Fixture::new(model);
+    fs::write(f.0.join("app.rava"), "domain App\nimport Model as M\ndef main() ret Bool =\n  return call M.answer() is 42 and call M.chosen() is M.Choice.First\n").unwrap();
+    let p = f.load();
+    assert_eq!(
+        rava_reference::execute(&p.compile(None).unwrap(), Default::default())
+            .unwrap()
+            .output,
+        "true\n"
+    );
+    let first = f.lock();
+    f.model(&format!(
+        "# moved down\n{}",
+        model.replace("return value", "let result be value\n  return result")
+    ));
+    assert_eq!(
+        first["modules"]["Model"]["interface_hash"],
+        f.lock()["modules"]["Model"]["interface_hash"]
+    );
+    for changed in [
+        model.replace("default 42", "default 43"),
+        model.replace("default Choice.First", "default Choice.Last"),
+    ] {
+        f.model(&changed);
+        let next = f.lock();
+        assert_ne!(
+            first["modules"]["Model"]["interface_hash"],
+            next["modules"]["Model"]["interface_hash"]
+        );
+        assert_ne!(
+            first["modules"]["App"]["dependency_hash"],
+            next["modules"]["App"]["dependency_hash"]
+        );
+    }
+}
+
+#[test]
 fn complete_private_key_result_layouts_are_reachable_by_canonical_identity() {
     let source = "domain Model\ntype HiddenKey has\n  ordinal of Int\npublic closed type Token has\n  code of Int\n  supports equality using function key\ndef key(from token of Token) ret HiddenKey =\n  return HiddenKey {ordinal: token.code}\n";
     let f = Fixture::new(source);
@@ -155,7 +193,7 @@ fn ordinary_access_closedness_and_hidden_storage_change_internal_identity() {
     for source in [
         ordinary.replace("  code", "  private code"),
         ordinary.replace("public type", "public closed type"),
-        ordinary.replace("code of Int", "code of Int\n  private label of String"),
+        ordinary.replace("code of Int", "code of Int\n  and private label of String"),
     ] {
         f.model(&source);
         let changed = f.interface();
@@ -228,4 +266,81 @@ fn stale_interface_locks_require_explicit_refresh_and_keep_the_envelope() {
     assert_eq!(prior, fs::read(f.0.join("rava.lock")).unwrap());
     current.write_lock(&next).unwrap();
     current.check_lock(&next, true).unwrap();
+}
+
+#[test]
+fn members_fields_preserve_exported_identity_and_imported_rule_behavior() {
+    let model = "domain Model\npublic type Team has\n  people of List of Int\n  and backup of List of Int\npublic noun team names Team\npublic members people of Team use its people\npublic A small team must have at most 3 people\n";
+    let f = Fixture::new(model);
+    fs::write(f.0.join("app.rava"), "domain App\nimport Model as M\ndef main() ret Bool =\n  return M.Team { people: [1, 2, 3], backup: [1, 2, 3, 4] } satisfies M.small team\n").unwrap();
+    let program = f.load().compile(None).unwrap();
+    assert_eq!(
+        rava_reference::execute(&program, Default::default())
+            .unwrap()
+            .output,
+        "true\n"
+    );
+    let interface = f.interface();
+    assert!(
+        interface.to_string().contains("\"field\":\"people\""),
+        "{interface}"
+    );
+    let before = f.lock();
+    f.model(&model.replace("use its people", "use its backup"));
+    assert_ne!(
+        before["modules"]["Model"]["interface_hash"],
+        f.lock()["modules"]["Model"]["interface_hash"]
+    );
+    let changed = f.load().compile(None).unwrap();
+    assert_eq!(
+        rava_reference::execute(&changed, Default::default())
+            .unwrap()
+            .output,
+        "false\n"
+    );
+}
+
+#[test]
+fn members_fields_on_imported_records_keep_access_and_closedness_checks() {
+    let model = "domain Model\npublic type Team with any Item has\n  people of List of Item\n";
+    let f = Fixture::new(model);
+    fs::write(f.0.join("app.rava"), "domain App\nimport Model as M\nnoun team names M.Team of (Int)\nmembers people of M.Team of (Int) use its people\nA small team must have at most 3 people\ndef main() ret Int =\n  return 0\n").unwrap();
+    f.load().compile(None).unwrap();
+    f.model(&model.replace("  people", "  private people"));
+    assert!(
+        f.load()
+            .compile(None)
+            .unwrap_err()
+            .iter()
+            .any(|d| d.code == "E_PRIVATE")
+    );
+    f.model(&model.replace("public type", "public closed type"));
+    assert!(
+        f.load()
+            .compile(None)
+            .unwrap_err()
+            .iter()
+            .any(|d| d.code == "E_TYPE" && d.rule == Some("R033"))
+    );
+}
+
+#[test]
+fn qualified_members_fields_change_imported_rule_fingerprints() {
+    let model = "domain Model\npublic type Team has\n  people of List of Int\n  and backup of List of Int\npublic noun team names Team\npublic members people of Team use its people\nrule positive for Int =\n  it > 0\npublic A small team must have at most 3 positive people\n";
+    let f = Fixture::new(model);
+    let fingerprint = || {
+        f.load()
+            .compile(None)
+            .unwrap()
+            .explanations()
+            .iter()
+            .find(|rule| rule.name.ends_with("small team"))
+            .unwrap()
+            .fingerprint
+            .clone()
+            .unwrap()
+    };
+    let first = fingerprint();
+    f.model(&model.replace("use its people", "use its backup"));
+    assert_ne!(first, fingerprint());
 }

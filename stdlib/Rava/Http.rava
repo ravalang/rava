@@ -3,7 +3,7 @@ import Rava.String as Strings
 
 public type Header has
   name of HeaderName
-  value of HeaderValue
+  and value of HeaderValue
 
 public type HeaderNameIssue is either
   InvalidScalar with Strings.UnexpectedScalar
@@ -376,7 +376,9 @@ public def cookie value(of value of Cookie) ret String =
 ##     is imperfect with issue then
 ##       return false
 ##     is perfect with cookie then
-##       return (call Http.header value text(value: call Http.cookie header(from: [cookie, cookie]))) == "Session=\"abc\"; Session=\"abc\""
+##       return (
+##         call Http.header value text(value: call Http.cookie header(from: [cookie, cookie]))
+##       ) == "Session=\"abc\"; Session=\"abc\""
 ## ```
 public def cookie header(from cookies of List of Cookie) ret HeaderValue =
   return call _rava_http_cookie_header(from: cookies)
@@ -420,7 +422,9 @@ public def cookie header(from cookies of List of Cookie) ret HeaderValue =
 ##     is imperfect with issue then
 ##       return false
 ##     is perfect with cookie then
-##       return (call Http.parse cookie header(from: call Http.cookie header(from: [cookie, cookie]))) == (perfect with [cookie, cookie])
+##       return (
+##         call Http.parse cookie header(from: call Http.cookie header(from: [cookie, cookie]))
+##       ) == (perfect with [cookie, cookie])
 ## ```
 public def parse cookie header(from value of HeaderValue)
     ret Outcome of (List of Cookie) because CookieHeaderIssue =

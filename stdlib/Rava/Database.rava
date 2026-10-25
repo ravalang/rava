@@ -46,15 +46,15 @@ public type SqlValue is either
 
 public type Statement has
   sql of String
-  parameters of List of Parameter
+  and parameters of List of Parameter
 
 public type Column has
   name of String
-  native_type of String
+  and native_type of String
 
 public type Row has
   columns of List of Column
-  values of List of SqlValue
+  and values of List of SqlValue
 
 public type RowIssue is either
   MalformedRow
@@ -75,7 +75,7 @@ public type Isolation is either
 
 public type TransactionOptions has
   isolation of Isolation
-  read_only of Bool
+  and read_only of Bool
 
 public type Commitment is either
   NotSubmitted
@@ -86,23 +86,23 @@ public type Commitment is either
 
 public type CommandReceipt has
   affected of Option of Nat
-  commitment of Commitment
+  and commitment of Commitment
 
 public type Executed has
   lease of Lease
-  receipt of CommandReceipt
+  and receipt of CommandReceipt
 
 public type RowStep has
   cursor of Cursor
-  row of Option of Row
+  and row of Option of Row
 
 public type FinishedRows has
   lease of Lease
-  receipt of CommandReceipt
+  and receipt of CommandReceipt
 
 public type CloseReceipt has
   reused of Bool
-  transaction of Commitment
+  and transaction of Commitment
 
 public type DatabaseOperation is either
   Acquire
@@ -163,17 +163,17 @@ public type CleanupIssue is either
 
 public type CleanupFailure has
   phase of CleanupIssue
-  reason of DatabaseIssue
+  and reason of DatabaseIssue
 
 public type DatabaseContext has
   operation of DatabaseOperation
-  driver of Driver
-  commitment of Commitment
-  delivered_rows of Nat
-  code of Option of String
-  sql_offset of Option of Nat
-  origin of Failures.Origin
-  cleanup of List of CleanupFailure
+  and driver of Driver
+  and commitment of Commitment
+  and delivered_rows of Nat
+  and code of Option of String
+  and sql_offset of Option of Nat
+  and origin of Failures.Origin
+  and cleanup of List of CleanupFailure
 
 public alias DatabaseFailure to Failures.Failure of (DatabaseIssue, DatabaseContext)
 
@@ -185,23 +185,23 @@ public type DatabaseAction is either
 
 public type Migration has
   id of String
-  statements of List of String
+  and statements of List of String
 
 public type MigrationPlan has
   namespace of String
-  steps of List of Migration
+  and steps of List of Migration
 
 public type MigrationRecord has
   id of String
-  checksum of Bytes
+  and checksum of Bytes
 
 public type MigrationStatus has
   applied of List of MigrationRecord
-  pending of List of String
+  and pending of List of String
 
 public type MigrationReport has
   applied_now of List of MigrationRecord
-  already_applied of Nat
+  and already_applied of Nat
 
 public type MigrationIssue is either
   InvalidPlan
@@ -211,7 +211,7 @@ public type MigrationIssue is either
 
 public type MigrationContext has
   completed of List of MigrationRecord
-  uncertain of Option of MigrationRecord
+  and uncertain of Option of MigrationRecord
 
 public alias MigrationFailure to Failures.Failure of (MigrationIssue, MigrationContext)
 
@@ -250,7 +250,9 @@ public alias MigrationFailure to Failures.Failure of (MigrationIssue, MigrationC
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(using grant of Database.DatabaseGrant) ret Outcome of Database.Lease because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(using grant of Database.DatabaseGrant)
+##     ret Outcome of Database.Lease because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.lease database(using: grant, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -296,7 +298,9 @@ public def lease database(using grant of DatabaseGrant, wait of IO.Wait)
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(value of Database.Statement, in lease of Database.Lease) ret Outcome of Database.Executed because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(value of Database.Statement, in lease of Database.Lease)
+##     ret Outcome of Database.Executed because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.execute statement(value: value, in: lease, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -346,7 +350,9 @@ public def execute statement(
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(for value of Database.Statement, in lease of Database.Lease) ret Outcome of Database.Cursor because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(for value of Database.Statement, in lease of Database.Lease)
+##     ret Outcome of Database.Cursor because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.query rows(for: value, in: lease, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -396,7 +402,9 @@ public def query rows(
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(in cursor of Database.Cursor) ret Outcome of Database.RowStep because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(in cursor of Database.Cursor)
+##     ret Outcome of Database.RowStep because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.next row(in: cursor, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -442,7 +450,9 @@ public def next row(in cursor of Cursor, wait of IO.Wait)
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(in cursor of Database.Cursor) ret Outcome of Database.FinishedRows because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(in cursor of Database.Cursor)
+##     ret Outcome of Database.FinishedRows because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.finish rows(in: cursor, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -487,7 +497,9 @@ public def finish rows(in cursor of Cursor, wait of IO.Wait)
 ## domain DatabaseExampleAbandonRows
 ## import Rava.Database as Database
 ##
-## def example(in cursor of Database.Cursor) ret Outcome of Database.CloseReceipt because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(in cursor of Database.Cursor)
+##     ret Outcome of Database.CloseReceipt because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.abandon rows(in: cursor)
 ##
 ## def main() ret Bool =
@@ -533,8 +545,17 @@ public def abandon rows(in cursor of Cursor)
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(in lease of Database.Lease) ret Outcome of Database.Lease because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
-##   return call Database.begin transaction(in: lease, options: Database.TransactionOptions { isolation: Database.Isolation.Serializable, read_only: false }, wait: IO.Wait.Unbounded)
+## def example(in lease of Database.Lease)
+##     ret Outcome of Database.Lease because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
+##   return call Database.begin transaction(
+##     in: lease,
+##     options: Database.TransactionOptions {
+##       isolation: Database.Isolation.Serializable,
+##       read_only: false
+##     },
+##     wait: IO.Wait.Unbounded
+##   )
 ##
 ## def main() ret Bool =
 ##   return true
@@ -583,7 +604,9 @@ public def begin transaction(
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(in lease of Database.Lease) ret Outcome of Database.Executed because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(in lease of Database.Lease)
+##     ret Outcome of Database.Executed because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.commit transaction(in: lease, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -629,7 +652,9 @@ public def commit transaction(in lease of Lease, wait of IO.Wait)
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(in lease of Database.Lease) ret Outcome of Database.Executed because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(in lease of Database.Lease)
+##     ret Outcome of Database.Executed because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.rollback transaction(in: lease, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -675,7 +700,9 @@ public def rollback transaction(in lease of Lease, wait of IO.Wait)
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(in lease of Database.Lease) ret Outcome of Database.CloseReceipt because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(in lease of Database.Lease)
+##     ret Outcome of Database.CloseReceipt because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.release database(in: lease, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -720,7 +747,9 @@ public def release database(in lease of Lease, wait of IO.Wait)
 ## domain DatabaseExampleCloseDatabase
 ## import Rava.Database as Database
 ##
-## def example(in lease of Database.Lease) ret Outcome of Database.CloseReceipt because Database.DatabaseFailure requires [FileRead, FileWrite, Network, State] =
+## def example(in lease of Database.Lease)
+##     ret Outcome of Database.CloseReceipt because Database.DatabaseFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.close database(in: lease)
 ##
 ## def main() ret Bool =
@@ -765,7 +794,8 @@ public def close database(in lease of Lease)
 ## domain DatabaseExampleColumnValue
 ## import Rava.Database as Database
 ##
-## def example(in row of Database.Row) ret Outcome of Database.SqlValue because Database.RowFailure =
+## def example(in row of Database.Row)
+##     ret Outcome of Database.SqlValue because Database.RowFailure =
 ##   return call Database.column value(at: call index(value: 0), in: row)
 ##
 ## def main() ret Bool =
@@ -809,7 +839,8 @@ public def column value(at index of Index, in row of Row)
 ## domain DatabaseExampleNamedColumn
 ## import Rava.Database as Database
 ##
-## def example(in row of Database.Row) ret Outcome of (Option of Database.SqlValue) because Database.RowFailure =
+## def example(in row of Database.Row)
+##     ret Outcome of (Option of Database.SqlValue) because Database.RowFailure =
 ##   return call Database.named column(named: "id", in: row)
 ##
 ## def main() ret Bool =
@@ -853,7 +884,8 @@ public def named column(named name of String, in row of Row)
 ## domain DatabaseExampleColumnInteger
 ## import Rava.Database as Database
 ##
-## def example(from value of Database.SqlValue) ret Outcome of Int because Database.RowFailure =
+## def example(from value of Database.SqlValue)
+##     ret Outcome of Int because Database.RowFailure =
 ##   return call Database.column integer(from: value)
 ##
 ## def main() ret Bool =
@@ -897,7 +929,8 @@ public def column integer(from value of SqlValue)
 ## domain DatabaseExampleColumnString
 ## import Rava.Database as Database
 ##
-## def example(from value of Database.SqlValue) ret Outcome of String because Database.RowFailure =
+## def example(from value of Database.SqlValue)
+##     ret Outcome of String because Database.RowFailure =
 ##   return call Database.column string(from: value)
 ##
 ## def main() ret Bool =
@@ -941,7 +974,8 @@ public def column string(from value of SqlValue)
 ## domain DatabaseExampleColumnBytes
 ## import Rava.Database as Database
 ##
-## def example(from value of Database.SqlValue) ret Outcome of Bytes because Database.RowFailure =
+## def example(from value of Database.SqlValue)
+##     ret Outcome of Bytes because Database.RowFailure =
 ##   return call Database.column bytes(from: value)
 ##
 ## def main() ret Bool =
@@ -985,7 +1019,8 @@ public def column bytes(from value of SqlValue)
 ## domain DatabaseExampleColumnDecimal
 ## import Rava.Database as Database
 ##
-## def example(from value of Database.SqlValue) ret Outcome of FiniteDecimal because Database.RowFailure =
+## def example(from value of Database.SqlValue)
+##     ret Outcome of FiniteDecimal because Database.RowFailure =
 ##   return call Database.column decimal(from: value)
 ##
 ## def main() ret Bool =
@@ -1074,7 +1109,12 @@ public def at database column(at index of Index, failure of RowFailure)
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(plan of Database.MigrationPlan, using grant of Database.DatabaseGrant) ret Outcome of Database.MigrationStatus because Database.MigrationFailure requires [FileRead, FileWrite, Network, State] =
+## def example(
+##     plan of Database.MigrationPlan,
+##     using grant of Database.DatabaseGrant
+## )
+##     ret Outcome of Database.MigrationStatus because Database.MigrationFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.migration status(for: plan, using: grant, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -1124,7 +1164,12 @@ public def migration status(
 ## import Rava.Database as Database
 ## import Rava.IO as IO
 ##
-## def example(plan of Database.MigrationPlan, using grant of Database.DatabaseGrant) ret Outcome of Database.MigrationReport because Database.MigrationFailure requires [FileRead, FileWrite, Network, State] =
+## def example(
+##     plan of Database.MigrationPlan,
+##     using grant of Database.DatabaseGrant
+## )
+##     ret Outcome of Database.MigrationReport because Database.MigrationFailure
+##     requires [FileRead, FileWrite, Network, State] =
 ##   return call Database.apply migrations(in: plan, using: grant, wait: IO.Wait.Unbounded)
 ##
 ## def main() ret Bool =
@@ -1173,7 +1218,8 @@ public def apply migrations(
 ## domain DatabaseExampleSelectDatabase
 ## import Rava.Database as Database
 ##
-## def example(from grant of Database.DatabaseGrant) ret Outcome of Database.DatabaseGrant because Database.DatabaseFailure =
+## def example(from grant of Database.DatabaseGrant)
+##     ret Outcome of Database.DatabaseGrant because Database.DatabaseFailure =
 ##   return call Database.select database(named: "orders.db", create: false, from: grant)
 ##
 ## def main() ret Bool =
@@ -1221,7 +1267,8 @@ public def select database(
 ## domain DatabaseExampleRestrictDatabase
 ## import Rava.Database as Database
 ##
-## def example(from grant of Database.DatabaseGrant) ret Outcome of Database.DatabaseGrant because Database.DatabaseFailure =
+## def example(from grant of Database.DatabaseGrant)
+##     ret Outcome of Database.DatabaseGrant because Database.DatabaseFailure =
 ##   return call Database.restrict database(actions: [Database.DatabaseAction.Read], from: grant)
 ##
 ## def main() ret Bool =
@@ -1268,7 +1315,8 @@ public def restrict database(
 ## domain DatabaseExampleLimitDatabaseStorage
 ## import Rava.Database as Database
 ##
-## def example(from grant of Database.DatabaseGrant) ret Outcome of Database.DatabaseGrant because Database.DatabaseFailure =
+## def example(from grant of Database.DatabaseGrant)
+##     ret Outcome of Database.DatabaseGrant because Database.DatabaseFailure =
 ##   return call Database.limit database storage(to: 10485760, from: grant)
 ##
 ## def main() ret Bool =

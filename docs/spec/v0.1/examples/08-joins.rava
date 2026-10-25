@@ -1,17 +1,19 @@
 type Customer has
   id of Int
-  name of String
+  and name of String
 
 type Order has
   customer_id of Int
-  amount of Int
+  and amount of Int
 
-def orders by customer(customers of List of Customer, orders of List of Order) ret List of (Pair of Customer and Order) =
+def orders by customer(customers of List of Customer, orders of List of Order)
+    ret List of (Pair of Customer and Order) =
   let related be from customers as customer
     then join with orders as order on customer.id == order.customer_id into pair
   return related
 
-def including unmatched(customers of List of Customer, orders of List of Order) ret List of (Pair of Customer and (Option of Order)) =
+def including unmatched(customers of List of Customer, orders of List of Order)
+    ret List of (Pair of Customer and (Option of Order)) =
   let related be from customers as customer
     then left join with orders as order on customer.id == order.customer_id into pair
   return related

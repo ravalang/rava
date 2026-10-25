@@ -1,6 +1,6 @@
 type Failure with any E, C has
   reason of E
-  context of C
+  and context of C
 
 type Reason is either
   Missing

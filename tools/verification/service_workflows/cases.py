@@ -12,7 +12,7 @@ PREPARE='''def prepare(from content of Text) ret Outcome of EmailDocument becaus
 '''
 ANALYSIS='''type FailedSummary has
   transcript of Transcript
-  issue of TextServiceIssue
+  and issue of TextServiceIssue
 
 type AnalysisIssue is either
   SpeechFailed with SpeechIssue
@@ -20,7 +20,7 @@ type AnalysisIssue is either
 
 type Analysis has
   transcript of Transcript
-  summary of Summary
+  and summary of Summary
 
 def analyse(from audio of Audio, speech recognizer of SpeechProvider, language summarizer of TextProvider) ret Outcome of Analysis because AnalysisIssue requires [Network] =
   let transcript be when call transcribe audio(from: audio, using: recognizer)
@@ -37,7 +37,7 @@ def analyse(from audio of Audio, speech recognizer of SpeechProvider, language s
 '''
 SAVE='''type UnsavedAnalysis has
   analysis of Analysis
-  issue of FileWriteIssue
+  and issue of FileWriteIssue
 
 def persist(from analysis of Analysis, to path of RelativePath, using writer of FileWrite) ret Outcome of WriteReceipt because UnsavedAnalysis requires [FileWrite] =
   let encoded be call encode utf8(from: call plain text(from: analysis.summary.content))
@@ -49,7 +49,7 @@ def persist(from analysis of Analysis, to path of RelativePath, using writer of 
 '''
 DELIVER='''type UnsentDocument has
   document of EmailDocument
-  issue of MailIssue
+  and issue of MailIssue
 
 def deliver(from document of EmailDocument, to recipients of List of Recipient, using provider of MailProvider) ret Outcome of DeliveryReport because UnsentDocument requires [Network] =
   return when call send message(to: recipients, content: document, using: provider)
@@ -66,8 +66,8 @@ CHAIN='''type WorkflowIssue is either
 
 type WorkflowResult has
   analysis of Analysis
-  saved of WriteReceipt
-  delivered of DeliveryReport
+  and saved of WriteReceipt
+  and delivered of DeliveryReport
 
 def workflow(from audio of Audio, speech speech of SpeechProvider, language language of TextProvider, to destination of RelativePath, files writer of FileWrite, recipients recipients of List of Recipient, mail mail of MailProvider) ret Outcome of WorkflowResult because WorkflowIssue requires [Network, FileWrite] =
   let analysis be when call analyse(from: audio, speech: speech, language: language)
@@ -178,7 +178,7 @@ def source_cases():
 ''',execute=True)
     add('unsent-payload-retains-document',PURE_PREFIX+r'''type Unsent has
   document of EmailDocument
-  issue of MailIssue
+  and issue of MailIssue
 
 def fail(from document of EmailDocument) ret Outcome of DeliveryReport because Unsent =
   return imperfect with Unsent { document: document, issue: MailIssue.Unavailable }

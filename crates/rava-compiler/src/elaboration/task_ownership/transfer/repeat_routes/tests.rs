@@ -54,7 +54,12 @@ fn checked<'a>(source: &rava_source::SourceSnapshot, module: &'a ast::Module) ->
 
 fn program(routes: &[usize], next_first: bool) -> String {
     let fields = (0..routes.len())
-        .map(|index| format!("  slot{index} of Job\n"))
+        .map(|index| {
+            format!(
+                "  {}slot{index} of Job\n",
+                if index == 0 { "" } else { "and " }
+            )
+        })
         .collect::<String>();
     let record = routes
         .iter()
@@ -70,7 +75,7 @@ fn program(routes: &[usize], next_first: bool) -> String {
         (finish, next.as_str())
     };
     format!(
-        "# rota ação😸\n{TYPES}type Routes has\n{fields}  step of Int\ndef main(initial of Routes) ret Job requires [Task] =\n  return repeat with state be initial\n    when state.step\n      is 1 then\n        {first}\n      otherwise\n        {last}\n{GENERICS}"
+        "# rota ação😸\n{TYPES}type Routes has\n{fields}  and step of Int\ndef main(initial of Routes) ret Job requires [Task] =\n  return repeat with state be initial\n    when state.step\n      is 1 then\n        {first}\n      otherwise\n        {last}\n{GENERICS}"
     )
     .replace('\n', "\r\n")
 }

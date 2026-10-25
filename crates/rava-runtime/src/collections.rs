@@ -329,7 +329,13 @@ impl Runtime {
             279..=286 => rava_core::binary::OPERATIONS[(operation - 279) as usize]
                 .parameters
                 .len(),
-            235 => rava_core::texts::OPERATIONS[0].parameters.len(),
+            471 => 5,
+            235 | 469 => rava_core::texts::OPERATIONS
+                .iter()
+                .find(|o| o.code == operation)
+                .ok_or(RuntimeError::InvalidKind)?
+                .parameters
+                .len(),
             226..=234 => rava_core::bytes::OPERATIONS
                 .iter()
                 .find(|o| o.code == operation)
@@ -346,7 +352,7 @@ impl Runtime {
             22 => 3,
             63..=68 => 1,
             // A failed rule's evidence: its count, quantity text and positions.
-            33..=62 | 69..=116 | 400..=402 | 441 => rava_core::resources::OPERATIONS
+            33..=62 | 69..=116 | 400..=402 | 441 | 470 => rava_core::resources::OPERATIONS
                 .iter()
                 .find(|o| o.code == operation)
                 .ok_or(RuntimeError::InvalidKind)?
@@ -448,6 +454,8 @@ impl Runtime {
             300..=323 => self.protocol_operation(operation, args, out),
             287..=299 => self.pattern_operation(operation, args, out),
             235 => self.paragraph_strings(args, out),
+            471 => self.intelligence_operation(operation, args, out),
+            469 => self.join_text(args, out),
             33..=63 | 96..=116 => self.resource_operation(operation, args, out),
             18..=22 => self.tree_operation(operation, args, out),
             64..=68 => self.json_operation(operation, args, out),
@@ -494,7 +502,7 @@ impl Runtime {
                 self.temporary(text.len(), 1)?;
                 self.allocate_string(text)
             }
-            73..=95 => self.markup_operation(operation, args, out),
+            73..=95 | 470 => self.markup_operation(operation, args, out),
             1 => {
                 self.pairwise_scan();
                 self.expect_role(out, 9)?;

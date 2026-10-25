@@ -21,6 +21,38 @@ def git_repository(root, files):
 
 
 class Exclusions(unittest.TestCase):
+    def test_rust_data_keeps_named_fixtures_and_directory_scans_only(self):
+        files = dict.fromkeys(['site/app/page.tsx', 'examples/a/main.rava',
+                              'examples/b/main.rava', 'fixtures/a.json',
+                              'fixtures/b.json', 'stdlib/modules.json'], 'original')
+        selected = gate.narrow(files, {'examples/a', 'fixtures/a.json'},
+                               roots=gate.RUST_EXCLUDED, sources=True)
+        original = gate.digest_files(files, selected.include)
+        for name in ['site/app/page.tsx', 'examples/b/main.rava', 'fixtures/b.json']:
+            self.assertEqual(original, gate.digest_files({**files, name: 'changed'}, selected.include))
+        for name in ['examples/a/main.rava', 'fixtures/a.json', 'stdlib/modules.json']:
+            self.assertNotEqual(original, gate.digest_files({**files, name: 'changed'}, selected.include))
+        for literal in ['fixtures', '../../fixtures/{case}.json']:
+            broad = gate.narrow(files, {literal}, roots=gate.RUST_EXCLUDED, sources=True)
+            self.assertTrue(broad.include('fixtures/a.json'))
+            self.assertTrue(broad.include('fixtures/b.json'))
+
+    def test_rust_data_root_words_and_split_directory_paths_remain_conservative(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            git_repository(root, {
+                'crates/a/src/lib.rs': 'let path = root.join("fixtures").join(name);\n'
+                                       'let page = root.join("site").join(section);\n'
+                                       'let examples = root.join("examples");\n',
+                'fixtures/a.json': '{}', 'site/data/a.json': '{}',
+                'examples/a/main.rava': 'def main() ret Bool =\n  return true\n',
+            })
+            files = gate.tracked_files(root)
+            selected = gate.narrow(files, gate.rust_literals(root, files),
+                                   roots=gate.RUST_EXCLUDED, sources=True)
+            for name in ['fixtures/a.json', 'site/data/a.json', 'examples/a/main.rava']:
+                self.assertTrue(selected.include(name), name)
+
     files = dict.fromkeys(['docs/notes/a.jsonl', 'docs/design/107.md', 'docs/spec/v0.1/SPEC.md',
                            'docs/records/fixtures/x.json', 'tools/check.py', 'crates/c/src/lib.rs',
                            'crates/c/tests/support/host.rs', 'tools/coverage.json',

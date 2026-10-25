@@ -44,7 +44,7 @@ public def box with any T(properties of BoxProperties of (T), children of List o
     rows.append(case('generic_component','<Box value="generic"><p>child</p></Box>','<p>child</p>',generic))
     formatter='''type LabelProperties has
   value of String
-  transform of Function(value of String) ret (String) requires []
+  and transform of Function(value of String) ret (String) requires []
 public def label(properties of LabelProperties, children of List of Ui) ret Ui =
   let transform be properties.transform
   return call ui text(from: call transform(value: properties.value))

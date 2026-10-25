@@ -3,8 +3,8 @@ import Rava.Codec as Codecs
 
 public type CsvLocation has
   at of Index
-  row of Index
-  column of Index
+  and row of Index
+  and column of Index
 
 public type CsvIssue is either
   Unexpected with CsvLocation
@@ -46,7 +46,7 @@ public type CsvIssue is either
 ## import Rava.Csv as Csv
 ##
 ## def main() ret Bool =
-##   return (call Csv.parse csv(from: "a,b\n")) == (perfect with [["a","b"]])
+##   return (call Csv.parse csv(from: "a,b\n")) == (perfect with [["a", "b"]])
 ## ```
 public def parse csv(from source of String)
     ret Outcome of (List of (List of String)) because CsvIssue =
@@ -87,7 +87,7 @@ public def parse csv(from source of String)
 ## import Rava.Csv as Csv
 ##
 ## def main() ret Bool =
-##   return (call Csv.render csv(rows: [["a","b"]])) == (perfect with "a,b\r\n")
+##   return (call Csv.render csv(rows: [["a", "b"]])) == (perfect with "a,b\r\n")
 ## ```
 public def render csv(rows of List of (List of String))
     ret Outcome of String because CsvIssue =
@@ -125,15 +125,17 @@ public def render csv(rows of List of (List of String))
 ## @example csv-codec test
 ## ```rava
 ## domain CsvExampleCsvcodec
-## import Rava.Csv as Csv
 ## import Rava.Codec as Codecs
+## import Rava.Csv as Csv
 ##
 ## def main() ret Bool =
-##   let rows as List of (List of String) be [["a","b"]]
-##   return (call Codecs.encode value(value: rows, using: call Csv.csv codec())) == (perfect with "a,b\r\n")
+##   let rows as List of (List of String) be [["a", "b"]]
+##   return (
+##     call Codecs.encode value(value: rows, using: call Csv.csv codec())
+##   ) == (perfect with "a,b\r\n")
 ## ```
 public def csv codec()
     ret Codecs.ValueCodec of (String, List of (List of String), CsvIssue) =
   let encode be function(value of List of (List of String)) ret Outcome of String because CsvIssue =
     return call render csv(rows: value)
-  return Codecs.ValueCodec {decode: function parse csv, encode: encode}
+  return Codecs.ValueCodec { decode: function parse csv, encode: encode }

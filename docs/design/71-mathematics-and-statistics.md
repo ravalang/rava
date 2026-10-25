@@ -444,7 +444,7 @@ public type DivisionPolicy is either
 
 public type IntegerDivision has
   quotient of Int
-  remainder of Int
+  and remainder of Int
 
 public type WholeNumberIssue is either
   FractionalNumber
@@ -561,12 +561,12 @@ import Rava.Statistics as Statistics
 
 type Report has
   count of Nat
-  mean of Option of Number
-  median of Option of Number
-  frequent of List of Number
-  variance of Option of Number
-  deviation of Outcome of (Option of Float64) because FloatIssue
-  rounded of Outcome of Number because Math.RoundingIssue
+  and mean of Option of Number
+  and median of Option of Number
+  and frequent of List of Number
+  and variance of Option of Number
+  and deviation of Outcome of (Option of Float64) because FloatIssue
+  and rounded of Outcome of Number because Math.RoundingIssue
 
 def deviation(of variance of Option of Number) ret Outcome of (Option of Float64) because FloatIssue =
   when variance
@@ -614,9 +614,9 @@ import Rava.Statistics as Statistics
 
 type Sparse has
   median of Option of Number
-  sample of Option of Number
-  ninetieth of Outcome of (Option of Number) because Statistics.QuantileIssue
-  quarter of Outcome of (Option of Number) because Statistics.QuantileIssue
+  and sample of Option of Number
+  and ninetieth of Outcome of (Option of Number) because Statistics.QuantileIssue
+  and quarter of Outcome of (Option of Number) because Statistics.QuantileIssue
 
 def main() ret Sparse =
   let nothing be []
@@ -643,7 +643,7 @@ import Rava.Mathematics as Math
 
 type Split has
   each of Int
-  remaining of Int
+  and remaining of Int
 
 def share(total of Int, among count of Int) ret Outcome of Split because ArithmeticIssue =
   when call Math.divide integers(dividend: total, divisor: count, policy: Math.DivisionPolicy.Floor)
@@ -693,9 +693,9 @@ import Rava.Mathematics as Math
 
 type Triangle has
   hypotenuse of Outcome of Number because Math.NonFiniteIssue
-  ordering of Option of Math.Comparison
-  negated of Outcome of Number because Math.NonFiniteIssue
-  residual of Float64
+  and ordering of Option of Math.Comparison
+  and negated of Outcome of Number because Math.NonFiniteIssue
+  and residual of Float64
 
 def main() ret Option of Triangle =
   let three be when call approximate(value: 3.0)

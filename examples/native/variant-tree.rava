@@ -4,7 +4,7 @@ type Tree is either
 
 type Children has
   left of Tree
-  right of Tree
+  and right of Tree
 
 def sum(for tree of Tree) ret Int =
   return when tree

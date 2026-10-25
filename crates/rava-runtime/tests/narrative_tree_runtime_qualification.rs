@@ -190,7 +190,7 @@ impl TreeWorld {
         w.r.variant_schema_begin(inline, 3).unwrap();
         let block = w.next_variant;
         w.next_variant += 1;
-        w.r.variant_schema_begin(block, 2).unwrap();
+        w.r.variant_schema_begin(block, 3).unwrap();
         let inlines = w.list(inline);
         let content = w.list(block);
         let annotation = w.record(34, "TextAnnotation", &[("name", 4), ("value", 4)]);
@@ -223,11 +223,16 @@ impl TreeWorld {
             "TextInline",
             &[("Literal", 4), ("Span", span), ("LineBreak", NO_PAYLOAD)],
         );
+        let pieces = w.list(text);
         w.finish_variant(
             block,
             35,
             "TextBlock",
-            &[("Paragraph", inlines), ("Section", text)],
+            &[
+                ("Paragraph", inlines),
+                ("Section", text),
+                ("Joined", pieces),
+            ],
         );
         let selector_error = w.record(
             23,

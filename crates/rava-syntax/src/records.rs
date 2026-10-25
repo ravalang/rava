@@ -98,6 +98,15 @@ impl Parser {
             if fields.len() >= MAX_RECORD_FIELDS {
                 return Err(self.limit("record fields", MAX_RECORD_FIELDS, fields.len() + 1));
             }
+            if fields.is_empty() {
+                if self.word("and") {
+                    return Err(self.record_field_join(true));
+                }
+            } else if self.word("and") {
+                self.bump();
+            } else if !self.legacy_record_fields {
+                return Err(self.record_field_join(false));
+            }
             let private_span = if self.word("private") && !self.following_word("of") {
                 if header.closed_span.is_some() {
                     return Err(self.grammar(diagnostics::Grammar::ClosedMember));

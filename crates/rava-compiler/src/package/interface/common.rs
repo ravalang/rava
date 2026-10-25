@@ -580,8 +580,14 @@ pub(crate) fn build(
                 .public
                 .iter()
                 .any(|p| p.strip_prefix("members:") == Some(m.name.as_str()));
-            let origin = symbol(SymbolKind::Function, &m.function)
-                .ok_or_else(|| invalid("Members need their checked function identity.", m.span))?;
+            let origin = match &m.selector {
+                ast::MembersSelector::Function(name) => {
+                    Some(symbol(SymbolKind::Function, name).ok_or_else(|| {
+                        invalid("Members need their checked function identity.", m.span)
+                    })?)
+                }
+                ast::MembersSelector::Field(_) => None,
+            };
             declarations.push(Declaration {
                 row: Row {
                     key: Key::Vocabulary {
@@ -591,7 +597,7 @@ pub(crate) fn build(
                     },
                     shape: Shape::Members {
                         declaration: m,
-                        function: &origin.key,
+                        function: origin.map(|origin| &origin.key),
                     },
                     calls,
                     origin: None,

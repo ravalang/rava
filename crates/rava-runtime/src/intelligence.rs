@@ -20,6 +20,24 @@ impl Runtime {
         args: &[(u64, u32)],
         out: u32,
     ) -> Result<u64, RuntimeError> {
+        if code == 471 {
+            rava_core::summaries::validate_operation(
+                self,
+                code,
+                &args.iter().map(|a| a.1).collect::<Vec<_>>(),
+                out,
+            )
+            .map_err(|e| RuntimeError::Verification(Box::new(e)))?;
+            let op = &rava_core::summaries::OPERATIONS[0];
+            let allowed = self.effect_frames.last().copied().unwrap_or(0);
+            if op.effects & !allowed != 0 {
+                return Err(RuntimeError::Host(rava_host::HostError::effects(
+                    op.name,
+                    effect_names(op.effects),
+                    effect_names(allowed),
+                )));
+            }
+        }
         let (provider, provider_kind) = args[1];
         let (grant, token) = *self
             .provider_handles
@@ -72,14 +90,43 @@ impl Runtime {
                     }
                 }
             }
-            105 => {
+            105 | 471 => {
                 let projected = self.text_projection(args[0].0, args[0].1)?;
                 self.temporary(projected.len(), 1)?;
                 limits.scratch_bytes = limits.scratch_bytes.saturating_sub(projected.len());
                 let language = self.get_string(self.rf(args[0].0, args[0].1, 1)?)?;
-                let result =
-                    self.host
-                        .summarize_text(token, &projected, language, limits, cancellation);
+                let options = if code == 471 {
+                    let style = match self.variant(args[2].0, args[2].1)?.case {
+                        0 => SummaryStyle::Focused,
+                        1 => SummaryStyle::Detailed,
+                        _ => return Err(RuntimeError::InvalidKind),
+                    };
+                    let length_value = self.variant(args[3].0, args[3].1)?;
+                    let length = match (length_value.case, length_value.payload) {
+                        (0, None) => SummaryLength::Brief,
+                        (1, Some(value)) => {
+                            let kind = self.payload_kind(args[3].1, 1)?;
+                            SummaryLength::Words(self.get(self.rf(value, kind, 0)?)?)
+                        }
+                        (2, None) => SummaryLength::Automatic,
+                        _ => return Err(RuntimeError::InvalidKind),
+                    };
+                    SummaryOptions {
+                        style,
+                        length,
+                        focus: self.get_string(args[4].0)?,
+                    }
+                } else {
+                    SummaryOptions::default()
+                };
+                let result = self.host.summarize_text_with_options(
+                    token,
+                    &projected,
+                    language,
+                    options,
+                    limits,
+                    cancellation,
+                );
                 drop(projected);
                 match result {
                     Ok(value) => {

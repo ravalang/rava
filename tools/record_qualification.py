@@ -14,11 +14,11 @@ from control_qualification import function, match
 
 PROFILE = 'm02-records'
 PROFILE_RANK.setdefault(PROFILE, 6)
-ITEM = 'type Item has\n  value of Int\n  label of String\n'
-POINT = 'type Point has\n  x of Int\n  y of Int\n'
+ITEM = 'type Item has\n  value of Int\n  and label of String\n'
+POINT = 'type Point has\n  x of Int\n  and y of Int\n'
 COUNTER = '''type Counter has
   remaining of Int
-  total of Int
+  and total of Int
 
 def sum down(from count of Int) ret Int =
   let result be repeat with state be Counter { remaining: count, total: 0 }
@@ -49,11 +49,11 @@ def record_cases() -> List[SourceCase]:
     good('record_nested_projection',nested+function('return Outer { inner: Inner { value: 42 } }.inner.value'))
     forward='type Outer has\n  inner of Inner\ntype Inner has\n  value of Int\n'
     good('record_forward_layout',forward+function('return Outer { inner: Inner { value: 42 } }.inner.value'))
-    twins='type Leaf has\n  value of Int\ntype Twins has\n  left of Leaf\n  right of Leaf\n'
+    twins='type Leaf has\n  value of Int\ntype Twins has\n  left of Leaf\n  and right of Leaf\n'
     good('record_shared_child_return',twins+function('let leaf be Leaf { value: 21 }\nreturn Twins { left: leaf, right: leaf }','Twins','make')+function('let twins be call make()\nreturn twins.left.value + twins.right.value'))
     good('record_equality',ITEM+function('return Item { value: 42, label: "é" } is Item { label: "é", value: 42 }','Bool'),'true\n')
     good('record_inequality',POINT+function('return Point { x: 1, y: 2 } is not Point { x: 1, y: 3 }','Bool'),'true\n')
-    exact='type Exact has\n  value of Number\n  flag of Bool\n  empty of Unit\n'
+    exact='type Exact has\n  value of Number\n  and flag of Bool\n  and empty of Unit\n'
     good('record_exact_number_equality',exact+function('return Exact { value: 0.1 + 0.2, flag: true, empty: () } is Exact { empty: (), flag: true, value: 0.3 }','Bool'),'true\n')
     good('record_exact_render',exact+function('return Exact { flag: true, empty: (), value: 0.25 }','Exact'),'Exact { value: 1/4, flag: true, empty: () }\n')
     good('record_unicode_equality',ITEM+function('return Item { value: 1, label: "é" } is Item { value: 1, label: "e\\u{301}" }','Bool'),'false\n')
@@ -84,7 +84,7 @@ def record_cases() -> List[SourceCase]:
     bad('record_nominal_mismatch','type First has\n  value of Int\ntype Second has\n  value of Int\n'+function('return Second { value: 42 }','First'))
     bad('record_order_requires_key',POINT+function('return Point { x: 1, y: 2 } < Point { x: 2, y: 1 }','Bool'))
     bad('record_duplicate_declaration',ITEM+ITEM+function('return 42'),'E_SCOPE')
-    bad('record_duplicate_field_declaration','type Point has\n  x of Int\n  x of Int\n'+function('return 42'))
+    bad('record_duplicate_field_declaration','type Point has\n  x of Int\n  and x of Int\n'+function('return 42'))
     bad('record_unknown_field_type','type Point has\n  x of Missing\n'+function('return 42'))
     bad('record_reserved_type_name','type Int has\n  value of Bool\n'+function('return 42'),'E_SCOPE')
     for name,pattern,body,code in [
@@ -116,7 +116,7 @@ def generated_record(rng: random.Random,index: int)->GeneratedRecord:
     coefficients=tuple((name,rng.randrange(-20,21)) for name,_ in fields)
     bias=rng.randrange(-1000,1001)
     shuffled=list(fields);rng.shuffle(shuffled)
-    definitions='type Data has\n'+''.join(f'  {name} of Int\n' for name,_ in fields)+'type Envelope has\n  content of Data\n  bias of Int\n'
+    definitions='type Data has\n'+''.join(f'  {"and " if index else ""}{name} of Int\n' for index,(name,_) in enumerate(fields))+'type Envelope has\n  content of Data\n  and bias of Int\n'
     construct='Data { '+', '.join(f'{name}: {value}' for name,value in shuffled)+' }'
     formula=' + '.join(f'(envelope.content.{name} * ({weight}))' for name,weight in coefficients)+' + envelope.bias'
     text=definitions+function(f'let data be {construct}\nlet envelope be Envelope {{ bias: {bias}, content: data }}\nreturn {formula}')

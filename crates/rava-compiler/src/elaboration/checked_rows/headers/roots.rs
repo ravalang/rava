@@ -1,5 +1,6 @@
 //! Borrowed checked entry points used by public operations and source concepts.
 use super::super::{index::CheckedRowIndex, *};
+use super::CheckedMembersSelector;
 use rava_core::source_ownership::SourceDerivation;
 use rava_source::identity::{ModuleIdentity, SymbolKey, SymbolKind};
 
@@ -117,22 +118,56 @@ impl<'a> OperationRoots<'a> {
             if header.declaration_span != original.declaration_span()
                 || declaration.span != original.declaration_span()
                 || header.name_span != declaration.name_span
-                || checker.names.get(&declaration.function) != Some(&header.function)
             {
                 return Err(invalid(
                     "The checked members selector must match its original declaration and function.",
                     original.declaration_span(),
                 ));
             }
-            let (key, _) = checked_function(checker, header.function, header.declaration_span)?;
-            if belongs(&key.module, index.instance().as_str()) {
-                if index.function(key, &SourceDerivation::Body).is_none() {
+            match (&declaration.selector, &header.selector) {
+                (
+                    ast::MembersSelector::Function(name),
+                    CheckedMembersSelector::Function { function, .. },
+                ) => {
+                    if checker.names.get(name) != Some(function) {
+                        return Err(invalid(
+                            "The members selector must match its declared function.",
+                            header.declaration_span,
+                        ));
+                    }
+                    let (key, _) = checked_function(checker, *function, header.declaration_span)?;
+                    if belongs(&key.module, index.instance().as_str()) {
+                        if index.function(key, &SourceDerivation::Body).is_none() {
+                            return Err(invalid(
+                                "The members selector needs its exact row-owned body.",
+                                header.declaration_span,
+                            ));
+                        }
+                        entries.push((key, SourceDerivation::Body));
+                    }
+                }
+                (
+                    ast::MembersSelector::Field(written),
+                    CheckedMembersSelector::Field { name, collection },
+                ) if written == name => {
+                    let fields =
+                        checker.source_fields(&header.subject, declaration.selector_span)?;
+                    if !fields
+                        .iter()
+                        .any(|(field, ty, _)| field == name && ty == collection)
+                    {
+                        return Err(invalid(
+                            "The members field must retain its checked collection type.",
+                            header.declaration_span,
+                        ));
+                    }
+                }
+                _ => {
                     return Err(invalid(
-                        "The members selector needs its exact row-owned body.",
+                        "The members selector must match its original source form.",
                         header.declaration_span,
                     ));
                 }
-                entries.push((key, SourceDerivation::Body));
             }
         }
         for concept in checker

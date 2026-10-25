@@ -21,7 +21,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="min-h-screen antialiased">
-        {latestRelease.candidate ? (
+        {process.env.RAVA_SITE_PREVIEW === '1' ? (
+          <div className="border-b border-border bg-muted px-4 py-1.5 text-center text-sm text-muted-foreground">
+            Development preview of unreleased changes. Release candidate <code>{latestRelease.version}</code> remains the download.
+          </div>
+        ) : latestRelease.candidate ? (
           <div className="border-b border-border bg-muted px-4 py-1.5 text-center text-sm text-muted-foreground">
             Release candidate <code>{latestRelease.version}</code>: not a full release.
           </div>

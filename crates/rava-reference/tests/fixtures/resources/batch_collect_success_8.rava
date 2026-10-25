@@ -1,7 +1,16 @@
 type Issue is either
   Bad with Int
 def main() ret Bool =
-  let outcomes as List of (Outcome of Int because Issue) be [perfect with 0, perfect with 1, perfect with 2, perfect with 3, perfect with 4, perfect with 5, perfect with 6, perfect with 7]
+  let outcomes as List of (Outcome of Int because Issue) be [
+    perfect with 0,
+    perfect with 1,
+    perfect with 2,
+    perfect with 3,
+    perfect with 4,
+    perfect with 5,
+    perfect with 6,
+    perfect with 7
+  ]
   let expected as List of Int be [0, 1, 2, 3, 4, 5, 6, 7]
   return when call collect perfect(in: outcomes)
     is perfect with value then

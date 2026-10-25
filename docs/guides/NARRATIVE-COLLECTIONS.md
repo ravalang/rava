@@ -21,7 +21,7 @@ The program returns `true`. Empty teams, two distinct administrators, and repeat
 ```rava
 type Member has
   id of Int
-  administrator of Bool
+  and administrator of Bool
 
 type Team has
   members of List of Member
@@ -40,8 +40,38 @@ def acceptable(for team of Team) ret Bool =
   return team satisfies valid team
 
 def main() ret Bool =
-  return call acceptable(for: Team { members: [Member { id: 1, administrator: true }, Member { id: 2, administrator: true }, Member { id: 3, administrator: true }] })
+  return call acceptable(
+    for: Team {
+      members: [
+        Member { id: 1, administrator: true },
+        Member { id: 2, administrator: true },
+        Member { id: 3, administrator: true }
+      ]
+    }
+  )
 ```
+
+## Selecting a stored collection
+
+Use `its` when a members phrase means a field that already holds the collection.
+This program returns `true`:
+
+```rava
+type Team has
+  people of List of Int
+noun team names Team
+members people of Team use its people
+A small team must have at most 3 people
+
+def main() ret Bool =
+  return Team { people: [1, 2, 3] } satisfies small team
+```
+
+A List counts every occurrence; a Set counts each distinct value once. The
+selector can name one field of an ordinary record, including an imported record
+whose field is accessible. Closed types and nested paths use a pure function
+selector instead. `rava explain` displays `selector field people`. Changing the
+selected field or its type changes the rule's fingerprint.
 
 ## Checked values
 
@@ -88,11 +118,11 @@ This report groups sales, calculates each regional sum, and sorts the finished r
 ```rava
 type Sale has
   region of String
-  amount of Int
+  and amount of Int
 
 type RegionalReport has
   region of String
-  total of Int
+  and total of Int
 
 def summarize(group of Group of (String, Sale)) ret RegionalReport =
   let total be from group's items as sale
@@ -107,7 +137,13 @@ def report(for sales of List of Sale) ret List of RegionalReport =
   return reports
 
 def main() ret List of RegionalReport =
-  return call report(for: [Sale { region: "West", amount: 5 }, Sale { region: "East", amount: 3 }, Sale { region: "West", amount: 7 }])
+  return call report(
+    for: [
+      Sale { region: "West", amount: 5 },
+      Sale { region: "East", amount: 3 },
+      Sale { region: "West", amount: 7 }
+    ]
+  )
 ```
 
 ## Relationships and left joins
@@ -117,24 +153,29 @@ Joins keep every matching pair, in left-major and right-minor input order. A lef
 ```rava
 type Customer has
   id of Int
-  name of String
+  and name of String
 
 type Order has
   customer_id of Int
-  amount of Int
+  and amount of Int
 
-def orders by customer(customers of List of Customer, orders of List of Order) ret List of (Pair of Customer and Order) =
+def orders by customer(customers of List of Customer, orders of List of Order)
+    ret List of (Pair of Customer and Order) =
   let related be from customers as customer
     then join with orders as order on customer.id == order.customer_id into pair
   return related
 
-def including unmatched(customers of List of Customer, orders of List of Order) ret List of (Pair of Customer and (Option of Order)) =
+def including unmatched(customers of List of Customer, orders of List of Order)
+    ret List of (Pair of Customer and (Option of Order)) =
   let related be from customers as customer
     then left join with orders as order on customer.id == order.customer_id into pair
   return related
 
 def main() ret List of (Pair of Customer and (Option of Order)) =
-  return call including unmatched(customers: [Customer { id: 1, name: "Lina" }, Customer { id: 2, name: "Ada" }], orders: [Order { customer_id: 1, amount: 10 }, Order { customer_id: 1, amount: 20 }])
+  return call including unmatched(
+    customers: [Customer { id: 1, name: "Lina" }, Customer { id: 2, name: "Ada" }],
+    orders: [Order { customer_id: 1, amount: 10 }, Order { customer_id: 1, amount: 20 }]
+  )
 ```
 
 ## Dictionary duplicate policy
@@ -145,7 +186,7 @@ This program selects the final value for key 1. Keys use their checked equality 
 
 ```rava
 def main() ret List of (Pair of Int and String) =
-  let values be a dictionary of Int to String with {1: "old", 2: "kept", 1: "new"}
+  let values be a dictionary of Int to String with { 1: "old", 2: "kept", 1: "new" }
   return call ordered entries(in: values)
 ```
 
@@ -183,7 +224,35 @@ def node string(node of DataNode) ret String =
     otherwise
       yield "other"
 def main() ret List of String =
-  let input be DataTree { root: DataNode.ObjectNode with (a dictionary of String to DataNode with {"users": (DataNode.ListNode with [DataNode.ObjectNode with (a dictionary of String to DataNode with {"name": (DataNode.StringNode with "Lina"), "active": (DataNode.BoolNode with true)}), DataNode.ObjectNode with (a dictionary of String to DataNode with {"name": (DataNode.StringNode with "Ada"), "active": (DataNode.BoolNode with false)})]), "metadata": (DataNode.ObjectNode with (a dictionary of String to DataNode with {"status": (DataNode.StringNode with "ready")}))}) }
+  let input be DataTree {
+    root: DataNode.ObjectNode with (
+      a dictionary of String to DataNode with {
+        "users": (
+          DataNode.ListNode with [
+            DataNode.ObjectNode with (
+              a dictionary of String to DataNode with {
+                "name": (DataNode.StringNode with "Lina"),
+                "active": (DataNode.BoolNode with true)
+              }
+            ),
+            DataNode.ObjectNode with (
+              a dictionary of String to DataNode with {
+                "name": (DataNode.StringNode with "Ada"),
+                "active": (DataNode.BoolNode with false)
+              }
+            )
+          ]
+        ),
+        "metadata": (
+          DataNode.ObjectNode with (
+            a dictionary of String to DataNode with { "status": (
+              DataNode.StringNode with "ready"
+            ) }
+          )
+        )
+      }
+    )
+  }
   return when call compile selector(source: "users > * > name")
     is perfect with selector then
       let nodes be call select nodes(in: input, using: selector)
@@ -205,7 +274,11 @@ def decode string(node of DataNode) ret Outcome of String because SchemaIssue =
     is DataNode.StringNode with value then
       yield perfect with value
     otherwise
-      yield imperfect with SchemaIssue.Mismatch with SchemaDiagnostic { location: "$", expected: "String", actual: "other" }
+      yield imperfect with SchemaIssue.Mismatch with SchemaDiagnostic {
+        location: "$",
+        expected: "String",
+        actual: "other"
+      }
 def main() ret String =
   let codec be Codec { decode: function decode string }
   return when call decode node(as: codec, from: DataNode.StringNode with "decoded")

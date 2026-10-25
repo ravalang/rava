@@ -91,7 +91,7 @@ fn worker_result_closure_cannot_hide_a_cell() {
 }
 #[test]
 fn closure_record_projection_keeps_field_provenance() {
-    let prefix = "type Holder has\n  safe of Function () ret (Outcome of Int because String) requires [State]\n  local of Function () ret (Outcome of Int because String) requires [State]\n";
+    let prefix = "type Holder has\n  safe of Function () ret (Outcome of Int because String) requires [State]\n  and local of Function () ret (Outcome of Int because String) requires [State]\n";
     let body = "let cell be call new cell(value: 42, using: state)\nlet local be function() ret Outcome of Int because String requires [State] =\n  return perfect with call read cell(from: cell)\nlet safe be function() ret Outcome of Int because String requires [State] =\n  return perfect with 42\nlet holder be Holder { safe: safe, local: local }\n";
     compile(&(prefix.to_owned() + &main(&(body.to_owned() + &execute("[holder.safe]"))))).unwrap();
     assert_eq!(

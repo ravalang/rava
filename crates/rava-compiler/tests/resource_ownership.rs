@@ -49,7 +49,7 @@ def main() ret Int =
 "#,
         r#"type Owners has
   left of Stream of (Int, StreamIssue)
-  right of Stream of (Int, StreamIssue)
+  and right of Stream of (Int, StreamIssue)
 type Wrapped has
   owners of Owners
 def all(value of Wrapped) ret Unit requires [State, FileRead] =

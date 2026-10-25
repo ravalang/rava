@@ -1,6 +1,6 @@
 type Customer has
   name of String
-  points of Int
+  and points of Int
 
 type Lookup is either
   Found with Customer

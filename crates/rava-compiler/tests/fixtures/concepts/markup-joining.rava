@@ -1,0 +1,27 @@
+def main() ret Bool =
+  let unsafe be "<script>alert(1)</script>&"
+  let html_left be html"""<p>${unsafe}</p>"""
+  let html_right be html"""<a href="https://example.com/">next</a>"""
+  let html_joined be html_left + html_right
+  let ui_left be jsx"""<strong>${unsafe}</strong>"""
+  let ui_right be jsx"""<p>next</p>"""
+  let ui_joined be ui_left plus ui_right
+  let markdown_left be markdown"""# One"""
+  let markdown_right be markdown"""Two"""
+  let markdown_joined be markdown_left + markdown_right
+  let markdown_expected be markdown"""# One
+
+Two"""
+  return (
+    call render html(
+      value: html_joined
+    ) == "<p>&lt;script&gt;alert(1)&lt;/script&gt;&amp;</p><a href=\"https://example.com/\">next</a>"
+    and call render ui(
+      value: ui_joined
+    ) == "<strong>&lt;script&gt;alert(1)&lt;/script&gt;&amp;</strong><p>next</p>"
+    and call render markdown(
+      value: markdown_joined
+    ) == call render markdown(value: markdown_expected)
+    and call render html(value: html"""""" + html_left) == call render html(value: html_left)
+    and call render ui(value: ui_right + jsx"""<></>""") == call render ui(value: ui_right)
+  )

@@ -161,6 +161,9 @@ pub enum CollectionOp {
     DecodeUtf8Chunk = 234,
     /// Rava.Text; see `crate::texts::OPERATIONS`.
     ParagraphStrings = 235,
+    SummarizeWithOptions = 471,
+    JoinText = 469,
+    JoinMarkdown = 470,
     /// Compiler-only identities; deliberately refused by `from_code`.
     ListPrepend = 236,
     ListReverse = 237,
@@ -636,6 +639,9 @@ impl CollectionOp {
             233 => Self::DecodeUtf8Lossy,
             234 => Self::DecodeUtf8Chunk,
             235 => Self::ParagraphStrings,
+            471 => Self::SummarizeWithOptions,
+            469 => Self::JoinText,
+            470 => Self::JoinMarkdown,
             279 => Self::BinaryEncodeHex,
             280 => Self::BinaryDecodeHex,
             281 => Self::BinaryEncodeBase64,
@@ -980,6 +986,7 @@ impl CollectionOp {
             .chain(crate::database::OPERATIONS)
             .chain(crate::decisions::OPERATIONS)
             .chain(crate::time::OPERATIONS)
+            .chain(crate::summaries::OPERATIONS)
             .chain(crate::texts::OPERATIONS)
             .chain(crate::lists::OPERATIONS)
             .chain(crate::statistics::OPERATIONS)
@@ -1162,6 +1169,12 @@ impl Shapes<'_> {
                 out.native_kind(),
             )?,
             op if (144..=147).contains(&(op as u32)) => crate::work::validate_operation(
+                self.program,
+                op as u32,
+                &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
+                out.native_kind(),
+            )?,
+            SummarizeWithOptions => crate::summaries::validate_operation(
                 self.program,
                 op as u32,
                 &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
@@ -1485,6 +1498,7 @@ pub(super) fn verify_operations(program: &VerifiedProgram) -> Result<(), Verific
                         .chain(crate::httpclient::OPERATIONS.iter())
                         .chain(crate::httpserver::OPERATIONS.iter())
                         .chain(crate::database::OPERATIONS.iter())
+                        .chain(crate::summaries::OPERATIONS.iter())
                         .chain(crate::time::OPERATIONS.iter())
                         .find(|o| o.code == *operation as u32)
                         && op.effects & !function.effects != 0

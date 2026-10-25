@@ -146,6 +146,30 @@ fn paragraph_strings_agree_with_plain_text_on_both_engines() {
             "imperfect with TextIssue.InvalidLanguage".into(),
         ),
     ));
+    for (name, expression) in [
+        (
+            "bulk join content",
+            "call plain text(from: call Texts.join text(from: [text\"Olá, \", text\"Ana\", text\"!\"])) == \"Olá, Ana!\"",
+        ),
+        (
+            "bulk join empty list",
+            "call plain text(from: call Texts.join text(from: [])) == \"\"",
+        ),
+        (
+            "bulk join empty language",
+            "(call Texts.join text(from: [])).language == \"und\"",
+        ),
+        (
+            "bulk join paragraph boundary",
+            "call Texts.paragraph strings(of: call Texts.join text(from: [call document(of: [TextBlock.Paragraph with [TextInline.Literal with \"one\"], TextBlock.Paragraph with [TextInline.Literal with \"two\"]]), text\"three\"])) == [\"one\", \"twothree\"]",
+        ),
+        (
+            "bulk join projection law",
+            "call projections agree(for: call Texts.join text(from: [text\"ação\", text\" 🌱\"]))",
+        ),
+    ] {
+        cases.push((name.into(), expression.into()));
+    }
     checks(&Fixture::new(), DEFINITIONS, &cases);
 }
 

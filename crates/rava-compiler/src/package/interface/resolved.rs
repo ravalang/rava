@@ -314,13 +314,17 @@ pub(super) fn build(
         }
         for members in &module.members {
             if members.span.file() == unit.source.file() && public("members:", &members.name) {
-                let function =
-                    symbol(SymbolKind::Function, &members.function).ok_or_else(|| {
-                        failure(
-                            package,
-                            "The members declaration needs its function identity.",
-                        )
-                    })?;
+                let function = match &members.selector {
+                    ast::MembersSelector::Function(name) => {
+                        Some(symbol(SymbolKind::Function, name).ok_or_else(|| {
+                            failure(
+                                package,
+                                "The members declaration needs its function identity.",
+                            )
+                        })?)
+                    }
+                    ast::MembersSelector::Field(_) => None,
+                };
                 let row = Row {
                     key: Key::Vocabulary {
                         owner,
@@ -329,7 +333,7 @@ pub(super) fn build(
                     },
                     shape: Shape::Members {
                         declaration: members,
-                        function: &function.key,
+                        function: function.map(|f| &f.key),
                     },
                     calls,
                     origin: None,

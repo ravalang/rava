@@ -297,9 +297,14 @@ impl TreeLayouts {
             span: span(),
         })
         .collect();
+        let pieces = l.list(text);
         let block = l.variant(
             "TextBlock",
-            &[("Paragraph", Some(inlines)), ("Section", Some(text))],
+            &[
+                ("Paragraph", Some(inlines)),
+                ("Section", Some(text)),
+                ("Joined", Some(pieces)),
+            ],
             TypeRole::RuntimeVariant,
         );
         let content = l.list(block);

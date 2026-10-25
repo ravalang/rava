@@ -188,22 +188,22 @@ public type EntryKind is either
 
 public type DirectoryEntry has
   name of EntryName
-  kind of EntryKind
+  and kind of EntryKind
 
 public type WalkEntry has
   parent of RelativePath
-  name of EntryName
-  kind of EntryKind
-  depth of Nat
+  and name of EntryName
+  and kind of EntryKind
+  and depth of Nat
 
 public type FileInfo has
   kind of EntryKind
-  size of Nat
-  modified of Option of Instant
+  and size of Nat
+  and modified of Option of Instant
 
 public type Progress has
   completed of Nat
-  uncertain of Bool
+  and uncertain of Bool
 
 public type FilesIssue is either
   Missing
@@ -220,15 +220,15 @@ public type FilesIssue is either
 
 public type ChangeReceipt has
   path of RelativePath
-  entries of Nat
-  persistence of Persistence
+  and entries of Nat
+  and persistence of Persistence
 
 public type SnapshotEntry has
   parent of RelativePath
-  name of EntryName
-  kind of EntryKind
-  size of Nat
-  modified of Option of Instant
+  and name of EntryName
+  and kind of EntryKind
+  and size of Nat
+  and modified of Option of Instant
 
 public type DirectorySnapshot has
   entries of List of SnapshotEntry
@@ -240,8 +240,8 @@ public type ChangeKind is either
 
 public type Change has
   kind of ChangeKind
-  parent of RelativePath
-  name of EntryName
+  and parent of RelativePath
+  and name of EntryName
 ```
 
 `TemporaryDirectory` is a `managed` opaque, affine type (Design 75 decision 6;

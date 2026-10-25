@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 RAVA="${RAVA:-rava}"
 PYTHON="${PYTHON:-python3}"
 export RAVA
+node --test scripts/declaration.test.mjs
 "$PYTHON" -B ../tools/site_examples.py --rava "$RAVA" --output generated/examples.json
 node scripts/reference.mjs
 node scripts/css.mjs

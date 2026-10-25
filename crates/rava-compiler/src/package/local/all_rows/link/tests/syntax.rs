@@ -146,7 +146,7 @@ fn narrative_bindings_and_written_vocabulary_remain_source_local() {
         assert_eq!(linked.module().members.len(), 1);
         assert_eq!(linked.module().members[0].name, "administrators");
         assert_eq!(
-            linked.module().members[0].function,
+            linked.module().members[0].selector.name(),
             spelling(&linked, SymbolKind::Function, "administrator ids")
         );
         let acceptable = linked

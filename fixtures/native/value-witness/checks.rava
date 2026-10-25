@@ -4,7 +4,11 @@ import Witness as W
 ## @rava 1
 ## Double a positive value; refuse the rest.
 def checked double(value of Int) ret Outcome of Int because W.ReadingIssue =
-  return when value > 0 then (perfect with value times 2) otherwise (imperfect with W.ReadingIssue.NonPositive)
+  return (
+    when value > 0
+    then (perfect with value times 2)
+    otherwise (imperfect with W.ReadingIssue.NonPositive)
+  )
 
 ## @rava 1
 ## Double a value with a nested adapter call.
@@ -41,22 +45,38 @@ def nonpositive value refused() ret Bool =
 ## @rava 1
 ## @test
 def scaling is exact() ret Bool =
-  return call W.scaled(value: 0.25, by: 6) is 1.5 and call W.scaled(value: 0.1, by: 0 minus 340282366920938463463374607431768211456) is 0.0 minus 34028236692093846346337460743176821145.6
+  return (
+    call W.scaled(value: 0.25, by: 6) is 1.5
+    and call W.scaled(
+      value: 0.1,
+      by: 0 minus 340282366920938463463374607431768211456
+    ) is 0.0 minus 34028236692093846346337460743176821145.6
+  )
 
 ## @rava 1
 ## @test
 def bytes reversed() ret Bool =
-  return call W.reversed(data: call encode utf8(from: "abc")) is call encode utf8(from: "cba") and call W.reversed(data: call encode utf8(from: "")) is call encode utf8(from: "")
+  return (
+    call W.reversed(data: call encode utf8(from: "abc")) is call encode utf8(from: "cba")
+    and call W.reversed(data: call encode utf8(from: "")) is call encode utf8(from: "")
+  )
 
 ## @rava 1
 ## @test
 def totals carry() ret Bool =
-  return call W.total(of: [18446744073709551615, 1, 0 minus 2]) is 18446744073709551614 and call W.total(of: []) is 0
+  return (
+    call W.total(of: [18446744073709551615, 1, 0 minus 2]) is 18446744073709551614
+    and call W.total(of: []) is 0
+  )
 
 ## @rava 1
 ## @test
 def areas follow shape() ret Bool =
-  return call W.area(of: W.Shape.Point) is 0.0 and call W.area(of: W.Shape.Square with 1.5) is 2.25 and call W.area(of: W.Shape.Rectangle with (2.5, 4.0)) is 10.0
+  return (
+    call W.area(of: W.Shape.Point) is 0.0
+    and call W.area(of: W.Shape.Square with 1.5) is 2.25
+    and call W.area(of: W.Shape.Rectangle with (2.5, 4.0)) is 10.0
+  )
 
 ## @rava 1
 ## @test

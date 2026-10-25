@@ -21,7 +21,7 @@
   },
   {
     "name": "text with unicode",
-    "source": "def sample() ret String =\n  return text\"Jos\u00e9\"\n",
+    "source": "def sample() ret String =\n  return text\"José\"\n",
     "accept": true
   },
   {
@@ -107,6 +107,26 @@
   {
     "name": "quoted function reference",
     "source": "let f be function `first or zero`\n",
+    "accept": true
+  },
+  {
+    "name": "wrapped-public-header",
+    "source": "public def label(value of String)\n    ret Outcome of String\n    because String =\n  return perfect with value\n",
+    "accept": true
+  },
+  {
+    "name": "wrapped-anonymous-header",
+    "source": "def main() ret Int =\n  let identity be function(value of Int)\n    ret Int =\n      return value\n  return call identity(value: 3)\n",
+    "accept": true
+  },
+  {
+    "name": "header-continuation-needs-indent",
+    "source": "def label(value of String)\nret String =\n  return value\n",
+    "accept": false
+  },
+  {
+    "name": "function-reference-is-not-header",
+    "source": "def identity(value of Int) ret Int =\n  return value\ndef main() ret Int =\n  let selected be function identity\n  return call selected(value: 3)\n",
     "accept": true
   }
 ]

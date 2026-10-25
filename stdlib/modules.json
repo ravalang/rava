@@ -149,6 +149,11 @@
       "dependencies": []
     },
     {
+      "domain": "Rava.Summary",
+      "path": "Rava/Summary.rava",
+      "dependencies": []
+    },
+    {
       "domain": "Rava.Text",
       "path": "Rava/Text.rava",
       "dependencies": []
