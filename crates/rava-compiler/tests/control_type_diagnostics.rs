@@ -45,7 +45,7 @@ fn string_hole_refusal_keeps_its_binding_type_and_supported_alternatives() {
     assert_eq!(d.code, "E_TYPE");
     assert!(d.message.contains("${values}"));
     let primary = d.labels.iter().find(|label| label.primary).unwrap();
-    assert_eq!(source.slice(primary.span).unwrap(), "values");
+    assert_eq!(source.slice(primary.span).unwrap(), "${values}");
     let e = d.explanation.as_ref().unwrap();
     assert!(e.facts.iter().any(|f| matches!(&f.value,
         FactValue::ActualType(ty) if ty == "List of Int")));
