@@ -294,5 +294,57 @@ class PublicationStage(unittest.TestCase):
             self.assertEqual((public.mode, private.mode), ('keyed', 'keyed'))
 
 
+class ProductArtifactStability(unittest.TestCase):
+    def test_cargo_preparation_waits_for_frozen_product_checks(self):
+        import io
+        import threading
+        import time
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            git_repository(root, {'source': 'fixture'})
+            target = root / 'target'
+            (target / 'debug').mkdir(parents=True)
+            for name in gate.PRODUCT:
+                (target / 'debug' / name).write_bytes(b'original artifact')
+            compiler = target / 'debug' / 'rava'
+            frozen = threading.Event()
+            observed = []
+
+            class FixtureGate(gate.Gate):
+                def runner_environment(self, files, environment, events):
+                    return {}
+
+                def execute(self, stage, files, environment, products, env=None):
+                    passed = True
+                    if stage.name == 'frozen-product':
+                        before = compiler.read_bytes()
+                        frozen.set()
+                        time.sleep(0.05)
+                        passed = compiler.read_bytes() == before
+                        observed.append('frozen-finished')
+                    elif stage.name == 'complete-programs':
+                        assert frozen.wait(1)
+                        observed.append('cargo-preparation')
+                        compiler.write_bytes(b'refreshed Cargo artifact')
+                    stage.status = 'ran' if passed else 'failed'
+                    return passed
+
+            stages = [gate.Stage(name, [], 'always', 'always') for name in
+                      ('python-version', 'editor', 'build', 'fmt', 'clippy', 'rust-test-build',
+                       'rust-test', 'rust-doc', 'launch-capture')]
+            stages.extend(gate.Stage(name, [], 'keyed', 'product') for name in
+                          ('frozen-product', 'complete-programs'))
+            output = io.TextIOWrapper(io.BytesIO())
+            with patch.object(gate, 'stages', return_value=stages), \
+                 patch.object(gate, 'key_environment', return_value={}), \
+                 patch.object(gate.sys, 'stdout', output):
+                result = FixtureGate(root, gate.Store(root / 'store'), False,
+                                     {'CARGO_TARGET_DIR': str(target)}).run()
+            self.assertEqual(result, 0)
+            self.assertEqual(observed, ['frozen-finished', 'cargo-preparation'])
+
+
 if __name__ == '__main__':
     unittest.main()

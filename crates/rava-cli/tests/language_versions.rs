@@ -264,7 +264,7 @@ fn the_toolchain_reports_its_semantic_version() {
         .unwrap();
     assert!(output.status.success());
     let version = String::from_utf8(output.stdout).unwrap();
-    assert!(version.starts_with("rava 0.0.3-rc-4 "), "{version}");
+    assert!(version.starts_with("rava 0.0.3-rc-5 "), "{version}");
 }
 
 /// F5 (feedback on 0.0.2-rc-1): documentation, documentation tests and
@@ -280,7 +280,7 @@ fn every_bundled_module_documents_and_exports_its_metadata() {
         .iter()
         .map(|row| row["domain"].as_str().unwrap().to_owned())
         .collect::<Vec<_>>();
-    assert_eq!(modules.len(), 27);
+    assert_eq!(modules.len(), 28);
     for module in modules {
         let fixture = Fixture::new(
             "0.0.2",

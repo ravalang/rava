@@ -208,6 +208,20 @@ def main(on listener of Server.HttpListener) ret Outcome of Server.ServeReport b
         started=time.monotonic();_,error=command(['check',source('cell-refusal',cells)],success=False)
         assert 'Cell' in error or 'task-local' in error,error
         record('task-local handler context refused','compiler',started)
+        # A caller may reach serve through an imported generic helper without
+        # directly importing HttpServer. Its retained row still owns the capture check.
+        started=time.monotonic();project=work/'imported-server';project.mkdir()
+        (project/'rava.toml').write_text('[project]\nname = "imported-server"\nlanguage = "0.0.3"\nunicode = "16.0.0"\nmarkdown = "commonmark-0.31.2-safe"\n[grants]\n[standard]\nmodules = ["Rava.HttpServer"]\n[modules]\nApplication = "application.rava"\nHelpers = "helpers.rava"\n')
+        (project/'helpers.rava').write_text('domain Helpers\nimport Rava.HttpServer as Server\npublic alias HttpListener to Server.HttpListener\npublic alias Request to Server.Request\npublic alias Response to Server.Response\npublic alias ServeReport to Server.ServeReport\npublic alias ServerIssue to Server.ServerIssue\npublic def reply(content of String) ret Response =\n  return call Server.text response(content: content, status: 200)\npublic def serve with any C(on listener of HttpListener, with context of C, handling handler of Function (request of Request, with of C) ret (Response) requires []) ret Outcome of ServeReport because ServerIssue requires [Network] =\n  return call Server.serve(on: listener, with: context, handling: handler)\n')
+        (project/'application.rava').write_text('domain Application\nimport Helpers as Helpers\ndef answer(request request of Helpers.Request, with context of String) ret Helpers.Response =\n  return call Helpers.reply(content: context)\ndef main(on listener of Helpers.HttpListener) ret Outcome of Helpers.ServeReport because Helpers.ServerIssue requires [Network] =\n  return call Helpers.serve(on: listener, with: "ok", handling: function answer)\n')
+        command(['lock','--manifest',project/'rava.toml'])
+        command(['check','--manifest',project/'rava.toml'])
+        caller=(project/'application.rava').read_text()
+        caller=caller.replace('context of String','context of Cell of (Int)').replace('content: context','content: "ok"').replace('on listener of Helpers.HttpListener) ret Outcome','on listener of Helpers.HttpListener, using state of State) ret Outcome').replace('requires [Network] =\n  return','requires [Network, State] =\n  let cell be call new cell(value: 0, using: state)\n  return').replace('with: "ok", handling:','with: cell, handling:')
+        (project/'application.rava').write_text(caller)
+        _,error=command(['lock','--manifest',project/'rava.toml'],success=False)
+        assert 'Cell' in error or 'task-local' in error,error
+        record('imported generic serving helper checks its caller context','compiler',started)
         class Endpoint(BaseHTTPRequestHandler):
             def log_message(self,*args):pass
             def do_GET(self):

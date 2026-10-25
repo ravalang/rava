@@ -307,7 +307,7 @@ mod tests {
                 checked += 1;
             }
         }
-        assert_eq!(checked, 319);
+        assert_eq!(checked, 344);
     }
 
     #[test]
@@ -357,7 +357,7 @@ mod tests {
                 checked += 1;
             }
         }
-        assert_eq!(checked, 231);
+        assert_eq!(checked, 256);
     }
 
     #[test]

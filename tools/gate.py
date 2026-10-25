@@ -628,9 +628,14 @@ class Gate:
                     results[name] = future.result()
             with ThreadPoolExecutor(max_workers=PRODUCT_WORKERS) as pool:
                 futures = {stage.name: pool.submit(product, stage) for stage in rows
-                           if stage.status == 'pending' and stage.kind == 'product'}
+                           if stage.status == 'pending' and stage.kind == 'product'
+                           and stage.name != 'complete-programs'}
                 for name, future in futures.items():
                     results[name] = future.result()
+            # This product prepares a Cargo test executable. Keep that preparation
+            # outside the other products' frozen compiler/runtime intervals.
+            complete = by_name['complete-programs']
+            results[complete.name] = product(complete)
             ok = all(results.values())
         executables = [json.loads(line) for line in events.read_text().splitlines() if line.strip()]
         events.unlink(missing_ok=True)

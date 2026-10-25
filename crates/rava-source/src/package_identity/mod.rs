@@ -21,7 +21,7 @@ pub use version::Version;
 /// P03's package metadata allowance: the live metadata one package may hold,
 /// its caller's retained baseline included. Every layer that shares that
 /// baseline caps at this one value; Design 116 raised it from 32 MiB.
-pub const PACKAGE_METADATA_BYTES: usize = 64 * 1024 * 1024;
+pub const PACKAGE_METADATA_BYTES: usize = 128 * 1024 * 1024;
 
 const MAX_DIRECT_EDGES: usize = 64;
 const MAX_MANIFEST_BYTES: usize = 256 * 1024;

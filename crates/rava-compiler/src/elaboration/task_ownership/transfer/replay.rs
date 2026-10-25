@@ -2,13 +2,20 @@
 use super::*;
 impl<'roots, 'a, 'm, 'originals> Transfer<'roots, 'a, 'm, 'originals> {
     pub(super) fn seed(&mut self, at: Span) -> Result<(), Diagnostic> {
+        let http_transfer = self
+            .roots
+            .iter()
+            .any(|root| has_http_transfer(root.view.checker()))
+            || self
+                .store
+                .is_some_and(|store| store.views().any(|view| has_http_transfer(view.checker())));
         for index in 0..self.roots.len() {
             self.charge(3, at)?;
             let function = self.roots[index];
             let span = function.body().span;
             // Task dispatch and HTTP serving create isolated child runtimes.
             // Pure helpers are reached through their checked caller contexts.
-            if !transfer_root(function.body()) {
+            if !transfer_root(function.body(), http_transfer) {
                 continue;
             }
             if self.generated_entry_forwarder(index, span)? {

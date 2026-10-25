@@ -465,7 +465,10 @@ pub fn signatures(value: &Value) {
     for reference in references {
         ty(reference, &types, &generics, 0);
     }
-    assert_eq!(value, &bridge_contract(), "closed bridge contract changed");
+    assert!(
+        value == &bridge_contract(),
+        "closed bridge contract changed"
+    );
 }
 
 /// Effect names by bit, as `rava_core::EFFECT_NAMES` lists them; this crate

@@ -1427,7 +1427,7 @@ def amount of (sale of Sale) ret Int =
         // and the workaround; examples/learn adds the first lesson's program.
         assert_eq!(
             paths.len(),
-            117,
+            119,
             "update the qualified formatter corpus deliberately"
         );
 

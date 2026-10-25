@@ -81,22 +81,24 @@ fn network_roots_keep_user_dependencies_unknown_origins_and_task_effects() {
     attest(&mut checker);
     let body = checker.functions[0].as_mut().unwrap();
     body.signature.effects = 4;
-    assert!(transfer_root(body));
+    assert!(!transfer_root(body, false));
+    assert!(transfer_root(body, true));
     body.source_origin.as_mut().unwrap().declaration.module = ModuleIdentity::Standard {
         bundle_digest: rava_stdlib::BUNDLE_DIGEST.into(),
         domain: "Rava.HttpClient".into(),
     };
-    assert!(!transfer_root(body));
+    assert!(!transfer_root(body, true));
     body.signature.effects |= 128;
-    assert!(transfer_root(body));
+    assert!(transfer_root(body, false));
+    assert!(transfer_root(body, true));
     body.signature.effects = 4;
     body.source_origin.as_mut().unwrap().declaration.module = ModuleIdentity::Standard {
         bundle_digest: "different-bundle".into(),
         domain: "Rava.HttpClient".into(),
     };
-    assert!(transfer_root(body));
+    assert!(transfer_root(body, true));
     body.source_origin = None;
-    assert!(transfer_root(body));
+    assert!(transfer_root(body, true));
 }
 
 #[test]
@@ -552,4 +554,32 @@ fn actual_deep_and_wide_types_fall_back_without_a_shared_budget_error() {
             "profile exhaustion must be conservative ineligibility"
         );
     }
+}
+
+#[test]
+fn network_only_roots_need_a_serving_boundary_in_the_checked_graph() {
+    let source = input("def main() ret Int requires [Network] =\n  return 42\n");
+    let module = ast::parse(&source).unwrap();
+    let mut checker = checked(&module);
+    {
+        let roots = local_roots(&checker);
+        let at = roots[0].body().span;
+        let mut pass = transfer(&roots, at);
+        pass.seed(at).unwrap();
+        assert!(pass.worklist.discovery_key(0).is_none());
+    }
+    let at = checker.functions[0].as_ref().unwrap().span;
+    checker.standard_intrinsics.entries.push((
+        at,
+        crate::standard_intrinsics::StandardIntrinsic {
+            operation: rava_core::CollectionOp::HttpServe,
+            bundle_digest: rava_stdlib::BUNDLE_DIGEST.into(),
+            source_digest: "checked-fixture".into(),
+            domain: "Rava.HttpServer".into(),
+        },
+    ));
+    let roots = local_roots(&checker);
+    let mut pass = transfer(&roots, at);
+    pass.seed(at).unwrap();
+    assert!(pass.worklist.discovery_key(0).is_some());
 }

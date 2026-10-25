@@ -16,6 +16,9 @@ impl<'a> Checker<'a> {
                 self.binary_expression(op, left, right, ctx, expected, e.span, e.written_operator())
             }
             ast::ExprKind::Record(r) => self.record_expression(r, ctx, expected, e.span),
+            ast::ExprKind::Call { name, .. } if name != ast::HOLE_TEXT => {
+                self.call_expression(e, ctx, expected)
+            }
             _ => self.general_expression(e, ctx, expected),
         }
     }
@@ -292,142 +295,7 @@ impl<'a> Checker<'a> {
                 let value = self.hole_text(value, written)?;
                 (value.kind, Ty::String, value.exits)
             }
-            ast::ExprKind::Call {
-                name,
-                name_span,
-                arguments,
-            } => {
-                self.retain_editor_call(**name_span, span, expected.as_ref(), ctx);
-                for argument in arguments {
-                    let origin = argument.span.join(argument.value.span).map_err(|_| {
-                        crate::failures::internal(crate::failures::Check::CallArgumentSpansReferToDifferentSourceRevisions, "R068", argument.span)
-                    })?;
-                    self.argument_origins
-                        .push((span, argument.label.clone(), origin));
-                }
-                let (mut target, mut sig) = if let Some((_, bridge)) = self
-                    .standard_intrinsics
-                    .adapter_calls
-                    .iter()
-                    .find(|(at, _)| *at == **name_span)
-                {
-                    let bridge = Box::new(bridge.clone());
-                    let signature = self.bridge_signature(&bridge)?;
-                    (Target::Adapter(bridge, signature.clone()), signature)
-                } else if let Some((_, intrinsic)) = self
-                    .standard_intrinsics
-                    .iter()
-                    .find(|(at, _)| *at == **name_span)
-                {
-                    let intrinsic = intrinsic.clone();
-                    let signature = self.standard_signature(&intrinsic, **name_span)?;
-                    (Target::Standard(intrinsic, signature.clone()), signature)
-                } else {
-                    self.callable(name, **name_span, ctx)?
-                };
-                let serving = matches!(&target,Target::Standard(op,_) if op.operation==rava_core::CollectionOp::HttpServe);
-                if !serving && (sig.effects & !ctx.effects != 0 || ctx.in_guard && sig.effects != 0)
-                {
-                    return Err(type_diagnostics::required_effects(
-                        self.presentation_context(),
-                        name,
-                        sig.effects,
-                        ctx.effects,
-                        span,
-                        ctx.effects_origin,
-                        sig.origins.effects,
-                        if ctx.in_guard {
-                            Some(
-                                ctx.pure_context
-                                    .as_deref()
-                                    .unwrap_or("this pure expression"),
-                            )
-                        } else {
-                            None
-                        },
-                    ));
-                }
-                if let Some(expected) = &expected {
-                    self.solver
-                        .unify(expected, &sig.result, span)
-                        .map_err(|mut diagnostic| {
-                            if let Some(origin) = sig.origins.result {
-                                let p = presentation::rendered!(self.presentation(
-                                    span,
-                                    &[&sig.result],
-                                    &[name]
-                                ));
-                                let name = presentation::rendered!(p.name(name));
-                                diagnostic.labels.push(rava_source::Label {
-                                    span: origin,
-                                    primary: false,
-                                    message: format!(
-                                        "`{name}` returns {}.",
-                                        presentation::rendered!(p.ty(&sig.result))
-                                    ),
-                                });
-                                if let Some(e) = &mut diagnostic.explanation {
-                                    e.fact(
-                                        rava_source::diagnostic::FactValue::ActualType(
-                                            presentation::rendered!(p.ty(&sig.result)),
-                                        ),
-                                        Some(origin),
-                                    );
-                                }
-                            }
-                            diagnostic
-                        })?;
-                }
-                let (checked_arguments, flow) = self.arguments(arguments, &sig, ctx, span)?;
-                if serving {
-                    let handler = checked_arguments
-                        .iter()
-                        .find(|(label, _)| label == "handling")
-                        .expect("checked argument");
-                    if let Target::Standard(intrinsic, _) = &target {
-                        let concrete =
-                            self.solver.resolve_checked(&handler.1.ty, handler.1.span)?;
-                        // The generic library wrapper is checked once with its rigid H. User
-                        // calls must already expose their handler's concrete function type.
-                        if matches!(concrete, Ty::Function(..))
-                            || self
-                                .standard_intrinsics
-                                .http_serving_intrinsic(name)
-                                .is_some()
-                        {
-                            sig = self.http_serving_signature(intrinsic, sig, &concrete, span)?;
-                        }
-                        target = Target::Standard(intrinsic.clone(), sig.clone());
-                    }
-                    if sig.effects & !ctx.effects != 0 || ctx.in_guard && sig.effects != 0 {
-                        return Err(type_diagnostics::required_effects(
-                            self.presentation_context(),
-                            name,
-                            sig.effects,
-                            ctx.effects,
-                            span,
-                            ctx.effects_origin,
-                            sig.origins.effects,
-                            None,
-                        ));
-                    }
-                }
-                if matches!(target, Target::Named(..))
-                    && self.standard_intrinsics.is_json_pointer_function(name)
-                    && let Some(argument) = arguments.iter().find(|a| a.label == "pointer")
-                    && let ast::ExprKind::String(value) = &argument.value.kind
-                {
-                    document_diagnostics::check_json_pointer(value, argument.value.span)?;
-                }
-                (
-                    Kind::Call {
-                        target,
-                        arguments: checked_arguments,
-                    },
-                    sig.result,
-                    flow,
-                )
-            }
+            ast::ExprKind::Call { .. } => return self.call_expression(e, ctx, expected),
             ast::ExprKind::FunctionRef { name, name_span } => {
                 let (mut target, mut sig) = self.callable(name, *name_span, ctx)?;
                 if let Target::Standard(intrinsic, _) = &target
@@ -914,6 +782,160 @@ impl<'a> Checker<'a> {
         };
         self.complete_expression(kind, ty, exits, span, expected)
     }
+    // A call's signature/argument workspace belongs only to call expressions.
+    // Keeping it off the general recursive path preserves ordinary thread stacks.
+    #[inline(never)]
+    fn call_expression(
+        &mut self,
+        e: &ast::Expr,
+        ctx: &mut Context,
+        expected: Option<Ty>,
+    ) -> Result<Expr, Diagnostic> {
+        let ast::ExprKind::Call {
+            name,
+            name_span,
+            arguments,
+        } = &e.kind
+        else {
+            unreachable!("call expression dispatch")
+        };
+        let span = e.span;
+        self.retain_editor_call(**name_span, span, expected.as_ref(), ctx);
+        for argument in arguments {
+            let origin = argument.span.join(argument.value.span).map_err(|_| {
+                crate::failures::internal(
+                    crate::failures::Check::CallArgumentSpansReferToDifferentSourceRevisions,
+                    "R068",
+                    argument.span,
+                )
+            })?;
+            self.argument_origins
+                .push((span, argument.label.clone(), origin));
+        }
+        let (mut target, mut sig) = if let Some((_, bridge)) = self
+            .standard_intrinsics
+            .adapter_calls
+            .iter()
+            .find(|(at, _)| *at == **name_span)
+        {
+            let bridge = Box::new(bridge.clone());
+            let signature = self.bridge_signature(&bridge)?;
+            (Target::Adapter(bridge, signature.clone()), signature)
+        } else if let Some((_, intrinsic)) = self
+            .standard_intrinsics
+            .iter()
+            .find(|(at, _)| *at == **name_span)
+        {
+            let intrinsic = intrinsic.clone();
+            let signature = self.standard_signature(&intrinsic, **name_span)?;
+            (Target::Standard(intrinsic, signature.clone()), signature)
+        } else {
+            self.callable(name, **name_span, ctx)?
+        };
+        let serving = matches!(&target,Target::Standard(op,_) if op.operation==rava_core::CollectionOp::HttpServe);
+        if !serving && (sig.effects & !ctx.effects != 0 || ctx.in_guard && sig.effects != 0) {
+            return Err(type_diagnostics::required_effects(
+                self.presentation_context(),
+                name,
+                sig.effects,
+                ctx.effects,
+                span,
+                ctx.effects_origin,
+                sig.origins.effects,
+                if ctx.in_guard {
+                    Some(
+                        ctx.pure_context
+                            .as_deref()
+                            .unwrap_or("this pure expression"),
+                    )
+                } else {
+                    None
+                },
+            ));
+        }
+        if let Some(expected) = &expected {
+            self.solver
+                .unify(expected, &sig.result, span)
+                .map_err(|mut diagnostic| {
+                    if let Some(origin) = sig.origins.result {
+                        let p = presentation::rendered!(self.presentation(
+                            span,
+                            &[&sig.result],
+                            &[name]
+                        ));
+                        let name = presentation::rendered!(p.name(name));
+                        diagnostic.labels.push(rava_source::Label {
+                            span: origin,
+                            primary: false,
+                            message: format!(
+                                "`{name}` returns {}.",
+                                presentation::rendered!(p.ty(&sig.result))
+                            ),
+                        });
+                        if let Some(e) = &mut diagnostic.explanation {
+                            e.fact(
+                                rava_source::diagnostic::FactValue::ActualType(
+                                    presentation::rendered!(p.ty(&sig.result)),
+                                ),
+                                Some(origin),
+                            );
+                        }
+                    }
+                    diagnostic
+                })?;
+        }
+        let (checked_arguments, flow) = self.arguments(arguments, &sig, ctx, span)?;
+        if serving {
+            let handler = checked_arguments
+                .iter()
+                .find(|(label, _)| label == "handling")
+                .expect("checked argument");
+            if let Target::Standard(intrinsic, _) = &target {
+                let concrete = self.solver.resolve_checked(&handler.1.ty, handler.1.span)?;
+                // The generic library wrapper is checked once with its rigid H. User
+                // calls must already expose their handler's concrete function type.
+                if matches!(concrete, Ty::Function(..))
+                    || self
+                        .standard_intrinsics
+                        .http_serving_intrinsic(name)
+                        .is_some()
+                {
+                    sig = self.http_serving_signature(intrinsic, sig, &concrete, span)?;
+                }
+                target = Target::Standard(intrinsic.clone(), sig.clone());
+            }
+            if sig.effects & !ctx.effects != 0 || ctx.in_guard && sig.effects != 0 {
+                return Err(type_diagnostics::required_effects(
+                    self.presentation_context(),
+                    name,
+                    sig.effects,
+                    ctx.effects,
+                    span,
+                    ctx.effects_origin,
+                    sig.origins.effects,
+                    None,
+                ));
+            }
+        }
+        if matches!(target, Target::Named(..))
+            && self.standard_intrinsics.is_json_pointer_function(name)
+            && let Some(argument) = arguments.iter().find(|a| a.label == "pointer")
+            && let ast::ExprKind::String(value) = &argument.value.kind
+        {
+            document_diagnostics::check_json_pointer(value, argument.value.span)?;
+        }
+        self.complete_expression(
+            Kind::Call {
+                target,
+                arguments: checked_arguments,
+            },
+            sig.result,
+            flow,
+            span,
+            expected,
+        )
+    }
+
     #[inline(never)]
     fn record_expression(
         &mut self,

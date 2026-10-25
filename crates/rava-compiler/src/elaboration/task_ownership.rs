@@ -1099,11 +1099,19 @@ impl<'a, 'm> Analysis<'a, 'm> {
         Ok(result)
     }
 }
-fn transfer_root(function: &Function) -> bool {
+fn has_http_transfer(checker: &Checker<'_>) -> bool {
+    checker
+        .standard_intrinsics
+        .entries
+        .iter()
+        .any(|(_, intrinsic)| intrinsic.operation == rava_core::CollectionOp::HttpServe)
+}
+
+fn transfer_root(function: &Function, http_transfer: bool) -> bool {
     if function.signature.effects & 128 != 0 {
         return true;
     }
-    if function.signature.effects & 4 == 0 {
+    if !http_transfer || function.signature.effects & 4 == 0 {
         return false;
     }
     // Attested standard wrappers are visited with their caller's actual values.
@@ -1118,11 +1126,12 @@ fn transfer_root(function: &Function) -> bool {
 }
 
 pub(super) fn check_all(checker: &Checker<'_>) -> Result<(), Diagnostic> {
+    let http_transfer = has_http_transfer(checker);
     let Some(at) = checker
         .functions
         .iter()
         .flatten()
-        .find(|function| transfer_root(function))
+        .find(|function| transfer_root(function, http_transfer))
         .map(|function| function.span)
     else {
         return Ok(());
@@ -1147,11 +1156,13 @@ fn check_roots(
     retained_metadata: usize,
     at: Span,
 ) -> Result<usize, Diagnostic> {
+    let http_transfer = has_http_transfer(checker)
+        || store.is_some_and(|store| store.views().any(|view| has_http_transfer(view.checker())));
     if checker
         .functions
         .iter()
         .flatten()
-        .all(|function| !transfer_root(function))
+        .all(|function| !transfer_root(function, http_transfer))
     {
         return Ok(0);
     }

@@ -4,7 +4,8 @@
 
 Implemented in Rava 0.0.2. Four limits that the bundled library outgrew as it gained
 `Rava.Bytes`, `Rava.Text` and the larger `Rava.String` of
-[Design 72](72-string-and-bytes-completion.md).
+[Design 72](72-string-and-bytes-completion.md). [Design 159](159-full-http.md) raises the shared
+package-metadata allowance to 128 MiB for the expanded HTTP library.
 
 ## The problem
 

@@ -1954,6 +1954,7 @@ mod tests {
                 ("rava.files", "0.0.2"),
                 ("rava.console", "0.0.2"),
                 ("rava.httpclient", "0.0.2"),
+                ("rava.httpserver", "0.0.2"),
                 ("rava.database", "0.0.2")
             ]
         );

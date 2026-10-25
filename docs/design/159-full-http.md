@@ -288,3 +288,22 @@ Protocol references: [HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110.htm
 [HTTP/1.1](https://www.rfc-editor.org/rfc/rfc9112.html),
 [HTTP/2](https://www.rfc-editor.org/rfc/rfc9113.html), and
 [cookie storage and matching](https://www.rfc-editor.org/rfc/rfc6265.html).
+
+## Qualification capacity and artifact stability
+
+The complete configured-library fixture now reaches 68,404,346 retained metadata bytes while
+admitting the HTTP additions, above the former 64 MiB ceiling. Extend the single shared
+package-metadata allowance to 128 MiB for this library release. The retained caller baseline,
+pre-allocation charges, exact-boundary refusals and all distinct source, wire, execution and
+HTTP limits remain unchanged. This permits larger admitted packages to retain more metadata;
+it also gives the complete bundled library room for ordinary application declarations.
+Design 116 continues to define the accounting model with this updated capacity.
+
+Run the complete-program product stage after the other product checks. Its meeting fixture
+asks Cargo to prepare its test executable and can refresh Cargo's public compiler path.
+Serializing that stage keeps this preparation outside other checks' frozen-artifact intervals.
+Other independent product checks keep their two-worker concurrency and existing cache keys.
+
+The bridge validator still compares the complete expected descriptor for equality. Its
+failure message reports the mismatch without printing both full descriptors for each deliberate
+mutation; the failed mutation tests produced almost a gigabyte of duplicated output.

@@ -27,7 +27,7 @@ STANDARD_CLOSURE = STANDARD + ('Rava.Mathematics',)
 # Installed after E02; the E02 application still selects exactly STANDARD.
 LATER = ('Rava.Binary', 'Rava.Bytes', 'Rava.Console', 'Rava.Csv', 'Rava.Database', 'Rava.Decisions',
          'Rava.Environment', 'Rava.Files',
-         'Rava.Http', 'Rava.HttpClient', 'Rava.IO', 'Rava.List', 'Rava.Mathematics', 'Rava.Pattern', 'Rava.Random',
+         'Rava.Http', 'Rava.HttpClient', 'Rava.HttpServer', 'Rava.IO', 'Rava.List', 'Rava.Mathematics', 'Rava.Pattern', 'Rava.Random',
          'Rava.Security', 'Rava.Statistics', 'Rava.Text', 'Rava.Time', 'Rava.Toml', 'Rava.Url', 'Rava.Work')
 OPERATIONS = {
     'Rava.Arguments': ('arguments', 'argument bytes', 'argument strings', 'render issue'),
