@@ -165,7 +165,7 @@ fn convert(
         }
         Kind::Clock => "clock",
         // Legacy `[grants]` tables have no HTTP client kind, so none reaches migration.
-        Kind::HttpClient | Kind::Database => {
+        Kind::HttpClient | Kind::HttpServer | Kind::Database => {
             return Err(HostError::internal(
                 "migrate grants",
                 "A legacy grant cannot be an HTTP client or database grant.",

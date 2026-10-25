@@ -281,7 +281,12 @@ pub fn run(
 }
 
 #[cfg(unix)]
-pub use unix::{SignalCancellation, WorkerChannels};
+pub use unix::{SignalCancellation, WorkerChannels, native_status};
+
+#[cfg(not(unix))]
+pub fn native_status(command: &mut Command) -> std::io::Result<std::process::ExitStatus> {
+    command.status()
+}
 #[cfg(unix)]
 #[path = "test_process/unix.rs"]
 mod unix;

@@ -37,6 +37,8 @@ pub enum FlagKind {
     Write,
     /// `--site LABEL=ORIGIN`: one origin, for an HTTP client grant.
     Site,
+    /// One explicitly selected loopback listener.
+    Listen,
 }
 impl FlagKind {
     pub fn option(self) -> &'static str {
@@ -44,6 +46,7 @@ impl FlagKind {
             Self::Read => "--read",
             Self::Write => "--write",
             Self::Site => "--site",
+            Self::Listen => "--listen",
         }
     }
 }
@@ -115,6 +118,7 @@ fn source_type(kind: &str) -> &'static str {
         "secret" => Kind::Secret.source(),
         "secret-export" => Kind::SecretExport.source(),
         "http-client" => Kind::HttpClient.source(),
+        "http-server" => Kind::HttpServer.source(),
         "database" => Kind::Database.source(),
         _ => Kind::ProviderGrant.source(),
     }
@@ -132,6 +136,7 @@ struct Resolved {
     console: Option<crate::console::ConsoleActions>,
     /// An HTTP client grant's policy.
     http: Option<crate::http_policy::HttpPolicy>,
+    http_server: Option<crate::http_server_policy::HttpServerPolicy>,
     /// A database grant's policy, with its root resolved.
     database: Option<crate::database_policy::DatabasePolicy>,
     entry: PlanEntry,
@@ -212,6 +217,21 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
                     },
                     spec.body.clone(),
                     spec.lifetime_seconds,
+                )
+            }
+            Some(Source::Flag(flag)) if flag.kind == FlagKind::Listen => {
+                let written = flag.path.to_string_lossy();
+                let policy = written.parse::<std::net::SocketAddr>().ok().and_then(crate::http_server_policy::HttpServerPolicy::loopback)
+                    .ok_or_else(||HostError::requirement(Reason::GrantSelection,"read launch flags",
+                        format!("`--listen {}={written}` needs a literal loopback IP:port.",flag.label),
+                        "Use --listen LABEL=127.0.0.1:PORT or --listen LABEL=[::1]:PORT; select other interfaces in a launch policy."))?;
+                (
+                    format!("{} {}", flag.kind.option(), flag.label),
+                    Origin::Flag {
+                        option: flag.kind.option(),
+                    },
+                    Body::HttpServer(Box::new(policy), vec![]),
+                    None,
                 )
             }
             Some(Source::Flag(flag)) if flag.kind == FlagKind::Site => {
@@ -315,12 +335,19 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         let value = &resolved[&name];
         let written = resolved_name(&name, document.as_ref().map(|(_, d)| d));
         if !grants.contains_key(&written) {
-            let raw = match (sources.get(label.as_str()), &document) {
+            let mut raw = match (sources.get(label.as_str()), &document) {
                 (Some(Source::Document(Binding::Grant(n))), Some((_, d))) => {
                     d.grants[n].raw.clone()
                 }
                 _ => toml::Table::new(),
             };
+            if let Some(policy) = &value.http_server {
+                let lifetime = raw.get("lifetime_seconds").cloned();
+                raw = server_table(policy);
+                if let Some(lifetime) = lifetime {
+                    raw.insert("lifetime_seconds".into(), lifetime);
+                }
+            }
             grants.insert(
                 written.clone(),
                 toml::Value::Table(resolved_table(raw, &value.entry)),
@@ -339,6 +366,9 @@ pub fn evaluate(inputs: &Inputs, parameters: &[(String, String)]) -> Result<Eval
         }
         if let Some(policy) = &value.http {
             selections.http.insert(name.clone(), policy.clone());
+        }
+        if let Some(policy) = &value.http_server {
+            selections.http_servers.insert(name.clone(), policy.clone());
         }
         if let Some(policy) = &value.database {
             selections.databases.insert(name.clone(), policy.clone());
@@ -552,6 +582,7 @@ fn resolve(
     };
     let mut environment = None;
     let mut http = None;
+    let mut http_server = None;
     let mut database = None;
     let mut security = None;
     let request = match body {
@@ -710,6 +741,78 @@ fn resolve(
             )
         }
         Body::Clock => request(Kind::Clock, None, 1, Persistence::Written, None),
+        Body::HttpServer(policy, specified) => {
+            use crate::http_server_policy::ServerLimits;
+            let mut policy = *policy;
+            if let Some(tls) = &mut policy.tls {
+                for path in [&mut tls.certificate, &mut tls.key] {
+                    if path.is_relative() {
+                        *path = base
+                            .ok_or_else(|| {
+                                HostError::request(
+                                    name,
+                                    "tls",
+                                    "Use absolute TLS paths for a policy supplied by descriptor.",
+                                )
+                            })?
+                            .join(&*path);
+                    }
+                }
+            }
+            entry.resource = Some(
+                policy
+                    .listen
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            );
+            entry.actions = vec!["listen", "respond"];
+            entry.details.push((
+                "peers",
+                policy.peers[0]
+                    .classes
+                    .iter()
+                    .map(|c| c.name().to_owned())
+                    .chain(
+                        policy.peers[0]
+                            .cidrs
+                            .iter()
+                            .map(|c| format!("{}/{}", c.address, c.prefix)),
+                    )
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ));
+            entry.details.push((
+                "tls",
+                policy.tls.as_ref().map_or_else(
+                    || "plain HTTP".into(),
+                    |tls| {
+                        format!(
+                            "certificate {}; key {}",
+                            tls.certificate.display(),
+                            tls.key.display()
+                        )
+                    },
+                ),
+            ));
+            entry
+                .details
+                .push(("compression", policy.compress.to_string()));
+            for (field, value) in ServerLimits::FIELD_NAMES.iter().zip(policy.limits.values()) {
+                entry.limits.push(PlanLimit {
+                    name: field,
+                    value: value.map_or(LimitValue::NoTotal, LimitValue::AtMost),
+                    origin: if specified.contains(field) {
+                        LimitOrigin::Policy
+                    } else {
+                        LimitOrigin::Profile
+                    },
+                });
+            }
+            http_server = Some(policy);
+            request(Kind::HttpServer, None, 1, Persistence::Accepted, None)
+        }
         Body::HttpClient(policy) => {
             use crate::http_policy::*;
             entry.resource = Some(match &policy.origins {
@@ -939,6 +1042,7 @@ fn resolve(
         calls,
         console,
         http,
+        http_server,
         database,
         entry,
     })
@@ -1125,6 +1229,34 @@ fn http_details(policy: &crate::http_policy::HttpPolicy) -> Vec<(&'static str, S
             .map(|cidr| format!("{}/{}", cidr.address, cidr.prefix)),
     );
     rows.push(("addresses", joined(addresses)));
+    let transport = &policy.transport;
+    rows.push(("transport", format!("{} connections; {} pooled origins; {} idle per origin for {} seconds; encoded response bound {} bytes; decompress {}",
+        transport.connections, transport.pool_origins, transport.idle_connections, transport.idle_seconds, transport.encoded_response_bytes, transport.decompress)));
+    if let Some(proxy) = &transport.proxy {
+        rows.push((
+            "proxy",
+            format!(
+                "{}; classes [{}]; CIDRs [{}]; credential {}; IP-pinned CONNECT",
+                proxy.origin.text(),
+                proxy
+                    .address_classes
+                    .iter()
+                    .map(|c| c.name())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                proxy
+                    .address_cidrs
+                    .iter()
+                    .map(|c| format!("{}/{}", c.address, c.prefix))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                proxy
+                    .credential_env
+                    .as_ref()
+                    .map_or("none".into(), |name| format!("${name}"))
+            ),
+        ));
+    }
     rows.push((
         "trust",
         match &policy.tls_trust {
@@ -1156,3 +1288,65 @@ fn http_details(policy: &crate::http_policy::HttpPolicy) -> Vec<(&'static str, S
 
 #[cfg(test)]
 mod tests;
+
+fn server_table(policy: &crate::http_server_policy::HttpServerPolicy) -> toml::Table {
+    use toml::Value;
+    let mut raw = toml::Table::new();
+    raw.insert("kind".into(), Value::String("http-server".into()));
+    raw.insert(
+        "listen".into(),
+        Value::Array(
+            policy
+                .listen
+                .iter()
+                .map(|a| Value::String(a.to_string()))
+                .collect(),
+        ),
+    );
+    let scope = &policy.peers[0];
+    raw.insert(
+        "peers".into(),
+        Value::Array(
+            scope
+                .classes
+                .iter()
+                .map(|c| c.name().to_owned())
+                .chain(
+                    scope
+                        .cidrs
+                        .iter()
+                        .map(|c| format!("{}/{}", c.address, c.prefix)),
+                )
+                .map(Value::String)
+                .collect(),
+        ),
+    );
+    raw.insert("compress".into(), Value::Boolean(policy.compress));
+    for (field, value) in crate::http_server_policy::ServerLimits::FIELD_NAMES
+        .iter()
+        .zip(policy.limits.values())
+    {
+        if let Some(value) = value {
+            raw.insert(
+                (*field).into(),
+                Value::Integer(i64::try_from(value).expect("policy integer")),
+            );
+        }
+    }
+    if let Some(tls) = &policy.tls {
+        raw.insert(
+            "tls".into(),
+            Value::Table(toml::Table::from_iter([
+                (
+                    "certificate".into(),
+                    Value::String(tls.certificate.to_string_lossy().into()),
+                ),
+                (
+                    "key".into(),
+                    Value::String(tls.key.to_string_lossy().into()),
+                ),
+            ])),
+        );
+    }
+    raw
+}

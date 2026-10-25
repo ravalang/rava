@@ -1022,6 +1022,10 @@ impl<'a> Checker<'a> {
             std::sync::Arc::make_mut(&mut sig.origins).name = name.into();
             return Ok((Target::Primitive(name.into(), sig.clone()), sig));
         }
+        if let Some(intrinsic) = self.standard_intrinsics.http_serving_intrinsic(name) {
+            let signature = self.standard_signature(&intrinsic, span)?;
+            return Ok((Target::Standard(intrinsic, signature.clone()), signature));
+        }
         let index = self
             .names
             .get(name)

@@ -45,6 +45,8 @@ pub mod database;
 pub mod database_policy;
 pub mod http_client;
 pub mod http_policy;
+pub mod http_server;
+pub mod http_server_policy;
 pub mod native_build;
 pub mod policy;
 pub mod providers;
@@ -79,6 +81,8 @@ pub enum Kind {
     SecretExport,
     /// `Rava.HttpClient`'s grant (language 0.0.2): origins, methods, paths and addresses.
     HttpClient,
+    /// A bounded HTTP listener and dispatcher.
+    HttpServer,
     /// `Rava.Database`'s grant (language 0.0.2): a folder of database files and their rights.
     Database,
 }
@@ -98,6 +102,7 @@ impl Kind {
             Self::Secret => "Rava.Security.SecretGrant",
             Self::SecretExport => "Rava.Security.SecretExportGrant",
             Self::HttpClient => "Rava.HttpClient.HttpGrant",
+            Self::HttpServer => "Rava.HttpServer.HttpListener",
             Self::Database => "Rava.Database.DatabaseGrant",
         }
     }
@@ -113,6 +118,7 @@ impl Kind {
             "secret" => Some(Self::Secret),
             "secret-export" => Some(Self::SecretExport),
             "http-client" => Some(Self::HttpClient),
+            "http-server" => Some(Self::HttpServer),
             "database" => Some(Self::Database),
             _ => None,
         }
@@ -258,6 +264,7 @@ pub struct Host {
     security: Option<Arc<Mutex<security::Authority>>>,
     /// HTTP client grants, the launch's protected destinations and the shared executor.
     http: http_client::HttpClients,
+    http_servers: http_server::HttpServers,
     /// Database grants and their policies.
     databases: database::Databases,
 }
@@ -365,6 +372,7 @@ impl Host {
             test_io: None,
             security: None,
             http: http_client::HttpClients::default(),
+            http_servers: http_server::HttpServers::default(),
             databases: database::Databases::default(),
             console: console::ConsoleState::real(),
         }
@@ -1349,6 +1357,8 @@ pub struct LaunchSelections {
     pub console: BTreeMap<String, console::ConsoleActions>,
     /// Each named HTTP client grant's policy.
     pub http: BTreeMap<String, http_policy::HttpPolicy>,
+    /// Each named HTTP listener policy.
+    pub http_servers: BTreeMap<String, http_server_policy::HttpServerPolicy>,
     /// The launch policy's own protected destinations.
     pub protected: http_policy::Protected,
     /// Each named database grant's policy, with its root resolved.
@@ -1403,6 +1413,7 @@ impl Host {
             provider_calls,
             console,
             http,
+            http_servers,
             protected,
             databases,
             absent,
@@ -1459,6 +1470,16 @@ impl Host {
                         )
                     })?;
                     Some(self.http_grant(&request.name, policy)?)
+                }
+                Kind::HttpServer => {
+                    let policy = http_servers.get(&request.name).cloned().ok_or_else(|| {
+                        HostError::request(
+                            &request.name,
+                            "listen",
+                            "An HTTP listener grant needs its policy.",
+                        )
+                    })?;
+                    Some(self.http_server_grant(&request.name, policy)?)
                 }
                 Kind::Database => {
                     let policy = databases.get(&request.name).cloned().ok_or_else(|| {
@@ -1540,6 +1561,7 @@ impl From<Vec<Request>> for LaunchSelections {
             provider_calls: BTreeMap::new(),
             console: BTreeMap::new(),
             http: BTreeMap::new(),
+            http_servers: BTreeMap::new(),
             protected: http_policy::Protected::default(),
             databases: BTreeMap::new(),
             absent: BTreeSet::new(),
@@ -1772,7 +1794,9 @@ pub fn launch_selections(
             Kind::Environment | Kind::Entropy | Kind::Secret | Kind::SecretExport => {
                 unreachable!("registered kinds handled above")
             }
-            Kind::HttpClient => unreachable!("legacy tables name no HTTP client kind"),
+            Kind::HttpClient | Kind::HttpServer => {
+                unreachable!("legacy tables name no HTTP client or server kind")
+            }
             Kind::Database => unreachable!("legacy tables name no database kind"),
         };
         if let Some(key) = t.keys().find(|k| !allowed.contains(&k.as_str())) {
@@ -1918,6 +1942,7 @@ pub fn launch_selections(
         provider_calls: BTreeMap::new(),
         console: BTreeMap::new(),
         http: BTreeMap::new(),
+        http_servers: BTreeMap::new(),
         protected: http_policy::Protected::default(),
         databases: BTreeMap::new(),
         absent,
@@ -1995,6 +2020,7 @@ impl Host {
             test_io: self.test_io.clone(),
             security: self.security.clone(),
             http: self.http.clone(),
+            http_servers: self.http_servers.clone(),
             databases: self.databases.clone(),
         })
     }

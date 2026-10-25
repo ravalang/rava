@@ -36,6 +36,12 @@ base64 = "=0.22.1"
 httpdate = "=1.0.3"
 bytes = "=1.12.1"
 http-body = "=1.1.0"
+http = "=1.5.0"
+http-body-util = "=0.1.5"
+hyper = { version = "=1.12.0", default-features = false, features = ["client", "server", "http1", "http2"] }
+hyper-util = { version = "=0.1.20", default-features = false, features = ["client-legacy", "http1", "http2", "tokio"] }
+socket2 = { version = "=0.6.5", default-features = false }
+flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
 tokio-rustls = { version = "=0.26.4", default-features = false, features = ["ring", "tls12"] }
 webpki-roots = { version = "=1.0.10", default-features = true }
 # Rava.Database's engine: SQLite 3.54.1 compiled from the amalgamation in the workspace's
@@ -44,3 +50,11 @@ webpki-roots = { version = "=1.0.10", default-features = true }
 rusqlite = { version = "=0.40.2", default-features = false, features = ["bundled", "hooks", "limits"] }
 libsqlite3-sys = { version = "=0.38.2", default-features = false, features = ["bundled"] }
 rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+
+# Design 159: bounded decoding, explicit cookie state and the pinned connector.
+tower-service = "=0.3.3"
+futures-core = "=0.3.34"
+tokio-util = { version = "=0.7.20", default-features = false, features = ["io"] }
+async-compression = { version = "=0.4.50", default-features = false, features = ["tokio", "gzip", "zlib"] }
+cookie = { version = "=0.18.2", default-features = false }
+publicsuffix = { version = "=2.3.0", default-features = true }

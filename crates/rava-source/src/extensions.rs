@@ -132,7 +132,16 @@ pub fn grant_kind(nominal_type: &str) -> Option<&'static GrantKind> {
         .find_map(|extension| extension.grant_kind(nominal_type))
 }
 
-static REGISTERED: &[HostExtension] = &[IO, WORK, SECURITY, FILES, CONSOLE, HTTP_CLIENT, DATABASE];
+static REGISTERED: &[HostExtension] = &[
+    IO,
+    WORK,
+    SECURITY,
+    FILES,
+    CONSOLE,
+    HTTP_CLIENT,
+    HTTP_SERVER,
+    DATABASE,
+];
 
 /// The registered resource kind of `nominal_type`, if an extension defines one.
 pub fn resource_kind(nominal_type: &str) -> Option<&'static ResourceKind> {
@@ -696,13 +705,14 @@ pub mod test_io {
     };
 
     /// The registered extensions with the test registration's grant kind.
-    pub static WITH_REGISTERED: [HostExtension; 8] = [
+    pub static WITH_REGISTERED: [HostExtension; 9] = [
         IO,
         WORK,
         SECURITY,
         FILES,
         CONSOLE,
         HTTP_CLIENT,
+        HTTP_SERVER,
         DATABASE,
         EXTENSION,
     ];
@@ -1583,6 +1593,101 @@ pub const HTTP_CLIENT: HostExtension = HostExtension {
     host_operations: &[],
     contracts: &[],
     evidence_schema: "rava.httpclient.evidence/1",
+};
+
+/// `Rava.HttpServer`: the selected listener and task-local reply authority.
+pub const HTTP_SERVER: HostExtension = HostExtension {
+    id: "rava.httpserver",
+    version: 1,
+    language_profile: "0.0.2",
+    grant_kinds: &[GrantKind {
+        nominal_type: "Rava.HttpServer.HttpListener",
+        host_kind: "http-server",
+    }],
+    resource_kinds: &[ResourceKind {
+        nominal_type: "Rava.HttpServer.Reply",
+        owner: "Rava.HttpServer",
+        affinity: Affinity::TaskLocalExclusive,
+        close_operation: "discard reply",
+        release_on: &[
+            ReleaseTrigger::ExplicitClose,
+            ReleaseTrigger::ScopeExit,
+            ReleaseTrigger::Fault,
+            ReleaseTrigger::Cancel,
+        ],
+        transfer: Transfer::Reject,
+    }],
+    host_operations: &[
+        HostOperation {
+            id: "accept request",
+            parameters: &[
+                ("on", "Rava.HttpServer.HttpListener"),
+                ("wait", "Rava.IO.Wait"),
+            ],
+            result: "Outcome<Rava.HttpServer.Acceptance,Rava.HttpServer.ServerIssue>",
+            effects: &["Network"],
+            grant_uses: &[GrantUse {
+                parameter: 0,
+                nominal_kind: "Rava.HttpServer.HttpListener",
+            }],
+            resource_uses: &[],
+            commit_evidence: None,
+            settlement_evidence: "Rava.HttpServer.ServeReport",
+            cancellation_contract: "97806bb2ad8bde69526a0cb7673508bac421b357435c264412870d79856576b9",
+        },
+        HostOperation {
+            id: "respond",
+            parameters: &[
+                ("to", "Rava.HttpServer.Reply"),
+                ("with", "Rava.HttpServer.Response"),
+            ],
+            result: "Outcome<Unit,Rava.HttpServer.ServerIssue>",
+            effects: &["Network"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.HttpServer.Reply",
+                usage: ResourceUsage::Consume,
+            }],
+            commit_evidence: None,
+            settlement_evidence: "Rava.HttpServer.ServeReport",
+            cancellation_contract: "97806bb2ad8bde69526a0cb7673508bac421b357435c264412870d79856576b9",
+        },
+        HostOperation {
+            id: "discard reply",
+            parameters: &[("reply", "Rava.HttpServer.Reply")],
+            result: "Outcome<Unit,Rava.HttpServer.ServerIssue>",
+            effects: &["Network"],
+            grant_uses: &[],
+            resource_uses: &[ResourceUse {
+                parameter: 0,
+                nominal_kind: "Rava.HttpServer.Reply",
+                usage: ResourceUsage::Consume,
+            }],
+            commit_evidence: None,
+            settlement_evidence: "Rava.HttpServer.ServeReport",
+            cancellation_contract: "97806bb2ad8bde69526a0cb7673508bac421b357435c264412870d79856576b9",
+        },
+        HostOperation {
+            id: "stop serving",
+            parameters: &[("on", "Rava.HttpServer.HttpListener")],
+            result: "Outcome<Unit,Rava.HttpServer.ServerIssue>",
+            effects: &["Network"],
+            grant_uses: &[GrantUse {
+                parameter: 0,
+                nominal_kind: "Rava.HttpServer.HttpListener",
+            }],
+            resource_uses: &[],
+            commit_evidence: None,
+            settlement_evidence: "Rava.HttpServer.ServeReport",
+            cancellation_contract: "97806bb2ad8bde69526a0cb7673508bac421b357435c264412870d79856576b9",
+        },
+    ],
+    contracts: &[Contract {
+        digest: "97806bb2ad8bde69526a0cb7673508bac421b357435c264412870d79856576b9",
+        text: "Replies are task-local single-use authority. Respond and discard consume ownership even after cancellation. Scope exit, revocation and handler failure settle each accepted request once; admission stops before bounded draining. Response validation precedes commitment.",
+    }],
+    evidence_schema: "rava.httpserver.evidence/1",
 };
 
 /// `Rava.Database`: the database grant and the task-local leases and cursors it acquires.

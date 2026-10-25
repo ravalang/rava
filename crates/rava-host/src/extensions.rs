@@ -126,6 +126,9 @@ pub trait ResourceDriver: Send {
     fn http_upload(&mut self) -> Option<&mut crate::http_client::UploadWriter> {
         None
     }
+    fn http_reply(&mut self) -> Option<&mut Option<crate::http_server::Reply>> {
+        None
+    }
 }
 
 /// A resource taken out of the table for one call; the table marks it in

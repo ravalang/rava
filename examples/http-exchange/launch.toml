@@ -1,0 +1,11 @@
+schema = 2
+profile = "local-v1"
+[bindings]
+using = "web"
+[grants.web]
+kind = "http-client"
+origins = ["http://127.0.0.1:8080"]
+schemes = ["http"]
+methods = ["GET"]
+actions = ["request", "receive-body"]
+address_classes = ["loopback"]

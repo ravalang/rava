@@ -239,7 +239,8 @@ pub(super) fn verify(
                 match instruction.operation {
                     Operation::Call { function, .. }
                     | Operation::Tasks { function, .. }
-                    | Operation::Workers { function, .. } => {
+                    | Operation::Workers { function, .. }
+                    | Operation::HttpServe { function, .. } => {
                         calls.insert(function.0);
                     }
                     _ => {}

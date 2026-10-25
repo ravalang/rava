@@ -61,6 +61,7 @@ fn shapes(kind: &str) -> (&'static [&'static str], &'static [&'static str]) {
             &["origin", "any origin"],
             &["request", "send-body", "receive-body"],
         ),
+        "http-server" => (&["listen", "peers"], &["listen", "respond"]),
         "database" => (
             &["database", "any database"],
             &["read", "write", "create", "migrate"],

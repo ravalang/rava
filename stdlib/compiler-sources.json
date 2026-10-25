@@ -321,6 +321,7 @@
     "crates/rava-core/src/example_evidence/decode.rs",
     "crates/rava-core/src/example_evidence/wire.rs",
     "crates/rava-core/src/files.rs",
+    "crates/rava-core/src/httpserver.rs",
     "crates/rava-core/src/io.rs",
     "crates/rava-core/src/lib.rs",
     "crates/rava-core/src/lists.rs",
@@ -451,6 +452,7 @@
     "crates/rava-core/src/concepts/templates/rewrite.rs",
     "crates/rava-core/src/concepts/templates/sort.rs",
     "crates/rava-core/src/concepts/verify.rs",
+    "crates/rava-core/src/httpserver.rs",
     "crates/rava-core/src/lib.rs",
     "crates/rava-core/src/metadata/forms.rs",
     "crates/rava-core/src/resources.rs"

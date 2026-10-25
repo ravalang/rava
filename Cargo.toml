@@ -2,7 +2,7 @@
 members = ["crates/*", "xtask"]
 # The site server has its own lock file so that web dependencies stay out of the compiler's.
 # The SQLite package copy is third-party code, outside the workspace's lints and formatting.
-exclude = ["site/server", "third-party/libsqlite3-sys", "third-party/image-webp", "third-party/zune-jpeg"]
+exclude = ["site/server", "third-party/libsqlite3-sys", "third-party/image-webp", "third-party/zune-jpeg", "third-party/hyper"]
 resolver = "3"
 
 # Rava.Database's engine: libsqlite3-sys 0.38.2 with the SQLite 3.54.1 amalgamation
@@ -11,9 +11,10 @@ resolver = "3"
 libsqlite3-sys = { path = "third-party/libsqlite3-sys" }
 image-webp = { path = "third-party/image-webp" }
 zune-jpeg = { path = "third-party/zune-jpeg" }
+hyper = { path = "third-party/hyper" }
 
 [workspace.package]
-version = "0.0.3-rc-4"
+version = "0.0.3-rc-5"
 edition = "2024"
 rust-version = "1.96"
 publish = false

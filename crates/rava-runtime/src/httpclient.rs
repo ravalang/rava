@@ -2,6 +2,7 @@
 //! readers and writers, and narrowing. The host makes every check and owns the transport; these
 //! kernels convert values and publish results.
 use super::*;
+mod exchange;
 use num_traits::ToPrimitive;
 use rava_host::extensions::ResourceRef;
 use rava_host::http_client::{
@@ -52,6 +53,7 @@ impl Runtime {
         }
         self.tick()?;
         match code {
+            459..=463 => self.http_exchange_operation(code, args, out),
             403..=405 => self.http_request(code, args, out),
             406 => self.http_finish(args, out),
             407 => self.http_redirect_target(args, out),
@@ -67,7 +69,11 @@ impl Runtime {
     }
 
     /// The text a single-field carrier (Url, HeaderName, HeaderValue) holds.
-    fn http_carrier_text(&mut self, value: u64, kind: u32) -> Result<String, RuntimeError> {
+    pub(super) fn http_carrier_text(
+        &mut self,
+        value: u64,
+        kind: u32,
+    ) -> Result<String, RuntimeError> {
         let text = self.rf(value, kind, 0)?;
         let n = self.get_string(text)?.len();
         self.codec_work(n)?;
@@ -167,7 +173,7 @@ impl Runtime {
     }
 
     /// A list of received headers. A header name the host received is always a valid name.
-    fn http_received_headers(
+    pub(super) fn http_received_headers(
         &mut self,
         kind: u32,
         headers: &[(String, Vec<u8>)],

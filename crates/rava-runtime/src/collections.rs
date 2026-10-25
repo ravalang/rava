@@ -304,7 +304,11 @@ impl Runtime {
                 .iter()
                 .find(|op| op.code == operation)
                 .map_or(0, |op| op.parameters.len()),
-            403..=417 => rava_core::httpclient::OPERATIONS
+            445..=458 | 464..=468 => rava_core::httpserver::OPERATIONS
+                .iter()
+                .find(|op| op.code == operation)
+                .map_or(0, |op| op.parameters.len()),
+            403..=417 | 459..=463 => rava_core::httpclient::OPERATIONS
                 .iter()
                 .find(|op| op.code == operation)
                 .map_or(0, |op| op.parameters.len()),
@@ -435,7 +439,8 @@ impl Runtime {
             352..=357 | 388..=393 => self.console_operation(operation, args, out),
             328..=351 | 381..=386 | 394..=398 => self.files_operation(operation, args, out),
             387 => self.environment_operation(operation, args, out),
-            403..=417 => self.http_operation(operation, args, out),
+            403..=417 | 459..=463 => self.http_operation(operation, args, out),
+            445..=458 | 464..=468 => self.http_server_operation(operation, args, out),
             418..=440 => self.database_operation(operation, args, out),
             442..=443 => self.decisions_operation(operation, args, out),
             326..=327 => self.toml_operation(operation, args, out),

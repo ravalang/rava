@@ -333,10 +333,17 @@ fn parse_permissions(name: &str, args: &[OsString]) -> Result<Command, UsageErro
             }
             i += 1;
             launch.grants = Some(PathBuf::from(value(i, "--grants", "a launch policy file")?));
-        } else if (arg == "--read" || arg == "--write" || arg == "--site") && name != "inspect" {
+        } else if (arg == "--read" || arg == "--write" || arg == "--site" || arg == "--listen")
+            && name != "inspect"
+        {
             let (option, kind, form) = match arg.to_str().unwrap_or_default() {
                 "--read" => ("--read", rava_host::policy::FlagKind::Read, "LABEL=PATH"),
                 "--write" => ("--write", rava_host::policy::FlagKind::Write, "LABEL=PATH"),
+                "--listen" => (
+                    "--listen",
+                    rava_host::policy::FlagKind::Listen,
+                    "LABEL=ADDRESS",
+                ),
                 _ => ("--site", rava_host::policy::FlagKind::Site, "LABEL=ORIGIN"),
             };
             i += 1;
@@ -647,10 +654,13 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
                 Some(PathBuf::from(args.get(i).ok_or_else(|| {
                     UsageError::missing("--grants", "a launch policy file")
                 })?));
-        } else if !literal && (arg == "--read" || arg == "--write" || arg == "--site") {
+        } else if !literal
+            && (arg == "--read" || arg == "--write" || arg == "--site" || arg == "--listen")
+        {
             let option = match arg.to_str().unwrap_or_default() {
                 "--read" => "--read",
                 "--write" => "--write",
+                "--listen" => "--listen",
                 _ => "--site",
             };
             if !["run", "reference"].contains(&name) {
@@ -659,6 +669,7 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
             let kind = match option {
                 "--read" => rava_host::policy::FlagKind::Read,
                 "--write" => rava_host::policy::FlagKind::Write,
+                "--listen" => rava_host::policy::FlagKind::Listen,
                 _ => rava_host::policy::FlagKind::Site,
             };
             i += 1;
@@ -671,6 +682,8 @@ fn parse_args_plain(args: impl IntoIterator<Item = OsString>) -> Result<Command,
                             option,
                             if option == "--site" {
                                 "LABEL=ORIGIN"
+                            } else if option == "--listen" {
+                                "LABEL=ADDRESS"
                             } else {
                                 "LABEL=PATH"
                             },
@@ -1463,7 +1476,7 @@ fn execute_compiled(
             if !input.is_empty() {
                 process.arg("--").args(input);
             }
-            match process.status() {
+            match rava_host::test_process::native_status(&mut process) {
                 Ok(status) => {
                     #[cfg(unix)]
                     {

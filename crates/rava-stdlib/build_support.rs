@@ -187,6 +187,7 @@ pub fn signatures(value: &Value) {
             "Rava.Files",
             "Rava.Http",
             "Rava.HttpClient",
+            "Rava.HttpServer",
             "Rava.IO",
             "Rava.Json",
             "Rava.List",
@@ -229,7 +230,8 @@ pub fn signatures(value: &Value) {
             "Rava.Pattern" => (287..=299).collect(),
             "Rava.Url" => (300..=314).collect(),
             "Rava.Http" => (315..=323).collect(),
-            "Rava.HttpClient" => (403..=417).collect(),
+            "Rava.HttpClient" => (403..=417).chain(459..=463).collect(),
+            "Rava.HttpServer" => (444..=458).chain(464..=468).collect(),
             "Rava.Database" => (418..=440).collect(),
             "Rava.Decisions" => (442..=443).collect(),
             "Rava.Random" => (140..=141).collect(),
@@ -326,6 +328,7 @@ pub fn signatures(value: &Value) {
                         "Rava.Random.Generator" => "KernelGenerator",
                         "Rava.Environment.EnvironmentGrant" => "KernelEnvironmentGrant",
                         "Rava.HttpClient.HttpGrant" => "KernelHttpGrant",
+                        "Rava.HttpServer.HttpListener" => "KernelHttpListener",
                         "Rava.Database.DatabaseGrant" => "KernelDatabaseGrant",
                         "Rava.IO.Deadline" => "KernelDeadline",
                         "Rava.Security.Authenticator" => "KernelAuthenticator",
@@ -372,7 +375,7 @@ pub fn signatures(value: &Value) {
             .chain(158..=199)
             .chain(200..=399)
             .chain(403..=440)
-            .chain(442..=443)
+            .chain(442..=468)
             .collect()
     );
     /// Each generic layout's base name and parameter count: a layout named
@@ -648,6 +651,7 @@ fn bridge_contract() -> Value {
                                 record("Rava.Failure.Failure<Rava.Database.RowIssue,Rava.Database.RowContext>", &[
                                     ("reason", "Rava.Database.RowIssue"), ("context", "Rava.Database.RowContext"),
                                 ]),
+                                record("Rava.Failure.Failure<Rava.HttpClient.ExchangeIssue,Rava.HttpClient.Exchange>", &[("reason", "Rava.HttpClient.ExchangeIssue"), ("context", "Rava.HttpClient.Exchange")]),
                                 record("Rava.Failure.Failure<Rava.HttpClient.HttpIssue,Rava.HttpClient.HttpContext>", &[
                                     ("reason", "Rava.HttpClient.HttpIssue"), ("context", "Rava.HttpClient.HttpContext"),
                                 ]),
@@ -930,7 +934,7 @@ fn bridge_contract() -> Value {
     variant("Rava.HttpClient.HttpAction", &[("Request", None), ("SendBody", None), ("ReceiveBody", None)]),
     record("Rava.HttpClient.HttpContext", &[("commitment", "Rava.HttpClient.Commitment")]),
     {"kind": "opaque", "name": "Rava.HttpClient.HttpGrant", "binding": "KernelHttpGrant"},
-    variant("Rava.HttpClient.HttpIssue", &[("Denied", None), ("OriginNotGranted", None), ("SchemeNotGranted", None), ("PortNotGranted", None), ("MethodNotGranted", None), ("PathNotGranted", None), ("ActionNotGranted", None), ("ProtectedDestination", None), ("CredentialInUrl", None), ("ReservedHeader", None), ("UploadTooLarge", None), ("IncompleteUpload", None), ("AddressRefused", None), ("Unavailable", None), ("TlsFailure", None), ("InvalidResponse", None), ("ResponseTooLarge", None), ("HeadersTooLarge", None), ("UnsupportedScope", None), ("UnsupportedWait", None), ("DeadlineExceeded", None), ("Cancelled", None), ("Busy", None)]),
+    variant("Rava.HttpClient.HttpIssue", &[("Denied", None), ("OriginNotGranted", None), ("SchemeNotGranted", None), ("PortNotGranted", None), ("MethodNotGranted", None), ("PathNotGranted", None), ("ActionNotGranted", None), ("ProtectedDestination", None), ("CredentialInUrl", None), ("ReservedHeader", None), ("UploadTooLarge", None), ("IncompleteUpload", None), ("AddressRefused", None), ("Unavailable", None), ("TlsFailure", None), ("InvalidResponse", None), ("ResponseTooLarge", None), ("HeadersTooLarge", None), ("UnsupportedScope", None), ("UnsupportedWait", None), ("DeadlineExceeded", None), ("Cancelled", None), ("Busy", None), ("UnsupportedEncoding", None), ("ProxyRefused", None)]),
     variant("Rava.HttpClient.Method", &[("Get", None), ("Head", None), ("Post", None), ("Put", None), ("Patch", None), ("Delete", None), ("Options", None)]),
     record("Rava.HttpClient.ReceivedHeader", &[("name", "Rava.Http.HeaderName"), ("value", "Bytes")]),
     record("Rava.HttpClient.Request", &[("method", "Rava.HttpClient.Method"), ("url", "Rava.Url.Url"), ("headers", "List<Rava.Http.Header>"), ("body", "Bytes")]),
@@ -1134,6 +1138,170 @@ fn bridge_contract() -> Value {
                         },
                     ],
                 });
+    contract["modules"].as_array_mut().unwrap().push(serde_json::json!({
+        "module":"Rava.HttpServer", "operations":[
+requiring(op!(444, "HttpServer", "serve", ["on" => "Rava.HttpServer.HttpListener","with" => "C","handling" => "H"], "Outcome<Rava.HttpServer.ServeReport,Rava.HttpServer.ServerIssue>"), &["Network"]),
+requiring(op!(445, "HttpServer", "server addresses", ["of" => "Rava.HttpServer.HttpListener"], "Outcome<List<String>,Rava.HttpServer.ServerIssue>"), &["Network"]),
+requiring(op!(446, "HttpServer", "accept request", ["on" => "Rava.HttpServer.HttpListener","wait" => "Rava.IO.Wait"], "Outcome<Rava.HttpServer.Acceptance,Rava.HttpServer.ServerIssue>"), &["Network"]),
+requiring(op!(447, "HttpServer", "respond", ["to" => "Rava.HttpServer.Reply","with" => "Rava.HttpServer.Response"], "Outcome<Unit,Rava.HttpServer.ServerIssue>"), &["Network"]),
+requiring(op!(448, "HttpServer", "discard reply", ["reply" => "Rava.HttpServer.Reply"], "Outcome<Unit,Rava.HttpServer.ServerIssue>"), &["Network"]),
+requiring(op!(449, "HttpServer", "stop serving", ["on" => "Rava.HttpServer.HttpListener"], "Outcome<Unit,Rava.HttpServer.ServerIssue>"), &["Network"]),
+op!(450, "HttpServer", "routes", ["from" => "List<Rava.HttpServer.Route<N>>"], "Outcome<Rava.HttpServer.RouteTable<N>,Rava.HttpServer.ServerIssue>"),
+op!(451, "HttpServer", "route", ["of" => "Rava.HttpServer.Request","in" => "Rava.HttpServer.RouteTable<N>"], "Outcome<Rava.HttpServer.Routed<N>,Rava.HttpServer.ServerIssue>"),
+op!(452, "HttpServer", "text response", ["content" => "String","status" => "Nat"], "Rava.HttpServer.Response"),
+op!(453, "HttpServer", "bytes response", ["content" => "Bytes","status" => "Nat","media" => "String"], "Outcome<Rava.HttpServer.Response,Rava.HttpServer.ServerIssue>"),
+op!(454, "HttpServer", "empty response", ["status" => "Nat"], "Rava.HttpServer.Response"),
+op!(455, "HttpServer", "header values", ["named" => "Rava.Http.HeaderName","in" => "Rava.HttpServer.Request"], "List<Bytes>"),
+op!(456, "HttpServer", "query values", ["named" => "String","in" => "Rava.HttpServer.Request"], "List<String>"),
+op!(457, "HttpServer", "text body", ["of" => "Rava.HttpServer.Request"], "Outcome<String,Rava.HttpServer.ServerIssue>"),
+requiring(op!(458, "HttpServer", "request stopped", ["context" => "Rava.HttpServer.RequestContext"], "Bool"), &["Network"])],"types":[
+variant("Rava.HttpServer.Acceptance", &[("Arrived",Some("Rava.HttpServer.Arrival")),("Idle",None),("Stopped",None)]),
+record("Rava.HttpServer.Arrival", &[("request","Rava.HttpServer.Request"),("reply","Rava.HttpServer.Reply")]),
+{"kind": "opaque", "name": "Rava.HttpServer.HttpListener", "binding": "KernelHttpListener"},
+record("Rava.HttpServer.Parameter", &[("name","String"),("value","String")]),
+record("Rava.HttpServer.Reply", &[("handle","Int")]),
+record("Rava.HttpServer.Request", &[("method","Rava.HttpClient.Method"),("path","String"),("query","List<Rava.HttpServer.Parameter>"),("headers","List<Rava.HttpClient.ReceivedHeader>"),("body","Bytes"),("peer","String"),("context","Rava.HttpServer.RequestContext")]),
+record("Rava.HttpServer.RequestContext", &[("handle","Int")]),
+record("Rava.HttpServer.Response", &[("status","Nat"),("headers","List<Rava.Http.Header>"),("body","Bytes"),("compress","Bool")]),
+record("Rava.HttpServer.Route<N>", &[("method","Rava.HttpClient.Method"),("path","String"),("name","N")]),
+record("Rava.HttpServer.RouteMatch<N>", &[("name","N"),("parameters","List<Rava.HttpServer.Parameter>")]),
+record("Rava.HttpServer.RouteTable<N>", &[("entries","List<Rava.HttpServer.Route<N>>")]),
+variant("Rava.HttpServer.Routed<N>", &[("Matched",Some("Rava.HttpServer.RouteMatch<N>")),("Respond",Some("Rava.HttpServer.Response"))]),
+record("Rava.HttpServer.ServeReport", &[("accepted","Nat"),("served","Nat"),("successful","Nat"),("redirections","Nat"),("client_errors","Nat"),("server_errors","Nat"),("handler_faults","Nat"),("cancellations","Nat"),("refused","Nat"),("longest_nanoseconds","Nat"),("reason","Rava.HttpServer.StopReason")]),
+variant("Rava.HttpServer.ServerIssue", &[("Denied",None),("AddressNotGranted",None),("AddressInUse",None),("InvalidTls",None),("Unavailable",None),("Busy",None),("InvalidRequest",None),("InvalidResponse",None),("RequestTooLarge",None),("ResponseTooLarge",None),("HeadersTooLarge",None),("ReservedHeader",None),("BodyNotAllowed",None),("InvalidRoutes",None),("UnsupportedWait",None),("DeadlineExceeded",None),("Cancelled",None)]),
+variant("Rava.HttpServer.StopReason", &[("Requested",None),("MaximumRequests",None),("Revoked",None),("Signal",None),("Unavailable",None)])]
+    }));
+    {
+        let module = contract["modules"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|m| m["module"] == "Rava.HttpClient")
+            .unwrap();
+        module["operations"].as_array_mut().unwrap().extend([op!(459, "HttpClient", "cookie jar", ["limits" => "Rava.HttpClient.CookieLimits"], "Outcome<Rava.HttpClient.CookieJar,Rava.HttpClient.CookieJarIssue>"),
+op!(460, "HttpClient", "cookie jar bytes", ["of" => "Rava.HttpClient.CookieJar"], "Bytes"),
+op!(461, "HttpClient", "read cookie jar", ["from" => "Bytes"], "Outcome<Rava.HttpClient.CookieJar,Rava.HttpClient.CookieJarIssue>"),
+op!(462, "HttpClient", "merge cookie jars", ["left" => "Rava.HttpClient.CookieJar", "right" => "Rava.HttpClient.CookieJar"], "Rava.HttpClient.CookieJar"),
+requiring(op!(463, "HttpClient", "send exchange", ["request" => "Rava.HttpClient.Request", "options" => "Rava.HttpClient.ExchangeOptions", "using" => "Rava.HttpClient.HttpGrant", "wait" => "Rava.IO.Wait"], "Outcome<Rava.HttpClient.Exchange,Rava.Failure.Failure<Rava.HttpClient.ExchangeIssue,Rava.HttpClient.Exchange>>"), &["Network"])]);
+        module["types"].as_array_mut().unwrap().extend([
+            record(
+                "Rava.HttpClient.CookieLimits",
+                &[
+                    ("cookies", "Nat"),
+                    ("per_domain", "Nat"),
+                    ("cookie_bytes", "Nat"),
+                    ("jar_bytes", "Nat"),
+                ],
+            ),
+            record("Rava.HttpClient.CookieJar", &[("storage", "Bytes")]),
+            record(
+                "Rava.HttpClient.CookieContext",
+                &[("site", "Rava.Url.Url"), ("navigation", "Bool")],
+            ),
+            record(
+                "Rava.HttpClient.ExchangeOptions",
+                &[
+                    ("follow_redirects", "Bool"),
+                    ("maximum_hops", "Nat"),
+                    ("maximum_bytes", "Nat"),
+                    ("allow_downgrade", "Bool"),
+                    ("cross_origin_headers", "List<Rava.Http.HeaderName>"),
+                    ("cookies", "Option<Rava.HttpClient.CookieJar>"),
+                    ("cookie_context", "Option<Rava.HttpClient.CookieContext>"),
+                    ("decompress", "Bool"),
+                ],
+            ),
+            record(
+                "Rava.HttpClient.WireMetadata",
+                &[
+                    ("content_encoding", "List<Bytes>"),
+                    ("content_length", "Option<Nat>"),
+                    ("encoded_bytes", "Nat"),
+                    ("decoded", "Bool"),
+                ],
+            ),
+            record(
+                "Rava.HttpClient.RedirectHop",
+                &[
+                    ("status", "Nat"),
+                    ("from", "String"),
+                    ("destination", "String"),
+                    ("wire", "Rava.HttpClient.WireMetadata"),
+                ],
+            ),
+            record(
+                "Rava.HttpClient.Exchange",
+                &[
+                    ("response", "Option<Rava.HttpClient.Response>"),
+                    ("wire", "Rava.HttpClient.WireMetadata"),
+                    ("hops", "List<Rava.HttpClient.RedirectHop>"),
+                    ("cookies", "Option<Rava.HttpClient.CookieJar>"),
+                    ("ignored_cookies", "Nat"),
+                    ("evicted_cookies", "Nat"),
+                    ("received_bytes", "Nat"),
+                    ("commitment", "Rava.HttpClient.Commitment"),
+                ],
+            ),
+            variant(
+                "Rava.HttpClient.CookieJarIssue",
+                &[("InvalidLimits", None), ("InvalidData", None)],
+            ),
+            variant(
+                "Rava.HttpClient.ExchangeIssue",
+                &[
+                    ("Transport", Some("Rava.HttpClient.HttpIssue")),
+                    ("InvalidOptions", None),
+                    ("MissingLocation", None),
+                    ("InvalidLocation", None),
+                    ("RedirectLoop", None),
+                    ("HopLimit", None),
+                    ("DowngradeRefused", None),
+                    ("ByteLimit", None),
+                ],
+            ),
+        ]);
+        module["types"]
+            .as_array_mut()
+            .unwrap()
+            .sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    }
+    {
+        let module = contract["modules"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|m| m["module"] == "Rava.HttpServer")
+            .unwrap();
+        module["operations"].as_array_mut().unwrap().extend([op!(464, "HttpServer", "request id", ["of" => "Rava.HttpServer.Request"], "Nat"),
+requiring(op!(465, "HttpServer", "request remaining", ["context" => "Rava.HttpServer.RequestContext"], "Duration"), &["Network"]),
+requiring(op!(466, "HttpServer", "narrow listener to addresses", ["addresses" => "List<String>", "from" => "Rava.HttpServer.HttpListener"], "Outcome<Rava.HttpServer.HttpListener,Rava.HttpServer.ServerIssue>"), &["Network"]),
+requiring(op!(467, "HttpServer", "narrow listener to peers", ["peers" => "List<String>", "from" => "Rava.HttpServer.HttpListener"], "Outcome<Rava.HttpServer.HttpListener,Rava.HttpServer.ServerIssue>"), &["Network"]),
+requiring(op!(468, "HttpServer", "limit listener", ["limit" => "Rava.HttpServer.ServerLimit", "to" => "Nat", "from" => "Rava.HttpServer.HttpListener"], "Outcome<Rava.HttpServer.HttpListener,Rava.HttpServer.ServerIssue>"), &["Network"])]);
+        module["types"].as_array_mut().unwrap().extend([variant(
+            "Rava.HttpServer.ServerLimit",
+            &[
+                ("Workers", None),
+                ("Connections", None),
+                ("PendingRequests", None),
+                ("RequestBytes", None),
+                ("ResponseBytes", None),
+                ("HeaderBytes", None),
+                ("InFlightBytes", None),
+                ("HeaderFields", None),
+                ("H2Streams", None),
+                ("HeaderTimeoutSeconds", None),
+                ("BodyTimeoutSeconds", None),
+                ("RequestTimeoutSeconds", None),
+                ("IdleTimeoutSeconds", None),
+                ("DrainSeconds", None),
+                ("Requests", None),
+            ],
+        )]);
+        module["types"]
+            .as_array_mut()
+            .unwrap()
+            .sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    }
     contract["modules"]
         .as_array_mut()
         .unwrap()

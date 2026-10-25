@@ -89,6 +89,10 @@ pub(super) enum Body {
         url_bytes: Option<u64>,
     },
     HttpClient(Box<crate::http_policy::HttpPolicy>),
+    HttpServer(
+        Box<crate::http_server_policy::HttpServerPolicy>,
+        Vec<&'static str>,
+    ),
     Database(Box<crate::database_policy::DatabasePolicy>),
     /// Entropy, secret, secret-export and provider grants keep their existing meaning: the
     /// document's fields are translated to the existing manifest form, which the existing
@@ -113,6 +117,7 @@ impl Body {
             Self::Environment { .. } => "environment",
             Self::ApplicationUrls { .. } => "application_urls",
             Self::HttpClient(_) => "http-client",
+            Self::HttpServer(..) => "http-server",
             Self::Database(_) => "database",
             Self::Existing { kind, .. } => match kind {
                 Kind::Entropy => "entropy",
@@ -125,7 +130,7 @@ impl Body {
 }
 
 /// The host kinds schema 2 accepts, by spelling.
-pub(super) const KINDS: [&str; 14] = [
+pub(super) const KINDS: [&str; 15] = [
     "file-read",
     "file-write",
     "console",
@@ -139,6 +144,7 @@ pub(super) const KINDS: [&str; 14] = [
     "secret-export",
     "provider",
     "http-client",
+    "http-server",
     "database",
 ];
 
@@ -883,9 +889,120 @@ impl<'a> Reader<'a> {
                 Ok(Body::ApplicationUrls { root, url_bytes })
             }
             "http-client" => self.http_client(name, grant),
+            "http-server" => self.http_server(name, grant),
             "database" => self.database(name, grant),
             existing => self.existing(name, existing, grant),
         }
+    }
+
+    fn http_server(&mut self, name: &str, grant: &Table) -> Result<Body, HostError> {
+        use crate::http_policy::{AddressClass, Cidr};
+        use crate::http_server_policy::*;
+        let path = ["grants", name];
+        let mut known = vec!["kind", "listen", "peers", "tls", "compress"];
+        known.extend(ServerLimits::FIELD_NAMES);
+        self.known(grant, &path, &known)?;
+        let listen = self
+            .texts(grant, &path, "listen")?
+            .ok_or_else(|| {
+                self.wrong(
+                    &["grants", name, "listen"],
+                    "a nonempty list of literal IP:port addresses",
+                )
+            })?
+            .iter()
+            .map(|text| {
+                text.parse::<std::net::SocketAddr>().map_err(|_| {
+                    self.wrong(
+                        &["grants", name, "listen"],
+                        "literal IPv4:port or [IPv6]:port addresses",
+                    )
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let texts = self.texts(grant, &path, "peers")?.ok_or_else(|| {
+            self.wrong(
+                &["grants", name, "peers"],
+                "a nonempty list of address classes or CIDRs",
+            )
+        })?;
+        let mut peers = PeerScope {
+            classes: vec![],
+            cidrs: vec![],
+        };
+        for text in texts {
+            if let Some(class) = AddressClass::parse(&text) {
+                peers.classes.push(class);
+            } else if let Some(range) = Cidr::parse(&text) {
+                peers.cidrs.push(range);
+            } else {
+                return Err(self.wrong(
+                    &["grants", name, "peers"],
+                    "address classes (public, private, loopback, link-local, shared) or CIDRs",
+                ));
+            }
+        }
+        let mut limits = ServerLimits::default();
+        for field in ServerLimits::FIELD_NAMES {
+            if let Some(value) = grant.get(*field) {
+                let value = value
+                    .as_integer()
+                    .and_then(|n| u64::try_from(n).ok())
+                    .filter(|n| *n > 0)
+                    .ok_or_else(|| self.wrong(&["grants", name, field], "a positive integer"))?;
+                limits.set(field, value).map_err(|_| {
+                    self.wrong(&["grants", name, field], "a positive representable limit")
+                })?;
+            }
+        }
+        let tls = match grant.get("tls") {
+            None => None,
+            Some(Value::Table(tls)) => {
+                let path = ["grants", name, "tls"];
+                self.known(tls, &path, &["certificate", "key"])?;
+                let certificate = self.required_text(tls, &path, "certificate")?;
+                let key = self.required_text(tls, &path, "key")?;
+                if certificate.contains('\0') || key.contains('\0') {
+                    return Err(self.wrong(&path, "file paths without NUL characters"));
+                }
+                Some(TlsFiles {
+                    certificate: certificate.into(),
+                    key: key.into(),
+                })
+            }
+            Some(_) => {
+                return Err(self.wrong(
+                    &["grants", name, "tls"],
+                    "a table with certificate and key paths",
+                ));
+            }
+        };
+        let compress = match grant.get("compress") {
+            None => true,
+            Some(Value::Boolean(value)) => *value,
+            Some(_) => return Err(self.wrong(&["grants", name, "compress"], "a Boolean")),
+        };
+        let policy = HttpServerPolicy {
+            listen,
+            peers: vec![peers],
+            tls,
+            limits,
+            compress,
+        };
+        policy.validate().map_err(|field| {
+            self.wrong(
+                &["grants", name, field],
+                "a nonempty scope or positive representable limit",
+            )
+        })?;
+        Ok(Body::HttpServer(
+            Box::new(policy),
+            ServerLimits::FIELD_NAMES
+                .iter()
+                .copied()
+                .filter(|field| grant.contains_key(*field))
+                .collect(),
+        ))
     }
 
     /// A `database` grant: a driver, a folder, the names a program may open there, the rights
@@ -1013,6 +1130,127 @@ impl<'a> Reader<'a> {
     /// An `http-client` grant. A field that must be given is refused when omitted; `ports` may
     /// be omitted for listed origins and must be given with `"any"`; at least one of
     /// `address_classes` and `address_cidrs` is given.
+    fn http_transport(
+        &mut self,
+        name: &str,
+        grant: &Table,
+    ) -> Result<crate::http_policy::HttpTransport, HostError> {
+        use crate::http_policy::*;
+        let mut out = HttpTransport::default();
+        let path = ["grants", name, "transport"];
+        let Some(value) = grant.get("transport") else {
+            return Ok(out);
+        };
+        let table = value
+            .as_table()
+            .ok_or_else(|| self.wrong(&path, "a table"))?;
+        self.known(
+            table,
+            &path,
+            &[
+                "decompress",
+                "maximum_encoded_response_bytes",
+                "maximum_connections",
+                "maximum_pool_origins",
+                "maximum_idle_connections",
+                "idle_seconds",
+                "proxy",
+            ],
+        )?;
+        if let Some(value) = table.get("decompress") {
+            out.decompress = value
+                .as_bool()
+                .ok_or_else(|| self.wrong(&path, "a Boolean decompress value"))?;
+        }
+        for (field, target) in [
+            (
+                "maximum_encoded_response_bytes",
+                &mut out.encoded_response_bytes,
+            ),
+            ("idle_seconds", &mut out.idle_seconds),
+        ] {
+            if let Some(value) = table.get(field) {
+                *target = value
+                    .as_integer()
+                    .and_then(|n| u64::try_from(n).ok())
+                    .filter(|n| *n > 0)
+                    .ok_or_else(|| self.wrong(&path, "positive transport limits"))?;
+            }
+        }
+        for (field, target) in [
+            ("maximum_connections", &mut out.connections),
+            ("maximum_pool_origins", &mut out.pool_origins),
+            ("maximum_idle_connections", &mut out.idle_connections),
+        ] {
+            if let Some(value) = table.get(field) {
+                *target = value
+                    .as_integer()
+                    .and_then(|n| usize::try_from(n).ok())
+                    .ok_or_else(|| self.wrong(&path, "representable transport limits"))?;
+            }
+        }
+        if !table.contains_key("maximum_pool_origins") {
+            out.pool_origins = out.pool_origins.min(out.connections);
+        }
+        if !table.contains_key("maximum_idle_connections") {
+            out.idle_connections = out.idle_connections.min(out.connections);
+        }
+        if let Some(value) = table.get("proxy") {
+            let proxy = value
+                .as_table()
+                .ok_or_else(|| self.wrong(&path, "a proxy table"))?;
+            let path = ["grants", name, "transport", "proxy"];
+            self.known(
+                proxy,
+                &path,
+                &[
+                    "origin",
+                    "address_classes",
+                    "address_cidrs",
+                    "credential_env",
+                ],
+            )?;
+            let origin = Origin::parse(&self.required_text(proxy, &path, "origin")?)
+                .map_err(|expected| self.wrong(&path, expected))?;
+            let address_classes = self
+                .texts(proxy, &path, "address_classes")?
+                .unwrap_or_default()
+                .iter()
+                .map(|text| {
+                    AddressClass::parse(text)
+                        .ok_or_else(|| self.wrong(&path, "known proxy address classes"))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let address_cidrs = self
+                .texts(proxy, &path, "address_cidrs")?
+                .unwrap_or_default()
+                .iter()
+                .map(|text| Cidr::parse(text).ok_or_else(|| self.wrong(&path, "valid proxy CIDRs")))
+                .collect::<Result<Vec<_>, _>>()?;
+            let credential_env = self.text(proxy, &path, "credential_env")?;
+            if credential_env.as_ref().is_some_and(|v| {
+                v.is_empty()
+                    || !v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                    || v.as_bytes()[0].is_ascii_digit()
+            }) {
+                return Err(self.wrong(&path, "a valid credential environment variable"));
+            }
+            out.proxy = Some(HttpProxy {
+                origin,
+                address_classes,
+                address_cidrs,
+                credential_env,
+            });
+        }
+        if !out.valid() {
+            return Err(self.wrong(
+                &path,
+                "positive bounded transport limits and an explicit HTTP proxy address scope",
+            ));
+        }
+        Ok(out)
+    }
+
     fn http_client(&mut self, name: &str, grant: &Table) -> Result<Body, HostError> {
         use crate::http_policy::*;
         let path = ["grants", name];
@@ -1032,6 +1270,7 @@ impl<'a> Reader<'a> {
                 "tls_trust",
                 "credentials",
                 "limits",
+                "transport",
             ],
         )?;
         let missing = |reader: &Self, field: &str, remedy: &str| {
@@ -1334,6 +1573,7 @@ impl<'a> Reader<'a> {
             active: live(self, "maximum_active_requests")?.and_then(LimitValue::finite),
             pending: live(self, "maximum_pending_requests")?.and_then(LimitValue::finite),
         };
+        let transport = self.http_transport(name, grant)?;
         Ok(Body::HttpClient(Box::new(HttpPolicy {
             origins,
             schemes,
@@ -1346,6 +1586,7 @@ impl<'a> Reader<'a> {
             tls_trust,
             credentials,
             limits,
+            transport,
         })))
     }
 

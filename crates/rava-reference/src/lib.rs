@@ -730,6 +730,60 @@ impl Machine<'_> {
                     })
                 })?
             }
+            Operation::HttpServe {
+                function,
+                arguments,
+            } => {
+                let program = self.program;
+                let config = self.config;
+                let dispatcher = *function;
+                let args = arguments
+                    .iter()
+                    .map(|r| Ok((self.read(index, *r)?, f.registers[r.0].ty.native_kind())))
+                    .collect::<Result<Vec<_>, Failure>>()?;
+                let callee = &program.functions()[dispatcher.0];
+                let call = rava_runtime::ServeCall {
+                    arguments: args
+                        .try_into()
+                        .map_err(|_| invalid(checks::Check::TaskArgumentCount))?,
+                    output: result_type.native_kind(),
+                    closure: callee.parameters[0].ty.native_kind(),
+                    request: callee.parameters[1].ty.native_kind(),
+                    context: callee.parameters[2].ty.native_kind(),
+                    effects: callee.effects,
+                    callback_result: callee.result_type.native_kind(),
+                };
+                let own = self.own.clone();
+                self.runtime
+                    .serve_http(call, |runtime, closure, request, context| {
+                        let mut machine = Machine {
+                            program,
+                            config,
+                            runtime: std::mem::take(runtime)
+                                .with_program_sources(program.sources().to_vec()),
+                            stack: vec![],
+                            register_count: 0,
+                            statistics: Statistics::default(),
+                            location: None,
+                            input: Vec::new(),
+                            nested: Vec::new(),
+                            own: own.clone(),
+                        };
+                        let result = (|| {
+                            machine.new_frame(dispatcher, &[closure, request, context], None)?;
+                            machine.evaluate_frames().map(|(value, _)| value)
+                        })();
+                        *runtime = machine.runtime;
+                        result.map_err(|failure| match failure {
+                            Failure::Runtime(error) => error,
+                            Failure::Limit(name) => RuntimeError::Limit(name),
+                            Failure::InvalidFunction => RuntimeError::UninitializedFunction,
+                            _ => RuntimeError::Internal(
+                                rava_runtime::checks::Check::TaskReferenceExecutionFailed,
+                            ),
+                        })
+                    })?
+            }
             Operation::Workers {
                 function,
                 arguments,

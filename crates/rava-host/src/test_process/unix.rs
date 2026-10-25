@@ -29,22 +29,72 @@ pub(super) mod tool;
 static SIGNAL_OWNER: AtomicBool = AtomicBool::new(false);
 static SIGNAL_CANCELLED: AtomicBool = AtomicBool::new(false);
 static RECEIVED_SIGNAL: AtomicI32 = AtomicI32::new(0);
+static SIGNAL_COUNT: AtomicI32 = AtomicI32::new(0);
 
 extern "C" fn cancel_on_signal(signal: libc::c_int) {
     // These lock-free atomics are the complete signal-handler boundary. The
     // supervisor performs control closure, TERM/KILL and reaping normally.
     let _ = RECEIVED_SIGNAL.compare_exchange(0, signal, Ordering::Relaxed, Ordering::Relaxed);
     SIGNAL_CANCELLED.store(true, Ordering::Release);
+    SIGNAL_COUNT.fetch_add(1, Ordering::Release);
 }
 
 /// Own SIGINT/SIGTERM cancellation for one command. Keep this guard alive until
 /// every `run` using its flag has settled; dropping restores both prior actions.
 /// A second owner in the same process is rejected before changing any handler.
 pub struct SignalCancellation {
+    _owner: Option<std::sync::Arc<SignalOwner>>,
+}
+struct SignalOwner {
     previous: [(libc::c_int, libc::sigaction); 2],
 }
+static SHARED_SIGNALS: std::sync::Mutex<std::sync::Weak<SignalOwner>> =
+    std::sync::Mutex::new(std::sync::Weak::new());
 impl SignalCancellation {
+    pub fn shared() -> io::Result<Self> {
+        let mut shared = SHARED_SIGNALS
+            .lock()
+            .map_err(|_| io::Error::other("signal owner lock poisoned"))?;
+        if let Some(owner) = shared.upgrade() {
+            return Ok(Self {
+                _owner: Some(owner),
+            });
+        }
+        let owner = std::sync::Arc::new(SignalOwner::install()?);
+        *shared = std::sync::Arc::downgrade(&owner);
+        Ok(Self {
+            _owner: Some(owner),
+        })
+    }
     pub fn install() -> io::Result<Self> {
+        let mut shared = SHARED_SIGNALS
+            .lock()
+            .map_err(|_| io::Error::other("signal owner lock poisoned"))?;
+        let owner = std::sync::Arc::new(SignalOwner::install()?);
+        *shared = std::sync::Arc::downgrade(&owner);
+        Ok(Self {
+            _owner: Some(owner),
+        })
+    }
+    pub fn cancellation(&self) -> &AtomicBool {
+        &SIGNAL_CANCELLED
+    }
+    pub fn signal(&self) -> Option<i32> {
+        match RECEIVED_SIGNAL.load(Ordering::Acquire) {
+            0 => None,
+            s => Some(s),
+        }
+    }
+}
+impl Drop for SignalCancellation {
+    fn drop(&mut self) {
+        // Serialize the final restoration with a new shared owner's installation.
+        let _shared = SHARED_SIGNALS.lock().unwrap_or_else(|e| e.into_inner());
+        drop(self._owner.take());
+    }
+}
+impl SignalOwner {
+    fn install() -> io::Result<Self> {
         if SIGNAL_OWNER
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .is_err()
@@ -56,6 +106,7 @@ impl SignalCancellation {
         }
         SIGNAL_CANCELLED.store(false, Ordering::Release);
         RECEIVED_SIGNAL.store(0, Ordering::Relaxed);
+        SIGNAL_COUNT.store(0, Ordering::Relaxed);
         // Both structs are fully initialized before libc reads them; sigaction
         // writes the saved action only on success. No borrowed pointers escape.
         let mut action: libc::sigaction = unsafe { std::mem::zeroed() };
@@ -82,17 +133,8 @@ impl SignalCancellation {
         }
         Ok(Self { previous })
     }
-    pub fn cancellation(&self) -> &AtomicBool {
-        &SIGNAL_CANCELLED
-    }
-    pub fn signal(&self) -> Option<i32> {
-        match RECEIVED_SIGNAL.load(Ordering::Acquire) {
-            0 => None,
-            signal => Some(signal),
-        }
-    }
 }
-impl Drop for SignalCancellation {
+impl Drop for SignalOwner {
     fn drop(&mut self) {
         for (signal, old) in &self.previous {
             // The signal numbers and saved actions were accepted by sigaction
@@ -102,6 +144,38 @@ impl Drop for SignalCancellation {
             }
         }
         SIGNAL_OWNER.store(false, Ordering::Release);
+    }
+}
+
+/// Keep the launcher alive while its native application drains after termination.
+/// Only the owned child is signalled; a second interruption forces its exit.
+pub fn native_status(command: &mut Command) -> io::Result<ExitStatus> {
+    let signals = SignalCancellation::shared()?;
+    let mut child = command.spawn()?;
+    let mut delivered = false;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Ok(status),
+            Ok(None) => (),
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error);
+            }
+        }
+        if !delivered {
+            if let Some(signal) = signals.signal() {
+                // A live, unreaped child retains this PID until this owner waits.
+                unsafe {
+                    libc::kill(child.id() as libc::pid_t, signal);
+                }
+                delivered = true;
+            }
+        } else if SIGNAL_COUNT.load(Ordering::Acquire) > 1 {
+            let _ = child.kill();
+            return child.wait();
+        }
+        std::thread::sleep(Duration::from_millis(10));
     }
 }
 

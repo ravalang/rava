@@ -67,6 +67,7 @@ pub enum TypeRole {
     RuleEvidence = 57,
     HttpGrant = 58,
     DatabaseGrant = 59,
+    HttpListener = 60,
 }
 impl TypeRole {
     /// A bundled opaque carrier's role (`standard::CARRIERS`).
@@ -135,6 +136,7 @@ impl TypeRole {
             57 => Ok(Self::RuleEvidence),
             58 => Ok(Self::HttpGrant),
             59 => Ok(Self::DatabaseGrant),
+            60 => Ok(Self::HttpListener),
 
             _ => Err(err(V::UnknownNormalizedTypeRole)),
         }
@@ -407,6 +409,7 @@ pub(crate) fn verify_metadata(
             | TypeRole::SecretExportGrant
             | TypeRole::HttpGrant
             | TypeRole::DatabaseGrant
+            | TypeRole::HttpListener
             | TypeRole::Url
             | TypeRole::HeaderName
             | TypeRole::HeaderValue

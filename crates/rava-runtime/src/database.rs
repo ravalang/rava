@@ -379,7 +379,7 @@ impl Runtime {
     }
 
     /// A lease or cursor value naming `token`, charged like a stream until it settles.
-    fn database_owner_value(
+    pub(super) fn database_owner_value(
         &mut self,
         kind: u32,
         token: ResourceRef,

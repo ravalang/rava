@@ -522,6 +522,14 @@ class ReleaseTests(unittest.TestCase):
             (rust / 'licenses').mkdir(parents=True)
             for path in [rust / 'COPYRIGHT.html', rust / 'COPYRIGHT-library.html', rust / 'licenses' / 'MIT.txt']:
                 path.write_text('Rust license')
+            suffix = root / 'stdlib/http'
+            suffix.mkdir(parents=True)
+            (suffix / 'public_suffix_list.dat').write_text('com\norg\n')
+            (suffix / 'LICENSE').write_text('MPL-2.0 license fixture')
+            (suffix / 'inputs.json').write_text(json.dumps({
+                'sha256': sha(suffix / 'public_suffix_list.dat'),
+                'version': 'fixture', 'license': 'MPL-2.0',
+                'source': 'https://publicsuffix.org/list/public_suffix_list.dat'}))
             metadata = {'packages': [
                 {'id': 'root', 'name': 'rava-cli', 'source': None, 'manifest_path': str(root / 'Cargo.toml')},
                 {'id': 'codec', 'name': 'image-webp', 'version': '0.2.4', 'source': None,
@@ -531,13 +539,21 @@ class ReleaseTests(unittest.TestCase):
                     {'id': 'root', 'deps': [{'pkg': 'codec', 'dep_kinds': [{'kind': None}]}]},
                     {'id': 'codec', 'deps': []}]}}
             stage = root / 'stage'
-            self.assertEqual(r.notices(root, stage, metadata, root / 'rust'), 1)
+            self.assertEqual(r.notices(root, stage, metadata, root / 'rust'), 2)
             rows = json.loads((stage / 'share/rava/notices/dependencies.json').read_text())
             self.assertEqual(rows[0]['source'], 'path+third-party/image-webp')
             self.assertEqual({Path(f['path']).name for f in rows[0]['files']}, {'LICENSE-MIT', 'PROVENANCE.md'})
             self.assertNotIn(str(root), json.dumps(rows))
             for entry in rows[0]['files']:
                 self.assertEqual(sha(stage / entry['path']), entry['sha256'])
+            self.assertEqual(rows[1]['name'], 'public-suffix-list')
+            self.assertEqual({Path(f['path']).name for f in rows[1]['files']},
+                             {'LICENSE', 'inputs.json', 'public_suffix_list.dat'})
+            for entry in rows[1]['files']:
+                self.assertEqual(sha(stage / entry['path']), entry['sha256'])
+            (suffix / 'public_suffix_list.dat').write_text('changed\n')
+            with self.assertRaisesRegex(ValueError, 'pinned identity'):
+                r.notices(root, root / 'wrong-suffix', metadata, root / 'rust')
             (dependency / 'LICENSE-MIT').unlink()
             with self.assertRaisesRegex(ValueError, 'missing dependency notices'):
                 r.notices(root, root / 'missing-license', metadata, root / 'rust')

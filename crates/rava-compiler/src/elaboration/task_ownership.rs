@@ -1099,12 +1099,30 @@ impl<'a, 'm> Analysis<'a, 'm> {
         Ok(result)
     }
 }
+fn transfer_root(function: &Function) -> bool {
+    if function.signature.effects & 128 != 0 {
+        return true;
+    }
+    if function.signature.effects & 4 == 0 {
+        return false;
+    }
+    // Attested standard wrappers are visited with their caller's actual values.
+    // Independently seeding every HTTP client wrapper expands large response
+    // types even though those wrappers create no isolated handler runtime.
+    // Project, dependency and unattributed Network functions remain roots.
+    !matches!(
+        function.source_origin.as_ref().map(|origin| &origin.declaration.module),
+        Some(rava_source::identity::ModuleIdentity::Standard { bundle_digest, .. })
+            if bundle_digest == rava_stdlib::BUNDLE_DIGEST
+    )
+}
+
 pub(super) fn check_all(checker: &Checker<'_>) -> Result<(), Diagnostic> {
     let Some(at) = checker
         .functions
         .iter()
         .flatten()
-        .find(|function| function.signature.effects & 128 != 0)
+        .find(|function| transfer_root(function))
         .map(|function| function.span)
     else {
         return Ok(());
@@ -1133,7 +1151,7 @@ fn check_roots(
         .functions
         .iter()
         .flatten()
-        .all(|function| function.signature.effects & 128 == 0)
+        .all(|function| !transfer_root(function))
     {
         return Ok(0);
     }

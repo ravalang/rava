@@ -167,6 +167,23 @@ def notices(root, stage, metadata, sysroot):
         rows.append({'name': package['name'], 'version': package['version'],
                      'license': package['license'], 'source': package_source,
                      'repository': package['repository'], 'source_archive': 'https://crates.io/api/v1/crates/' + package['name'] + '/' + package['version'] + '/download', 'files': copied})
+    # Public suffix data is compiled into the HTTP client independently of crate notices.
+    suffix = root / 'stdlib/http'
+    suffix_record = json.loads((suffix / 'inputs.json').read_text())
+    if sha(suffix / 'public_suffix_list.dat') != suffix_record['sha256']:
+        raise ValueError('public suffix data differs from its pinned identity')
+    relative = Path('share/rava/notices/data/public-suffix-list')
+    copied = []
+    for name in ('LICENSE', 'inputs.json', 'public_suffix_list.dat'):
+        target = stage / relative / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(suffix / name, target)
+        target.chmod(0o644)
+        copied.append({'path': str(relative / name), 'sha256': sha(target)})
+    rows.append({'name': 'public-suffix-list', 'version': suffix_record['version'],
+                 'license': suffix_record['license'], 'source': suffix_record['source'],
+                 'repository': 'https://github.com/publicsuffix/list',
+                 'source_archive': suffix_record['source'], 'files': copied})
     rust = Path(sysroot) / 'share/doc/rust'
     rust_files = [rust / 'COPYRIGHT.html', rust / 'COPYRIGHT-library.html', *sorted((rust / 'licenses').glob('*.txt'))]
     if len(rust_files) < 3 or not all(path.is_file() for path in rust_files):

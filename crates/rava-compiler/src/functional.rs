@@ -169,6 +169,29 @@ impl Lowerer<'_> {
                     span,
                 )
             }
+            rava_syntax::Intrinsic::HttpServe { dispatcher } => {
+                let function = *self.names.get(dispatcher).ok_or_else(|| {
+                    crate::failures::internal(
+                        crate::failures::Check::MissingTaskDispatcher,
+                        "R058",
+                        span,
+                    )
+                })?;
+                let arguments = intrinsic
+                    .arguments
+                    .iter()
+                    .map(|e| self.expr(e))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let ty = self.types.resolve(&intrinsic.result)?;
+                self.emit(
+                    Operation::HttpServe {
+                        function,
+                        arguments,
+                    },
+                    ty,
+                    span,
+                )
+            }
             rava_syntax::Intrinsic::Workers { dispatcher } => {
                 let function = *self.names.get(dispatcher).ok_or_else(|| {
                     crate::failures::internal(

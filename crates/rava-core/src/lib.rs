@@ -23,6 +23,7 @@ pub mod environment;
 pub mod example_evidence;
 pub mod files;
 pub mod httpclient;
+pub mod httpserver;
 pub mod io;
 pub mod lists;
 pub mod mathematics;
@@ -182,6 +183,10 @@ pub enum Operation {
     /// function is the dispatcher that runs a plan's work closure with that
     /// worker's Ports.
     Workers {
+        function: FunctionId,
+        arguments: Vec<Register>,
+    },
+    HttpServe {
         function: FunctionId,
         arguments: Vec<Register>,
     },
@@ -1198,6 +1203,21 @@ fn verify_function(
                         // may use; a 0.2 caller may hold more (Design 112).
                         if f.effects & 0xff != 0xff {
                             return Err(err(V::TaskOperationRequiresAllCallbackEffects));
+                        }
+                        ty(instruction.destination)?
+                    }
+                    Operation::HttpServe {
+                        function,
+                        arguments,
+                    } => {
+                        if arguments.len() != 3 || function.0 >= functions.len() {
+                            return Err(err(V::InvalidTaskOperationDimensions));
+                        }
+                        for argument in arguments {
+                            available(*argument, position)?;
+                        }
+                        if (functions[function.0].effects | 4) & !f.effects != 0 {
+                            return Err(err(V::ResourceOperationExceedsFunctionEffects));
                         }
                         ty(instruction.destination)?
                     }

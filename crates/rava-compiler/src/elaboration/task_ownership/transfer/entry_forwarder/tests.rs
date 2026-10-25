@@ -74,6 +74,32 @@ fn exact_capability_forwarder_omits_only_the_generated_seed() {
 }
 
 #[test]
+fn network_roots_keep_user_dependencies_unknown_origins_and_task_effects() {
+    let source = input(PROGRAM);
+    let module = ast::parse(&source).unwrap();
+    let mut checker = checked(&module);
+    attest(&mut checker);
+    let body = checker.functions[0].as_mut().unwrap();
+    body.signature.effects = 4;
+    assert!(transfer_root(body));
+    body.source_origin.as_mut().unwrap().declaration.module = ModuleIdentity::Standard {
+        bundle_digest: rava_stdlib::BUNDLE_DIGEST.into(),
+        domain: "Rava.HttpClient".into(),
+    };
+    assert!(!transfer_root(body));
+    body.signature.effects |= 128;
+    assert!(transfer_root(body));
+    body.signature.effects = 4;
+    body.source_origin.as_mut().unwrap().declaration.module = ModuleIdentity::Standard {
+        bundle_digest: "different-bundle".into(),
+        domain: "Rava.HttpClient".into(),
+    };
+    assert!(transfer_root(body));
+    body.source_origin = None;
+    assert!(transfer_root(body));
+}
+
+#[test]
 fn every_attestation_signature_and_argument_mismatch_keeps_ordinary_seeding() {
     let source = input(PROGRAM);
     let module = ast::parse(&source).unwrap();

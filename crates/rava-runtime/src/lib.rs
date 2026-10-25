@@ -45,6 +45,8 @@ mod environment;
 mod files;
 mod files_snapshot;
 mod httpclient;
+mod httpserver;
+pub use httpserver::ServeCall;
 mod io;
 mod time;
 mod time_text;
@@ -245,6 +247,7 @@ pub struct Runtime {
         std::collections::BTreeMap<u64, std::sync::Arc<pattern_engine::Replacement>>,
     byte_buffers: std::collections::BTreeMap<u64, std::sync::Arc<[u8]>>,
     audio_values: std::collections::BTreeMap<u64, rava_media::Audio>,
+    http_contexts: std::collections::BTreeMap<u64, rava_host::http_server::RequestContext>,
     audio_limits: AudioLimits,
     image_values: std::collections::BTreeMap<u64, rava_media::images::Image>,
     image_limits: ImageLimits,
@@ -383,6 +386,7 @@ impl Runtime {
             pattern_replacements: Default::default(),
             byte_buffers: Default::default(),
             audio_values: Default::default(),
+            http_contexts: Default::default(),
             audio_limits: AudioLimits::default(),
             image_values: Default::default(),
             image_limits: ImageLimits::default(),
@@ -965,6 +969,9 @@ impl Runtime {
         }
         if let Some(stream) = self.stream_handles.remove(&handle) {
             let _ = self.host.close_stream(stream);
+        }
+        if self.http_contexts.remove(&handle).is_some() {
+            self.charged_bytes -= 128;
         }
         if self.provider_handles.remove(&handle).is_some() {
             self.charged_bytes -= 64;
@@ -2057,6 +2064,77 @@ mod abi {
                 },
                 |child, closure, ports| invoke_worker(child, closure, ports, callback),
             )
+        })
+    }
+    #[unsafe(no_mangle)]
+    #[allow(clippy::too_many_arguments)]
+    pub extern "C-unwind" fn rava_serve_http(
+        callback: Option<extern "C-unwind" fn(u64, u64, u64) -> u64>,
+        listener: u64,
+        listener_kind: u32,
+        context_value: u64,
+        context_kind: u32,
+        handler: u64,
+        handler_kind: u32,
+        output: u32,
+        closure: u32,
+        request: u32,
+        context: u32,
+        callback_result: u32,
+        effects: u32,
+    ) -> u64 {
+        with(|runtime| {
+            let callback = callback.ok_or(RuntimeError::InvalidKind)?;
+            let effects = u16::try_from(effects).map_err(|_| RuntimeError::InvalidKind)?;
+            runtime.serve_http(
+                super::httpserver::ServeCall {
+                    arguments: [
+                        (listener, listener_kind),
+                        (context_value, context_kind),
+                        (handler, handler_kind),
+                    ],
+                    output,
+                    closure,
+                    request,
+                    context,
+                    callback_result,
+                    effects,
+                },
+                |child, closure, request, context| {
+                    invoke_http_handler(child, closure, request, context, callback)
+                },
+            )
+        })
+    }
+    /// Run a worker's dispatcher in its own runtime, as a task's job runs.
+    fn invoke_http_handler(
+        runtime: &mut Runtime,
+        closure: u64,
+        request: u64,
+        context: u64,
+        callback: extern "C-unwind" fn(u64, u64, u64) -> u64,
+    ) -> Result<u64, RuntimeError> {
+        let stack = worker_stack_bounds()?;
+        let previous_stack = TASK_STACK.with(|slot| slot.replace(stack));
+        let installed = std::mem::take(runtime);
+        let previous = STATE.with(|state| state.replace(installed));
+        let was_active = TASK_ACTIVE.with(|active| active.replace(true));
+        let previous_site = diagnostics::replace(0);
+        let result = catch_unwind(AssertUnwindSafe(|| callback(closure, request, context)));
+        let failed_site = diagnostics::replace(previous_site);
+        let finished = STATE.with(|state| state.replace(previous));
+        TASK_ACTIVE.with(|active| active.set(was_active));
+        TASK_STACK.with(|slot| slot.set(previous_stack));
+        *runtime = finished;
+        if result.is_err() {
+            runtime.settle_semantic_work();
+        }
+        result.map_err(|payload| {
+            (match payload.downcast::<RuntimeError>() {
+                Ok(error) => *error,
+                Err(_) => RuntimeError::Internal(crate::checks::Check::NativeTaskPanicked),
+            })
+            .at(diagnostics::Origin::Native(failed_site))
         })
     }
     /// Run a worker's dispatcher in its own runtime, as a task's job runs.

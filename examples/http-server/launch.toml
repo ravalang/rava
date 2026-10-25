@@ -1,0 +1,16 @@
+schema = 2
+profile = "local-v1"
+[bindings]
+on = "server"
+[grants.server]
+kind = "http-server"
+listen = ["127.0.0.1:8080"]
+peers = ["loopback"]
+workers = 6
+maximum_connections = 128
+maximum_pending_requests = 128
+maximum_request_bytes = 1048576
+maximum_response_bytes = 16777216
+maximum_in_flight_bytes = 67108864
+request_timeout_seconds = 30
+drain_seconds = 5

@@ -335,7 +335,9 @@ impl Analysis<'_> {
                             );
                         }
                     }
-                    Operation::Tasks { arguments, .. } | Operation::Workers { arguments, .. } => {
+                    Operation::Tasks { arguments, .. }
+                    | Operation::Workers { arguments, .. }
+                    | Operation::HttpServe { arguments, .. } => {
                         for r in arguments {
                             self.take(&mut state, *r, ty(*r), true)?;
                         }

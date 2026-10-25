@@ -62,6 +62,8 @@ public type HttpIssue is either
   or DeadlineExceeded
   or Cancelled
   or Busy
+  or UnsupportedEncoding
+  or ProxyRefused
 
 public type StreamedResponse has
   status of Nat
@@ -84,7 +86,7 @@ public alias HttpFailure to Failures.Failure of (HttpIssue, HttpContext)
 ## Send one request and read its whole response into memory.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## Make one attempt to send the request, then return the status, the headers as received and the body read within the grant's buffered bound.
 ## @origin
@@ -104,7 +106,7 @@ public alias HttpFailure to Failures.Failure of (HttpIssue, HttpContext)
 ## @cost
 ## Linear in the request and response sizes; the response body is bounded by the grant's buffered bound, 8 MiB by default.
 ## @interoperability
-## HTTP/1.1 only, one connection per request, no proxy, no cookies, no decompression and no redirects; the host sends no Accept-Encoding. TLS uses the grant's trust, public WebPKI roots or its own certificates, and always verifies the server name.
+## HTTP/1.1 and TLS-negotiated HTTP/2 use an origin-bound pool after fresh DNS validation. Gzip/deflate decode within independent wire and output bounds unless decompression is disabled. Explicit grant proxies use pinned CONNECT. This single-attempt operation does not follow redirects or apply cookies; send exchange composes those options. TLS uses the selected trust roots and verifies the server name.
 ## @compatibility
 ## The labels, the issue cases and their order, and the commitment are public.
 ## @verification
@@ -134,7 +136,7 @@ public def send request(
 ## Send one request and return its status and headers with a reader for the body.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## Make one attempt to send the request and return when the response head arrives. The body is read through the returned reader, past the buffered bound, within the download total.
 ## @origin
@@ -154,7 +156,7 @@ public def send request(
 ## @cost
 ## Linear in the request size; the body moves in bounded pieces and at most 256 KiB wait between the network and the program.
 ## @interoperability
-## HTTP/1.1 only, one connection per request, no proxy, no cookies, no decompression and no redirects; the host sends no Accept-Encoding. TLS uses the grant's trust, public WebPKI roots or its own certificates, and always verifies the server name.
+## HTTP/1.1 and TLS-negotiated HTTP/2 use an origin-bound pool after fresh DNS validation. Gzip/deflate decode within independent wire and output bounds unless decompression is disabled. Explicit grant proxies use pinned CONNECT. This single-attempt operation does not follow redirects or apply cookies; send exchange composes those options. TLS uses the selected trust roots and verifies the server name.
 ## @compatibility
 ## The labels, the issue cases and their order, and the commitment are public.
 ## @verification
@@ -184,7 +186,7 @@ public def open response(
 ## Send the head of a request whose body the program then writes.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## Make one attempt to send the request's head and return an upload whose writer carries the body. With a length the body is sent with Content-Length, otherwise in chunked encoding. Finish upload ends it and returns the response.
 ## @origin
@@ -204,7 +206,7 @@ public def open response(
 ## @cost
 ## Constant before the body; each write is charged by the bytes it hands to the connection, and at most 256 KiB wait to be sent.
 ## @interoperability
-## HTTP/1.1 only, one connection per request, no proxy, no cookies, no decompression and no redirects; the host sends no Accept-Encoding. TLS uses the grant's trust, public WebPKI roots or its own certificates, and always verifies the server name.
+## HTTP/1.1 and TLS-negotiated HTTP/2 use an origin-bound pool after fresh DNS validation. Gzip/deflate decode within independent wire and output bounds unless decompression is disabled. Explicit grant proxies use pinned CONNECT. This single-attempt operation does not follow redirects or apply cookies; send exchange composes those options. TLS uses the selected trust roots and verifies the server name.
 ## @compatibility
 ## The labels, the issue cases and their order, and the commitment are public.
 ## @verification
@@ -240,7 +242,7 @@ public def open upload(
 ## End an upload's body and return the response with a reader for its body.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## Close the upload's body and wait for the response head, then return the status, the headers and a reader for the response body.
 ## @origin
@@ -260,7 +262,7 @@ public def open upload(
 ## @cost
 ## Waits for the bytes still queued to be sent, then for the response head.
 ## @interoperability
-## HTTP/1.1 only, one connection per request, no proxy, no cookies, no decompression and no redirects; the host sends no Accept-Encoding. TLS uses the grant's trust, public WebPKI roots or its own certificates, and always verifies the server name.
+## HTTP/1.1 and TLS-negotiated HTTP/2 use an origin-bound pool after fresh DNS validation. Gzip/deflate decode within independent wire and output bounds unless decompression is disabled. Explicit grant proxies use pinned CONNECT. This single-attempt operation does not follow redirects or apply cookies; send exchange composes those options. TLS uses the selected trust roots and verifies the server name.
 ## @compatibility
 ## The labels, the issue cases and their order, and the commitment are public.
 ## @verification
@@ -286,7 +288,7 @@ public def finish upload(upload of Upload, wait of IO.Wait)
 ## Where a redirect response points, resolved against the request's URL.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## For a status of 301, 302, 303, 307 or 308 with a Location header, return that location resolved against the request's URL. Following it is a new request that the grant must allow.
 ## @origin
@@ -335,7 +337,7 @@ public def redirect target(
 ## Read bytes from a response body, as IO's read bytes does, needing only Network.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## The same as IO's read bytes, for HTTP streams, needing only Network.
 ## @origin
@@ -385,7 +387,7 @@ public def read from response(
 ## Close a response body's reader, as IO's close reader does, needing only Network.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## The same as IO's close reader, for HTTP streams, needing only Network.
 ## @origin
@@ -431,7 +433,7 @@ public def close response reader(reader of IO.Reader of (HttpIssue, HttpIssue))
 ## Write bytes to an upload's body, as IO's write bytes does, needing only Network.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## The same as IO's write bytes, for HTTP streams, needing only Network.
 ## @origin
@@ -481,7 +483,7 @@ public def write to upload(
 ## Wait until an upload's written bytes were handed to the connection, as IO's flush writer does.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## The same as IO's flush writer, for HTTP streams, needing only Network.
 ## @origin
@@ -531,7 +533,7 @@ public def flush upload(
 ## Abandon an upload: its body ends with an error and the request is not completed.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## The same as IO's close writer, for HTTP streams, needing only Network.
 ## @origin
@@ -577,7 +579,7 @@ public def abandon upload(upload of Upload)
 ## Keep only some origins of an HTTP grant.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## Return a new HttpGrant that reaches exactly the origins of the listed URLs, each of which the grant already reaches by its origins, schemes and ports. Credentials for the kept origins stay.
 ## @origin
@@ -626,7 +628,7 @@ public def narrow http to origins(
 ## Keep only some paths of an HTTP grant.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## Return a new HttpGrant whose requests must have a path within one of the prefixes, matched on whole segments, each prefix within the grant's own paths.
 ## @origin
@@ -674,7 +676,7 @@ public def narrow http to paths(
 ## Keep only some methods and actions of an HTTP grant.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## Return a new HttpGrant holding exactly the listed methods and actions, each of which the grant already holds.
 ## @origin
@@ -723,7 +725,7 @@ public def restrict http(
 ## Give an HTTP grant a smaller total of uploaded bytes.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## Return a new HttpGrant whose uploads, together, stay within the total; every byte also counts against each total its ancestors have.
 ## @origin
@@ -768,7 +770,7 @@ public def limit http uploads(to total of Nat, from grant of HttpGrant)
 ## Give an HTTP grant a smaller total of downloaded bytes.
 ## @capabilities ["NET-01"]
 ## @since "0.0.3"
-## @profiles ["rava-httpclient-0.0.2"]
+## @profiles ["rava-httpclient-0.0.3"]
 ## @meaning
 ## Return a new HttpGrant whose downloads, together, stay within the total; every byte also counts against each total its ancestors have.
 ## @origin
@@ -808,3 +810,294 @@ public def limit http downloads(to total of Nat, from grant of HttpGrant)
     ret Outcome of HttpGrant because HttpIssue
     requires [Network] =
   return call _rava_httpclient_limit_http_downloads(to: total, from: grant)
+
+public type CookieLimits has
+  cookies of Nat
+  per_domain of Nat
+  cookie_bytes of Nat
+  jar_bytes of Nat
+
+public closed type CookieJar has
+  storage of Bytes
+
+public type CookieContext has
+  site of Url.Url
+  navigation of Bool
+
+public type ExchangeOptions has
+  follow_redirects of Bool
+  maximum_hops of Nat
+  maximum_bytes of Nat
+  allow_downgrade of Bool
+  cross_origin_headers of (List of (Http.HeaderName))
+  cookies of (Option of (CookieJar))
+  cookie_context of (Option of (CookieContext))
+  decompress of Bool
+
+public type WireMetadata has
+  content_encoding of (List of (Bytes))
+  content_length of (Option of (Nat))
+  encoded_bytes of Nat
+  decoded of Bool
+
+public type RedirectHop has
+  status of Nat
+  from of String
+  destination of String
+  wire of WireMetadata
+
+public type Exchange has
+  response of (Option of (Response))
+  wire of WireMetadata
+  hops of (List of (RedirectHop))
+  cookies of (Option of (CookieJar))
+  ignored_cookies of Nat
+  evicted_cookies of Nat
+  received_bytes of Nat
+  commitment of Commitment
+
+public type CookieJarIssue is either
+  InvalidLimits
+  or InvalidData
+
+public type ExchangeIssue is either
+  Transport with HttpIssue
+  or InvalidOptions
+  or MissingLocation
+  or InvalidLocation
+  or RedirectLoop
+  or HopLimit
+  or DowngradeRefused
+  or ByteLimit
+
+public alias ExchangeFailure to Failures.Failure of (ExchangeIssue, Exchange)
+
+## @rava 1
+## Cookie jar.
+## @capabilities ["NET-02"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.3"]
+## @meaning
+## Cookie jar within the supplied positive bounds.
+## @origin
+## Supplied values and the explicitly selected launch authority.
+## @absence
+## Absent cookies disable cookie storage; absent response means no response completed.
+## @failure
+## Outcomes preserve the named failure and completed progress; cookie imports reject invalid data.
+## @faults
+## Allocation and execution limits retain their normal runtime faults.
+## @authority
+## Pure value construction and inspection grant no external authority.
+## @lifecycle
+## Results are immutable values. Cookie snapshots merge only when explicitly requested.
+## @cancellation
+## Network calls share one deadline and cancellation across every hop.
+## @cost
+## Configured byte, hop and cookie limits bound retained data; scans charge normal runtime work.
+## @interoperability
+## Both engines use the same host protocol implementation and pinned public suffix data.
+## @compatibility
+## Existing one-attempt requests retain their operation and result types.
+## @verification
+## Public native/reference programs and focused protocol, policy and state tests.
+public def cookie jar(limits argument0 of CookieLimits)
+  ret (Outcome of CookieJar because CookieJarIssue) =
+  return call _rava_httpclient_cookie_jar(limits: argument0)
+
+## @rava 1
+## Cookie jar bytes.
+## @capabilities ["NET-02"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.3"]
+## @meaning
+## Encode cookie state for explicit persistence using a separate file grant.
+## @origin
+## Supplied values and the explicitly selected launch authority.
+## @absence
+## Absent cookies disable cookie storage; absent response means no response completed.
+## @failure
+## Outcomes preserve the named failure and completed progress; cookie imports reject invalid data.
+## @faults
+## Allocation and execution limits retain their normal runtime faults.
+## @authority
+## Pure value construction and inspection grant no external authority.
+## @lifecycle
+## Results are immutable values. Cookie snapshots merge only when explicitly requested.
+## @cancellation
+## Network calls share one deadline and cancellation across every hop.
+## @cost
+## Configured byte, hop and cookie limits bound retained data; scans charge normal runtime work.
+## @interoperability
+## Both engines use the same host protocol implementation and pinned public suffix data.
+## @compatibility
+## Existing one-attempt requests retain their operation and result types.
+## @verification
+## Public native/reference programs and focused protocol, policy and state tests.
+public def cookie jar bytes(of argument0 of CookieJar)
+  ret Bytes =
+  return call _rava_httpclient_cookie_jar_bytes(of: argument0)
+
+## @rava 1
+## Read cookie jar.
+## @capabilities ["NET-02"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.3"]
+## @meaning
+## Validate and restore cookie state from bytes supplied by the caller.
+## @origin
+## Supplied values and the explicitly selected launch authority.
+## @absence
+## Absent cookies disable cookie storage; absent response means no response completed.
+## @failure
+## Outcomes preserve the named failure and completed progress; cookie imports reject invalid data.
+## @faults
+## Allocation and execution limits retain their normal runtime faults.
+## @authority
+## Pure value construction and inspection grant no external authority.
+## @lifecycle
+## Results are immutable values. Cookie snapshots merge only when explicitly requested.
+## @cancellation
+## Network calls share one deadline and cancellation across every hop.
+## @cost
+## Configured byte, hop and cookie limits bound retained data; scans charge normal runtime work.
+## @interoperability
+## Both engines use the same host protocol implementation and pinned public suffix data.
+## @compatibility
+## Existing one-attempt requests retain their operation and result types.
+## @verification
+## Public native/reference programs and focused protocol, policy and state tests.
+public def read cookie jar(from argument0 of Bytes)
+  ret (Outcome of CookieJar because CookieJarIssue) =
+  return call _rava_httpclient_read_cookie_jar(from: argument0)
+
+## @rava 1
+## Merge cookie jars.
+## @capabilities ["NET-02"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.3"]
+## @meaning
+## Merge immutable jars deterministically using the smaller limits and newer per-cookie updates.
+## @origin
+## Supplied values and the explicitly selected launch authority.
+## @absence
+## Absent cookies disable cookie storage; absent response means no response completed.
+## @failure
+## Outcomes preserve the named failure and completed progress; cookie imports reject invalid data.
+## @faults
+## Allocation and execution limits retain their normal runtime faults.
+## @authority
+## Pure value construction and inspection grant no external authority.
+## @lifecycle
+## Results are immutable values. Cookie snapshots merge only when explicitly requested.
+## @cancellation
+## Network calls share one deadline and cancellation across every hop.
+## @cost
+## Configured byte, hop and cookie limits bound retained data; scans charge normal runtime work.
+## @interoperability
+## Both engines use the same host protocol implementation and pinned public suffix data.
+## @compatibility
+## Existing one-attempt requests retain their operation and result types.
+## @verification
+## Public native/reference programs and focused protocol, policy and state tests.
+public def merge cookie jars(left argument0 of CookieJar, right argument1 of CookieJar)
+  ret CookieJar =
+  return call _rava_httpclient_merge_cookie_jars(left: argument0, right: argument1)
+
+## @rava 1
+## Send exchange.
+## @capabilities ["NET-02"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.3"]
+## @meaning
+## Send one attempt per selected redirect hop; return response, wire metadata, history and explicit cookie state.
+## @origin
+## Supplied values and the explicitly selected launch authority.
+## @absence
+## Absent cookies disable cookie storage; absent response means no response completed.
+## @failure
+## Outcomes preserve the named failure and completed progress; cookie imports reject invalid data.
+## @faults
+## Allocation and execution limits retain their normal runtime faults.
+## @authority
+## Requires Network and the selected grant, with scope checked at every hop.
+## @lifecycle
+## Results are immutable values. Cookie snapshots merge only when explicitly requested.
+## @cancellation
+## Network calls share one deadline and cancellation across every hop.
+## @cost
+## Configured byte, hop and cookie limits bound retained data; scans charge normal runtime work.
+## @interoperability
+## Both engines use the same host protocol implementation and pinned public suffix data.
+## @compatibility
+## Existing one-attempt requests retain their operation and result types.
+## @verification
+## Public native/reference programs and focused protocol, policy and state tests.
+public def send exchange(request argument0 of Request, options argument1 of ExchangeOptions, using argument2 of HttpGrant, wait argument3 of IO.Wait)
+  ret (Outcome of Exchange because (Failures.Failure of (ExchangeIssue, Exchange)))
+  requires [Network] =
+  return call _rava_httpclient_send_exchange(request: argument0, options: argument1, using: argument2, wait: argument3)
+
+## @rava 1
+## Default cookie limits.
+## @capabilities ["NET-02"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.3"]
+## @meaning
+## Return 300 cookies, 50 per domain, 4096 bytes per cookie and 1 MiB for the jar.
+## @origin
+## Supplied values and the explicitly selected launch authority.
+## @absence
+## Absent cookies disable cookie storage; absent response means no response completed.
+## @failure
+## Outcomes preserve the named failure and completed progress; cookie imports reject invalid data.
+## @faults
+## Allocation and execution limits retain their normal runtime faults.
+## @authority
+## Pure value construction and inspection grant no external authority.
+## @lifecycle
+## Results are immutable values. Cookie snapshots merge only when explicitly requested.
+## @cancellation
+## Network calls share one deadline and cancellation across every hop.
+## @cost
+## Configured byte, hop and cookie limits bound retained data; scans charge normal runtime work.
+## @interoperability
+## Both engines use the same host protocol implementation and pinned public suffix data.
+## @compatibility
+## Existing one-attempt requests retain their operation and result types.
+## @verification
+## Public native/reference programs and focused protocol, policy and state tests.
+public def default cookie limits() ret CookieLimits =
+  return CookieLimits {cookies: 300, per_domain: 50, cookie_bytes: 4096, jar_bytes: 1048576}
+
+## @rava 1
+## Exchange options.
+## @capabilities ["NET-02"]
+## @since "0.0.3"
+## @profiles ["rava-httpclient-0.0.3"]
+## @meaning
+## Construct bounded exchange options; redirects and cookie state are explicit arguments.
+## @origin
+## Supplied values and the explicitly selected launch authority.
+## @absence
+## Absent cookies disable cookie storage; absent response means no response completed.
+## @failure
+## Outcomes preserve the named failure and completed progress; cookie imports reject invalid data.
+## @faults
+## Allocation and execution limits retain their normal runtime faults.
+## @authority
+## Pure value construction and inspection grant no external authority.
+## @lifecycle
+## Results are immutable values. Cookie snapshots merge only when explicitly requested.
+## @cancellation
+## Network calls share one deadline and cancellation across every hop.
+## @cost
+## Configured byte, hop and cookie limits bound retained data; scans charge normal runtime work.
+## @interoperability
+## Both engines use the same host protocol implementation and pinned public suffix data.
+## @compatibility
+## Existing one-attempt requests retain their operation and result types.
+## @verification
+## Public native/reference programs and focused protocol, policy and state tests.
+public def exchange options(follow redirects of Bool, cookies jar of Option of CookieJar) ret ExchangeOptions =
+  return ExchangeOptions {follow_redirects: redirects, maximum_hops: 10, maximum_bytes: 16777216, allow_downgrade: false, cross_origin_headers: [], cookies: jar, cookie_context: absent, decompress: true}

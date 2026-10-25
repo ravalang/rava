@@ -37,6 +37,7 @@ pub(super) fn targets(body: &[ast::Statement]) -> Result<Vec<String>, Diagnostic
                 }
                 ast::ExprKind::Intrinsic(value) => {
                     if let ast::Intrinsic::Tasks { dispatcher, .. }
+                    | ast::Intrinsic::HttpServe { dispatcher }
                     | ast::Intrinsic::Workers { dispatcher } = &value.operation
                     {
                         found.insert(dispatcher.clone());

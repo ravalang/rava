@@ -35,6 +35,23 @@ pub(crate) struct Calls {
     >,
 }
 impl Calls {
+    pub(crate) fn http_serving_intrinsic(&self, spelling: &str) -> Option<StandardIntrinsic> {
+        use rava_source::identity::{ModuleIdentity, SymbolKind};
+        let origin = self
+            .symbols
+            .get(&(SymbolKind::Function, spelling.to_owned()))?;
+        if !matches!(&origin.key.module, ModuleIdentity::Standard {bundle_digest,domain} if bundle_digest == rava_stdlib::BUNDLE_DIGEST && domain == "Rava.HttpServer")
+            || origin.key.name != ["serve"]
+        {
+            return None;
+        }
+        self.entries
+            .iter()
+            .find(|(_, op)| {
+                op.domain == "Rava.HttpServer" && op.operation == CollectionOp::HttpServe
+            })
+            .map(|(_, op)| op.clone())
+    }
     pub(crate) fn is_json_pointer_function(&self, spelling: &str) -> bool {
         use rava_source::identity::{ModuleIdentity, SymbolKind};
         self.symbols
@@ -140,6 +157,7 @@ pub(crate) const KERNEL_BINDINGS: &[(&str, &str)] = &[
     ("KernelSecretGrant", "$KernelSecretGrant"),
     ("KernelSecretExportGrant", "$KernelSecretExportGrant"),
     ("KernelHttpGrant", "$KernelHttpGrant"),
+    ("KernelHttpListener", "$KernelHttpListener"),
     ("KernelDatabaseGrant", "$KernelDatabaseGrant"),
 ];
 /// The private type name of `carrier`'s kernel.
@@ -213,6 +231,7 @@ pub(crate) fn operations(domain: &str) -> &'static [Operation] {
         "Rava.Console" => rava_core::console::OPERATIONS,
         "Rava.Files" => rava_core::files::OPERATIONS,
         "Rava.HttpClient" => rava_core::httpclient::OPERATIONS,
+        "Rava.HttpServer" => rava_core::httpserver::OPERATIONS,
         "Rava.Decisions" => rava_core::decisions::OPERATIONS,
         "Rava.Database" => rava_core::database::OPERATIONS,
         "Rava.Toml" => rava_core::toml::OPERATIONS,
@@ -237,6 +256,9 @@ pub(crate) fn lookup_private(domain: &str, name: &str) -> Option<CollectionOp> {
         domain.strip_prefix("Rava.")?.to_ascii_lowercase()
     );
     let suffix = name.strip_prefix(&prefix)?;
+    if domain == "Rava.HttpServer" && suffix == "serve" {
+        return Some(CollectionOp::HttpServe);
+    }
     if domain == "Rava.Work" && suffix == "run_workers" {
         return Some(CollectionOp::RunWorkers);
     }
@@ -269,6 +291,9 @@ impl StandardIntrinsic {
             || !rava_source::identity::valid_digest(&self.source_digest)
         {
             return None;
+        }
+        if self.domain == "Rava.HttpServer" && self.operation == CollectionOp::HttpServe {
+            return Some(&rava_core::httpserver::SERVE);
         }
         if self.domain == "Rava.Work" && self.operation == CollectionOp::RunWorkers {
             return Some(&rava_core::work::RUN_WORKERS);

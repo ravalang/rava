@@ -535,6 +535,7 @@ fn visit_add_kind<'a>(
                     dispatcher,
                     until_imperfect: _,
                 }
+                | ast::Intrinsic::HttpServe { dispatcher }
                 | ast::Intrinsic::Workers { dispatcher } => size.text(dispatcher)?,
                 ast::Intrinsic::Adapter { callbacks, .. } => {
                     size.vector(callbacks)?;

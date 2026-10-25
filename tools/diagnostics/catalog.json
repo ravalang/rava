@@ -1486,7 +1486,8 @@
         "ActualType"
       ],
       "producers": [
-        "crates/rava-compiler/src/elaboration/diagnostics.rs::type_mismatch"
+        "crates/rava-compiler/src/elaboration/diagnostics.rs::type_mismatch",
+        "crates/rava-compiler/src/elaboration/resources.rs::http_serving_signature"
       ],
       "codes": [
         "E_TYPE"
@@ -1510,7 +1511,8 @@
       "fixtures": [
         "crates/rava-compiler/src/elaboration/types.rs::failed_nested_constraints_restore_bindings_and_keep_the_failure_evidence",
         "crates/rava-compiler/tests/contextual_diagnostics.rs::type_differences_retain_return_and_label_type_origins",
-        "crates/rava-compiler/tests/control_type_diagnostics.rs::annotation_field_and_branch_expectations_keep_their_origins"
+        "crates/rava-compiler/tests/control_type_diagnostics.rs::annotation_field_and_branch_expectations_keep_their_origins",
+        "tools/verify_http.py::verify"
       ]
     },
     "TypeArity": {
@@ -3381,7 +3383,8 @@
       ],
       "producers": [
         "crates/rava-compiler/src/elaboration/ownership_diagnostics.rs::operation",
-        "crates/rava-compiler/src/elaboration/task_ownership/transfer/callbacks.rs::callbacks"
+        "crates/rava-compiler/src/elaboration/task_ownership/transfer/callbacks.rs::callbacks",
+        "crates/rava-compiler/src/elaboration/task_ownership/transfer/calls.rs::invoke"
       ],
       "codes": [
         "E_RESOURCE"
@@ -3401,7 +3404,8 @@
         "plain editor message and related locations"
       ],
       "fixtures": [
-        "crates/rava-compiler/tests/ownership_diagnostics.rs::task_capture_keeps_callback_binding_and_cell_creation_origins"
+        "crates/rava-compiler/tests/ownership_diagnostics.rs::task_capture_keeps_callback_binding_and_cell_creation_origins",
+        "tools/verify_http.py::verify"
       ]
     },
     "TaskResult": {
@@ -7454,7 +7458,7 @@
     {
       "producer": "crates/rava-codegen/src/lib.rs::emit_for_entry",
       "constructors": 1,
-      "sha256": "ccb02ae6c405952499cae21ca2d1e94cf2733267b55c59cad3d45ca2d744fa1e"
+      "sha256": "37392c978ba6f6b0ce7e17c4b7fc0e2ba9628ae1ba41e91b44b3fde9ffd37ea2"
     },
     {
       "producer": "crates/rava-compiler/src/concept_lowering.rs::failure",
@@ -7464,12 +7468,12 @@
     {
       "producer": "crates/rava-compiler/src/elaboration/check/expressions.rs::general_expression",
       "constructors": 1,
-      "sha256": "920fe874d1e0e6a25664ea7c0f4e784b1b682aa101fd273741a7a8e1044f1b5f"
+      "sha256": "e832005936d8e5ffeb720d13d16d40cef37fba048a039ca7bb5398db0fcb8dba"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/check.rs::callable",
       "constructors": 1,
-      "sha256": "99e803cd1532aa6221e2a63734f2eeb0adca4646a2bd10419d64f89a1371e979"
+      "sha256": "bfba35ffa4cf9398150e20923fd7e50018a486c81490e326a09d7d69fe6f1fcd"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/checked_rows/mod.rs::check_complete_row",
@@ -7735,6 +7739,11 @@
       "producer": "crates/rava-compiler/src/elaboration/resolution_diagnostics.rs::type_arity",
       "constructors": 1,
       "sha256": "57b1dfe2ffcf20261c6917aeb6290b5c8fc5805dc8cfe68a9af0015c68556328"
+    },
+    {
+      "producer": "crates/rava-compiler/src/elaboration/resources.rs::http_serving_signature",
+      "constructors": 1,
+      "sha256": "c51b1b12de8963ea03c764bb6e5109b58fabb0feaa0ef88bcfaca800e3bcb75c"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/task_ownership/transfer/evidence.rs::boundary",
@@ -17092,6 +17101,21 @@
           "sha256": "53132da2c018aea7069cce11aa62c6159b0288ae5a4e7c0f18b307fd7050304d"
         },
         {
+          "name": "ExchangeIssue",
+          "source": "crates/rava-host/src/http_client/exchange.rs",
+          "variants": [
+            "Transport",
+            "InvalidOptions",
+            "MissingLocation",
+            "InvalidLocation",
+            "RedirectLoop",
+            "HopLimit",
+            "DowngradeRefused",
+            "ByteLimit"
+          ],
+          "sha256": "960770634741069fb5af7cebceb36d5dc7bc5b9b5dc6a937a369f6b2c16ffabe"
+        },
+        {
           "name": "HttpIssue",
           "source": "crates/rava-host/src/http_client.rs",
           "variants": [
@@ -17117,9 +17141,35 @@
             "UnsupportedWait",
             "DeadlineExceeded",
             "Cancelled",
-            "Busy"
+            "Busy",
+            "UnsupportedEncoding",
+            "ProxyRefused"
           ],
-          "sha256": "80489bf9edb00af0d20e07dc329a521ee1f1e4acd090980f4dde2b49a0e8e9b1"
+          "sha256": "b7540e9998bfa0c305788bff9d72fce49d72f07b3b7d776b8c7c279820c63d87"
+        },
+        {
+          "name": "ServerIssue",
+          "source": "crates/rava-host/src/http_server/mod.rs",
+          "variants": [
+            "Denied",
+            "AddressNotGranted",
+            "AddressInUse",
+            "InvalidTls",
+            "Unavailable",
+            "Busy",
+            "InvalidRequest",
+            "InvalidResponse",
+            "RequestTooLarge",
+            "ResponseTooLarge",
+            "HeadersTooLarge",
+            "ReservedHeader",
+            "BodyNotAllowed",
+            "InvalidRoutes",
+            "UnsupportedWait",
+            "DeadlineExceeded",
+            "Cancelled"
+          ],
+          "sha256": "5659426ba151833b2e2f5d624559fd59c47700e0ef64b85d523325254d073547"
         },
         {
           "name": "DeadlineIssue",
@@ -17727,7 +17777,7 @@
       "source_contracts": {
         "crates/rava-compiler/src/elaboration/narrative.rs": "9c429e26cbf1c7a029e73f6e5fcd7742b9450f27c3bb323f4155c0ed06bc081d",
         "crates/rava-compiler/src/elaboration/normalize/prelude.rs": "93ff458655fec6b011b46d65fdc92050f40e792ab722e1af737b66356323f2d2",
-        "crates/rava-compiler/src/elaboration/resources.rs": "d263124ec9ca2b7c839462de37c8adfef23f41b1383fa8b8612b4bb67cc9c43d",
+        "crates/rava-compiler/src/elaboration/resources.rs": "af125682659e20b1ca44242bc872e12571a22a9b6b6cfd6f640d8f2fa4923bba",
         "crates/rava-compiler/src/elaboration/tree.rs": "4003b85a30b3f071d6ae72c95232ef05d1ec3d4f61879a571f91a1c0f52e8ffc",
         "crates/rava-compiler/src/elaboration/types.rs": "1cf58d5a2ac284d6b9009dcba032a1d4eee1ba959514b54c041c5069675a5f4f",
         "crates/rava-core/src/concepts/lowering/prelude.rs": "f793d11431f48f98a37e87c4426524554019ca92be13fb5d7a5a550e6f830201",
@@ -17749,7 +17799,8 @@
       "crates/rava-services/tests/decisions.rs::an_account_out_of_credit_is_quota_exhausted",
       "crates/rava-services/tests/decisions.rs::replies_that_do_not_match_the_questions_are_refused",
       "crates/rava-media/tests/images.rs::every_truncated_prefix_and_trailing_payload_is_rejected",
-      "crates/rava-media/tests/images.rs::configured_limits_refuse_before_decode_and_can_be_raised"
+      "crates/rava-media/tests/images.rs::configured_limits_refuse_before_decode_and_can_be_raised",
+      "tools/verify_http.py::verify"
     ]
   }
 }

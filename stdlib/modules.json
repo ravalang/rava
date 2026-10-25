@@ -87,6 +87,15 @@
       ]
     },
     {
+      "domain": "Rava.HttpServer",
+      "path": "Rava/HttpServer.rava",
+      "dependencies": [
+        "Rava.HttpClient",
+        "Rava.Http",
+        "Rava.IO"
+      ]
+    },
+    {
       "domain": "Rava.IO",
       "path": "Rava/IO.rava",
       "dependencies": []

@@ -129,6 +129,56 @@ impl Checker<'_> {
         Ok(Ty::named(spelling, arguments))
     }
 
+    pub(super) fn http_serving_signature(
+        &mut self,
+        intrinsic: &crate::standard_intrinsics::StandardIntrinsic,
+        mut sig: Signature,
+        handler: &Ty,
+        span: Span,
+    ) -> Result<Signature, Diagnostic> {
+        let (parameters, result, effects) = match handler {
+            Ty::Function(parameters, result, effects)
+                if parameters.len() == 2
+                    && parameters[0].0 == "request"
+                    && parameters[1].0 == "with" =>
+            {
+                (parameters, result, effects)
+            }
+            _ => {
+                use rava_source::diagnostic::{Explanation, FactValue, Reason};
+                let presentation = self.presentation(span, &[handler], &[])?;
+                let mut evidence = Explanation::new(Reason::TypeMismatch);
+                evidence.fact(FactValue::ExpectedType {
+                    value: "Function (request of Rava.HttpServer.Request, with context) ret Rava.HttpServer.Response".into(),
+                    requirement: "an HTTP handler with request and with labels, in that order".into(),
+                }, Some(span));
+                evidence.fact(FactValue::ActualType(presentation.ty(handler)?), Some(span));
+                return Err(issue("E_TYPE", "R016",
+                    "An HTTP handler needs a concrete Function type with request and with parameters and a Response result.", span).explained(evidence));
+            }
+        };
+        let variables = BTreeMap::new();
+        let request = self.standard_type(
+            &rava_core::resources::Pattern::parse("Rava.HttpServer.Request"),
+            intrinsic,
+            &variables,
+            span,
+        )?;
+        let response = self.standard_type(
+            &rava_core::resources::Pattern::parse("Rava.HttpServer.Response"),
+            intrinsic,
+            &variables,
+            span,
+        )?;
+        self.solver.unify(&parameters[0].1, &request, span)?;
+        self.solver
+            .unify(&parameters[1].1, &sig.parameters[1].1, span)?;
+        self.solver.unify(result, &response, span)?;
+        self.solver.unify(&sig.parameters[2].1, handler, span)?;
+        sig.parameters[2].1 = handler.clone();
+        sig.effects = 4 | effects;
+        Ok(sig)
+    }
     pub(super) fn standard_signature(
         &mut self,
         intrinsic: &crate::standard_intrinsics::StandardIntrinsic,

@@ -9,6 +9,7 @@ struct Node {
     pattern: Option<Arc<pattern_engine::Program>>,
     replacement: Option<Arc<pattern_engine::Replacement>>,
     audio: Option<rava_media::Audio>,
+    http_context: Option<rava_host::http_server::RequestContext>,
     image: Option<rava_media::images::Image>,
     provider: Option<(u64, rava_host::providers::ProviderHandle)>,
 }
@@ -107,6 +108,11 @@ impl Runtime {
                 } else {
                     0
                 }
+                + if self.http_contexts.contains_key(handle) {
+                    128
+                } else {
+                    0
+                }
                 + if self.audio_values.contains_key(handle) {
                     256
                 } else {
@@ -192,6 +198,7 @@ impl Runtime {
                     pattern: self.pattern_programs.get(&handle).cloned(),
                     replacement: self.pattern_replacements.get(&handle).cloned(),
                     audio: self.audio_values.get(&handle).cloned(),
+                    http_context: self.http_contexts.get(&handle).cloned(),
                     image: self.image_values.get(&handle).cloned(),
                     provider: self.provider_handles.get(&handle).copied(),
                 },
@@ -335,6 +342,11 @@ impl Runtime {
                 self.revised_charge(0, 256)?;
                 self.charged_bytes += 256;
                 self.image_values.insert(handle, image.clone());
+            }
+            if let Some(context) = &node.http_context {
+                self.revised_charge(0, 128)?;
+                self.charged_bytes += 128;
+                self.http_contexts.insert(handle, context.clone());
             }
             if let Some(audio) = &node.audio {
                 self.revised_charge(0, 256)?;

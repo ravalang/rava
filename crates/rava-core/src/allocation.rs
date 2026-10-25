@@ -86,6 +86,7 @@ fn operands(operation: &Operation) -> Vec<Register> {
         Operation::Call { arguments, .. }
         | Operation::Tasks { arguments, .. }
         | Operation::Workers { arguments, .. }
+        | Operation::HttpServe { arguments, .. }
         | Operation::Collection { arguments, .. }
         | Operation::Adapter { arguments, .. } => arguments.clone(),
         _ => vec![],

@@ -561,6 +561,26 @@ impl<'roots, 'a, 'm, 'originals> Transfer<'roots, 'a, 'm, 'originals> {
             Target::Primitive(name, _) => {
                 return self.primitive(expression, name, labels, values, state, site);
             }
+            Target::Standard(intrinsic, _)
+                if intrinsic.operation == rava_core::CollectionOp::HttpServe =>
+            {
+                for label in ["with", "handling"] {
+                    let value = self.argument(labels, values, label, at)?;
+                    let source = labels
+                        .iter()
+                        .find(|(name, _)| name == label)
+                        .map(|(_, source)| source)
+                        .ok_or_else(|| {
+                            failure(
+                                "Serving needs its checked context and handler arguments.",
+                                at,
+                            )
+                        })?;
+                    self.observe(source, "serve", Reason::TaskCapture, value, None, at)?;
+                }
+                let value = self.typed(&expression.ty, at)?;
+                return self.flow_one(state, value, at);
+            }
             Target::Standard(..) | Target::Adapter(..) => {
                 let value = self.typed(&expression.ty, at)?;
                 return self.flow_one(state, value, at);

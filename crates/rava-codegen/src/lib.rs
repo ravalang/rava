@@ -414,6 +414,37 @@ fn emit_for_entry(
         writeln!(ir,"  call void @rava_task_stack_check(i64 {})\n  %result = call fastcc i64 @rava_fn_{dispatcher}({args})\n  ret i64 %result\n}}\n",task_frame_allowance(&program.functions()[dispatcher],arity)).expect("String write");
     }
     // Each `run workers` dispatcher takes a plan's work closure and its Ports.
+    let http_dispatchers = program
+        .functions()
+        .iter()
+        .flat_map(|f| &f.blocks)
+        .flat_map(|b| &b.instructions)
+        .filter_map(|i| match &i.operation {
+            Operation::HttpServe { function, .. } => Some(function.0),
+            _ => None,
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+    if !http_dispatchers.is_empty() {
+        ir.push_str("declare i64 @rava_serve_http(ptr, i64, i32, i64, i32, i64, i32, i32, i32, i32, i32, i32, i32)\n");
+    }
+    for dispatcher in http_dispatchers {
+        let args = (0..arity)
+            .map(|i| match i {
+                0 => "i64 %closure",
+                1 => "i64 %request",
+                2 => "i64 %context",
+                _ => "i64 0",
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        writeln!(
+            ir,
+            "define i64 @rava_http_wrapper_{dispatcher}(i64 %closure, i64 %request, i64 %context) uwtable {{\nentry:"
+        )
+        .expect("String write");
+        diagnostics::set(&mut ir, sites.functions[dispatcher].entry);
+        writeln!(ir,"  call void @rava_task_stack_check(i64 {})\n  %result = call fastcc i64 @rava_fn_{dispatcher}({args})\n  ret i64 %result\n}}\n",task_frame_allowance(&program.functions()[dispatcher],arity)).expect("String write");
+    }
     let worker_dispatchers = program
         .functions()
         .iter()
@@ -1109,6 +1140,18 @@ fn emit_function(
                         .collect::<Vec<_>>()
                         .join(", ");
                     writeln!(ir,"  %r{r} = call i64 @rava_tasks(ptr @rava_task_wrapper_{}, {values}, i32 {}, i32 {}, i32 {})",function.0,kind(f.registers[r].ty),kind(program.functions()[function.0].result_type),u32::from(*until_imperfect)).expect("String write");
+                }
+                Operation::HttpServe {
+                    function,
+                    arguments,
+                } => {
+                    let values = arguments
+                        .iter()
+                        .map(|a| format!("i64 %r{}, i32 {}", a.0, kind(f.registers[a.0].ty)))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    let callee = &program.functions()[function.0];
+                    writeln!(ir,"  %r{r} = call i64 @rava_serve_http(ptr @rava_http_wrapper_{}, {values}, i32 {}, i32 {}, i32 {}, i32 {}, i32 {}, i32 {})",function.0,kind(f.registers[r].ty),kind(callee.parameters[0].ty),kind(callee.parameters[1].ty),kind(callee.parameters[2].ty),kind(callee.result_type),u32::from(callee.effects)).expect("String write");
                 }
                 Operation::Workers {
                     function,

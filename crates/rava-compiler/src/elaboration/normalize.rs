@@ -1727,6 +1727,18 @@ impl<'a, 'm> Normalizer<'a, 'm> {
                     return Ok(core_block(statements, result, span));
                 }
                 let direct = match target {
+                    Target::Standard(intrinsic, signature)
+                        if intrinsic.operation == rava_core::CollectionOp::HttpServe =>
+                    {
+                        let handler =
+                            self.concrete(&signature.parameters[2].1, substitution, span)?;
+                        Some((
+                            ast::Intrinsic::HttpServe {
+                                dispatcher: self.dispatch_name(&handler, span)?,
+                            },
+                            signature,
+                        ))
+                    }
                     // `run workers` runs each plan's work closure through the
                     // dispatcher of the closure's type (Design 112).
                     Target::Standard(intrinsic, signature)

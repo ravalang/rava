@@ -321,7 +321,7 @@ fn a_request_round_trips_and_the_host_owns_the_framing_on_both_engines() {
         assert!(head.starts_with("get /items http/1.1\r\n"), "{head}");
         assert!(head.contains("x-test: one"), "{head}");
         assert!(head.contains(&format!("host: 127.0.0.1:{port}")), "{head}");
-        assert!(!head.contains("accept-encoding"), "{head}");
+        assert!(head.contains("accept-encoding: gzip, deflate"), "{head}");
     }
 }
 

@@ -305,7 +305,7 @@ impl<'a> Checker<'a> {
                     self.argument_origins
                         .push((span, argument.label.clone(), origin));
                 }
-                let (target, sig) = if let Some((_, bridge)) = self
+                let (mut target, mut sig) = if let Some((_, bridge)) = self
                     .standard_intrinsics
                     .adapter_calls
                     .iter()
@@ -325,7 +325,9 @@ impl<'a> Checker<'a> {
                 } else {
                     self.callable(name, **name_span, ctx)?
                 };
-                if sig.effects & !ctx.effects != 0 || ctx.in_guard && sig.effects != 0 {
+                let serving = matches!(&target,Target::Standard(op,_) if op.operation==rava_core::CollectionOp::HttpServe);
+                if !serving && (sig.effects & !ctx.effects != 0 || ctx.in_guard && sig.effects != 0)
+                {
                     return Err(type_diagnostics::required_effects(
                         self.presentation_context(),
                         name,
@@ -377,6 +379,39 @@ impl<'a> Checker<'a> {
                         })?;
                 }
                 let (checked_arguments, flow) = self.arguments(arguments, &sig, ctx, span)?;
+                if serving {
+                    let handler = checked_arguments
+                        .iter()
+                        .find(|(label, _)| label == "handling")
+                        .expect("checked argument");
+                    if let Target::Standard(intrinsic, _) = &target {
+                        let concrete =
+                            self.solver.resolve_checked(&handler.1.ty, handler.1.span)?;
+                        // The generic library wrapper is checked once with its rigid H. User
+                        // calls must already expose their handler's concrete function type.
+                        if matches!(concrete, Ty::Function(..))
+                            || self
+                                .standard_intrinsics
+                                .http_serving_intrinsic(name)
+                                .is_some()
+                        {
+                            sig = self.http_serving_signature(intrinsic, sig, &concrete, span)?;
+                        }
+                        target = Target::Standard(intrinsic.clone(), sig.clone());
+                    }
+                    if sig.effects & !ctx.effects != 0 || ctx.in_guard && sig.effects != 0 {
+                        return Err(type_diagnostics::required_effects(
+                            self.presentation_context(),
+                            name,
+                            sig.effects,
+                            ctx.effects,
+                            span,
+                            ctx.effects_origin,
+                            sig.origins.effects,
+                            None,
+                        ));
+                    }
+                }
                 if matches!(target, Target::Named(..))
                     && self.standard_intrinsics.is_json_pointer_function(name)
                     && let Some(argument) = arguments.iter().find(|a| a.label == "pointer")
@@ -394,7 +429,22 @@ impl<'a> Checker<'a> {
                 )
             }
             ast::ExprKind::FunctionRef { name, name_span } => {
-                let (target, sig) = self.callable(name, *name_span, ctx)?;
+                let (mut target, mut sig) = self.callable(name, *name_span, ctx)?;
+                if let Target::Standard(intrinsic, _) = &target
+                    && intrinsic.operation == rava_core::CollectionOp::HttpServe
+                {
+                    let handler = expected.as_ref().and_then(|ty| match ty {
+                        Ty::Function(params, _, _) => params.iter().find(|(label, _)| label == "handling").map(|(_, ty)| ty.clone()),
+                        _ => None,
+                    }).ok_or_else(|| {
+                        let ty = Ty::Function(sig.parameters.clone(), Box::new(sig.result.clone()), sig.effects);
+                        let mut diagnostic = type_diagnostics::undetermined(self.presentation_context(), &ty, &["handling".into()], span);
+                        diagnostic.notes.push("Give this serving function an explicit Function type, including its handler and effects, or call serve directly.".into());
+                        diagnostic
+                    })?;
+                    sig = self.http_serving_signature(intrinsic, sig, &handler, span)?;
+                    target = Target::Standard(intrinsic.clone(), sig.clone());
+                }
                 let ty = Ty::Function(sig.parameters, Box::new(sig.result), sig.effects);
                 if let Target::Local(value) = target {
                     (value.kind, ty, value.exits)

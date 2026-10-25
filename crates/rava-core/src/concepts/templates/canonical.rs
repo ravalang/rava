@@ -150,6 +150,13 @@ fn normalize(function: &Function) -> Result<Function> {
                     arguments: regs(arguments)?,
                     until_imperfect: *until_imperfect,
                 },
+                HttpServe {
+                    function,
+                    arguments,
+                } => HttpServe {
+                    function: *function,
+                    arguments: regs(arguments)?,
+                },
                 Workers {
                     function,
                     arguments,

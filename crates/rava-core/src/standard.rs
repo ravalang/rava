@@ -27,6 +27,15 @@ pub struct Carrier {
 /// Every bundled carrier. A place that recognises a carrier reads this table.
 pub const CARRIERS: &[Carrier] = &[
     Carrier {
+        domain: "Rava.HttpServer",
+        alias: "HttpListener",
+        public: "Rava.HttpServer.HttpListener",
+        kernel: "KernelHttpListener",
+        role: crate::httpserver::LISTENER_ROLE,
+        fields: &[("_storage", "Int")],
+        equality: false,
+    },
+    Carrier {
         domain: "Rava.Http",
         alias: "Cookie",
         public: "Rava.Http.Cookie",
@@ -236,6 +245,7 @@ pub const MODULE_PROFILES: &[(&str, crate::LanguageProfile)] = &[
     ("Rava.Environment", crate::LanguageProfile::V0_2),
     ("Rava.Files", crate::LanguageProfile::V0_2),
     ("Rava.HttpClient", crate::LanguageProfile::V0_2),
+    ("Rava.HttpServer", crate::LanguageProfile::V0_2),
     ("Rava.IO", crate::LanguageProfile::V0_2),
     ("Rava.Security", crate::LanguageProfile::V0_2),
     ("Rava.Time", crate::LanguageProfile::V0_2),
@@ -258,6 +268,7 @@ pub const MODULE_ALIASES: &[(&str, &str)] = &[
     ("Rava.Files", "Files"),
     ("Rava.Http", "Http"),
     ("Rava.HttpClient", "HttpClient"),
+    ("Rava.HttpServer", "HttpServer"),
     ("Rava.IO", "IO"),
     ("Rava.Json", "Jsons"),
     ("Rava.List", "Lists"),

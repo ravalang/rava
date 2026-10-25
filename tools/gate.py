@@ -374,7 +374,8 @@ def stages(root, python):
                          ('spec-check', 'docs/spec/v0.1/tools/check_spec.py')]:
         rows.append(Stage(name, py(script), 'keyed', 'python', script=script))
     for name, script, output in [('stdlib', 'tools/check_stdlib.py', 'stdlib.json'),
-                                 ('e02', 'tools/check_e02.py', 'e02.json')]:
+                                 ('e02', 'tools/check_e02.py', 'e02.json'),
+                                 ('http', 'tools/verify_http.py', 'http.json')]:
         command = py(script, '--workspace', '{root}')
         for flag, artifact in product_tool.items():
             command += [flag, '{target}/debug/' + artifact]

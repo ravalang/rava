@@ -6,9 +6,9 @@ impl<'roots, 'a, 'm, 'originals> Transfer<'roots, 'a, 'm, 'originals> {
             self.charge(3, at)?;
             let function = self.roots[index];
             let span = function.body().span;
-            // Bodies with no Task effect have no independent task-boundary root;
-            // helpers are requested through their actual checked caller contexts.
-            if function.body().signature.effects & 128 == 0 {
+            // Task dispatch and HTTP serving create isolated child runtimes.
+            // Pure helpers are reached through their checked caller contexts.
+            if !transfer_root(function.body()) {
                 continue;
             }
             if self.generated_entry_forwarder(index, span)? {

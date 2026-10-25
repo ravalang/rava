@@ -1,7 +1,7 @@
 //! Callback requests borrow submitting state and retain their own outgoing state.
 use super::*;
 impl<'roots, 'a, 'm, 'originals> Transfer<'roots, 'a, 'm, 'originals> {
-    fn observe(
+    pub(super) fn observe(
         &mut self,
         source: &'a Expr,
         operation: &'a str,

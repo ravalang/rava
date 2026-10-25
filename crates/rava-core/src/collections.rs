@@ -6,6 +6,33 @@ use std::collections::BTreeMap;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum CollectionOp {
+    HttpClientCookieJar = 459,
+    HttpClientCookieJarBytes = 460,
+    HttpClientReadCookieJar = 461,
+    HttpClientMergeCookieJars = 462,
+    HttpClientSendExchange = 463,
+    HttpServerRequestId = 464,
+    HttpServerRequestRemaining = 465,
+    HttpServerNarrowListenerToAddresses = 466,
+    HttpServerNarrowListenerToPeers = 467,
+    HttpServerLimitListener = 468,
+
+    HttpServe = 444,
+    HttpServerServerAddresses = 445,
+    HttpServerAcceptRequest = 446,
+    HttpServerRespond = 447,
+    HttpServerDiscardReply = 448,
+    HttpServerStopServing = 449,
+    HttpServerRoutes = 450,
+    HttpServerRoute = 451,
+    HttpServerTextResponse = 452,
+    HttpServerBytesResponse = 453,
+    HttpServerEmptyResponse = 454,
+    HttpServerHeaderValues = 455,
+    HttpServerQueryValues = 456,
+    HttpServerTextBody = 457,
+    HttpServerRequestStopped = 458,
+
     Arguments = 133,
     ArgumentBytes = 134,
     ArgumentStrings = 135,
@@ -478,6 +505,33 @@ impl CollectionOp {
             146 => Self::FinishSending,
             147 => Self::ClosePorts,
             148 => Self::RunWorkers,
+            459 => Self::HttpClientCookieJar,
+            460 => Self::HttpClientCookieJarBytes,
+            461 => Self::HttpClientReadCookieJar,
+            462 => Self::HttpClientMergeCookieJars,
+            463 => Self::HttpClientSendExchange,
+            464 => Self::HttpServerRequestId,
+            465 => Self::HttpServerRequestRemaining,
+            466 => Self::HttpServerNarrowListenerToAddresses,
+            467 => Self::HttpServerNarrowListenerToPeers,
+            468 => Self::HttpServerLimitListener,
+
+            444 => Self::HttpServe,
+            445 => Self::HttpServerServerAddresses,
+            446 => Self::HttpServerAcceptRequest,
+            447 => Self::HttpServerRespond,
+            448 => Self::HttpServerDiscardReply,
+            449 => Self::HttpServerStopServing,
+            450 => Self::HttpServerRoutes,
+            451 => Self::HttpServerRoute,
+            452 => Self::HttpServerTextResponse,
+            453 => Self::HttpServerBytesResponse,
+            454 => Self::HttpServerEmptyResponse,
+            455 => Self::HttpServerHeaderValues,
+            456 => Self::HttpServerQueryValues,
+            457 => Self::HttpServerTextBody,
+            458 => Self::HttpServerRequestStopped,
+
             149 => Self::ReadBytes,
             150 => Self::WriteBytes,
             151 => Self::FlushWriter,
@@ -922,6 +976,7 @@ impl CollectionOp {
             .chain(crate::files::OPERATIONS)
             .chain(crate::console::OPERATIONS)
             .chain(crate::httpclient::OPERATIONS)
+            .chain(crate::httpserver::OPERATIONS)
             .chain(crate::database::OPERATIONS)
             .chain(crate::decisions::OPERATIONS)
             .chain(crate::time::OPERATIONS)
@@ -1172,6 +1227,14 @@ impl Shapes<'_> {
                     out.native_kind(),
                 )?
             }
+            op if crate::httpserver::is_operation(op as u32) => {
+                crate::httpserver::validate_operation(
+                    self.program,
+                    op as u32,
+                    &args.iter().map(|t| t.native_kind()).collect::<Vec<_>>(),
+                    out.native_kind(),
+                )?
+            }
             op if crate::httpclient::is_operation(op as u32) => {
                 crate::httpclient::validate_operation(
                     self.program,
@@ -1333,6 +1396,32 @@ pub(super) fn verify_operations(program: &VerifiedProgram) -> Result<(), Verific
     for function in program.functions() {
         for block in &function.blocks {
             for i in &block.instructions {
+                if let Operation::HttpServe {
+                    function: callee,
+                    arguments,
+                } = &i.operation
+                {
+                    let dispatcher = program
+                        .functions()
+                        .get(callee.0)
+                        .ok_or_else(|| err(V::UnknownTaskDispatcher).at(i.span))?;
+                    if dispatcher.parameters.len() != 3 {
+                        return Err(err(V::InvalidTaskOperationDimensions).at(i.span));
+                    }
+                    crate::httpserver::validate_serve(
+                        program,
+                        &arguments
+                            .iter()
+                            .map(|r| function.registers[r.0].ty.native_kind())
+                            .collect::<Vec<_>>(),
+                        function.registers[i.destination.0].ty.native_kind(),
+                        dispatcher.parameters[0].ty.native_kind(),
+                        dispatcher.parameters[1].ty.native_kind(),
+                        dispatcher.parameters[2].ty.native_kind(),
+                        dispatcher.result_type.native_kind(),
+                    )
+                    .map_err(|e| e.at(i.span))?;
+                }
                 if let Operation::Workers {
                     function: callee,
                     arguments,
@@ -1394,6 +1483,7 @@ pub(super) fn verify_operations(program: &VerifiedProgram) -> Result<(), Verific
                         .chain(crate::files::OPERATIONS.iter())
                         .chain(crate::console::OPERATIONS.iter())
                         .chain(crate::httpclient::OPERATIONS.iter())
+                        .chain(crate::httpserver::OPERATIONS.iter())
                         .chain(crate::database::OPERATIONS.iter())
                         .chain(crate::time::OPERATIONS.iter())
                         .find(|o| o.code == *operation as u32)

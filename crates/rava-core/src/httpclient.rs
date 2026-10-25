@@ -170,10 +170,53 @@ pub const OPERATIONS: &[Operation] = &[
         result: "Outcome<Rava.HttpClient.HttpGrant,Rava.HttpClient.HttpIssue>",
         effects: NETWORK,
     },
+    Operation {
+        code: 459,
+        name: "cookie jar",
+        parameters: &[("limits", "Rava.HttpClient.CookieLimits")],
+        result: "Outcome<Rava.HttpClient.CookieJar,Rava.HttpClient.CookieJarIssue>",
+        effects: 0,
+    },
+    Operation {
+        code: 460,
+        name: "cookie jar bytes",
+        parameters: &[("of", "Rava.HttpClient.CookieJar")],
+        result: "Bytes",
+        effects: 0,
+    },
+    Operation {
+        code: 461,
+        name: "read cookie jar",
+        parameters: &[("from", "Bytes")],
+        result: "Outcome<Rava.HttpClient.CookieJar,Rava.HttpClient.CookieJarIssue>",
+        effects: 0,
+    },
+    Operation {
+        code: 462,
+        name: "merge cookie jars",
+        parameters: &[
+            ("left", "Rava.HttpClient.CookieJar"),
+            ("right", "Rava.HttpClient.CookieJar"),
+        ],
+        result: "Rava.HttpClient.CookieJar",
+        effects: 0,
+    },
+    Operation {
+        code: 463,
+        name: "send exchange",
+        parameters: &[
+            ("request", "Rava.HttpClient.Request"),
+            ("options", "Rava.HttpClient.ExchangeOptions"),
+            ("using", "Rava.HttpClient.HttpGrant"),
+            ("wait", "Rava.IO.Wait"),
+        ],
+        result: "Outcome<Rava.HttpClient.Exchange,Rava.Failure.Failure<Rava.HttpClient.ExchangeIssue,Rava.HttpClient.Exchange>>",
+        effects: 4,
+    },
 ];
 
 pub fn is_operation(code: u32) -> bool {
-    (403..=417).contains(&code)
+    (403..=417).contains(&code) || (459..=463).contains(&code)
 }
 
 pub fn validate_operation<S: Schema>(
@@ -202,7 +245,7 @@ mod tests {
         for operation in super::OPERATIONS {
             if operation.result.contains("Failure.Failure") {
                 assert!(
-                    operation.result.contains(super::FAILURE),
+                    operation.result.contains(super::FAILURE) || operation.code == 463,
                     "{}",
                     operation.name
                 );

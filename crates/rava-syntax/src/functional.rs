@@ -65,6 +65,9 @@ pub enum Intrinsic {
     Workers {
         dispatcher: String,
     },
+    HttpServe {
+        dispatcher: String,
+    },
     Collection(u32),
     Divide,
     /// A call of an admitted native adapter operation (Design 61 section 3),

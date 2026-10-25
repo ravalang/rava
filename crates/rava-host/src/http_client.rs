@@ -18,7 +18,15 @@ use crate::{
     providers::Secret,
     transport::{Cancellation, Executor, Resolver, SystemResolver},
 };
-use reqwest::{Client, header::HeaderValue};
+use reqwest::header::HeaderValue;
+mod body;
+mod connection;
+pub mod cookies;
+pub mod exchange;
+#[cfg(test)]
+mod transport_tests;
+pub use body::WireMetadata;
+use connection::{Client, RequestBuilder};
 use std::{
     collections::VecDeque,
     net::{IpAddr, SocketAddr},
@@ -73,6 +81,8 @@ pub enum HttpIssue {
     DeadlineExceeded,
     Cancelled,
     Busy,
+    UnsupportedEncoding,
+    ProxyRefused,
 }
 
 /// Whether the request may have reached the server.
@@ -119,6 +129,12 @@ const RESERVED_HEADERS: [&str; 8] = [
 /// One installed HTTP client grant.
 pub(crate) struct HttpGrantState {
     pub policy: HttpPolicy,
+    pool: Mutex<connection::Pool>,
+    connections: Arc<tokio::sync::Semaphore>,
+    proxy_credential: Option<Arc<Secret>>,
+    live: Vec<Arc<AtomicBool>>,
+    revoked: Cancellation,
+    watching: AtomicBool,
     /// Each credential's value, in the policy's order; read once at launch and shared with
     /// the grant's narrowings.
     credentials: Vec<Arc<Secret>>,
@@ -171,6 +187,33 @@ impl Host {
         policy: HttpPolicy,
         environment: impl Fn(&str) -> Option<String>,
     ) -> Result<Grant, HostError> {
+        if !policy.transport.valid() {
+            return Err(HostError::request(
+                name,
+                "transport",
+                "Supply positive bounded transport limits and an explicit proxy scope.",
+            ));
+        }
+        let proxy_credential = if let Some(variable) = policy
+            .transport
+            .proxy
+            .as_ref()
+            .and_then(|p| p.credential_env.as_ref())
+        {
+            if self.environment_selects(variable) || self.secret_slot_variables().contains(variable)
+            {
+                return Err(HostError::request(
+                    name,
+                    "transport.proxy.credential_env",
+                    "Keep the proxy credential exclusive to the HTTP transport.",
+                ));
+            }
+            let value=environment(variable).filter(|value| !value.is_empty() && value.len()<=8192 && HeaderValue::from_str(value).is_ok()).ok_or_else(||HostError::request(name,"transport.proxy.credential_env","Supply the proxy authorization value in its selected environment variable."))?;
+            Some(Arc::new(Secret::new(value)))
+        } else {
+            None
+        };
+        let connection_maximum = policy.transport.connections;
         let mut credentials = Vec::with_capacity(policy.credentials.len());
         for credential in &policy.credentials {
             if self.environment_selects(&credential.credential_env) {
@@ -245,6 +288,12 @@ impl Host {
             grant.index,
             Arc::new(HttpGrantState {
                 policy,
+                pool: Mutex::default(),
+                connections: Arc::new(tokio::sync::Semaphore::new(connection_maximum)),
+                proxy_credential,
+                live: self.entry(grant, Kind::HttpClient)?.lineage.clone(),
+                revoked: Cancellation::default(),
+                watching: AtomicBool::new(false),
                 credentials,
                 roots,
                 uploads: total(policy_upload),
@@ -276,8 +325,21 @@ impl Host {
                     .get(**index)
                     .is_some_and(|entry| entry.active.load(Ordering::Acquire))
             })
-            .flat_map(|(_, state)| state.policy.credentials.iter())
-            .map(|credential| &credential.credential_env)
+            .flat_map(|(_, state)| {
+                state
+                    .policy
+                    .credentials
+                    .iter()
+                    .map(|credential| &credential.credential_env)
+                    .chain(
+                        state
+                            .policy
+                            .transport
+                            .proxy
+                            .iter()
+                            .filter_map(|p| p.credential_env.as_ref()),
+                    )
+            })
     }
 
     /// The launch policy's own protected destinations, beside the pinned table.
@@ -293,6 +355,19 @@ impl Host {
         deadline: Instant,
         cancellation: Cancellation,
     ) -> Result<HttpResponse, HttpFailure> {
+        self.http_send_detailed(grant, request, deadline, cancellation, None, None)
+            .map(|(response, _)| response)
+    }
+
+    fn http_send_detailed(
+        &self,
+        grant: Grant,
+        request: HttpRequest,
+        deadline: Instant,
+        cancellation: Cancellation,
+        maximum: Option<usize>,
+        decompress: Option<bool>,
+    ) -> Result<(HttpResponse, WireMetadata), HttpFailure> {
         let started = self.http_start(
             grant,
             &request,
@@ -326,22 +401,20 @@ impl Host {
                     .await?;
                     let builder =
                         prepare(&client, &state, &planned, request.method, &request.headers)?
-                            .body(request.body);
+                            .body(request.body).decompress(decompress.unwrap_or(state.policy.transport.decompress));
                     let mut response = submit(builder, &dispatched).await?;
                     let headers = received_headers(&response)?;
                     let status = response.status().as_u16();
+                    let maximum = maximum.map(|m| m.checked_sub(exchange::header_bytes(&headers)).ok_or(HttpIssue::ResponseTooLarge)).transpose()?;
                     let body = if state.policy.actions.receive_body {
-                        buffered(&mut response, &state).await?
+                        buffered(&mut response, &state, maximum).await?
                     } else {
                         Vec::new()
                     };
-                    Ok(HttpResponse {
-                        status,
-                        headers,
-                        body,
-                    })
+                    Ok((HttpResponse {status, headers, body}, response.metadata()))
                 };
-                guarded(work, deadline, &cancellation, &dispatched).await
+                let checked = async {tokio::select! {biased; _=state.revoked.cancelled()=>Err(HttpIssue::Denied), result=work=>result}};
+                guarded(checked, deadline, &cancellation, &dispatched).await
             })
             .unwrap_or(Err(HttpFailure {
                 issue: HttpIssue::Unavailable,
@@ -386,6 +459,7 @@ impl Host {
             .get_or_init(Executor::start)
             .as_ref()
             .map_err(|_| HttpFailure::before(Unavailable))?;
+        watch_revocation(&state, executor);
         let resolver = self
             .http
             .resolver
@@ -401,6 +475,29 @@ impl Host {
             upload: reservation,
         })
     }
+}
+
+fn watch_revocation(state: &Arc<HttpGrantState>, executor: &Executor) {
+    if state.watching.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let weak = Arc::downgrade(state);
+    executor.spawn(async move {
+        loop {
+            let Some(state) = weak.upgrade() else {
+                return;
+            };
+            if state.live.iter().any(|flag| !flag.load(Ordering::Acquire)) {
+                state.revoked.cancel();
+                if let Ok(mut pool) = state.pool.lock() {
+                    pool.clear();
+                }
+                return;
+            }
+            drop(state);
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    });
 }
 
 /// What `http_start` established for one request.
@@ -491,6 +588,9 @@ fn admit(
             counts.1 += 1;
             state.pending.fetch_add(1, Ordering::AcqRel);
             waiting = true;
+        }
+        if state.live.iter().any(|flag| !flag.load(Ordering::Acquire)) {
+            break Err(HttpIssue::Denied);
         }
         if cancellation.is_cancelled() {
             break Err(HttpIssue::Cancelled);
@@ -657,7 +757,7 @@ async fn connect(
     resolver: &dyn Resolver,
     planned: &Planned,
     deadline: Instant,
-    whole: bool,
+    _whole: bool,
 ) -> Result<Client, HttpIssue> {
     use HttpIssue::*;
     let policy = &state.policy;
@@ -690,39 +790,41 @@ async fn connect(
     }) {
         return Err(AddressRefused);
     }
-    let remaining = deadline
-        .checked_duration_since(Instant::now())
-        .ok_or(DeadlineExceeded)?;
-    let mut builder = Client::builder()
-        .use_rustls_tls()
-        .http1_only()
-        .https_only(planned.origin.scheme == Scheme::Https)
-        .redirect(reqwest::redirect::Policy::none())
-        .retry(reqwest::retry::never())
-        .no_proxy()
-        .referer(false)
-        .no_gzip()
-        .no_brotli()
-        .no_deflate()
-        .no_zstd()
-        .pool_max_idle_per_host(0)
-        .connect_timeout(CONNECT_TIMEOUT.min(remaining))
-        .read_timeout(IDLE_TIMEOUT)
-        .resolve_to_addrs(&bare_host, &addresses);
-    if whole {
-        builder = builder.timeout(remaining);
+    if deadline <= Instant::now() {
+        return Err(DeadlineExceeded);
     }
-    if let Some(roots) = &state.roots {
-        builder = builder.tls_built_in_root_certs(false);
-        for text in roots {
-            for certificate in
-                reqwest::Certificate::from_pem_bundle(text).map_err(|_| TlsFailure)?
-            {
-                builder = builder.add_root_certificate(certificate);
-            }
+    let proxies = if let Some(proxy) = &policy.transport.proxy {
+        let host = proxy.origin.host.trim_matches(['[', ']']).to_owned();
+        if protected.name(&host) {
+            return Err(ProtectedDestination);
         }
-    }
-    builder.build().map_err(|_| Unavailable)
+        let addresses = match host.parse::<IpAddr>() {
+            Ok(address) => vec![SocketAddr::new(address, proxy.origin.port)],
+            Err(_) => tokio::time::timeout(
+                DNS_TIMEOUT,
+                resolver.resolve(host, proxy.origin.port, MAXIMUM_ADDRESSES),
+            )
+            .await
+            .map_err(|_| DeadlineExceeded)?
+            .map_err(|_| Unavailable)?,
+        };
+        if addresses.is_empty() || addresses.len() > MAXIMUM_ADDRESSES {
+            return Err(Unavailable);
+        }
+        if addresses.iter().any(|a| protected.address(a.ip())) {
+            return Err(ProtectedDestination);
+        }
+        if addresses
+            .iter()
+            .any(|a| a.port() != proxy.origin.port || !proxy.allows_address(a.ip()))
+        {
+            return Err(AddressRefused);
+        }
+        addresses
+    } else {
+        vec![]
+    };
+    connection::client(state, planned, addresses, proxies)
 }
 
 /// The request line and headers, with the credential added where its origin, method and path
@@ -733,7 +835,7 @@ fn prepare(
     planned: &Planned,
     method: Method,
     headers: &[(String, Vec<u8>)],
-) -> Result<reqwest::RequestBuilder, HttpIssue> {
+) -> Result<RequestBuilder, HttpIssue> {
     use HttpIssue::*;
     let method = reqwest::Method::from_bytes(method.name().as_bytes()).map_err(|_| Denied)?;
     let mut http = client.request(method, planned.url.clone());
@@ -753,29 +855,14 @@ fn prepare(
 /// Send the request and wait for the response head. A failure to connect or to complete the
 /// TLS handshake means nothing reached the server.
 async fn submit(
-    builder: reqwest::RequestBuilder,
+    builder: RequestBuilder,
     dispatched: &AtomicBool,
-) -> Result<reqwest::Response, HttpIssue> {
-    use HttpIssue::*;
-    dispatched.store(true, Ordering::Release);
-    builder.send().await.map_err(|error| {
-        if error.is_connect() || tls_error(&error) {
-            dispatched.store(false, Ordering::Release);
-        }
-        if error.is_timeout() {
-            DeadlineExceeded
-        } else if tls_error(&error) {
-            TlsFailure
-        } else if error.is_connect() {
-            Unavailable
-        } else {
-            InvalidResponse
-        }
-    })
+) -> Result<body::Response, HttpIssue> {
+    builder.send(dispatched).await
 }
 
 /// The response's header fields within the profile's bounds.
-fn received_headers(response: &reqwest::Response) -> Result<Vec<(String, Vec<u8>)>, HttpIssue> {
+fn received_headers(response: &body::Response) -> Result<Vec<(String, Vec<u8>)>, HttpIssue> {
     let mut headers = Vec::new();
     let mut header_bytes = 0usize;
     for (name, value) in response.headers() {
@@ -797,24 +884,22 @@ fn charge_download(state: &HttpGrantState, bytes: usize) -> Result<(), HttpIssue
     }
 }
 
-fn body_error(error: reqwest::Error) -> HttpIssue {
-    if error.is_timeout() {
-        HttpIssue::DeadlineExceeded
-    } else {
-        HttpIssue::InvalidResponse
-    }
+fn body_error(error: HttpIssue) -> HttpIssue {
+    error
 }
 
 /// Read a whole body within the grant's buffered bound and its download total.
 async fn buffered(
-    response: &mut reqwest::Response,
+    response: &mut body::Response,
     state: &HttpGrantState,
+    maximum: Option<usize>,
 ) -> Result<Vec<u8>, HttpIssue> {
     let bound = state
         .policy
         .limits
         .buffered_response
         .unwrap_or(crate::http_policy::PROFILE_BUFFERED_RESPONSE_BYTES) as usize;
+    let bound = maximum.map_or(bound, |m| m.min(bound));
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(body_error)? {
         if body.len().saturating_add(chunk.len()) > bound {
@@ -829,7 +914,7 @@ async fn buffered(
 }
 
 /// A TLS failure anywhere in the error's chain: a failed handshake or an unverified name.
-fn tls_error(error: &reqwest::Error) -> bool {
+fn tls_error(error: &(dyn std::error::Error + 'static)) -> bool {
     let mut source: Option<&(dyn std::error::Error + 'static)> = Some(error);
     while let Some(current) = source {
         if current.downcast_ref::<rustls::Error>().is_some() {
@@ -926,7 +1011,7 @@ fn http_stop(issue: HttpIssue) -> IoStop {
 
 /// Move a response body into the queue as the program reads it, never more than
 /// `QUEUED_BYTES` ahead, charging the grant's download total for each piece received.
-async fn pump(mut response: reqwest::Response, queue: Arc<BodyQueue>, state: Arc<HttpGrantState>) {
+async fn pump(mut response: body::Response, queue: Arc<BodyQueue>, state: Arc<HttpGrantState>) {
     let end = loop {
         loop {
             let room = queue.room.notified();
@@ -1090,7 +1175,7 @@ impl http_body::Body for UploadBody {
     }
 }
 
-type PendingResponse = tokio::sync::oneshot::Receiver<Result<reqwest::Response, HttpIssue>>;
+type PendingResponse = tokio::sync::oneshot::Receiver<Result<body::Response, HttpIssue>>;
 
 /// The writer of an upload. `finish upload` takes its response; closing it abandons the
 /// request.
@@ -1317,7 +1402,7 @@ impl Host {
     #[allow(clippy::too_many_arguments)]
     fn http_reader(
         &self,
-        response: reqwest::Response,
+        response: body::Response,
         state: Arc<HttpGrantState>,
         admission: Admitted,
         executor: &Executor,
@@ -1750,6 +1835,16 @@ impl Host {
             narrowed.index,
             Arc::new(HttpGrantState {
                 policy,
+                pool: Mutex::default(),
+                connections: parent.connections.clone(),
+                proxy_credential: parent.proxy_credential.clone(),
+                live: self
+                    .entry(narrowed, Kind::HttpClient)
+                    .map_err(|_| NarrowingIssue::Denied)?
+                    .lineage
+                    .clone(),
+                revoked: Cancellation::default(),
+                watching: AtomicBool::new(false),
                 credentials,
                 roots: parent.roots.clone(),
                 uploads,
@@ -1939,7 +2034,7 @@ mod tests {
         let head = heads.recv().unwrap().to_ascii_lowercase();
         assert!(head.starts_with("get /items http/1.1\r\n"), "{head}");
         assert!(head.contains(&format!("host: 127.0.0.1:{port}")), "{head}");
-        assert!(!head.contains("accept-encoding"), "{head}");
+        assert!(head.contains("accept-encoding: gzip, deflate"), "{head}");
     }
 
     #[test]

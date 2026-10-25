@@ -6,6 +6,7 @@ impl Operation {
             Self::Adapter { .. } => "call a native adapter",
             Self::Tasks { .. } => "run tasks",
             Self::Workers { .. } => "run workers",
+            Self::HttpServe { .. } => "serve HTTP",
             Self::Collection { operation, .. } => operation.diagnostic_name(),
             Self::ConstructVariant { .. } => "construct a case",
             Self::IsCase { .. } => "match a case",
@@ -94,6 +95,8 @@ impl CollectionOp {
                     .chain(crate::files::OPERATIONS)
                     .chain(crate::console::OPERATIONS)
                     .chain(crate::httpclient::OPERATIONS)
+                    .chain(crate::httpserver::OPERATIONS)
+                    .chain([&crate::httpserver::SERVE])
                     .chain(crate::database::OPERATIONS)
                     .chain(crate::decisions::OPERATIONS)
                     .chain(crate::time::OPERATIONS)
@@ -113,7 +116,7 @@ impl CollectionOp {
 mod tests {
     #[test]
     fn every_collection_operation_has_a_surface_identity() {
-        for code in 0..=443 {
+        for code in 0..=468 {
             if let Ok(op) = super::CollectionOp::from_code(code) {
                 assert!(!op.diagnostic_name().is_empty());
             }

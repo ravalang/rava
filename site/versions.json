@@ -24,6 +24,11 @@
       "version": "0.0.3-rc-4",
       "candidate": true,
       "language": "0.0.3"
+    },
+    {
+      "version": "0.0.3-rc-5",
+      "candidate": true,
+      "language": "0.0.3"
     }
   ],
   "languages": [

@@ -1,0 +1,9 @@
+# Hyper 1.12.0
+
+Source: https://crates.io/crates/hyper/1.12.0
+
+Registry archive SHA-256: `2c3e324da4c95177d6291d4c8730197c0d1822f8a9766814a4a44fa5ab797c9c`.
+
+`upstream-files.json` records every retained upstream file before the Rava patch.
+The original MIT license is retained in LICENSE. The patch implements Design 159
+HTTP/1 request framing policy; see PATCHES.md.

@@ -249,6 +249,67 @@ pub struct HttpPolicy {
     pub tls_trust: TlsTrust,
     pub credentials: Vec<Credential>,
     pub limits: HttpLimits,
+    pub transport: HttpTransport,
+}
+
+/// Transport bounds apply to every exchange, including streaming bodies.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HttpTransport {
+    pub decompress: bool,
+    pub encoded_response_bytes: u64,
+    pub connections: usize,
+    pub pool_origins: usize,
+    pub idle_connections: usize,
+    pub idle_seconds: u64,
+    pub proxy: Option<HttpProxy>,
+}
+impl Default for HttpTransport {
+    fn default() -> Self {
+        Self {
+            decompress: true,
+            encoded_response_bytes: 64 * 1024 * 1024,
+            connections: 64,
+            pool_origins: 16,
+            idle_connections: 4,
+            idle_seconds: 60,
+            proxy: None,
+        }
+    }
+}
+impl HttpTransport {
+    pub fn valid(&self) -> bool {
+        self.encoded_response_bytes > 0
+            && self.connections > 0
+            && self.pool_origins > 0
+            && self.idle_connections <= self.connections
+            && self.idle_seconds > 0
+            && self.connections <= tokio::sync::Semaphore::MAX_PERMITS
+            && self.pool_origins <= self.connections
+            && std::time::Instant::now()
+                .checked_add(std::time::Duration::from_secs(self.idle_seconds))
+                .is_some()
+            && self.proxy.as_ref().is_none_or(|p| {
+                p.origin.scheme == Scheme::Http
+                    && (!p.address_classes.is_empty() || !p.address_cidrs.is_empty())
+            })
+    }
+}
+/// Proxy authority selects only the intermediary. Target scope remains separate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HttpProxy {
+    pub origin: Origin,
+    pub address_classes: Vec<AddressClass>,
+    pub address_cidrs: Vec<Cidr>,
+    pub credential_env: Option<String>,
+}
+impl HttpProxy {
+    pub fn allows_address(&self, address: IpAddr) -> bool {
+        (self.address_classes.is_empty()
+            || classify(normalized(address))
+                .is_some_and(|class| self.address_classes.contains(&class)))
+            && (self.address_cidrs.is_empty()
+                || self.address_cidrs.iter().any(|cidr| cidr.contains(address)))
+    }
 }
 
 /// The live bounds of `local-v1` when a policy sets none.
@@ -276,6 +337,7 @@ impl HttpPolicy {
             tls_trust: TlsTrust::Public,
             credentials: vec![],
             limits: HttpLimits::default(),
+            transport: HttpTransport::default(),
         }
     }
 

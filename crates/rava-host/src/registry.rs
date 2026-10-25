@@ -102,6 +102,7 @@ impl Host {
         }
         self.environments.remove(&index);
         self.http.grants.remove(&index);
+        self.http_servers.remove(index);
         self.databases.grants.remove(&index);
         let e = &mut self.entries[index];
         e.reclaimed = true;
