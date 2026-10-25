@@ -426,6 +426,16 @@ pub(super) fn replacement_subject(
     span: Span,
 ) -> Diagnostic {
     let p = rendered!(Presentation::prepare(presentation, span, &[actual], &[]));
+    let mut e = Explanation::new(Reason::TypeConstraint);
+    e.fact(FactValue::ActualType(rendered!(p.ty(actual))), Some(span));
+    e.fact(FactValue::Operation("? otherwise".into()), Some(span));
+    e.fact(
+        FactValue::Requirement {
+            rule: "R026".into(),
+            detail: "A replacement needs an Outcome or an Option before `? otherwise`.".into(),
+        },
+        Some(span),
+    );
     let mut d = issue(
         "E_TYPE",
         "R026",
@@ -436,7 +446,7 @@ pub(super) fn replacement_subject(
         span,
     );
     d.notes.push("Write `? otherwise` after a value that can fail or be absent, such as a call that returns an Outcome; choose between other values with `when`.".into());
-    d
+    p.finish(d.explained(e))
 }
 
 /// A hole in a string literal whose binding has no text form.
@@ -446,7 +456,33 @@ pub(super) fn hole_type(
     actual: &Ty,
     span: Span,
 ) -> Diagnostic {
-    let p = rendered!(Presentation::prepare(presentation, span, &[actual], &[]));
+    let p = rendered!(Presentation::prepare(
+        presentation,
+        span,
+        &[actual],
+        &[name]
+    ));
+    let name = rendered!(p.name(name));
+    let mut e = Explanation::new(Reason::InterpolationType);
+    e.fact(
+        FactValue::Document {
+            format: "String".into(),
+            context: "interpolation".into(),
+        },
+        Some(span),
+    );
+    e.fact(FactValue::ActualType(rendered!(p.ty(actual))), Some(span));
+    e.fact(
+        FactValue::Alternatives {
+            namespace: "insertion type".into(),
+            owner: Some("String".into()),
+            names: ["String", "Text", "Int", "Nat", "Number", "Bool"]
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
+        },
+        Some(span),
+    );
     let mut d = issue(
         "E_TYPE",
         "R012",
@@ -457,5 +493,5 @@ pub(super) fn hole_type(
         span,
     );
     d.notes.push("A hole takes a String, a Text, an Int, a Nat, a Number or a Bool. Bind the part you want to show with `let` first, such as one field of a record.".into());
-    d
+    p.finish(d.explained(e))
 }

@@ -20,6 +20,40 @@ fn failure(text: &str, reason: Reason) -> (Arc<SourceSnapshot>, Diagnostic) {
     d.explanation.as_ref().unwrap().validate().unwrap();
     (source, d)
 }
+
+#[test]
+fn replacement_requires_a_fallible_or_optional_value_with_structured_evidence() {
+    let (_, d) = failure(
+        "def main() ret Int =\r\n  return (1)? otherwise 0\r\n",
+        Reason::TypeConstraint,
+    );
+    assert_eq!(d.code, "E_TYPE");
+    assert!(d.message.contains("`? otherwise`"));
+    let e = d.explanation.as_ref().unwrap();
+    assert!(e.facts.iter().any(|f| matches!(&f.value,
+        FactValue::ActualType(ty) if ty == "Int")));
+    assert!(e.facts.iter().any(|f| matches!(&f.value,
+        FactValue::Operation(name) if name == "? otherwise")));
+}
+
+#[test]
+fn string_hole_refusal_keeps_its_binding_type_and_supported_alternatives() {
+    let (source, d) = failure(
+        "def main() ret String =\r\n  let values be [1]\r\n  return \"é ${values}\"\r\n",
+        Reason::InterpolationType,
+    );
+    assert_eq!(d.code, "E_TYPE");
+    assert!(d.message.contains("${values}"));
+    let primary = d.labels.iter().find(|label| label.primary).unwrap();
+    assert_eq!(source.slice(primary.span).unwrap(), "values");
+    let e = d.explanation.as_ref().unwrap();
+    assert!(e.facts.iter().any(|f| matches!(&f.value,
+        FactValue::ActualType(ty) if ty == "List of Int")));
+    assert!(e.facts.iter().any(|f| matches!(&f.value,
+        FactValue::Alternatives { names, .. }
+        if names == &["String", "Text", "Int", "Nat", "Number", "Bool"])));
+}
+
 #[test]
 fn return_completion_and_unreachable_work_retain_destinations() {
     let (source, d) = failure(
