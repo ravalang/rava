@@ -442,8 +442,11 @@ class StandardLibraryTests(unittest.TestCase):
             self.assertFalse(list(work.glob('*.rava')))
             # With `settle`, each program is handed over once it has run, and none is kept.
             settled = []
+            def settle(binary, output):
+                self.assertFalse(binary.with_suffix('.rava').exists())
+                settled.append(binary)
             _, binaries = c.verify_operations(rows, Path('/installed/rava'), work, call, native=True,
-                                              settle=lambda binary, output: settled.append(binary))
+                                              settle=settle)
             self.assertEqual(binaries, [])
             self.assertEqual(len(settled), len(rows))
 

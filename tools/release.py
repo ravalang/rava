@@ -326,6 +326,24 @@ def verify_native_sdk(installed):
     return native_sdk
 
 
+def settle_standard_native(binary, expected, standard_root, relocated, call):
+    """Run one relocated program without its source or installed library, then retire it.
+
+    The caller has removed the program source. Restore the library even if execution fails;
+    a failed executable stays available to a caller retaining its qualification directory.
+    """
+    aside = standard_root.with_name(standard_root.name + ' moved aside')
+    if aside.exists() or relocated.exists():
+        raise ValueError('native settlement destination already exists')
+    standard_root.rename(aside)
+    try:
+        binary.rename(relocated)
+        call([relocated], expected=expected)
+    finally:
+        aside.rename(standard_root)
+    relocated.unlink()
+
+
 def qualify(bundle, out, env, native_flag):
     # TemporaryDirectory owns the entire experiment; no checkout file is used.
     with tempfile.TemporaryDirectory(prefix='rava clean installation ') as folder:
@@ -391,7 +409,6 @@ def qualify(bundle, out, env, native_flag):
             invoke(name + '-native-relocated', [relocated], expected)
             relocated.unlink()
         standard_source = work / 'standard-library.rava'
-        standard_source.write_text(STANDARD_SMOKE)
         standard_root = installed / 'share/rava/stdlib'
         standard_catalog = json.loads((standard_root / 'catalog.json').read_text())
         cases = load_operation_matrix(installed / 'share/rava/qualification/standard-string.json',
@@ -406,7 +423,20 @@ def qualify(bundle, out, env, native_flag):
                 if json.loads(result)['native_optimization'] != native_flag:
                     raise ValueError('standard build optimization identity mismatch')
             return result
-        _, standard_binaries = verify_operations(cases, compiler, work, standard_call, native=True)
+        settled_standard = 0
+        def settle_standard(binary, expected):
+            nonlocal settled_standard
+            index = settled_standard
+            settle_standard_native(binary, expected, standard_root,
+                                   temporary / f'relocated-standard-{index}',
+                                   lambda command, **kwargs: invoke(
+                                       f'standard-native-without-sources-{index}', command, **kwargs))
+            settled_standard += 1
+        _, standard_binaries = verify_operations(cases, compiler, work, standard_call, native=True,
+                                                 settle=settle_standard)
+        if standard_binaries or settled_standard != len(cases):
+            raise ValueError('standard native settlement incomplete')
+        standard_source.write_text(STANDARD_SMOKE)
         standard_check = json.loads(invoke('standard-check', [compiler, 'check', standard_source, '--json']))
         if not standard_check['success']:
             raise ValueError('installed standard-library check failed')
@@ -532,10 +562,8 @@ def qualify(bundle, out, env, native_flag):
         e02_protocol.write_bytes(frames(e02_lsp_messages(e02_work / 'e02-application')))
         e02_replies = read_frames(invoke('e02-lsp', [installed / 'bin/rava-lsp'], stdin=e02_protocol))
         e02_editor = check_e02_lsp_features(e02_replies, standard_root)
-        # Every native case runs again after both all source programs and the
-        # installed payload have gone. Successful initial builds alone are insufficient.
-        # E02's operation programs already ran without their sources and the payload
-        # as each was built.
+        # String and E02 operation programs already ran without their sources and the
+        # installed payload as each was built. Finish the retained application programs.
         standard_source.unlink()
         shutil.rmtree(package)
         # Remove every E02 source copy while preserving only its native outputs.
@@ -543,7 +571,7 @@ def qualify(bundle, out, env, native_flag):
             source.unlink()
         shutil.rmtree(installed / 'share/rava/qualification/e02')
         shutil.rmtree(standard_root)
-        for index, (binary, output) in enumerate(standard_binaries):
+        for index, (binary, output) in enumerate(standard_binaries, start=settled_standard):
             relocated = temporary / f'relocated-standard-{index}'
             binary.rename(relocated)
             invoke(f'standard-native-without-sources-{index}', [relocated], output)

@@ -347,6 +347,30 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'private standard intrinsic'):
                 r.check_standard_lsp_features(changed, operations)
 
+    def test_native_settlement_restores_library_and_retains_failed_executable(self):
+        for fail in (False, True):
+            with self.subTest(fail=fail), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                library = root / 'stdlib'; library.mkdir()
+                (library / 'module.rava').write_bytes(b'original library bytes')
+                binary = root / 'program'; binary.write_bytes(b'native program')
+                relocated = root / 'relocated'
+                def call(command, *, expected):
+                    self.assertFalse(library.exists())
+                    self.assertFalse(binary.exists())
+                    self.assertEqual(command, [relocated])
+                    self.assertEqual(relocated.read_bytes(), b'native program')
+                    self.assertEqual(expected, b'true\n')
+                    if fail:
+                        raise RuntimeError('execution failed')
+                if fail:
+                    with self.assertRaisesRegex(RuntimeError, 'execution failed'):
+                        r.settle_standard_native(binary, b'true\n', library, relocated, call)
+                else:
+                    r.settle_standard_native(binary, b'true\n', library, relocated, call)
+                self.assertEqual((library / 'module.rava').read_bytes(), b'original library bytes')
+                self.assertEqual(relocated.exists(), fail)
+
     def test_extracted_qualification_uses_shipped_cases_locks_and_restores_runtime(self):
         import check_stdlib as c
         with tempfile.TemporaryDirectory(prefix='rava release harness ') as directory:
@@ -444,7 +468,11 @@ class ReleaseTests(unittest.TestCase):
                     output = b''
                 elif len(command) > 1 and command[1] == 'build':
                     self.assertEqual(runtime.read_bytes(), runtime_bytes)
-                    Path(command[command.index('-o') + 1]).write_text('executable')
+                    output_path = Path(command[command.index('-o') + 1])
+                    if output_path.name.startswith('string-case-'):
+                        self.assertFalse([path for path in cwd.glob('string-case-*')
+                                          if path.suffix != '.rava'], 'previous native case still retained')
+                    output_path.write_text('executable')
                     output = b'{"native_optimization":"-O0"}'
                 elif label.startswith('standard-native-without-sources-'):
                     self.assertFalse(standard.exists())

@@ -71,6 +71,50 @@ class Exclusions(unittest.TestCase):
             self.assertIn('tools', gate.rust_literals(root, {'crates/b/src/lib.rs': 'h'}))
 
 
+    def test_module_path_attribute_does_not_restore_unrelated_test_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = 'crates/host/src/lib.rs'
+            test = 'crates/compiler/src/tests.rs'
+            git_repository(root, {
+                source: '#[path = "tests.rs"]\nmod tests;\n',
+                'crates/host/src/tests.rs': '#[test] fn works() {}\n',
+                test: '#[test] fn other() {}\n',
+            })
+            files = gate.tracked_files(root)
+            literals = gate.rust_literals(root, files)
+            self.assertNotIn('tests.rs', literals)
+            include = gate.narrow(files, literals, roots=gate.RUST_EXCLUDED, sources=True).include
+            before = gate.digest_files(files, include)
+            (root / test).write_text('#[test] fn corrected() {}\n')
+            self.assertEqual(before, gate.digest_files(gate.tracked_files(root), include))
+
+    def test_runtime_read_of_module_filename_still_invalidates_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = 'crates/host/src/lib.rs'
+            fixture = 'crates/host/src/tests.rs'
+            git_repository(root, {
+                source: '#[path = "tests.rs"]\nmod tests;\n'
+                        'fn read() { std::fs::read("tests.rs").unwrap(); }\n',
+                fixture: 'original fixture',
+            })
+            files = gate.tracked_files(root)
+            literals = gate.rust_literals(root, files)
+            self.assertIn('tests.rs', literals)
+            include = gate.narrow(files, literals, roots=gate.RUST_EXCLUDED, sources=True).include
+            before = gate.digest_files(files, include)
+            (root / fixture).write_text('changed fixture')
+            self.assertNotEqual(before, gate.digest_files(gate.tracked_files(root), include))
+
+    def test_nonstandalone_path_syntax_keeps_the_conservative_guard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = 'crates/host/src/lib.rs'
+            git_repository(root, {source: '#[path = "tests.rs"] mod tests;\n'})
+            self.assertIn('tests.rs', gate.rust_literals(root, {source: 'h'}))
+
+
 class Closure(unittest.TestCase):
     def test_imports_and_launched_scripts_form_the_closure(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -110,6 +154,28 @@ class Keys(unittest.TestCase):
             second = gate.key_environment({**base, 'CARGO_BUILD_JOBS': '6', 'TMPDIR': second_tmp})
         self.assertEqual(first, second)
         self.assertNotEqual(first['SDKROOT'], gate.key_environment({**base, 'SDKROOT': '/other'})['SDKROOT'])
+
+    def test_library_product_keys_ignore_unrelated_rust_and_bind_helpers(self):
+        scripts = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            names = ('check_stdlib.py', 'check_e02.py', 'benchmark.py',
+                     'owned_process.py', 'native_cases.py', 'process_measurement.py')
+            sources = {'tools/' + name: (scripts/name).read_text() for name in names}
+            sources['crates/example/tests/unrelated.rs'] = 'fn unaffected() {}\n'
+            git_repository(root, sources)
+            instance = gate.Gate(root, gate.Store(root/'store'), False, {})
+            for script in ('check_stdlib.py', 'check_e02.py'):
+                stage = gate.Stage(script, ['python', 'tools/'+script], 'keyed', 'product', script='tools/'+script)
+                files = gate.tracked_files(root)
+                closure = gate.python_closure(root, root/'tools'/script, files)
+                self.assertNotIn('cargo', gate.python_literals(root/name for name in closure))
+                first = instance.stage_key(stage, files, {}, {'rava':'original'})[0]
+                changed = {**files, 'crates/example/tests/unrelated.rs':'changed'}
+                self.assertEqual(first, instance.stage_key(stage, changed, {}, {'rava':'original'})[0])
+                self.assertNotEqual(first, instance.stage_key(stage, files, {}, {'rava':'changed'})[0])
+                helper = {**files, 'tools/owned_process.py':'changed'}
+                self.assertNotEqual(first, instance.stage_key(stage, helper, {}, {'rava':'original'})[0])
 
     def test_test_threads_change_only_rust_keys(self):
         with tempfile.TemporaryDirectory() as directory:

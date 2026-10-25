@@ -1,4 +1,5 @@
 """Observable measurement and retained-failure contracts."""
+import errno
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import benchmark as b
+import process_measurement as measurement
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -88,6 +90,44 @@ class BenchmarkTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 b.run_process([sys.executable, '-c', 'pass'], root, b.clean_env(), root/'logs')
             self.assertEqual((root/'logs/process.json').read_bytes(), original)
+
+    def test_log_io_failures_settle_the_process_and_refuse_success(self):
+        original_open = Path.open
+        for phase in ('open', 'write', 'flush'):
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                class FailingLog:
+                    def __init__(self, stream): self.stream = stream
+                    def __enter__(self): return self
+                    def __exit__(self, *args): self.stream.close()
+                    def write(self, data):
+                        if phase == 'write': raise OSError(errno.ENOSPC, 'No space left on device')
+                        return self.stream.write(data)
+                    def flush(self):
+                        if phase == 'flush': raise OSError(errno.ENOSPC, 'No space left on device')
+                        self.stream.flush()
+                def opening(path, *args, **kwargs):
+                    if path.name == 'stdout.log':
+                        if phase == 'open': raise OSError(errno.ENOSPC, 'No space left on device')
+                        return FailingLog(original_open(path, *args, **kwargs))
+                    return original_open(path, *args, **kwargs)
+                command = [sys.executable, '-c',
+                           'import time; print("retained output", flush=True); time.sleep(30)']
+                with patch.object(Path, 'open', opening), self.assertRaises(b.ProcessFailure) as caught:
+                    b.run_process(command, root, b.clean_env(), root/'logs', timeout=5)
+                self.assertIn('process log I/O failed', caught.exception.record['error'])
+                self.assertNotEqual(caught.exception.record['exit_code'], 0)
+                self.assertEqual(json.loads((root/'logs/process.json').read_text())['status'], 'failed')
+
+    def test_result_retention_failure_refuses_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(measurement, 'save', side_effect=OSError(errno.ENOSPC, 'No space left on device')), \
+                    self.assertRaises(b.ProcessFailure) as caught:
+                b.run_process([sys.executable, '-c', 'pass'], root, b.clean_env(), root/'logs')
+            self.assertEqual(caught.exception.record['status'], 'failed')
+            self.assertIn('No space left', caught.exception.record['retention_error'])
+            self.assertFalse((root/'logs/process.json').exists())
 
     def test_manifest_detects_changed_or_missing_inputs(self):
         with tempfile.TemporaryDirectory() as directory:

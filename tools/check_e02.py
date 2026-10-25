@@ -16,7 +16,7 @@ if sys.version_info < (3, 11):
     raise SystemExit('Rava verification and release tools require Python 3.11 or newer')
 import tomllib
 from check_stdlib import canonical, digest, fields, parse_json, read_input, unique
-from benchmark import ProcessFailure, run_process
+from process_measurement import ProcessFailure, run_process
 
 ROOT = Path(__file__).resolve().parent.parent
 SCOPE = ['E02-16', 'E02-17', 'E02-20-command-composition']

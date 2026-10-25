@@ -109,6 +109,8 @@ def named_path(literal, root_prefix):
 
 BARE_ROOTS = {'tools', 'editors', 'docs'}
 PATH_CONTEXT = re.compile(r'CARGO_MANIFEST_DIR|\broot\b|workspace|\.\./|Path::new|PathBuf::from')
+# A standalone module path is a compiler input, already covered by the executable hash.
+COMPILED_PATH = re.compile(r'\s*#\[\s*path\s*=\s*"(?:[^"\\]|\\.)*"\s*\]\s*')
 
 
 def rust_literals(root, files):
@@ -118,6 +120,8 @@ def rust_literals(root, files):
     for name in files:
         if name.endswith('.rs') and name.startswith(('crates/', 'xtask/')):
             for line in (root / name).read_text(errors='replace').splitlines():
+                if COMPILED_PATH.fullmatch(line):
+                    continue
                 for match in RUST_LITERAL.finditer(line):
                     if match[1] not in BARE_ROOTS or PATH_CONTEXT.search(line):
                         literals.add(match[1])

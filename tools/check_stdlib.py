@@ -16,7 +16,7 @@ import signal
 if sys.version_info < (3, 11):
     raise SystemExit("Rava verification and release tools require Python 3.11 or newer")
 import tomllib
-from m06_campaign import ProcessScope, execute_process
+from owned_process import ProcessScope, execute_process
 
 ROOT = Path(__file__).resolve().parent.parent
 SMOKE = ('import Rava.String as Strings\n\n'
@@ -584,11 +584,12 @@ def verify_operations(rows, compiler, work, call, *, native, settle=None):
             executable = work / f'string-case-{index}'
             call([compiler, 'build', source, '-o', executable, '--json'])
             call([executable], expected=expected)
+        source.unlink()
+        if native:
             if settle is None:
                 binaries.append((executable, expected))
             else:
                 settle(executable, expected)
-        source.unlink()
     return rows, binaries
 
 
