@@ -1316,7 +1316,7 @@ fn decisions_refuse_aggregate_image_requests_before_provider_traffic() {
     ] {
         let result = host.decide(
             provider,
-            &[question.clone()],
+            std::slice::from_ref(&question),
             &[DecisionEvidence::Picture(image.clone())],
             limits,
             Default::default(),
