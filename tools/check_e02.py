@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SCOPE = ['E02-16', 'E02-17', 'E02-20-command-composition']
 SOURCE_PATHS = ('rava.toml', 'app.rava', 'configuration.rava', 'checks.rava', 'cases.json')
 STANDARD = ('Rava.Arguments', 'Rava.Codec', 'Rava.Failure', 'Rava.Json', 'Rava.String')
+# Json's exact integer accessor uses Mathematics; the manifest still admits STANDARD.
+STANDARD_CLOSURE = STANDARD + ('Rava.Mathematics',)
 # Installed after E02; the E02 application still selects exactly STANDARD.
 LATER = ('Rava.Binary', 'Rava.Bytes', 'Rava.Console', 'Rava.Csv', 'Rava.Database', 'Rava.Decisions',
          'Rava.Environment', 'Rava.Files',
@@ -51,6 +53,25 @@ OPERATIONS = {
                     # The readable list form.
                     'render strings'),
 }
+# Dependency documentation retains its declared check-only example mode.
+DEPENDENCY_OPERATIONS = {
+    'Rava.Mathematics': ('natural difference', 'absolute integer', 'integer sign',
+                        'absolute number', 'number sign', 'whole number', 'round to multiple',
+                        'natural sum', 'natural product', 'divide integers',
+                        'greatest common divisor', 'least common multiple', 'integer power',
+                        'integer square root', 'denominator', 'numerator', 'number power',
+                        'round to integer', 'approximate subtract', 'approximate multiply',
+                        'approximate divide', 'approximate negate', 'approximate absolute',
+                        'approximate compare', 'exact number', 'approximate square root',
+                        'approximate cube root', 'approximate exponential',
+                        'approximate natural logarithm', 'approximate binary logarithm',
+                        'approximate decimal logarithm', 'approximate power', 'approximate sine',
+                        'approximate cosine', 'approximate tangent', 'approximate arc sine',
+                        'approximate arc cosine', 'approximate arc tangent',
+                        'approximate arc tangent of ratio', 'approximate hypotenuse',
+                        'approximate pi', 'approximate euler number'),
+}
+
 APPLICATION = ('success', 'invalid-argument-encoding', 'malformed-json', 'missing-field',
                'unknown-field', 'wrong-kind-field', 'domain-validation', 'argument-count')
 SECTIONS = ('meaning', 'origin', 'absence', 'failure', 'faults', 'authority', 'lifecycle',
@@ -182,7 +203,9 @@ def check_metadata(document, *, bundle_digest, sources, standard_sources, local)
         if domain.startswith('Rava.'):
             require(module.get('bundle_digest') == bundle_digest, 'metadata bundle differs')
     require(seen == set(expected_sources), 'metadata source inventory incomplete')
-    expected_operations = {(module, name) for module, names in OPERATIONS.items() for name in names}
+    tested_operations = {(module, name) for module, names in OPERATIONS.items() for name in names}
+    expected_operations = tested_operations | {
+        (module, name) for module, names in DEPENDENCY_OPERATIONS.items() for name in names}
     operations = {}
     for row in document['operations']:
         key = operation_key(row['symbol']['key'])
@@ -203,7 +226,8 @@ def check_metadata(document, *, bundle_digest, sources, standard_sources, local)
         key = operation_key(row['owner']['key'])
         if key not in operations:
             continue
-        require(key not in examples and row['mode'] == 'test' and row['segments'] and
+        expected_mode = 'test' if key in tested_operations else 'check'
+        require(key not in examples and row['mode'] == expected_mode and row['segments'] and
                 row['owner']['snapshot'] == document['snapshot'] and
                 row['content_digest'] == digest(row['text'].encode()),
                 'operation executable example incomplete or disconnected')
@@ -213,7 +237,7 @@ def check_metadata(document, *, bundle_digest, sources, standard_sources, local)
     require(set(examples) == expected_operations, 'public executable example inventory incomplete')
     require(isinstance(document['tests'], list) if local else document['tests'] is None,
             'metadata view differs')
-    return examples
+    return {key: row for key, row in examples.items() if key in tested_operations}
 
 
 def check_segments(example, domain, retained):
@@ -337,8 +361,8 @@ def verify(compiler, runtime, standard_root, fixture_root, work, call, *, identi
         data = read_input(standard_root, row['path'])
         require(row['sha256'] == digest(data) and row['bytes'] == len(data), 'standard source differs')
         standard_sources[row['domain']] = data
-    # The application's metadata covers only the standard modules it selects.
-    selected_sources = {domain: standard_sources[domain] for domain in STANDARD}
+    # Checked metadata and locks retain selected modules and their dependencies.
+    selected_sources = {domain: standard_sources[domain] for domain in STANDARD_CLOSURE}
     package = work / 'e02-application'
     package.mkdir()
     for path, data in sources.items():
@@ -385,8 +409,8 @@ def verify(compiler, runtime, standard_root, fixture_root, work, call, *, identi
     require(lock['lock_version'] == 2 and lock['standard']['selected'] == list(STANDARD) and
             lock['standard']['bundle_digest'] == identity['bundle_digest'] and
             lock['standard']['bridge_digest'] == identity['bridge_digest'] and
-            set(lock['modules']) == set(STANDARD) | set(case['modules']), 'application lock identity differs')
-    for domain in STANDARD:
+            set(lock['modules']) == set(STANDARD_CLOSURE) | set(case['modules']), 'application lock identity differs')
+    for domain in STANDARD_CLOSURE:
         require(lock['modules'][domain]['origin'] == 'standard' and
                 lock['modules'][domain]['source_hash'] == digest(standard_sources[domain]),
                 'locked standard source differs')

@@ -8,6 +8,7 @@ const ALL: &[&str] = &[
     "Rava.Codec",
     "Rava.Failure",
     "Rava.Json",
+    "Rava.Mathematics",
     "Rava.String",
 ];
 #[test]

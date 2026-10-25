@@ -27,7 +27,7 @@ class E02Tests(unittest.TestCase):
         self.bundle = 'a' * 64
         self.bridge = 'b' * 64
         self.standard = {domain: (c.ROOT / 'stdlib' / (domain.replace('.', '/') + '.rava')).read_bytes()
-                         for domain in c.STANDARD}
+                         for domain in c.STANDARD_CLOSURE}
         self.metadata = self.metadata_fixture()
 
     def tearDown(self):
@@ -56,7 +56,7 @@ class E02Tests(unittest.TestCase):
             key = c.digest(c.canonical({'module': module, 'path': path}))
             document['sources'].append({'key': key, 'module': module, 'path': path,
                                        'digest': c.digest(source), 'byte_length': len(source)})
-            if domain not in c.OPERATIONS:
+            if domain not in c.OPERATIONS and domain not in c.DEPENDENCY_OPERATIONS:
                 continue
             # Map each real public declaration's nearest documentation example,
             # retaining byte ranges exactly as the parser's transport does.
@@ -65,6 +65,7 @@ class E02Tests(unittest.TestCase):
             for line in lines:
                 if line.startswith(b'## @example '):
                     example = line.split()[2].decode()
+                    example_mode = line.split()[3].decode()
                     block, segments = [], []
                 elif line.startswith(b'## ```rava'):
                     block, segments = [], []
@@ -83,7 +84,7 @@ class E02Tests(unittest.TestCase):
                         'sections': {section: {'state': 'documented', 'text': 'text'} for section in c.SECTIONS},
                         'signature': {'effects': []}})
                     text = b''.join(block).decode()
-                    document['examples'].append({'owner': symbol, 'id': example, 'mode': 'test',
+                    document['examples'].append({'owner': symbol, 'id': example, 'mode': example_mode,
                         'text': text, 'content_digest': c.digest(text.encode()), 'segments': segments})
                     example = None
                 offset += len(line)
@@ -131,9 +132,28 @@ class E02Tests(unittest.TestCase):
         self.assertEqual(len(self.case['application']), 8)
         self.assertEqual({row['assertion'] for row in self.case['tests']}, {'bool', 'rule', 'assessment'})
         self.assertEqual({domain: len(names) for domain, names in c.OPERATIONS.items()},
-                         {'Rava.Arguments': 4, 'Rava.Codec': 15, 'Rava.Json': 7, 'Rava.String': 46})
+                         {'Rava.Arguments': 4, 'Rava.Codec': 15, 'Rava.Json': 7,
+                          'Rava.String': 46})
+        self.assertEqual({domain: len(names) for domain, names in c.DEPENDENCY_OPERATIONS.items()},
+                         {'Rava.Mathematics': 42})
         self.assertEqual(len(self.check_metadata(self.metadata)), OPERATION_COUNT)
         self.assertIn(b'\xff', [bytes.fromhex(arg) for row in self.case['application'] for arg in row['arguments_hex']])
+
+    def test_dependency_sources_operations_and_example_modes_are_bound(self):
+        for part, owner in (('sources', lambda row: row['module']),
+                            ('operations', lambda row: row['symbol']['key']['module']),
+                            ('examples', lambda row: row['owner']['key']['module'])):
+            document = copy.deepcopy(self.metadata)
+            row = next(row for row in document[part] if owner(row)['domain'] == 'Rava.Mathematics')
+            document[part].remove(row)
+            with self.subTest(part=part), self.assertRaises(ValueError):
+                self.check_metadata(document)
+        document = copy.deepcopy(self.metadata)
+        example = next(row for row in document['examples']
+                       if row['owner']['key']['module']['domain'] == 'Rava.Mathematics')
+        example['mode'] = 'test'
+        with self.assertRaisesRegex(ValueError, 'example incomplete or disconnected'):
+            self.check_metadata(document)
 
     def test_case_manifest_rejects_missing_duplicate_and_reordered_inputs(self):
         for change in (lambda v: v['application'].pop(),

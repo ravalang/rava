@@ -122,7 +122,7 @@ fn every_codec_and_json_operation_example_executes_from_the_installed_payload() 
             }
         }
     }
-    assert_eq!(examples.len(), 21);
+    assert_eq!(examples.len(), 22);
     for (name, source) in examples {
         fixture.execute(&format!("example-{name}"), &source);
     }

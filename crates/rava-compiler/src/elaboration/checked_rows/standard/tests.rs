@@ -14,6 +14,7 @@ const ALL: &[&str] = &[
     "Rava.Codec",
     "Rava.Failure",
     "Rava.Json",
+    "Rava.Mathematics",
     "Rava.String",
 ];
 fn checked<'a>(plan: &'a StandardPlan<'a, 'a>) -> CheckedRowSummary<'a> {

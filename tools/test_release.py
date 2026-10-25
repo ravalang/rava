@@ -209,7 +209,7 @@ class ReleaseTests(unittest.TestCase):
              '(Rava.Codec.FieldIssue, Rava.Codec.CodecContext))',
              'from: DataNode'),
             (18, 'Rava.Json', ('json tree', 'make json', 'node at', 'string at', 'number at',
-                               'boolean at'),
+                               'integer at', 'boolean at'),
              'Rava.Json.json tree\n(from: Json)\n→ DataTree\n\nDocumentation',
              'Jsons.json tree\n(from: Json)\n→ DataTree', 'from: Json'),
         )
@@ -230,7 +230,7 @@ class ReleaseTests(unittest.TestCase):
         responses = self.literal_e02_editor_results(standard)
         result = r.check_e02_lsp_features(responses, standard)
         self.assertEqual(result['status'], 'passed')
-        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 6])
+        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 7])
         signatures = {row['id']: row['result'] for row in responses if row['id'] in (13, 17, 21)}
         self.assertEqual([row['signature'] for row in result['modules']],
                          [signatures[identifier]['signatures'][0] for identifier in (13, 17, 21)])
@@ -308,7 +308,7 @@ class ReleaseTests(unittest.TestCase):
         standard = Path('/tmp/installed stdlib')
         responses = self.e02_editor_results(standard)
         result = r.check_e02_lsp_features(responses, standard)
-        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 6])
+        self.assertEqual([row['completion_operations'] for row in result['modules']], [4, 15, 7])
         self.assertTrue(result['failure_definition'])
         mutations = [lambda rows: rows.pop(),
                      lambda rows: rows[2]['result']['items'].pop(),
