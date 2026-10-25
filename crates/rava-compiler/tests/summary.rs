@@ -63,16 +63,46 @@ fn omitted_controls_and_explicit_overrides_compile_with_the_same_result_contract
 
 #[test]
 fn summary_controls_are_typed_and_cannot_hide_the_network_effect() {
-    for controls in [", style: true", ", length: 120", ", focus: text\"Owners\""] {
+    for (controls, label, ty) in [
+        (", style: true", "style", "SummaryStyle"),
+        (", length: 120", "length", "SummaryLength"),
+        (", focus: text\"Owners\"", "focus", "String"),
+    ] {
         let source = SOURCE.replace(
             "from: text\"Notes\", using: provider)",
             &format!("from: text\"Notes\", using: provider{controls})"),
         );
         let errors = compile(&source).unwrap_err();
         assert!(errors.iter().any(|d| d.code == "E_TYPE"), "{errors:?}");
+        assert!(
+            errors
+                .iter()
+                .any(|d| d.message.contains(&format!("`{label}:`")) && d.message.contains(ty)),
+            "{errors:?}"
+        );
     }
     let errors = compile(&SOURCE.replace("requires [Network]", "")).unwrap_err();
     assert!(errors.iter().any(|d| d.code == "E_EFFECT"), "{errors:?}");
+    assert!(
+        errors.iter().any(|d| d.message.contains("Network")),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn summary_missing_arguments_do_not_require_defaulted_controls() {
+    let errors =
+        compile(&SOURCE.replace("from: text\"Notes\", using: provider", "using: provider"))
+            .unwrap_err();
+    let error = errors.iter().find(|d| d.code == "E_LABEL").unwrap();
+    assert_eq!(error.message.as_ref(), "This call still needs `from:`.");
+    let proposals = &error.explanation.as_ref().unwrap().proposals;
+    assert!(proposals.iter().any(|p| p.preview.contains("from:")));
+    assert!(!proposals.iter().any(|p| {
+        ["style:", "length:", "focus:"]
+            .iter()
+            .any(|label| p.preview.contains(label))
+    }));
 }
 
 #[test]

@@ -21,6 +21,7 @@ pub(super) enum Lexical {
     NativeLiteral,
     UnterminatedPhrase,
     InvalidPhrase,
+    LiteralSeparation,
     Character,
     HeaderContinuation,
     HeaderEquals,
@@ -33,6 +34,12 @@ pub(super) fn lexical(
 ) -> Diagnostic {
     use Lexical::*;
     let (reason, message, expected, advice): (_, _, &[&str], _) = match problem {
+        LiteralSeparation => (
+            Reason::SourceString,
+            "The `literal` prefix belongs directly before the opening quote.",
+            &["literal\"...\"", "literal\"\"\""],
+            "Remove the space after `literal`: write `literal\"Hello, ${name}\"` to keep `${name}` as text. The same rule applies to multi-line literals.",
+        ),
         UnterminatedString => (
             Reason::SourceString,
             "This String literal needs its closing quote.",
@@ -73,7 +80,7 @@ pub(super) fn lexical(
             Reason::SourceString,
             "`${` starts a hole, which holds one binding name and closes with `}`.",
             &["${name}", "$$"],
-            "Write the name of a binding, as in `\"Hello, ${name}.\"`, or `$$` for a dollar sign. Bind a field or a call with `let` first.",
+            "Write a binding name, as in `\"Hello, ${name}.\"`. Bind a field or a call with `let` first. Use `$$` for a dollar sign, or `literal\"...\"` to keep the whole String uninterpolated.",
         ),
         StringLineBreak => (
             Reason::SourceString,
@@ -304,9 +311,7 @@ impl Parser {
             evidence: vec![0],
             validation: Some((ValidationScope::Constraint, ValidationResult::Incomplete)),
         });
-        let mut diagnostic = Diagnostic::at("E_PARSE", "R013", headline, at);
-        diagnostic.notes.push(help.into());
-        diagnostic.explained(explanation)
+        Diagnostic::at("E_PARSE", "R013", headline, at).explained(explanation)
     }
 
     pub(super) fn expected(&self, kind: Kind) -> Diagnostic {
@@ -955,7 +960,7 @@ impl Parser {
                 "Check the words and delimiters required by this construct.",
             ),
             Grammar::ConstantDefault => (
-                "A default must be a literal, `absent`, `[]` or a variant case without a payload.",
+                "A default must be a String, Text, Int, Number, Bool or Unit literal, `absent`, `[]` or a variant case without a payload.",
                 &["a constant default value"],
                 "Write the value in the signature; supply computed values explicitly at the call.",
             ),

@@ -1009,6 +1009,17 @@ fn lex_mode(source: &SourceSnapshot, editor: bool) -> Result<Vec<Token>, Diagnos
                     i += 1;
                 }
                 let word = &text[start..i];
+                if word == "literal" && bytes.get(i) == Some(&b' ') {
+                    let quote = i + bytes[i..].iter().take_while(|b| **b == b' ').count();
+                    if bytes.get(quote) == Some(&b'"') {
+                        return Err(error(
+                            source,
+                            i,
+                            quote,
+                            diagnostics::Lexical::LiteralSeparation,
+                        ));
+                    }
+                }
                 if word == "literal" && bytes.get(i) == Some(&b'"') {
                     let (value, end, _) = if text[i..].starts_with("\"\"\"") {
                         multiline_literal(source, i, false)?
@@ -2375,6 +2386,18 @@ impl Parser {
             return Err(self.limit("expression tree levels", MAX_DEPTH - 1, left.depth));
         }
         Ok(left)
+    }
+
+    fn recover(&mut self, diagnostic: Diagnostic) -> Result<(), Diagnostic> {
+        if self.recovered.len() >= MAX_DIAGNOSTICS {
+            return Err(self.limit(
+                "retained syntax diagnostics",
+                MAX_DIAGNOSTICS,
+                self.recovered.len() + 1,
+            ));
+        }
+        self.recovered.push(diagnostic);
+        Ok(())
     }
 
     fn missing(&mut self, role: &str, related_tokens: Vec<Token>) -> Result<Expr, Diagnostic> {

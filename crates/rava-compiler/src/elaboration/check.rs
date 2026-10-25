@@ -877,7 +877,7 @@ impl<'a> Checker<'a> {
                 &mut ctx,
                 diagnostics::Expectation {
                     ty,
-                    reason: diagnostics::ExpectationReason::Argument {
+                    reason: diagnostics::ExpectationReason::Default {
                         function: function.name.clone(),
                         label: label.clone(),
                     },
@@ -1148,7 +1148,7 @@ impl<'a> Checker<'a> {
                     ctx,
                     diagnostics::Expectation {
                         ty: ty.clone(),
-                        reason: diagnostics::ExpectationReason::Argument {
+                        reason: diagnostics::ExpectationReason::Default {
                             function: sig.origins.name.clone(),
                             label: label.clone(),
                         },

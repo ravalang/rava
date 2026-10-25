@@ -53,6 +53,14 @@ fn unused_field_declarations_are_checked_at_the_field_token() {
             .add("bad-members.rava", text.as_bytes(), SourceLimit::default())
             .unwrap();
         let errors = rava_compiler::compile(&source).unwrap_err();
+        for diagnostic in &errors {
+            diagnostic.explanation.as_ref().unwrap().validate().unwrap();
+            let json = rava_diagnostics::machine::diagnostic_json(
+                &rava_diagnostics::Sources::new([source.as_ref()]),
+                diagnostic,
+            );
+            assert_eq!(json["severity"], "error");
+        }
         assert!(
             errors.iter().any(|d| d.code == "E_TYPE"
                 && d.labels

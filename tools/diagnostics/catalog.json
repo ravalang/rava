@@ -126,7 +126,8 @@
       ],
       "fixtures": [
         "crates/rava-syntax/tests/diagnostic_evidence.rs::lexical_families_retain_alternatives_and_original_ranges",
-        "crates/rava-syntax/tests/multiline_literals.rs::refusals_name_the_line"
+        "crates/rava-syntax/tests/multiline_literals.rs::refusals_name_the_line",
+        "crates/rava-compiler/tests/source_diagnostics.rs::separated_literal_prefix_points_to_the_space_before_decoding_holes"
       ]
     },
     "SourceEscape": {
@@ -441,7 +442,9 @@
         "crates/rava-compiler/tests/concept_diagnostics.rs::missing_required_words_anchor_before_the_following_token",
         "crates/rava-syntax/tests/missing_words.rs",
         "crates/rava-syntax/tests/records.rs::missing_and_has_an_exact_insertion_in_original_crlf_source",
-        "crates/rava-syntax/tests/records.rs::first_field_join_has_a_removal_that_preserves_indentation"
+        "crates/rava-syntax/tests/records.rs::first_field_join_has_a_removal_that_preserves_indentation",
+        "crates/rava-compiler/tests/source_diagnostics.rs::record_join_repair_is_rendered_once_and_keeps_its_edit",
+        "crates/rava-compiler/tests/source_diagnostics.rs::invalid_defaults_are_opaque_even_when_recursive_or_unbound"
       ]
     },
     "MissingExpression": {
@@ -916,6 +919,7 @@
         "crates/rava-compiler/src/elaboration/concepts.rs::problem",
         "crates/rava-compiler/src/elaboration/concepts.rs::resolve_selection",
         "crates/rava-compiler/src/elaboration/control_diagnostics.rs::replacement_subject",
+        "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::field_selector",
         "crates/rava-compiler/src/elaboration/type_diagnostics.rs::constraint"
       ],
       "codes": [
@@ -946,7 +950,8 @@
         "crates/rava-compiler/tests/concept_diagnostics.rs::duplicate_associations_keep_both_sites_and_explain_one_selection_per_type",
         "crates/rava-compiler/tests/concept_diagnostics.rs::key_parameter_mismatch_shows_the_actual_signature_and_expected_owner",
         "crates/rava-compiler/tests/concept_diagnostics.rs::generic_key_failures_identify_the_failed_correspondence",
-        "crates/rava-compiler/tests/control_type_diagnostics.rs::replacement_requires_a_fallible_or_optional_value_with_structured_evidence"
+        "crates/rava-compiler/tests/control_type_diagnostics.rs::replacement_requires_a_fallible_or_optional_value_with_structured_evidence",
+        "crates/rava-compiler/tests/members_fields.rs::unused_field_declarations_are_checked_at_the_field_token"
       ]
     },
     "ArithmeticOperands": {
@@ -979,7 +984,8 @@
         "plain editor message and related locations"
       ],
       "fixtures": [
-        "crates/rava-compiler/tests/control_type_diagnostics.rs::inference_and_constraints_offer_only_applicable_guidance"
+        "crates/rava-compiler/tests/control_type_diagnostics.rs::inference_and_constraints_offer_only_applicable_guidance",
+        "crates/rava-compiler/tests/control_type_diagnostics.rs::joining_errors_name_text_types_while_multiplication_stays_numeric"
       ]
     },
     "MissingReturn": {
@@ -1516,7 +1522,9 @@
         "crates/rava-compiler/src/elaboration/types.rs::failed_nested_constraints_restore_bindings_and_keep_the_failure_evidence",
         "crates/rava-compiler/tests/contextual_diagnostics.rs::type_differences_retain_return_and_label_type_origins",
         "crates/rava-compiler/tests/control_type_diagnostics.rs::annotation_field_and_branch_expectations_keep_their_origins",
-        "tools/verify_http.py::verify"
+        "tools/verify_http.py::verify",
+        "crates/rava-compiler/tests/control_type_diagnostics.rs::invalid_default_type_names_the_default_and_its_parameter",
+        "crates/rava-compiler/tests/control_type_diagnostics.rs::mixed_text_joins_offer_interpolation_without_implicit_conversion"
       ]
     },
     "TypeArity": {
@@ -1959,7 +1967,6 @@
         "Requirement"
       ],
       "producers": [
-        "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::field_selector",
         "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::selector"
       ],
       "codes": [
@@ -5835,7 +5842,8 @@
         "plain editor message and related locations"
       ],
       "fixtures": [
-        "crates/rava-compiler/tests/pattern_explanations.rs::standalone_import_explains_the_missing_package_context"
+        "crates/rava-compiler/tests/pattern_explanations.rs::standalone_import_explains_the_missing_package_context",
+        "crates/rava-compiler/tests/pattern_explanations.rs::bundled_import_without_dots_has_complete_machine_evidence"
       ]
     },
     "InitializationCycle": {
@@ -7566,7 +7574,7 @@
     {
       "producer": "crates/rava-compiler/src/elaboration/diagnostics.rs::type_mismatch",
       "constructors": 1,
-      "sha256": "296f36d4514a87f13966346d0220ae4960c08c2c4c8f3bb48a1b8d67eed32aba"
+      "sha256": "80e3213f9e19a7ff948d68f5810a14ac94c43a19d3f5d7064bf918062046ce26"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/diagnostics.rs::no_subject",
@@ -7586,7 +7594,7 @@
     {
       "producer": "crates/rava-compiler/src/elaboration/diagnostics.rs::hole_diagnostics",
       "constructors": 1,
-      "sha256": "3e202fd19d9595e7537ca21753cf582cace7b5dec83d1c9d70ecb739bfb769a3"
+      "sha256": "f4240d2c7defa381bff125157ba1531e05537612fb8b0452d63ac40c75a9ddb5"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/document_diagnostics.rs::check_json_pointer",
@@ -7666,7 +7674,7 @@
     {
       "producer": "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::field_selector",
       "constructors": 1,
-      "sha256": "aa6147db37d19b9c1c69e1ccecd18658262e117a834e03daac374d478971fdf4"
+      "sha256": "8123da96e034dd7d6944c2ff22047e5ff1954652b227fb09d5e3f3a9bebb7f00"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/narrative_diagnostics.rs::sentence_name",
@@ -7801,7 +7809,7 @@
     {
       "producer": "crates/rava-compiler/src/elaboration/type_diagnostics.rs::constraint",
       "constructors": 1,
-      "sha256": "c9378c3762751f0177f819c10880b4db1a2e3342448700987480b9c4378be115"
+      "sha256": "5e0a98788ae1269368ece08976a01a54eb83925c121d45af27102d84618320e5"
     },
     {
       "producer": "crates/rava-compiler/src/elaboration/type_diagnostics.rs::function_signature",
@@ -7991,7 +7999,7 @@
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::lexical",
       "constructors": 1,
-      "sha256": "d68ee7da9402fa79f487bf6126eee495027f07343bbef903ed015a9cad9ad1f0"
+      "sha256": "b8fe845c360da2e15a3863f7b7e0d3e240779fd1664ef1a17ef3501677d34e88"
     },
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::limit",
@@ -8001,7 +8009,7 @@
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::record_field_join",
       "constructors": 1,
-      "sha256": "7770fdc083d2356fc3fae51e8da25b24ecd46f63305d17a194a7ca9b1953e459"
+      "sha256": "f10d8149c79e37bf387edd4c5d13d24e261bd41fd8102ae0fe582b53510a6657"
     },
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::expected",
@@ -8011,7 +8019,7 @@
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::grammar_at",
       "constructors": 1,
-      "sha256": "5f1abea215fef4f9f553749cc1637538907819818174a9055a18f7a58822b329"
+      "sha256": "28c5a23dcdc81fcf8e667a873681e5936e8e229cb15214cc6b13e86b3945e34d"
     },
     {
       "producer": "crates/rava-syntax/src/diagnostics.rs::delimiter",
@@ -17835,7 +17843,7 @@
         "crates/rava-compiler/src/elaboration/normalize/prelude.rs": "93ff458655fec6b011b46d65fdc92050f40e792ab722e1af737b66356323f2d2",
         "crates/rava-compiler/src/elaboration/resources.rs": "af125682659e20b1ca44242bc872e12571a22a9b6b6cfd6f640d8f2fa4923bba",
         "crates/rava-compiler/src/elaboration/tree.rs": "4003b85a30b3f071d6ae72c95232ef05d1ec3d4f61879a571f91a1c0f52e8ffc",
-        "crates/rava-compiler/src/elaboration/types.rs": "1cf58d5a2ac284d6b9009dcba032a1d4eee1ba959514b54c041c5069675a5f4f",
+        "crates/rava-compiler/src/elaboration/types.rs": "fdeba405787025391ab199c47562bdbd69e66b491febe4c162b5e2b9dcd3dc26",
         "crates/rava-core/src/concepts/lowering/prelude.rs": "f793d11431f48f98a37e87c4426524554019ca92be13fb5d7a5a550e6f830201",
         "crates/rava-services/src/contracts.rs": "d66cf47a30421872e13bf2c93694487f7ffc15bd844b1bb10da20e5472770ee8"
       }

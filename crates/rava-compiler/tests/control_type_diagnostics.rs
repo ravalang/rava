@@ -22,6 +22,70 @@ fn failure(text: &str, reason: Reason) -> (Arc<SourceSnapshot>, Diagnostic) {
 }
 
 #[test]
+fn joining_errors_name_text_types_while_multiplication_stays_numeric() {
+    for op in ["+", "plus", "*", "times"] {
+        let (_, d) = failure(
+            &format!(
+                "def main() ret Json =\n  return json\"\"\"{{}}\"\"\" {op} json\"\"\"{{}}\"\"\"\n"
+            ),
+            Reason::ArithmeticOperands,
+        );
+        if matches!(op, "+" | "plus") {
+            for ty in [
+                "Int", "Number", "Nat", "String", "Text", "Markdown", "Html", "Ui",
+            ] {
+                assert!(d.message.contains(ty), "{d:?}");
+            }
+            assert!(d.notes.iter().any(|n| n.contains("interpolation")));
+        } else {
+            assert!(d.message.contains("Int, Number or Nat"));
+            assert!(!d.message.contains("String"));
+        }
+        d.explanation.as_ref().unwrap().validate().unwrap();
+    }
+}
+
+#[test]
+fn mixed_text_joins_offer_interpolation_without_implicit_conversion() {
+    for expression in [
+        "\"Total: \" + 3",
+        "3 plus \" items\"",
+        "text\"a\" + \"b\"",
+        "html\"\"\"<p>a</p>\"\"\" + jsx\"\"\"<p>b</p>\"\"\"",
+    ] {
+        let (_, d) = failure(
+            &format!("def main() ret Bool =\n  let result be {expression}\n  return true\n"),
+            Reason::TypeMismatch,
+        );
+        assert!(d.message.contains("cannot combine"));
+        assert!(
+            d.notes
+                .iter()
+                .any(|n| n.contains("same text type") && n.contains("interpolation")),
+            "{d:?}"
+        );
+    }
+}
+
+#[test]
+fn invalid_default_type_names_the_default_and_its_parameter() {
+    let (source, d) = failure(
+        "def count(value of Int default true) ret Int =\n  return value\ndef main() ret Int =\n  return 0\n",
+        Reason::TypeMismatch,
+    );
+    assert_eq!(
+        d.message.as_ref(),
+        "The default for `value:` in `count` needs Int. This value is Bool."
+    );
+    assert_eq!(source.slice(d.labels[0].span).unwrap(), "true");
+    assert!(
+        d.labels
+            .iter()
+            .any(|l| !l.primary && source.slice(l.span).unwrap() == "Int")
+    );
+}
+
+#[test]
 fn replacement_requires_a_fallible_or_optional_value_with_structured_evidence() {
     let (_, d) = failure(
         "def main() ret Int =\r\n  return (1)? otherwise 0\r\n",

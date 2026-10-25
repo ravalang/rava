@@ -112,7 +112,11 @@ pub(super) fn field_selector(
     span: Span,
 ) -> Diagnostic {
     let p = rendered!(Presentation::prepare(presentation, span, &[ty], &[]));
-    let mut explanation = Explanation::new(Reason::VocabularySelector);
+    let mut explanation = Explanation::new(Reason::TypeConstraint);
+    explanation.fact(
+        FactValue::Operation("members field selection".into()),
+        Some(span),
+    );
     explanation.fact(FactValue::ActualType(rendered!(p.ty(ty))), Some(span));
     explanation.fact(
         FactValue::Requirement {

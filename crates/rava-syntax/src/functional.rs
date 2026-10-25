@@ -195,14 +195,45 @@ impl Parser {
             let ty_span = joined(ty_start, self.tokens[self.pos - 1].span);
             let default = if self.word("default") {
                 self.bump();
-                let value = self.expr(0, 0)?;
+                let recovered_before = self.recovered.len();
+                let mut value = self.expr(0, 0)?;
                 if !constant_default(&value) {
-                    return Err(self.grammar_at(
+                    // Retain the signature, but make the invalid expression opaque:
+                    // expanding a call in a default could recursively expand itself.
+                    // The syntax diagnostic prevents construction of CompleteModule.
+                    let diagnostic = self.grammar_at(
                         diagnostics::Grammar::ConstantDefault,
                         value.span,
                         "E_UNSUPPORTED_FEATURE",
                         "R016",
-                    ));
+                    );
+                    if let ExprKind::Missing(missing) = &mut value.kind {
+                        // The whole value is absent: replace its generic gap report
+                        // with the declaration's constant-default requirement.
+                        self.recovered.truncate(recovered_before);
+                        self.recover(diagnostic)?;
+                        missing.role = "invalid default".into();
+                    } else {
+                        self.recover(diagnostic)?;
+                        let hole = self.holes;
+                        if hole >= MAX_DIAGNOSTICS {
+                            return Err(self.limit(
+                                "retained expression gaps",
+                                MAX_DIAGNOSTICS,
+                                hole + 1,
+                            ));
+                        }
+                        self.holes += 1;
+                        value = Expr::new(
+                            ExprKind::Missing(Box::new(MissingExpr {
+                                hole,
+                                role: "invalid default".into(),
+                                anchor: value.span,
+                                related_tokens: vec![],
+                            })),
+                            value.span,
+                        );
+                    }
                 }
                 Some(value)
             } else {
@@ -342,6 +373,14 @@ impl Parser {
                     }
                     self.expect_word("of")?;
                     let ty = self.functional_type(nesting + 1)?;
+                    if self.word("default") {
+                        return Err(self.grammar_at(
+                            diagnostics::Grammar::NamedDefault,
+                            self.current().span,
+                            "E_UNSUPPORTED_FEATURE",
+                            "R016",
+                        ));
+                    }
                     parameters.push((label, ty));
                     parameter_spans.push(t.span);
                     if parameters.len() > 64 {

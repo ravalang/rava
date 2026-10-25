@@ -17,6 +17,12 @@ pub(crate) fn import_context(domain: &str, span: Span) -> Diagnostic {
     {
         let mut e = Explanation::new(Reason::ImportContext);
         name(&mut e, domain, "imported domain", Some(span));
+        requirement(
+            &mut e,
+            "R065",
+            "A bundled-module import uses the catalog's dotted module name.",
+            Some(span),
+        );
         return finish(
             "E_IMPORT",
             "R065",

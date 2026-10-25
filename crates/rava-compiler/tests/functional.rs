@@ -266,7 +266,7 @@ fn nat_arithmetic_is_closed_and_everything_else_is_refused() {
         ),
         (
             "def f(of position of Index) ret Index =\n  return position + position\n",
-            "`+` needs Int, Number or Nat; Index does not provide it.",
+            "`+` needs two values of the same type: Int, Number, Nat, String, Text, Markdown, Html or Ui; Index does not provide it.",
         ),
         (
             "def f(of count of Nat) ret Outcome of Number because ArithmeticIssue =\n  return count / count\n",

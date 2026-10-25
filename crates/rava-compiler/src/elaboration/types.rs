@@ -128,6 +128,10 @@ impl Solver {
                     function: first,
                     label: second,
                 }
+                | R::Default {
+                    function: first,
+                    label: second,
+                }
                 | R::Field {
                     owner: first,
                     field: second,

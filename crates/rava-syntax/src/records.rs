@@ -100,12 +100,13 @@ impl Parser {
             }
             if fields.is_empty() {
                 if self.word("and") {
-                    return Err(self.record_field_join(true));
+                    self.recover(self.record_field_join(true))?;
+                    self.bump();
                 }
             } else if self.word("and") {
                 self.bump();
             } else if !self.legacy_record_fields {
-                return Err(self.record_field_join(false));
+                self.recover(self.record_field_join(false))?;
             }
             let private_span = if self.word("private") && !self.following_word("of") {
                 if header.closed_span.is_some() {

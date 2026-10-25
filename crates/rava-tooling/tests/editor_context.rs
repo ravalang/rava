@@ -72,6 +72,65 @@ fn fields(value: &Value) -> Vec<(String, String)> {
 }
 
 #[test]
+fn new_language_diagnostics_follow_buffer_revisions_and_utf16_ranges() {
+    let fixtures = Fixture::new();
+    let cases = [
+        (
+            "# Olá 🌱\r\ndef main() ret String =\r\n  return literal   \"${missing}\"\r\n",
+            "`literal` prefix",
+            "literal   ",
+            "literal",
+        ),
+        (
+            "def count(value of Int default true) ret Int =\n  return value\ndef main() ret Int =\n  return call count()\n",
+            "default for `value:`",
+            "default true",
+            "default 1",
+        ),
+        (
+            "type Contact has\n  name of String\n  age of Int\ndef main() ret Contact =\n  return Contact { name: \"Ana\", age: 30 }\n",
+            "needs `and`",
+            "  age of",
+            "  and age of",
+        ),
+        (
+            "type Team has\n  people of Int\nmembers people of Team use its people\ndef main() ret Int =\n  return 0\n",
+            "a List or Set field",
+            "people of Int",
+            "people of List of Int",
+        ),
+    ];
+    for (index, (text, message, old, new)) in cases.into_iter().enumerate() {
+        let uri = fixtures.file(&format!("case{index}.rava"), text);
+        let mut workspace = ToolingWorkspace::default();
+        workspace.open(&uri, 1, text).unwrap();
+        let analysis = workspace.analyze(&uri).unwrap();
+        assert!(!analysis.successful);
+        let errors = &analysis.diagnostics[&uri];
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(
+            errors[0]["message"].as_str().unwrap().contains(message),
+            "{errors:?}"
+        );
+        assert!(!errors[0].to_string().contains("\\u001b"));
+        if index == 0 {
+            assert_eq!(
+                errors[0]["range"]["start"],
+                serde_json::json!({"line":2,"character":16})
+            );
+            assert_eq!(
+                errors[0]["range"]["end"],
+                serde_json::json!({"line":2,"character":19})
+            );
+        }
+        workspace.change(&uri, 2, &text.replace(old, new)).unwrap();
+        let fixed = workspace.analyze(&uri).unwrap();
+        assert!(fixed.successful, "{:?}", fixed.diagnostics);
+        assert!(fixed.diagnostics.values().all(Vec::is_empty));
+    }
+}
+
+#[test]
 fn both_projection_spellings_follow_nested_generic_and_alias_types() {
     let prelude = "type Sale has\n  amount of Int\n  and region of String\ntype Box with any T has\n  value of T\nalias SalesBox to Box of (Sale)\n";
     for receiver in [

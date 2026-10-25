@@ -13,6 +13,10 @@ pub(super) enum ExpectationReason {
         function: String,
         label: String,
     },
+    Default {
+        function: String,
+        label: String,
+    },
     Operand(String),
     Annotation(String),
     Branch(String),
@@ -76,6 +80,10 @@ impl Expectation {
                     ))
                 }
             }
+            ExpectationReason::Default { function, label } => p.text(format_args!(
+                "The default for `{label}:` in `{}` needs {ty}.",
+                p.name(function)?
+            )),
             ExpectationReason::Annotation(name) => {
                 p.text(format_args!("`{name}` is annotated as {ty}."))
             }
@@ -169,7 +177,9 @@ impl ExpectationReason {
             Self::RuleSubject { name, .. }
             | Self::RulePredicate { name, .. }
             | Self::Return(name) => Some(name.as_str()),
-            Self::Argument { function, .. } => Some(function.as_str()),
+            Self::Argument { function, .. } | Self::Default { function, .. } => {
+                Some(function.as_str())
+            }
             Self::Field { owner, .. } => Some(owner.as_str()),
             _ => None,
         }
@@ -355,6 +365,9 @@ pub(super) fn type_mismatch(
             Some(ExpectationReason::Argument { label, .. }) => {
                 rendered!(p.text(format_args!("`{label}:` needs {wanted}. This argument is {found}.")))
             }
+            Some(ExpectationReason::Default { function, label }) => {
+                rendered!(p.text(format_args!("The default for `{label}:` in `{}` needs {wanted}. This value is {found}.", rendered!(p.name(function)))))
+            }
             Some(ExpectationReason::Operand(operation)) => {
                 rendered!(p.text(format_args!("`{operation}` cannot combine {wanted} with {found}.")))
             }
@@ -412,6 +425,17 @@ pub(super) fn type_mismatch(
         )))
     };
     let mut diagnostic = issue("E_TYPE", "R015", headline, span);
+    if path.is_empty()
+        && matches!(origins.last().map(|e| &e.reason), Some(ExpectationReason::Operand(op)) if op == "+" || op == "plus")
+    {
+        let text_type = |ty: &Ty| {
+            matches!(ty, Ty::String)
+                || matches!(ty, Ty::Named(name, _) if ["Text", "Markdown", "Html", "Ui"].contains(&name.as_str()))
+        };
+        if text_type(expected) || text_type(actual) {
+            diagnostic.notes.push("Join two values of the same text type. To include a number or Bool in a String, use interpolation such as `\"Total: ${amount}\"`; structured documents use their own literals and rendering functions.".into());
+        }
+    }
     if !path.is_empty() {
         explanation.fact(
             FactValue::TypePath(rendered!(p.strings(path.iter().map(String::as_str)))),
@@ -1267,6 +1291,9 @@ impl Checker<'_> {
         self.holes
             .iter()
             .skip(from)
+            // The parser already explains the invalid default at its source.
+            // Its opaque hole preserves the signature without cascading errors.
+            .filter(|hole| hole.syntax.role != "invalid default")
             .map(|hole| {
                 let span = hole.syntax.anchor;
                 let ty = self
@@ -1389,6 +1416,16 @@ pub(super) fn analyze_prepared_with_standard(
     let mut diagnostics = checker.diagnostics.clone();
     diagnostics.extend(checker.hole_diagnostics(0));
     diagnostics.truncate(ast::MAX_DIAGNOSTICS);
+    // Expanding one bad default at several call sites can repeat the exact
+    // declaration diagnostic. Compare the complete evidence, including spans;
+    // distinct causes remain separate. Work is bounded by MAX_DIAGNOSTICS.
+    let mut unique = Vec::with_capacity(diagnostics.len());
+    for diagnostic in diagnostics {
+        if !unique.contains(&diagnostic) {
+            unique.push(diagnostic);
+        }
+    }
+    let mut diagnostics = unique;
     let attributed = diagnostics
         .iter()
         .filter_map(|d| d.explanation.as_ref())

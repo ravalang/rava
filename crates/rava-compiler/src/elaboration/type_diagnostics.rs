@@ -295,6 +295,9 @@ pub(super) fn constraint(
         Requirement::Equality => "equality",
         Requirement::Order => "ordering",
         Requirement::Numeric => "Int or Number",
+        Requirement::Additive if matches!(operation, Some("+" | "plus")) => {
+            "two values of the same type: Int, Number, Nat, String, Text, Markdown, Html or Ui"
+        }
         Requirement::Additive => "Int, Number or Nat",
         Requirement::Collection => "List, Set or Dictionary",
     };
@@ -361,6 +364,7 @@ pub(super) fn constraint(
                 message: "If this generic operation requires that capability, declare it:".into(), preview: rendered!(p.text(format_args!("where {name} supports {capability}"))), preview_changes: vec![], assumption: None, edits: vec![], evidence: vec![0, 1], validation: None });
         }
         (Ty::Named(name, _), Requirement::Numeric) if name == "Nat" => d.notes.push("Only `+` and `*` apply to two Nats, because their results cannot be negative. Convert with `as integer` for other arithmetic.".into()),
+        (_, Requirement::Additive) if matches!(operation, "+" | "plus") => d.notes.push("Add numbers or join text values of the same type. For a String containing other values, use interpolation such as `\"Total: ${amount}\"`.".into()),
         (_, Requirement::Numeric | Requirement::Additive) => d.notes.push("Use numeric operands. When the value contains an amount, select that numeric field explicitly.".into()),
         (_, Requirement::Order) => d.notes.push("Select an ordered key, such as an Int, Number or String, and compare that key.".into()),
         (_, Requirement::Equality) => d.notes.push("Compare values or selected fields that support equality. Functions and capability handles have no structural equality.".into()),

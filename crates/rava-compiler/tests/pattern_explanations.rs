@@ -80,3 +80,22 @@ fn standalone_import_explains_the_missing_package_context() {
     assert_eq!(s.slice(d.labels[0].span).unwrap(), "Library");
     assert!(d.notes[0].contains("--manifest"));
 }
+
+#[test]
+fn bundled_import_without_dots_has_complete_machine_evidence() {
+    for (module, _) in rava_core::standard::MODULE_ALIASES {
+        let compact = module.replace('.', "");
+        let (source, diagnostic) = reject(
+            &format!("import {compact} as Library\ndef main() ret Bool =\n  return true\n"),
+            Reason::ImportContext,
+        );
+        assert!(diagnostic.message.contains(module), "{diagnostic:?}");
+        assert_eq!(source.slice(diagnostic.labels[0].span).unwrap(), compact);
+        let json = rava_diagnostics::machine::diagnostic_json(
+            &rava_diagnostics::Sources::new([source.as_ref()]),
+            &diagnostic,
+        );
+        assert_eq!(json["explanation"]["reason"], "packages.import_context");
+        assert!(diagnostic.notes[0].contains(&format!("import {module} as")));
+    }
+}
