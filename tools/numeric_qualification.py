@@ -62,6 +62,8 @@ def numeric_cases() -> List[SourceCase]:
         ("number_one", "1.0", Fraction(1)),
         ("number_tenth", "0.1", Fraction(1, 10)),
         ("number_exact_sum", "0.1 plus 0.2", Fraction(3, 10)),
+        ("number_contextual_return", "42", Fraction(42)),
+        ("number_contextual_addition", "0.1 + 1", Fraction(11, 10)),
         ("number_exact_subtraction", "0.3 - 0.2", Fraction(1, 10)),
         ("number_exact_product", "0.1 * 0.2", Fraction(1, 50)),
         ("number_cancellation", "0.12345678901234567890123456789 - 0.12345678901234567890123456789", Fraction(0)),
@@ -88,6 +90,7 @@ def numeric_cases() -> List[SourceCase]:
         cases.append(source_case(name, program(expression, "Number"), profile="m02-numeric", output=output(value), rules=("R009", "R010")))
     comparisons = [
         ("number_decimal_identity", "0.1 + 0.2 is 0.3", "true\n"),
+        ("number_contextual_comparison", "1.0 == 1", "true\n"),
         ("number_different_representations", "0.50 == 5.0e-1", "true\n"),
         ("number_negative_order", "-0.01 < 0.0", "true\n"),
         ("number_large_order", "123456789012345678901234567890.1 > 123456789012345678901234567890.0", "true\n"),
@@ -97,6 +100,8 @@ def numeric_cases() -> List[SourceCase]:
     for name, expression, expected in comparisons:
         cases.append(source_case(name, program(expression, "Bool"), profile="m02-numeric", output=expected, rules=("R009", "R010")))
     programs = [
+        ("number_contextual_branch", program("when true then 0.1 otherwise 1", "Number"), Fraction(1, 10)),
+        ("number_contextual_annotation", "def main() ret Number =\n  let value as Number be 42\n  return value\n", Fraction(42)),
         ("number_local", "def main() ret Number =\n  let value as Number be 0.1\n  return value + 0.2\n", Fraction(3, 10)),
         ("number_function_call", "def add(first left of Number, second right of Number) ret Number =\n  return left + right\n"+program("call add(second: 0.2, first: 0.1)", "Number"), Fraction(3, 10)),
         ("number_subject", "def twice(value of Number) ret Number =\n  return it * 2.0\n"+program("call twice(value: 0.15)", "Number"), Fraction(3, 10)),
@@ -110,12 +115,12 @@ def numeric_cases() -> List[SourceCase]:
         cases.append(source_case(name, source, profile="m02-numeric", output=output(value), rules=("R015", "R016", "R019", "R022")))
     negative = [
         ("number_return_under_int", program("42.0"), "E_TYPE"),
-        ("integer_return_under_number", program("42", "Number"), "E_TYPE"),
-        ("number_no_mixed_addition", program("0.1 + 1", "Number"), "E_TYPE"),
-        ("number_no_mixed_comparison", program("1.0 == 1", "Bool"), "E_TYPE"),
+        ("integer_return_under_number", "def main() ret Number =\n  let value be 42\n  return value\n", "E_TYPE"),
+        ("number_no_mixed_addition", "def main() ret Number =\n  let value be 1\n  return 0.1 + value\n", "E_TYPE"),
+        ("number_no_mixed_comparison", "def main() ret Bool =\n  let value be 1\n  return 1.0 == value\n", "E_TYPE"),
         ("number_no_truthiness", program("when 0.1 then 1 otherwise 0"), "E_TYPE"),
-        ("number_branch_mismatch", program("when true then 0.1 otherwise 1", "Number"), "E_TYPE"),
-        ("number_annotation_mismatch", "def main() ret Number =\n  let value as Number be 42\n  return value\n", "E_TYPE"),
+        ("number_branch_mismatch", "def main() ret Number =\n  let value be 1\n  return when true then 0.1 otherwise value\n", "E_TYPE"),
+        ("number_annotation_mismatch", "def main() ret Number =\n  let integer be 42\n  let value as Number be integer\n  return value\n", "E_TYPE"),
         ("number_conversion_bool", program("call as number(value: true)", "Number"), "E_TYPE"),
         ("number_conversion_number", program("call as number(value: 1.0)", "Number"), "E_TYPE"),
         ("number_conversion_label", program("call as number(for: 1)", "Number"), "E_LABEL"),

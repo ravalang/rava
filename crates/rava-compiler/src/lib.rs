@@ -1593,12 +1593,17 @@ mod number_checks {
     #[test]
     fn mixed_numeric_types_require_conversion() {
         assert_eq!(
-            compile(&source("def main() ret Number =\n  return 1 + 0.2\n")).unwrap_err()[0].code,
+            compile(&source(
+                "def main() ret Number =\n  let value be 1\n  return value + 0.2\n"
+            ))
+            .unwrap_err()[0]
+                .code,
             "E_TYPE"
         );
+        assert!(compile(&source("def main() ret Number =\n  return 1 + 0.2\n")).is_ok());
         assert!(
             compile(&source(
-                "def main() ret Number =\n  return (call as number(value: 1)) + 0.2\n"
+                "def main() ret Number =\n  let value be 1\n  return (call as number(value: value)) + 0.2\n"
             ))
             .is_ok()
         );

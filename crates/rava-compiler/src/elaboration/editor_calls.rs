@@ -158,6 +158,7 @@ impl Headers {
             standard_intrinsics: context.standard.clone(),
             assistance_enabled: false,
             assistance_work: Default::default(),
+            contextual_numbers: false,
             analyzing: false,
             diagnostics: Vec::new(),
             holes: Vec::new(),

@@ -6,6 +6,50 @@ fn check(text: &str) -> Result<rava_core::VerifiedProgram, Vec<rava_source::Diag
     rava_compiler::compile(&source)
 }
 #[test]
+fn contextual_number_literals_survive_the_simple_module_path() {
+    // Keep each module independent: unrelated syntax requiring normalization
+    // would hide the simple-module shortcut that previously lost these literals.
+    for (source, expected) in [
+        (
+            "def price(units of Number) ret Number =\n  return units * 0.1\ndef main() ret Number =\n  return call price(units: 3)\n",
+            "0.3\n",
+        ),
+        ("def main() ret Number =\n  return -3\n", "-3\n"),
+        ("def main() ret Number =\n  return 0xFF\n", "255\n"),
+        (
+            "def main() ret Number =\n  return 123_456_789_012_345_678_901_234_567_890\n",
+            "123456789012345678901234567890\n",
+        ),
+        (
+            "def main() ret Number =\n  let amount as Number be 3\n  return amount\n",
+            "3\n",
+        ),
+        ("def main() ret Bool =\n  return 0.0 == 0\n", "true\n"),
+        ("def main() ret Bool =\n  return -3 == -3.0\n", "true\n"),
+        ("def main() ret Number =\n  return 0.1 * 3\n", "0.3\n"),
+        ("def main() ret Number =\n  return 3 * 0.1\n", "0.3\n"),
+        (
+            "def main() ret Bool =\n  return when 0.0\n    is 0 then\n      yield true\n    otherwise\n      yield false\n",
+            "true\n",
+        ),
+    ] {
+        assert_eq!(run(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn contextual_number_literals_do_not_convert_int_bindings_or_expressions() {
+    for source in [
+        "def main() ret Number =\n  let units be 3\n  return units\n",
+        "def main() ret Number =\n  return 1 + 2\n",
+    ] {
+        let diagnostics = check(source).unwrap_err();
+        assert_eq!(diagnostics[0].code, "E_TYPE", "{diagnostics:?}");
+        assert_eq!(diagnostics[0].rule, Some("R015"), "{diagnostics:?}");
+        assert!(diagnostics[0].message.contains("This expression is Int"));
+    }
+}
+#[test]
 fn canonical_functional_modules_reach_verified_core() {
     for file in [
         "02-outcome-pipeline.rava",

@@ -476,6 +476,7 @@ struct Checker<'a> {
     standard_intrinsics: crate::standard_intrinsics::Calls,
     assistance_enabled: bool,
     assistance_work: std::cell::Cell<usize>,
+    contextual_numbers: bool,
     analyzing: bool,
     diagnostics: Vec<Diagnostic>,
     holes: Vec<diagnostics::Hole>,
@@ -974,7 +975,9 @@ pub(super) fn prepare_with_standard(
         return Err(checker.hole_diagnostics(0));
     }
     let semantic_facts = semantic::collect(&checker).map_err(|e| vec![e])?;
-    if !elaborate {
+    // Contextual numeric typing rewrites checked literals even in otherwise
+    // simple modules. Returning the original syntax would discard that typing.
+    if !elaborate && !checker.contextual_numbers {
         return Ok(Prepared {
             source_concepts: Vec::new(),
             concepts: BTreeMap::new(),

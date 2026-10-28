@@ -44,6 +44,7 @@ impl<'a> Checker<'a> {
             standard_intrinsics: standard.clone(),
             assistance_enabled: analyzing && limit.is_none(),
             assistance_work: std::cell::Cell::new(0),
+            contextual_numbers: false,
             analyzing,
             diagnostics: Vec::new(),
             holes: Vec::new(),
@@ -1082,6 +1083,7 @@ impl<'a> Checker<'a> {
             && actual == Ty::Int
             && let Some(number) = exact_number(&value)
         {
+            self.contextual_numbers = true;
             return Ok(number);
         }
         if self.solver.coerce_types(&actual, &target, value.span)? {

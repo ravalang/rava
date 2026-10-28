@@ -497,6 +497,7 @@ pub(super) fn add_checker(
         standard_intrinsics,
         assistance_enabled: _,
         assistance_work: _,
+        contextual_numbers: _,
         analyzing: _,
         diagnostics,
         holes,
