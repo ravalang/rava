@@ -11,7 +11,7 @@ use rava_source::{
     Label,
     diagnostic::{FactValue, Reason},
 };
-const MAX_WORK: usize = 1_000_000;
+const MAX_WORK: usize = 8_000_000;
 
 type FormalKey = (FunctionKey, usize, usize);
 #[derive(Clone, Copy, PartialEq, Eq)]
