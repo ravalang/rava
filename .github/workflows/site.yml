@@ -36,7 +36,8 @@ jobs:
         with:
           python-version: '3.11'
       - name: Node
-        run: node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 20 ? 0 : 1)"
+        run: |
+          node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 20 ? 0 : 1)"
       - name: Toolchain
         run: rustup toolchain install 1.96.0 --profile minimal
       - name: Pinned tree-sitter
