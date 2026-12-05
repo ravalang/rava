@@ -1,0 +1,71 @@
+# The documentation site, built from main and served by GitHub Pages at https://ravalang.org.
+# Rava is highlighted with the shared Tree-sitter grammar and Zed query, so their changes rebuild it.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/frontend/**'
+      - 'editors/tree-sitter-rava/**'
+      - 'editors/zed-rava/languages/rava/highlights.scm'
+      - 'tools/verification_tools.json'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: site/frontend
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: site/frontend/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: site/frontend/pnpm-lock.yaml
+      - name: Pinned tree-sitter
+        working-directory: .
+        run: python3 -B tools/install_tree_sitter.py
+      - run: pnpm install --frozen-lockfile
+      - name: Checks
+        env:
+          RAVA_TREE_SITTER: ${{ github.workspace }}/target/verification-tools/tree-sitter
+        run: |
+          pnpm test:highlight
+          pnpm typecheck
+          pnpm verify:docs
+      - name: Build
+        env:
+          RAVA_TREE_SITTER: ${{ github.workspace }}/target/verification-tools/tree-sitter
+        run: pnpm build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/frontend/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
