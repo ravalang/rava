@@ -15,7 +15,7 @@ function fail(message) {
   process.exitCode = 1
 }
 
-function excerptLines(source, from, through) {
+function focusedLines(source, from, through) {
   const lines = source.replace(/\n$/, "").split("\n")
   const start = lines.findIndex((line) => line.trim().startsWith(from))
   if (start < 0) return undefined
@@ -44,7 +44,7 @@ for (const scene of data.scenes) {
     if (!part.command.endsWith(" " + basename(part.file))) {
       fail(scene.id + " runs a command that does not name " + basename(part.file))
     }
-    if (!excerptLines(readFileSync(file, "utf8"), part.from, part.through)) {
+    if (!focusedLines(readFileSync(file, "utf8"), part.from, part.through)) {
       fail(scene.id + " shows lines that are not in " + part.file)
     }
     if (!capture && !existsSync(output)) fail(scene.id + " has no captured answer " + part.output)

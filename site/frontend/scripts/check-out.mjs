@@ -83,5 +83,18 @@ for (const page of ["index.html", "why.html", "glance.html"]) {
   if (!existsSync(join(out, page))) fail("missing " + page)
 }
 
+// The sitemap lists every built page, and robots.txt points to it.
+const sitemap = existsSync(join(out, "sitemap.xml")) ? readFileSync(join(out, "sitemap.xml"), "utf8") : ""
+const listed = new Set([...sitemap.matchAll(/<loc>https?:\/\/[^/<]+(\/[^<]*)?<\/loc>/g)].map((match) => match[1] || "/"))
+for (const path of filesUnder(out).filter((file) => file.endsWith(".html"))) {
+  const name = relative(out, path)
+  if (name === "404.html" || name.startsWith("_")) continue
+  if (/NEXT_REDIRECT;/.test(readFileSync(path, "utf8"))) continue // a redirect, such as /docs
+  const route = name === "index.html" ? "/" : "/" + name.replace(/(?:\/index)?\.html$/, "")
+  if (!listed.has(route)) fail("the sitemap does not list " + route)
+}
+const robots = existsSync(join(out, "robots.txt")) ? readFileSync(join(out, "robots.txt"), "utf8") : ""
+if (!/^Sitemap: https?:\/\/\S+\/sitemap\.xml$/m.test(robots)) fail("robots.txt does not name the sitemap")
+
 if (process.exitCode) process.exit(process.exitCode)
 console.log("check:out: " + pages.length + " built files pass the writing and route checks")

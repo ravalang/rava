@@ -16,6 +16,7 @@ export async function highlightedSection(
     meta?: string
     lineNumbers?: boolean
     firstLine?: number
+    focus?: { from: number; through: number }
     prompt?: boolean
     wrappable?: boolean
   } = {},
@@ -29,6 +30,7 @@ export async function highlightedSection(
     meta: options.meta,
     lineNumbers: options.lineNumbers,
     firstLine: options.firstLine,
+    focus: options.focus,
     prompt: options.prompt,
     wrappable: options.wrappable ?? true,
   }
@@ -41,6 +43,7 @@ export interface CodeBlockProps {
   output?: string
   command?: string
   firstLine?: number
+  focus?: { from: number; through: number }
   className?: string
 }
 
@@ -51,6 +54,7 @@ export async function CodeBlock({
   output,
   command,
   firstLine,
+  focus,
   className,
 }: CodeBlockProps) {
   const sections: DisplaySection[] = [
@@ -58,6 +62,7 @@ export async function CodeBlock({
       meta: filename ?? language,
       lineNumbers: true,
       firstLine,
+      focus,
     }),
   ]
 

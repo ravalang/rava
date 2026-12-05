@@ -827,10 +827,6 @@ a {
   box-shadow: 0 24px 80px rgb(0 0 0 / 0.42);
 }
 
-.hero-scene .scene-whole summary {
-  color: #9feee5;
-}
-
 .home-scenes,
 .home-install,
 .home-why {
@@ -894,22 +890,6 @@ a {
 .scene-frame {
   width: 100%;
   margin: 0;
-}
-
-.scene-whole {
-  margin-top: 10px;
-}
-
-.scene-whole summary {
-  width: fit-content;
-  cursor: pointer;
-  color: var(--brand);
-  font-size: 12.5px;
-  font-weight: 620;
-}
-
-.scene-whole[open] summary {
-  margin-bottom: 10px;
 }
 
 .home-scenes-close {
@@ -1732,10 +1712,6 @@ a {
   max-height: none;
 }
 
-.program-block .scene-whole {
-  margin-top: 10px;
-}
-
 .docs-aside {
   margin: 1.1rem 0;
   border: 1px solid var(--border);
@@ -2117,7 +2093,13 @@ a {
 }
 
 .source-scroll {
+  position: relative;
   overflow-x: hidden;
+}
+
+/* A focused display opens on its lines; the script measures the exact height after load. */
+.source-scroll.source-scroll-focused {
+  max-height: calc(var(--focus-lines) * 12.75px * 1.72 + 26px);
 }
 
 .display-nowrap {

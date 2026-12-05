@@ -24,9 +24,9 @@ type SceneSource = {
 
 export type ScenePart = {
   name: string
-  excerpt: string
-  firstLine: number
-  whole: string
+  /** The whole program, shown in one display that opens on the focused lines. */
+  code: string
+  focus: { from: number; through: number }
   command: string
   answer: string
 }
@@ -59,9 +59,8 @@ function loadPart(sceneId: string, part: ScenePartSource): ScenePart {
 
   return {
     name: path.basename(part.file),
-    excerpt: lines.slice(start, end + 1).join("\n"),
-    firstLine: start + 1,
-    whole,
+    code: whole,
+    focus: { from: start + 1, through: end + 1 },
     command: part.command,
     answer: readText(part.output).replace(/\n$/, ""),
   }

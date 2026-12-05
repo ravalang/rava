@@ -17,18 +17,14 @@ export async function SceneParts({
       {scene.parts.map((part) => (
         <div key={part.name} className="scene-part">
           <CodeBlock
-            code={part.excerpt}
+            code={part.code}
             language="rava"
             filename={part.name}
-            firstLine={part.firstLine}
+            focus={part.focus}
             command={part.command}
             output={part.answer}
             className={frameClassName}
           />
-          <details className="scene-whole">
-            <summary>Show the whole program</summary>
-            <CodeBlock code={part.whole} language="rava" filename={part.name} className={frameClassName} />
-          </details>
         </div>
       ))}
     </div>

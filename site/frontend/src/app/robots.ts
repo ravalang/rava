@@ -1,14 +1,14 @@
 export const dynamic = "force-static"
 
 import type { MetadataRoute } from "next"
+import { SITE_URL } from "@/lib/site-url"
 
 export default function robots(): MetadataRoute.Robots {
-  const base = process.env.NEXT_PUBLIC_SITE_URL
   return {
     rules: {
       userAgent: "*",
       allow: "/",
     },
-    ...(base ? { sitemap: `${base.replace(/\/$/, "")}/sitemap.xml` } : {}),
+    sitemap: `${SITE_URL}/sitemap.xml`,
   }
 }

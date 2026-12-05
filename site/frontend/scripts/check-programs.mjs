@@ -1,5 +1,6 @@
 // Checks the ```program blocks in the documentation (see src/lib/programs.ts).
-// Every block names files that exist under its version's programs/ folder. With a `rava`
+// Every block names files that exist under its version's programs/ folder, and every focused line
+// range lies inside its file. With a `rava`
 // compiler of the same release, each command runs again inside its folder and its answer must
 // equal the captured file. Rava prints the full path of a file it reads through a manifest, so
 // the folder's own path is removed before answers are compared or captured.
@@ -47,18 +48,26 @@ function blocksIn(markdown) {
   return blocks
 }
 
+// `show: FILE` or `show: FILE lines A-B`, where the display opens on lines A to B.
 function parse(text) {
-  const spec = { folder: "", show: [], more: [] }
+  const spec = { folder: "", show: [], ranges: [] }
   for (const line of text.split("\n")) {
-    const match = /^\s*(in|show|more|run|answer):\s*(.+?)\s*$/.exec(line)
+    const match = /^\s*(in|show|run|answer):\s*(.+?)\s*$/.exec(line)
     if (!match) {
       if (line.trim()) fail("unreadable program line: " + line)
       continue
     }
     const [, key, value] = match
     if (key === "in") spec.folder = value
-    else if (key === "show" || key === "more") spec[key].push(value)
-    else spec[key] = value
+    else if (key === "show") {
+      const shown = /^(\S+)(?:\s+lines\s+(\d+)-(\d+))?$/.exec(value)
+      if (!shown) {
+        fail("unreadable show line: " + value)
+        continue
+      }
+      spec.show.push(shown[1])
+      if (shown[2]) spec.ranges.push([shown[1], Number(shown[2]), Number(shown[3])])
+    } else spec[key] = value
   }
   return spec
 }
@@ -93,7 +102,14 @@ for (const version of readdirSync(versionsRoot)) {
       }
       const names = mentioned.get(folder) ?? new Set()
       mentioned.set(folder, names)
-      for (const name of [...spec.show, ...spec.more, spec.answer].filter(Boolean)) {
+      for (const [name, from, through] of spec.ranges) {
+        const path = join(folder, name)
+        const count = existsSync(path) ? readFileSync(path, "utf8").replace(/\n$/, "").split("\n").length : 0
+        if (from < 1 || through < from || through > count) {
+          fail(where + " opens " + spec.folder + "/" + name + " on lines " + from + "-" + through + ", outside the file")
+        }
+      }
+      for (const name of [...spec.show, spec.answer].filter(Boolean)) {
         names.add(name)
         if (!capture || name !== spec.answer) {
           if (!existsSync(join(folder, name))) fail(where + " names a missing file " + spec.folder + "/" + name)

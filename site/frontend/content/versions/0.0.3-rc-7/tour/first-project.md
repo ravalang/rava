@@ -68,8 +68,8 @@ If `[modules]` leaves out the Greetings line, Rava refuses the import and says w
 
 ```program
 in: tour-01/unmapped
-more: application.rava
-more: rava.toml
+show: application.rava lines 1-6
+show: rava.toml
 run: rava check --manifest rava.toml
 answer: check.txt
 ```
@@ -83,7 +83,7 @@ The project below has a test that fails, because `welcome` ignores the name it i
 ```program
 in: tour-01/exercise/starter
 show: application.rava
-more: rava.toml
+show: rava.toml
 run: rava test --manifest rava.toml
 answer: test.txt
 ```

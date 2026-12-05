@@ -22,6 +22,8 @@ export type DisplaySection = {
   meta?: string
   lineNumbers?: boolean
   firstLine?: number
+  /** Lines, counted like the line numbers, that the display opens on (see SourceSection). */
+  focus?: { from: number; through: number }
   prompt?: boolean
   wrappable?: boolean
 }
@@ -149,6 +151,50 @@ function TokenLine({ tokens }: { tokens: HighlightToken[] }) {
   )
 }
 
+// A display with a focus holds the whole file but opens on the focused lines: its height fits
+// them and it is scrolled to the first one. Wrapped lines change the heights, so they are
+// measured in the browser, again whenever the text reflows. Before that, CSS estimates the height
+// from the number of lines (--focus-lines).
+function useFocusedScroll(
+  scroller: React.RefObject<HTMLDivElement | null>,
+  focus: DisplaySection["focus"],
+  firstLine: number,
+  wrapped: boolean,
+) {
+  const from = focus?.from
+  const through = focus?.through
+
+  React.useLayoutEffect(() => {
+    const element = scroller.current
+    if (!element || from === undefined || through === undefined) return
+
+    let width = -1
+    const place = () => {
+      const lines = element.querySelectorAll<HTMLElement>(".source-line")
+      const first = lines[from - firstLine]
+      const last = lines[through - firstLine]
+      if (!first || !last) return
+      // Cut at line edges so no part of a neighbouring line shows; at either end of the file the
+      // display keeps its usual padding.
+      const top = first === lines[0] ? 0 : first.offsetTop
+      const bottom = last === lines[lines.length - 1] ? element.scrollHeight : last.offsetTop + last.offsetHeight
+      element.style.maxHeight = `${bottom - top}px`
+      element.scrollTop = top
+    }
+
+    place()
+    const code = element.firstElementChild
+    if (!code) return
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === width) return
+      width = element.clientWidth
+      place()
+    })
+    observer.observe(code)
+    return () => observer.disconnect()
+  }, [scroller, from, through, firstLine, wrapped])
+}
+
 function SourceSection({
   section,
   wrapped,
@@ -158,9 +204,16 @@ function SourceSection({
 }) {
   const lines = section.highlighted ?? []
   const firstLine = section.firstLine ?? 1
+  const scroller = React.useRef<HTMLDivElement>(null)
+  const focus = section.focus
+  useFocusedScroll(scroller, focus, firstLine, wrapped)
 
   return (
-    <div className={cn("display-scroll source-scroll", wrapped ? "display-wrap" : "display-nowrap")}>
+    <div
+      ref={scroller}
+      className={cn("display-scroll source-scroll", focus && "source-scroll-focused", wrapped ? "display-wrap" : "display-nowrap")}
+      style={focus ? ({ "--focus-lines": focus.through - focus.from + 1 } as React.CSSProperties) : undefined}
+    >
       <div className="source-code" role="presentation">
         {lines.map((tokens, index) => (
           <div className="source-line" key={index}>

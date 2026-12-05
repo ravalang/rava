@@ -38,7 +38,7 @@ If an expense leaves out a field, Rava refuses the program before it runs and sa
 
 ```program
 in: think-01
-more: forgotten-field.rava
+show: forgotten-field.rava lines 14-20
 run: rava check forgotten-field.rava
 answer: forgotten-field.check.txt
 ```
@@ -47,7 +47,7 @@ A misspelled field name is refused in the same way, and Rava suggests the name i
 
 ```program
 in: think-01
-more: misspelled-field.rava
+show: misspelled-field.rava lines 14-20
 run: rava check misspelled-field.rava
 answer: misspelled-field.check.txt
 ```
@@ -74,7 +74,7 @@ The amount comes back as `120.505`, with nothing rounded and no tiny error added
 
 ```program
 in: think-01/answer-1
-more: expenses.rava
+show: expenses.rava lines 14-20
 run: rava run expenses.rava
 answer: run.txt
 ```
@@ -88,7 +88,7 @@ Add one more `Expense` to the list, with a comma after Noor's.
 
 ```program
 in: think-01/answer-2
-more: expenses.rava
+show: expenses.rava lines 14-21
 run: rava run expenses.rava
 answer: run.txt
 ```

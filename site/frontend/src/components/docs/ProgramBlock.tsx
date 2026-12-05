@@ -7,7 +7,11 @@ async function fileSection(file: ProgramFile): Promise<DisplaySection> {
   if (file.name.endsWith(".toml")) {
     return highlightedSection("Config", file.text, "toml", { meta: file.name })
   }
-  return highlightedSection("Code", file.text, "rava", { meta: file.name, lineNumbers: true })
+  return highlightedSection("Code", file.text, "rava", {
+    meta: file.name,
+    lineNumbers: true,
+    focus: file.focus,
+  })
 }
 
 export async function ProgramBlock({ spec, version }: { spec: string; version: string }) {
@@ -23,17 +27,9 @@ export async function ProgramBlock({ spec, version }: { spec: string; version: s
     sections.push({ label: "Result", code: program.answer, wrappable: true })
   }
 
-  const more = await Promise.all(program.more.map(fileSection))
-
   return (
     <div className="program-block">
-      {sections.length > 0 ? <CodeFrame sections={sections} /> : null}
-      {more.length > 0 ? (
-        <details className="scene-whole">
-          <summary>Show the whole program</summary>
-          <CodeFrame sections={more} />
-        </details>
-      ) : null}
+      <CodeFrame sections={sections} />
     </div>
   )
 }
