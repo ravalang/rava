@@ -32,13 +32,13 @@ export type DocGroup = {
 
 export const DOCS_VERSIONS: readonly DocsVersion[] = [
   {
-    id: "0.1.0-rc.1",
-    label: "0.1.0-rc.1",
-    languageVersion: "0.1",
+    id: "0.0.3-rc-7",
+    label: "0.0.3-rc-7",
+    languageVersion: "0.0.3",
     status: "current",
-    publishedAt: "2026-09-22",
-    contentRoot: "content/versions/0.1.0-rc.1",
-    platforms: ["macOS arm64", "Linux arm64 GNU"],
+    publishedAt: "2026-10-28",
+    contentRoot: "content/versions/0.0.3-rc-7",
+    platforms: ["macOS arm64"],
   },
 ] as const
 
@@ -62,10 +62,10 @@ const rawGroups = [
         slug: "getting-started/install",
         title: "Set up Rava",
         navTitle: "Set up Rava",
-        description: "Build the current Rava toolchain from source and verify the compiler, language server, and native runtime.",
+        description: "Install the published Rava toolchain from GitHub Releases, or build it from source, and verify the compiler, language server, and native runtime.",
         tone: "tooling",
         source: "getting-started/install.md",
-        keywords: ["install", "setup", "macOS", "Linux", "Rust", "Clang", "source build"],
+        keywords: ["install", "setup", "download", "release", "macOS", "Rust", "Clang", "source build"],
       },
       {
         slug: "getting-started/first-program",

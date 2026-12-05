@@ -7,8 +7,8 @@ Use `04_records_and_pipelines.rava`:
 ```rava
 type Order has
   quantity of Int
-  price of Int
-  discount of Int
+  and price of Int
+  and discount of Int
 
 def compute subtotal(for order of Order) ret Int =
   return order's quantity times order's price
@@ -45,8 +45,8 @@ The program returns:
 ```rava
 type Order has
   quantity of Int
-  price of Int
-  discount of Int
+  and price of Int
+  and discount of Int
 ```
 
 `Order` is a nominal record type. Constructing one requires the fields declared by the type:

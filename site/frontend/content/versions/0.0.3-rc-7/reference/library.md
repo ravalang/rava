@@ -1,4 +1,4 @@
-# Rava 0.1 · Normative standard-library contracts
+# Rava 0.0.2 · Normative standard-library contracts
 
 This document defines the primitive and native facilities used by `SPECIFICATION.md`. The implicit `Core` prelude exports the names below; user modules use qualification when they need an overlapping name. Mathematical notation describes the contracts, while `grammar.lark` defines their source spelling. `T`, `K`, and `E` are universally quantified type metavariables. Parenthesized `X<T,E>` corresponds to source `X of (T, E)` for ordinary named generic types. The grammar defines the readable core forms.
 
@@ -12,7 +12,7 @@ Effects are empty unless stated. Each operation evaluates its arguments once in 
 
 `Group<K,T>` is a record with `key: K` and `items: List<T>`. A query group stage produces `List<Group<K,T>>` with the ordering defined in R040. Index and Position each expose `value: Nat`; their constructors are opaque. Position begins at one. Extraction checks the Index against the selected collection and returns Option.
 
-`RuleViolation<T>` contains `subject: T`, `rule_name: String`, `rule_fingerprint: String`, and `explanation: Text`. It is immutable; default formatting excludes the subject. `Concern` contains rule identity and explanation; applications choose their severity policy. `Assessment<T>` has `value: T` and `concerns: List<Concern>`. `Validated<T,r>` is an opaque checked value indexed by rule identity; only the language's rule-checking primitive can create it. Its public projection `value` returns T.
+`RuleViolation<T>` contains `subject: T`, `rule_name: String`, `rule_fingerprint: String`, `explanation: Text` and `evidence: RuleEvidence`. It is immutable; default formatting excludes the subject. `Concern` contains rule identity, explanation and evidence; applications choose their severity policy. `RuleEvidence` has `part: String` (the false part of the rule, as written), `checked: Nat` and `held: Nat` (how many members a quantity checked and how many satisfied its predicate; both 0 when the part is not a quantity, and `held` is 0 for a qualified quantity over a Set), `needed: String` (the bound as written, such as `at least 90%`, or empty) and `positions: List of Position` (every member that decided the result, in list order; empty for a Set). A program that wants to name those members takes them from the subject with the positions; the evidence itself holds no input values. `Assessment<T>` has `value: T` and `concerns: List<Concern>`. `Validated<T,r>` is an opaque checked value indexed by rule identity; only the language's rule-checking primitive can create it. Its public projection `value` returns T.
 
 Opaque capabilities include `FileRead`, `FileWrite`, `Network`, `Clock`, `Random`, `Console`, `State`, and `TaskAuthority`. Effect labels are separate compile-time labels, even where they share a readable spelling with a capability type. `SpeechProvider`, `TextProvider`, and `MailProvider` are attenuated network/credential capabilities with opaque credentials.
 
@@ -24,6 +24,7 @@ Opaque capabilities include `FileRead`, `FileWrite`, `Network`, `Clock`, `Random
 | --- | --- |
 | `as number(value: Int)` | Number with denominator one; exact. |
 | `as natural(value: Int)` | Outcome<Nat,RangeIssue>; negative becomes imperfect(Negative). |
+| `as integer(value: Nat)` | The Int with the same value; total. |
 | `index(value: Nat)` | Index wrapping that value. Collection bounds are checked during extraction. |
 | `position(value: Nat)` | Outcome<Position,RangeIssue>; zero becomes imperfect(ZeroPosition). |
 | `as index(value: Position)` | Index(value − 1). |
@@ -42,10 +43,18 @@ Opaque capabilities include `FileRead`, `FileWrite`, `Network`, `Clock`, `Random
 | `combined sets(left: Set<T>, right: Set<T>)` | Union. |
 | `shared values(left: Set<T>, right: Set<T>)` | Intersection. |
 | `excluding values(from: Set<T>, in: Set<T>)` | Set difference, left minus right. |
-| `contains(value: T, in: Set<T>)` | Bool under structural equality. |
+| `contains(value: T, in: Set<T>)` | Bool under T’s checked equality contract (R015). |
 | `combine assessments(first: Assessment<T>, second: Assessment<T>)` | Outcome<Assessment<T>,AssessmentIssue>; subjects must be equal. Concerns concatenate in argument order, retaining duplicates. T supports equality. |
 
 The prelude’s constrained intrinsics resolve through their operation identity and the enumerated carrier constraints. User-defined operations with different meanings require distinct names.
+
+Every comparison-dependent operation uses R015's contract, including selected
+keys nested in records, variants and collection elements. Set construction keeps
+the first representative of each equal class. Dictionary literals retain the
+later value for an equal key; checked construction rejects the first duplicate.
+Grouping/uniqueness keep their first group/row, and ordering remains stable.
+Selected key cost is incurred for each reached comparison. Pure collection size,
+projection and extraction keep their comparison-free behavior.
 
 A set literal `a set of Int with [1, 1, 2]` denotes the two-element set. A dictionary literal evaluates each key/value pair left to right and retains the last value for a repeated equal key. The literal uses this last-value policy consistently. Use checked dictionary when duplicates must be rejected. Json object literals, unlike dictionary literals, reject duplicate keys.
 
@@ -143,7 +152,7 @@ Text (checked construction, read-only fields)
     annotations: List<TextAnnotation>
     provenance: List<TextProvenance>
 
-TextBlock = Paragraph(List<TextInline>) | Section(Text)
+TextBlock = Paragraph(List<TextInline>) | Section(Text) | Joined(List<Text>)
 TextInline = Literal(String) | Span(TextSpan) | LineBreak
 TextSpan = { children: List<TextInline>, annotations: List<TextAnnotation> }
 TextAnnotation = { name: String, value: String }
@@ -153,7 +162,9 @@ TextIssue = InvalidLanguage | InvalidAnnotation | InvalidProvenance
           | LanguageConflict(Pair<String,String>)
 ```
 
-Paragraph and Span preserve child order. Section embeds an existing Text and retains its metadata at that boundary. Annotation lists retain their order and duplicate names. Annotation values are ordinary textual data; later renderers select recognized styling annotations through their own format contracts. Provenance entries record supplied origin information; service adapters populate their checked response provenance by service adapters.
+Joined retains complete Text pieces and concatenates their projected content without inserting a separator between pieces. Empty pieces retain metadata. When a Joined block occurs between other blocks, the surrounding paragraph boundaries remain. Existing exhaustive TextBlock matches include the Joined case.
+
+Paragraph and Span preserve child order. Section embeds an existing Text and retains its metadata at that boundary. Annotation lists retain their order and duplicate names. Annotation values are ordinary textual data; later renderers select recognized styling annotations through their own format contracts. Provenance entries record supplied origin information; service adapters populate their checked response provenance.
 
 #### Operations
 
@@ -169,13 +180,15 @@ compose text(first: Text, second: Text, policy: TextLanguagePolicy)
 
 The constructor signatures are `make plain text(from: String)`, `make text(content: List<TextBlock>, language: String, annotations: List<TextAnnotation>, provenance: List<TextProvenance>)`, and `compose text(first: Text, second: Text, policy: TextLanguagePolicy)`.
 
+`Rava.Text.join text(from: List<Text>)` returns a Text containing the supplied pieces in one Joined block. The empty list returns empty content with language `und`. The outer language is the common language of all pieces, or `und` when they differ; outer annotations and provenance are empty, while each piece keeps its originals. `+` and `plus` on two Texts use these same semantics. Use the bulk function for long lists: repeated binary joins nest their results and repeat validation under the existing Text limits.
+
 All operations are pure. Arguments evaluate once in written order. They share managed value storage and follow existing runtime allocation budgets. Literal `text"value"` lowers to the same constructor as make plain text: one Paragraph containing one Literal, language `und`, empty annotation/provenance lists. Newlines supplied inside a String remain literal content. An empty String produces one empty paragraph. An explicitly empty content list is also valid; these values project to the same empty String but retain their different tree structure.
 
 `make text` validates the language and all newly supplied metadata, including Span annotations. Language tags use RFC5646 section2.1 well-formed syntax (normal, private-use and grandfathered forms), at most255 ASCII bytes, with duplicate variants and extension singletons rejected. Store ASCII lowercase consistently. Validation is deterministic and uses the fixed grammar, without registry lookups or linguistic detection. A missing/empty language is InvalidLanguage; callers use `und` explicitly when the language is unspecified. Registry-based tag membership remains outside this syntax profile. Reference: https://www.rfc-editor.org/rfc/rfc5646.html#section-2.1.
 
 Annotation names are nonempty, at most128 Unicode scalar values, and contain no control characters; their values may contain arbitrary Unicode content within the overall text budget. Provenance source/operation are nonempty, each at most256 scalar values, with no control characters. A present reference is nonempty, at most4096 scalar values, with no control characters; absent is valid. Metadata validation reports the first issue in the order language, root annotations, root provenance, then content traversal in source order. Resource-budget failures use the runtime's limit fault, separately from TextIssue.
 
-`plain text` traverses content in order. Literal contributes its String, LineBreak one LF, and Span the concatenation of its children. Paragraph leaves are separated by exactly two LF characters. Sections contribute their contained paragraph leaves and add no independent separator. Empty paragraphs remain paragraph leaves; empty sections contribute none. Metadata and styling are omitted from this projection. Default terminal display uses the same content projection and existing terminal escaping. Plain-text call results and rule-explanation content retain their established values; any change from the old private-carrier debug display is documented in the working guide.
+`plain text` traverses content in order. Literal contributes its String, LineBreak one LF, and Span the concatenation of its children. Paragraph leaves are separated by exactly two LF characters, except at Joined piece boundaries, where the adjacent paragraphs concatenate. Sections contribute their contained paragraph leaves and add no independent separator. Empty paragraphs remain paragraph leaves; empty sections contribute none. Metadata and styling are omitted from this projection. Default terminal display uses the same content projection and existing terminal escaping. Plain-text call results and rule-explanation content retain their established values; any change from the old private-carrier debug display is documented in the working guide.
 
 `compose text` always keeps the two input documents as ordered Section children. Under RequireSame, normalized language tags must be equal; otherwise return LanguageConflict with the two tags. Under PreserveEach, any pair of tags is accepted. The composite root language is the shared tag when equal, otherwise `und`. Composite root annotations/provenance are empty because the complete original metadata remains on the two Section values. Composition never rewrites child metadata, merges paragraphs or infers a language. Each policy is explicit at the call site. Empty documents follow the same structure-preserving rule.
 
@@ -229,7 +242,7 @@ The safe profile includes ordinary structural HTML and leaves active content suc
 
 `parse html(from: String)` returns Outcome<Html,FormatIssue>; malformed structure produces an imperfect result. `render html(value: Html)` returns escaped String. In text holes, String and Text become escaped text nodes; Html inserts a typed child subtree. Attribute holes occupy the entire quoted attribute value. URL attributes require a SafeUrl produced by its checked constructor. Compile-time literal URLs can be checked by the same rule.
 
-ApplicationUrls uses explicit host grants with manifest kind `application_urls`, lexical slash-rooted prefix `root` ending in slash, and positive `maximum_bytes` at most4096. Relative URL approval checks namespace boundaries, percent escapes and traversal before canonicalization. Grant validation checks host identity and lifetime without filesystem or network access. The executable element, attribute, and nesting policy is part of the safe structural profile.
+ApplicationUrls uses explicit host grants with manifest kind `application_urls`, lexical slash-rooted prefix `root` ending in slash, and positive `maximum_bytes` at most4096. Relative URL approval checks namespace boundaries, percent escapes and traversal before canonicalization. Grant validation checks host identity and lifetime without filesystem or network access. The exact executable element/attribute/nesting policy is recorded in [its design record](https://github.com/ravalang/rava/blob/main/docs/design/27-html-markdown-and-jsx.md).
 
 ### Markdown
 
@@ -255,9 +268,25 @@ Across all profiles, `${identifier}` refers to one previously bound local. Inser
 
 A provider is initialized with `configure speech(using: ProviderGrant)`, `configure text(using: ProviderGrant)`, or `configure mail(using: ProviderGrant)`, returning Outcome of the corresponding provider because InitializationIssue. Local configuration validates the exact adapter/version, service kind, declared features and the credential snapshot selected at launch. InitializationIssue is AdapterUnavailable, MissingCredential, IncompatibleVersion, InvalidConfiguration, Denied, or UnsupportedFeature. Configuration performs no network request. Missing or empty credentials produce MissingCredential; unavailable exact versions of a known adapter produce IncompatibleVersion. Deployment policy selects trial access or user-supplied credentials.
 
+`Rava.Summary.summarize(from:, using:, style:, length:, focus:)` offers per-call
+controls with named defaults. `SummaryStyle` is `Focused` or `Detailed`;
+`SummaryLength` is `Brief`, `Words with Nat`, or `Automatic`. The defaults are
+Focused, Brief (a 120-word target), and empty focus. The existing `summarize text`
+primitive uses those defaults too. Detailed requests context and supporting detail;
+Automatic omits the word target. Zero Words returns TextServiceIssue.Other with
+code `invalid_summary_length` before submission. Empty focus selects the main
+information; a supplied focus states the reader's interests.
+
+Word targets guide generation. Completed replies are retained in full, with no
+truncation or automatic retry. Existing source-unit coverage, token, byte, memory,
+cancellation and partial-result rules apply to every style and length. Source
+text remains input data. Provenance records effective style and target, the request
+body digest and a digest of nonempty focus. InputCoverage keeps the source identity.
+The provider's request identity remains distinct from the request-body digest.
+
 ### Executable adapter profile
 
-Speech payload operations are implemented by the configured speech adapters. Structured summarization is implemented by the configured text adapters. Mail submission uses the checked email profile below. Each adapter is selected by its manifest configuration and validated against the service contract.
+Speech payload operations are implemented by `openai-speech`, `assemblyai-speech` and `deepgram-speech`. Structured summarization is implemented by `openai-text`, `xai-text`, `anthropic-text`, `gemini-text`, `groq-text` and `deepseek-text`. Mail submission is defined below. [The design record](https://github.com/ravalang/rava/blob/main/docs/design/31-speech-and-structured-summarization.md) fixes the request, response, resource and native-embedding contracts; [the working guide](/docs/0.0.3-rc-7/services/intelligence) supplies complete programs.
 
 Speech preserves checked media bytes, validates the requested timestamp/speaker profile and returns structured Text with normalized reported language or `und` when absent. Segment timestamps are exact rational values checked before rounding into Duration. Input duration is metadata: lossless duration mismatch beyond one millisecond and contradictory segment bounds are InvalidResponse; compressed playback duration can be shorter than the untrimmed decoder timeline. Interrupted transport or cancellation/deadline preserves validated transcript content in Incomplete. Confidence remains absent when the provider does not supply a matching measurement.
 
@@ -267,7 +296,7 @@ OpenAI, Deepgram and the text adapters make one authorized HTTP attempt per call
 
 `PendingTranscription` has `receipt: ServiceReceipt` and `issue: PendingSpeechIssue`. PendingSpeechIssue is RateLimited(RetryAdvice), Unavailable, InvalidResponse, or Other(SafeDiagnostic). When an AssemblyAI status query fails after a job was acknowledged, SpeechIssue.Pending preserves that job identity and the query failure. Cancellation and deadlines after submission carry Acknowledged with the same receipt. Completed responses received during interruption retain usable content in Incomplete.
 
-Each adapter selects its compiled protocol, authentication scheme and response validator. Text adapters declare model, language, maximum output, and summary policy. Speech adapters declare their model and requested features such as timestamps or diarization. Unknown configuration fields are rejected, and configuration changes participate in package identity.
+Each adapter selects its compiled protocol, authentication scheme and response validator. New text adapters require model, language, maximum_output_tokens and summary_policy; xAI/Groq also select json-schema or json-object output_mode, while DeepSeek selects json-object. AssemblyAI/Deepgram use model, language, timestamps and diarization; AssemblyAI additionally sets a positive poll_interval_milliseconds. Optional reported_models on the added adapters supplies explicit accepted response model identities. Unknown fields are rejected and configuration changes participate in package identity. [The design record](https://github.com/ravalang/rava/blob/main/docs/design/32-multi-provider-services-and-live-qualification.md) and the [multi-provider guide](/docs/0.0.3-rc-7/services/providers) define the protocol profiles and complete configuration examples.
 
 ### Checked email and submission
 
@@ -303,7 +332,15 @@ MailIssue is InvalidRecipient, InvalidDocument, InvalidCredential, Denied, RateL
 
 SMTP executes one envelope and message transaction. Rejected recipients remain in the report; the message is submitted to the accepted subset, and mixed/all rejection returns Incomplete. DATA's final success reply establishes Acknowledged. An interrupted transmission preserves known recipient outcomes and distinguishes NotSubmitted from Unknown. SMTP receipts correlate the acknowledgement with the submitted Message-ID. Resend receipts use the validated API message ID. Keyed Resend submission uses the caller's stable key and the provider's 24-hour retention window; conflicting content returns IdempotencyConflict. Standard SMTP returns UnsupportedFeature for keyed submission before connecting. There are no automatic submission retries.
 
-A subject may be empty but cannot contain control characters. An email needs text content, HTML content, or an attachment. Attachment names exclude controls and path separators, and names must be unique within a document. MIME encoding uses CRLF, encoded Unicode headers, and base64 content with exact attachment bytes. Service limits and the grant bound requests, replies, output, and temporary storage. The operation deadline spans preparation and execution. Mailbox raw input is bounded before normalization, and protocol address and header limits apply independently of configurable execution budgets.
+A subject may be empty but cannot contain control characters. An email needs text content, HTML content or an attachment. Attachment names exclude controls and path separators; names must be unique within a document. MIME encoding uses CRLF, encoded Unicode headers and base64 content with exact attachment bytes. ServiceLimits and the grant bound requests, replies, output and temporary storage. The operation deadline spans preparation and execution. Managed publication follows the existing allocation-failure and transactional rollback rules.
+
+[The design record](https://github.com/ravalang/rava/blob/main/docs/design/33-configurable-email-delivery.md) and the [mail guide](/docs/0.0.3-rc-7/services/mail) define the current protocol profile. Mailbox raw input is bounded before normalization, and protocol address/header limits apply independently of configurable execution budgets.
+
+## Bundled modules
+
+The 26 explicitly imported bundled modules, among them `Rava.String` and its 45 pure Unicode
+operations, are specified in [STANDARD-LIBRARY.md](https://github.com/ravalang/rava/blob/main/docs/spec/v0.1/STANDARD-LIBRARY.md). Bundled declarations
+retain their verified source ownership and do not extend the implicit Core prelude.
 
 ## 10. Manifest schema and launch semantics
 
@@ -312,7 +349,7 @@ The normative manifest format is TOML 1.0. Required top-level tables are `[proje
 ```toml
 [project]
 name = "meeting-reports"
-language = "0.1"
+language = "0.0.3"
 unicode = "16.0.0"
 markdown = "commonmark-0.31.2-safe"
 
@@ -338,19 +375,19 @@ timeout_nanoseconds = 60000000000
 
 Every modules-table path stays within the package root after symlink resolution, and every module name and path is unique under the target filesystem's case-folding rules. Mapped files declare the mapped domain name. Files without a domain compile as explicitly supplied standalone units. Each adapter receives one named grant whose operation and endpoint bounds remain fixed for that adapter.
 
-Project name is a nonempty String, language is exactly `0.1`, and the pinned profiles must be recognized. A file grant has kind, root, maximum_bytes, and for writes a persistence mode of accepted, written, or durable. A task grant has kind and maximum_tasks. A provider grant has kind, operations, endpoints, credential_env, maximum_bytes, and timeout_nanoseconds. All numeric limits are positive integers. Roots resolve relative to the manifest directory and retain that base throughout execution. The host may deny any requested grant and must report the actual granted handles.
+Project name is a nonempty String, language is `0.0.2` or `0.0.1` (whose earlier spelling `0.1` is still accepted), and the pinned profiles must be recognized. A file grant has kind, root, maximum_bytes, and for writes a persistence mode of accepted, written, or durable. A task grant has kind and maximum_tasks. In language 0.0.2 an environment grant has kind `environment`, names, and maximum_bytes. A provider grant has kind, operations, endpoints, credential_env, maximum_bytes, and timeout_nanoseconds. These tables have no HTTP client or database kind, so a program that takes a `Rava.HttpClient.HttpGrant` launches with a launch policy or `--site`, and one that takes a `Rava.Database.DatabaseGrant` with a launch policy (`docs/guides/GRANTS.md`). All numeric limits are positive integers. Roots resolve relative to the manifest directory and retain that base throughout execution. The host may deny any requested grant and must report the actual granted handles.
 
-Provider endpoints are unique normalized HTTPS origins in declared order; the first is the primary origin. The provider transport returns redirects as typed failures. A later redirect policy must authorize each destination before forwarding credentials. Credentials are scoped to an adapter/endpoint combination and may be forwarded only within that authorization. Adapter installation and updates to other grants are separate deployment operations. Access to metadata services or other endpoints requires explicit authorization.
+Provider endpoints are unique normalized HTTPS origins in declared order; the first is the primary origin. The transport returns redirects as typed failures. A later redirect policy must authorize each destination before forwarding credentials. Credentials are scoped to an adapter/endpoint combination and may be forwarded only within that authorization. Adapter installation and updates to other grants are separate deployment operations. Access to metadata services or other endpoints requires explicit authorization.
 
 The example uses a placeholder `.invalid` endpoint. Release conformance includes runtime grant enforcement, resource receipts, provider behaviour, and format-body parsing.
 
 **Manifest reference:** TOML 1.0.0, https://toml.io/en/v1.0.0.
 
-Normalization: code-span insertion replaces line breaks with spaces; nonempty code blocks end with LF. Markdown soft breaks and adjacent text normalize to scalar text content. The serializer retains typed structure and literal inserted punctuation through parsing. HTML pre uses the standard initial-LF rule. Html/Ui conversions and composed child trees retain immutable storage sharing.
+Normalization: code-span insertion replaces line breaks with spaces; nonempty code blocks end with LF. Markdown soft breaks and adjacent text normalize to scalar text content. The serializer retains typed structure and literal inserted punctuation through parsing. HTML pre uses the standard initial-LF rule. Html/Ui conversions and composed child trees retain immutable storage sharing. [The design record](https://github.com/ravalang/rava/blob/main/docs/design/27-html-markdown-and-jsx.md) gives the exact carriers and bounds.
 
 Empty textual insertions contribute no leaf. Empty emphasis, strong and code-span nodes then disappear, and an empty paragraph disappears. This normalization keeps source-hole documents representable in CommonMark and stable through rendering and parsing. Private Markdown carriers reject NUL; the primary external parser applies CommonMark's NUL replacement rule before carrier validation. Other Unicode scalars retain their value during serialization.
 
-Provider host profile: provider operations are unique members of transcribe, summarize and send. Native/reference entry points accept ProviderGrant. Provider tokens retain the original grant identity; revocation clears its credential snapshot and cancels active transport. The shared host uses one-attempt fixed-route HTTPS, checked and pinned destination addresses, explicit deadlines and bounded partial responses. Initialization is executable and operation responses are normalized by the selected adapter.
+Host profile: provider operations are unique members of transcribe, summarize and send. Native/reference entry points accept ProviderGrant. Provider tokens retain the original grant identity; revocation clears its credential snapshot and cancels active transport. The shared host uses one-attempt fixed-route HTTPS, checked and pinned destination addresses, explicit deadlines and bounded partial responses. [The design record](https://github.com/ravalang/rava/blob/main/docs/design/30-provider-authority-and-transport.md) and the [transport guide](/docs/0.0.3-rc-7/services/provider-transport) specify host policy and resource accounting.
 
 Resend HTTP 409 classification uses its machine-readable error name: invalid_idempotent_request returns IdempotencyConflict; concurrent_idempotent_requests and resource_locked return Unavailable. Unrecognized or malformed 409 error data preserves a partial report with Unknown commitment. Retrying remains an explicit caller decision.
 

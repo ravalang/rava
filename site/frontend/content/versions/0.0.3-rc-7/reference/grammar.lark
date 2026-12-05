@@ -3,7 +3,8 @@
 start: _NL* (declaration _NL*)*
 ?declaration: domain_decl | import_decl | public_decl | definition | record_decl | variant_decl
             | alias_decl | noun_decl | members_decl | rule_decl | sentence_rule | constant_decl
-public_decl: "public" (definition | record_decl | variant_decl | alias_decl | noun_decl | members_decl | rule_decl | sentence_rule)
+            | closed_record_decl | closed_variant_decl | type_comparison_decl | type_clause_block
+public_decl: "public" (definition | record_decl | variant_decl | closed_record_decl | closed_variant_decl | alias_decl | noun_decl | members_decl | rule_decl | sentence_rule)
 domain_decl: "domain" module_path _NL
 import_decl: "import" module_path "as" TYPE_NAME _NL
 module_path: TYPE_NAME ("." TYPE_NAME)*
@@ -21,18 +22,31 @@ constraints: "where" constraint ("and" constraint)*
 constraint: TYPE_NAME "supports" ("equality" | "order")
 definition: "def" definition_phrase generics? "(" params? ")" "ret" type effects? constraints? "=" suite
 params: param ("," param)* [","]
-param: label NAME? "of" type
+param: label NAME? "of" type ("default" default_value)?
+?default_value: INT | NUMBER | STRING | TEXT | "true" | "false" | "(" ")"
+              | ("+" | "-") (INT | NUMBER) | "absent" | "[" "]" | capital_path
 label: NAME | "in" | "from" | "for" | "with" | "to" | "on" | "at" | "using" | "where" | "of" | "by"
 effects: "requires" "[" [TYPE_NAME ("," TYPE_NAME)*] "]"
-record_decl: "type" TYPE_NAME generics? "has" _NL _INDENT field_decl+ _DEDENT
-field_decl: NAME "of" type _NL
+record_decl: "type" TYPE_NAME generics? "has" _NL _INDENT field_decl ("and" field_decl)* _DEDENT
+field_decl: NAME "of" type _NL | PRIVATE_MODIFIER NAME "of" type _NL
+closed_record_decl: "closed" "type" TYPE_NAME generics? "has" _NL _INDENT closed_field_decl ("and" closed_field_decl)* comparison_clause* _DEDENT
+closed_field_decl: NAME "of" type _NL
+closed_variant_decl: "closed" "type" TYPE_NAME generics? "is" "either" _NL _INDENT variant_field ("or" variant_field)* comparison_clause* _DEDENT
+comparison_clause: COMPARISON_SUPPORTS ("equality" | "order") "using" "function" comparison_key _NL
+comparison_key: COMPARISON_KEY_WORD+ | QUOTED_NAME
+PRIVATE_MODIFIER.6: /private(?=[ ]+(?!of(?![A-Za-z0-9_]))[a-z_])/
+COMPARISON_SUPPORTS.6: /supports(?=[ ]+(?:equality|order)(?![A-Za-z0-9_]))/
+COMPARISON_KEY_WORD: /(?!with(?![A-Za-z0-9_]))[a-z_][a-zA-Z0-9_]*/
+type_comparison_decl: TYPE_NAME comparison_clause
+type_clause_block: "for" TYPE_NAME _NL _INDENT comparison_clause+ _DEDENT
 variant_decl: "type" TYPE_NAME generics? "is" "either" _NL _INDENT variant_field ("or" variant_field)* _DEDENT
 variant_field: TYPE_NAME ["with" type] _NL
 alias_decl: "alias" TYPE_NAME "to" type _NL
 noun_decl: "noun" NAME "names" type _NL
-members_decl: "members" phrase "of" type "use" qualified_name _NL
+members_decl: "members" phrase "of" type "use" (qualified_name | "its" NAME) _NL
 rule_decl: "rule" phrase "for" type "=" _NL _INDENT inline_expr _NL _DEDENT
-sentence_rule: "A" phrase "must" "have" count_bound count_atom phrase _NL
+sentence_rule: ("A" | "An") phrase "must" "have" sentence_bound phrase _NL
+sentence_bound: count_bound count_atom | count_bound PERCENT | "only" | "no"
 constant_decl: "let" NAME ["as" type] "be" rhs
 ?type: "List" "of" type -> list_type
      | "Set" "of" type -> set_type
@@ -55,12 +69,21 @@ suite: _NL _INDENT statement+ _DEDENT
           | "stop" _NL -> stop_stmt
           | "next" "with" inline_expr _NL -> next_stmt
           | "finish" "with" inline_expr _NL -> finish_stmt
-          | for_stmt | match_block
+          | for_stmt | match_block | condition_block
 ?rhs: inline_expr _NL | block_expr
-?block_expr: match_block | take_block | query_block | repeat_block | lambda_block
+?block_expr: match_block | condition_block | take_block | query_block | repeat_block | lambda_block
 match_block: "when" inline_expr _NL _INDENT match_arm+ otherwise_arm? _DEDENT
-match_arm: pattern ["where" inline_expr] "then" suite
-otherwise_arm: "otherwise" suite
+condition_block: "when" _NL _INDENT condition_arm+ otherwise_arm _DEDENT
+condition_arm: or_expr "then" (condition_suite | arm_line)
+// A suite of its own, so that the parser state that ends it is not shared with a match arm's,
+// where `is` begins the next pattern rather than a comparison.
+condition_suite: _NL _INDENT statement+ _DEDENT -> suite
+match_arm: pattern ["where" inline_expr] "then" (suite | arm_line)
+otherwise_arm: "otherwise" (suite | arm_line)
+// One `yield` or `return` on the arm's own line; a value with a block of its own
+// starts on the next line instead.
+arm_line: "yield" inline_expr _NL -> yield_stmt
+        | "return" inline_expr _NL -> return_stmt
 ?pattern: "is" inner_pattern
         | "has" "first" "as" NAME "and" "rest" "as" NAME -> list_cons_pattern
         | "has" "fields" "(" field_pattern ("," field_pattern)* ")" -> record_pattern
@@ -108,27 +131,44 @@ universal: "all" | "any" | "none"
 count_bound: "at" "least" | "at" "most" | "exactly" | "more" "than" | "fewer" "than"
 ?count_atom: INT | NAME | "(" inline_expr ")"
 ?or_expr: and_expr ("or" and_expr)*
-?and_expr: not_expr ("and" not_expr)*
+?and_expr: not_expr ("and" (not_expr | shared_comparison))*
 ?not_expr: "not" not_expr -> logical_not | comparison
 ?comparison: sum_expr [compare_op sum_expr]
            | sum_expr "satisfies" qualified_name -> satisfies
            | sum_expr "must" "satisfy" qualified_name -> must_satisfy
            | sum_expr "should" "satisfy" qualified_name -> should_satisfy
-compare_op: "==" | "!=" | "<=" | ">=" | "<" | ">" | "is" | "is" "not"
+compare_op: "==" | "!=" | "<=" | ">=" | "<" | ">" | "is" ["not"] [EQUALITY_WORD "to"] | order_phrase
+order_phrase: "is" GREATER_WORD "than" | "is" LESS_WORD "than" | "is" "at" "least" | "is" "at" "most"
+shared_comparison: shared_short_op unsigned_sum_expr | shared_long_op sum_expr
+shared_short_op: SHARED_IS
+shared_long_op: SHARED_IS "not" [EQUALITY_WORD "to"] | SHARED_IS EQUALITY_WORD "to" | shared_order_phrase
+shared_order_phrase: SHARED_IS GREATER_WORD "than" | SHARED_IS LESS_WORD "than" | SHARED_IS "at" "least" | SHARED_IS "at" "most"
+?unsigned_sum_expr: unsigned_product (add_op product)*
+?unsigned_product: postfix (mul_op unary)*
+// Contextual words inspect the next token without consuming its trivia. Layout
+// still decides whether a newline is admitted at that source position.
+EQUALITY_WORD.6: /equal(?=(?:[ \r\n]|#[^\r\n]*[\r\n])+to(?![A-Za-z0-9_]))/
+GREATER_WORD.6: /greater(?=(?:[ \r\n]|#[^\r\n]*[\r\n])+than(?![A-Za-z0-9_]))/
+LESS_WORD.6: /less(?=(?:[ \r\n]|#[^\r\n]*[\r\n])+than(?![A-Za-z0-9_]))/
+SHARED_IS.6: /is(?=(?:[ \r\n]|#[^\r\n]*[\r\n])*(?:[A-Za-z_0-9"(\[]))(?![A-Za-z0-9_])(?![ \r\n]*(?:is|plus|minus|times|divided|satisfies|must|should|and|or|then|otherwise)(?![A-Za-z0-9_]))/
 ?sum_expr: product (add_op product)*
 add_op: "+" | "-" | "plus" | "minus"
 ?product: unary (mul_op unary)*
 mul_op: "*" | "/" | "times" | "divided" "by"
 ?unary: "-" unary -> negate | "+" unary -> positive | postfix
-?postfix: atom projection* ["?"]
+// `? otherwise` is one token, so in `when c then x? otherwise y` it belongs to the step and the
+// condition then lacks its own `otherwise`, as the compiler reads it (R027).
+?postfix: atom projection* [QMARK_OTHERWISE unary | "?" ["because" capital_path]]
 projection: "'s" NAME | "." NAME
-?atom: literal | NAME | "it" -> subject
+?atom: literal | NAME | SHARED_IS -> is_binding
+     | "it" -> subject
      | "its" NAME -> subject_property
      | "their" NAME -> subject_property
      | capital_path -> nullary_variant
      | "absent" -> absent_value
      | call_expr | function_reference | list_literal | set_literal | dictionary_literal
-     | record_value | "(" inline_expr ")" | "(" inline_expr "," inline_expr ")" -> pair_value
+     | record_value | "(" inline_expr ")" -> grouped
+     | "(" inline_expr "," inline_expr ")" -> pair_value
      | extract_expr
 call_expr: "call" qualified_call_name "(" arguments? ")"
 arguments: argument ("," argument)* [","]
@@ -150,9 +190,11 @@ PERCENT.4: /[0-9]+(?:\.[0-9]+)?%/
 DURATION.4: /[0-9]+(?:_[0-9]+)* (?:nanoseconds|nanosecond|microseconds|microsecond|milliseconds|millisecond|seconds|second|minutes|minute|hours|hour|days|day|weeks|week)(?![A-Za-z0-9_])/
 NUMBER.3: /[0-9]+(?:_[0-9]+)*\.[0-9]+(?:_[0-9]+)*(?:[eE][+-]?[0-9]+)?/
 INT.2: /(?:0x[0-9a-fA-F]+(?:_[0-9a-fA-F]+)*|[0-9]+(?:_[0-9]+)*)/
-TEXT.4: /text"(?:[^"\\\n]|\\.)*"/
+QMARK_OTHERWISE.5: /\?[ \t]+otherwise\b/
+TEXT.4: /text"""[ \t]*(?:#[^\n]*)?\r?\n(?:(?:[^"\\\n]|\\.|"(?!""))*\r?\n)*[ ]*"""/ | /text"(?:[^"\\\n]|\\.)*"/
 TEMPLATE.5: /(?:json|html|markdown|jsx)"""(?s:.*?)"""/
-STRING: /"(?:[^"\\\n]|\\.)*"/
+// A multi-line literal (R012): `"""`, a line break, its lines, and `"""` alone on the last line.
+STRING: /(?:literal)?"""[ \t]*(?:#[^\n]*)?\r?\n(?:(?:[^"\\\n]|\\.|"(?!""))*\r?\n)*[ ]*"""/ | /(?:literal)?"(?:[^"\\\n]|\\.)*"/
 QUOTED_NAME: /`[a-z_][a-zA-Z0-9_]*(?: +[a-z_][a-zA-Z0-9_]*)*`/
 NAME: /[a-z_][a-zA-Z0-9_]*/
 TYPE_PATH.2: /[A-Z][a-zA-Z0-9_]*(?:\.[A-Z][a-zA-Z0-9_]*)+/

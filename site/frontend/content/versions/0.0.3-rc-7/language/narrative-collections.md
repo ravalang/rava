@@ -21,7 +21,7 @@ The program returns `true`. Empty teams, two distinct administrators, and repeat
 ```rava
 type Member has
   id of Int
-  administrator of Bool
+  and administrator of Bool
 
 type Team has
   members of List of Member
@@ -88,11 +88,11 @@ This report groups sales, calculates each regional sum, and sorts the finished r
 ```rava
 type Sale has
   region of String
-  amount of Int
+  and amount of Int
 
 type RegionalReport has
   region of String
-  total of Int
+  and total of Int
 
 def summarize(group of Group of (String, Sale)) ret RegionalReport =
   let total be from group's items as sale
@@ -117,11 +117,11 @@ Joins keep every matching pair, in left-major and right-minor input order. A lef
 ```rava
 type Customer has
   id of Int
-  name of String
+  and name of String
 
 type Order has
   customer_id of Int
-  amount of Int
+  and amount of Int
 
 def orders by customer(customers of List of Customer, orders of List of Order) ret List of (Pair of Customer and Order) =
   let related be from customers as customer

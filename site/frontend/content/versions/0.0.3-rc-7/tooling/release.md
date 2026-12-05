@@ -1,8 +1,6 @@
-# Rava 0.1.0-rc.1
+# Rava 0.0.3-rc-7
 
-Rava 0.1.0-rc.1 packages the native compiler, language server, matching runtime, examples, and editor assets for macOS arm64 and Linux arm64 GNU.
-
-Public distribution will be added when the project repository and release channel are published. Until then, the supported development path is the source setup described in [Set up Rava](/docs/0.1.0-rc.1/getting-started/install).
+Rava 0.0.3-rc-7 packages the native compiler, language server, matching runtime, standard library, examples and editor assets. It is published for macOS on Apple silicon on [GitHub Releases](https://github.com/ravalang/rava/releases/tag/v0.0.3-rc-7), with a SHA-256 checksum beside the archive. Linux x86_64 and arm64 follow; Windows uses the Linux build under WSL 2. [Set up Rava](/docs/0.0.3-rc-7/getting-started/install) shows how to download, verify and install it.
 
 ## Bundle layout
 
@@ -47,4 +45,4 @@ The preparation command creates the local grammar mirror and extension manifest 
 
 A release archive carries checksums for its payload and notices for bundled dependencies. The release metadata records the toolchain and binary identities needed to keep the compiler, language server, and runtime together.
 
-Signing, notarization, public package hosting, and the final project license presentation belong to the public release channel and will be documented when that channel is available.
+Rava is available under the Apache License 2.0 or the MIT License, at your option; both texts are in the archive. The archives are not yet signed or notarized, so verify each one against its published SHA-256 checksum.

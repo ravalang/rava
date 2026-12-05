@@ -1,8 +1,30 @@
 # Set up Rava
 
-Rava `0.1.0-rc.1` currently targets **macOS arm64** and **Linux arm64 GNU**. A public download channel has not been published yet, so the supported setup path for this documentation is a source build.
+Rava `0.0.3-rc-7` is published for **macOS on Apple silicon** on [GitHub Releases](https://github.com/ravalang/rava/releases/tag/v0.0.3-rc-7). Linux builds for x86_64 and arm64 come next. On Windows, use the Linux build under WSL 2 once it is published. You can also build the toolchain from source.
 
-## Prerequisites
+## Install the release
+
+Download the archive and its checksum, verify it, and extract it:
+
+```sh
+curl -LO https://github.com/ravalang/rava/releases/download/v0.0.3-rc-7/rava-0.0.3-rc-7-aarch64-apple-darwin.tar.gz
+curl -LO https://github.com/ravalang/rava/releases/download/v0.0.3-rc-7/rava-0.0.3-rc-7-aarch64-apple-darwin.tar.gz.sha256
+shasum -a 256 -c rava-0.0.3-rc-7-aarch64-apple-darwin.tar.gz.sha256
+tar -xzf rava-0.0.3-rc-7-aarch64-apple-darwin.tar.gz
+```
+
+Add its `bin` directory to `PATH` and check the version:
+
+```sh
+export PATH="$PWD/rava-0.0.3-rc-7-aarch64-apple-darwin/bin:$PATH"
+rava --version
+```
+
+Keep `rava`, `rava-lsp` and `librava_runtime.a` together in `bin`, with the standard library in `share/rava/stdlib`. Native builds use the installed Clang, so install the Xcode command-line tools first (`xcode-select --install`). An archive downloaded with a browser is quarantined by macOS; remove the mark with `xattr -dr com.apple.quarantine rava-0.0.3-rc-7-aarch64-apple-darwin`.
+
+## Build from source
+
+### Prerequisites
 
 You need:
 
@@ -12,7 +34,7 @@ You need:
 
 The repository keeps its Rust dependency versions in `Cargo.lock`.
 
-## Build the toolchain
+### Build the toolchain
 
 From the Rava source directory:
 
@@ -41,7 +63,7 @@ rava --version
 rava --help
 ```
 
-## Check the source build
+### Check the source build
 
 Run the repository verification command before relying on a source change:
 

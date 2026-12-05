@@ -54,7 +54,7 @@ test("highlights the existing documentation Rava blocks without changing their t
       count++
     }
   }
-  assert.equal(count, 69, "the frozen documentation corpus contains 69 fenced Rava examples")
+  assert.equal(count, 70, "the 0.0.3-rc-7 documentation contains 70 fenced Rava examples")
 })
 
 test("HTML conversion keeps nested spans and decodes entities exactly once", () => {

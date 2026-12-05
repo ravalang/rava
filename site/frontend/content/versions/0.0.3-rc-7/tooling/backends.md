@@ -22,10 +22,7 @@ rava run main.rava
 
 `rava run` performs the native build and then launches the resulting program.
 
-The supported native targets for this documentation release are:
-
-- macOS arm64;
-- Linux arm64 GNU.
+This release supports one native target, macOS arm64. Linux x86_64 and arm64 come next.
 
 Generated applications contain the Rava runtime they were linked with and run independently of the compiler and source tree on a compatible target.
 
