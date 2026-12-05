@@ -796,6 +796,363 @@ a {
   font-family: var(--font-geist-mono), monospace;
 }
 
+/* Scenes: what you mean, what you write and what Rava says */
+
+.hero-scene {
+  width: min(100%, 580px);
+}
+
+.hero-scene-meaning {
+  margin: 0 0 14px;
+  color: #d7e7ed;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.hero-scene-note code {
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.07);
+  padding: 0.1em 0.35em;
+  font: 0.9em var(--font-geist-mono), monospace;
+}
+
+.hero-scene-note {
+  margin: 14px 0 0;
+  color: #8ea7b2;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.hero-scene .scene-frame {
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.42);
+}
+
+.hero-scene .scene-whole summary {
+  color: #9feee5;
+}
+
+.home-scenes,
+.home-install,
+.home-why {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 92px 24px;
+}
+
+.scene-list {
+  display: grid;
+  gap: 64px;
+  margin-top: 54px;
+}
+
+.scene {
+  display: grid;
+  gap: 22px;
+  align-items: start;
+  scroll-margin-top: calc(var(--header-height) + 24px);
+}
+
+.scene-copy {
+  max-width: 520px;
+}
+
+.scene-theme {
+  color: var(--brand);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.scene-meaning {
+  margin: 10px 0 0;
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 560;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+
+.scene-note {
+  margin: 12px 0 0;
+  color: var(--muted-strong);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.scene-parts {
+  display: grid;
+  min-width: 0;
+  gap: 22px;
+}
+
+.scene-part {
+  min-width: 0;
+}
+
+.scene-frame {
+  width: 100%;
+  margin: 0;
+}
+
+.scene-whole {
+  margin-top: 10px;
+}
+
+.scene-whole summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--brand);
+  font-size: 12.5px;
+  font-weight: 620;
+}
+
+.scene-whole[open] summary {
+  margin-bottom: 10px;
+}
+
+.home-scenes-close {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
+  margin-top: 64px;
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+  color: var(--muted-strong);
+  font-size: 15px;
+}
+
+.home-scenes-close p {
+  margin: 0;
+}
+
+.home-scenes-close .text-link {
+  margin-top: 0;
+}
+
+.home-install {
+  display: grid;
+  gap: 36px;
+  border-top: 1px solid var(--border);
+}
+
+.home-install-command {
+  min-width: 0;
+}
+
+.home-path-grid-four .home-path-card h3 {
+  margin-top: 22px;
+}
+
+.home-paths-next {
+  max-width: 680px;
+  margin: 36px 0 0;
+  color: #91a6b1;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.home-paths-next a {
+  color: #dce8ed;
+  text-decoration: underline;
+  text-decoration-color: rgb(220 232 237 / 0.35);
+  text-underline-offset: 0.2em;
+}
+
+.home-paths-next a:hover {
+  text-decoration-color: currentColor;
+}
+
+.home-why-text {
+  max-width: 760px;
+  margin: 18px 0 0;
+  font-size: clamp(1.1rem, 2vw, 1.3rem);
+  line-height: 1.75;
+  letter-spacing: -0.01em;
+}
+
+.home-why-text code,
+.why-paragraph code,
+.scene-note code,
+.why-proof figcaption code {
+  border-radius: 5px;
+  background: var(--surface-subtle);
+  padding: 0.1em 0.35em;
+  font: 0.86em var(--font-geist-mono), monospace;
+}
+
+/* Why Rava */
+
+.why-shell,
+.glance-shell {
+  min-height: calc(100vh - var(--header-height));
+}
+
+.why-article {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 72px 24px 48px;
+}
+
+.why-header h1,
+.glance-header h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  font-weight: 630;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+.why-sentence {
+  margin: 22px 0 0;
+  color: var(--muted-strong);
+  font-size: clamp(1.1rem, 2vw, 1.3rem);
+  line-height: 1.7;
+}
+
+.why-section {
+  margin-top: 40px;
+}
+
+.why-paragraph {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.85;
+}
+
+.why-proof {
+  margin: 28px 0 0;
+}
+
+.why-proof figcaption {
+  margin-bottom: 12px;
+  color: var(--muted-strong);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.why-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 56px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+/* Rava at a glance */
+
+.glance-header {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 72px 24px 8px;
+}
+
+.glance-header p {
+  max-width: 720px;
+  margin: 20px 0 0;
+  color: var(--muted-strong);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.glance-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.glance-themes a {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 6px 12px;
+  color: var(--muted-strong);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.glance-themes a:hover {
+  border-color: var(--border-strong);
+  color: var(--foreground);
+}
+
+.glance-theme {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 64px 24px 8px;
+  scroll-margin-top: var(--header-height);
+}
+
+.glance-theme h2 {
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 620;
+  letter-spacing: -0.04em;
+}
+
+.glance-theme .scene-list {
+  margin-top: 36px;
+}
+
+@media (min-width: 768px) {
+  .home-path-grid.home-path-grid-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .scene {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    gap: 48px;
+  }
+
+  .scene-copy {
+    position: sticky;
+    top: calc(var(--header-height) + 32px);
+  }
+
+  .home-install {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: start;
+  }
+
+  .home-path-grid.home-path-grid-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .home-scenes,
+  .home-install,
+  .home-why {
+    padding-block: 64px;
+  }
+
+  .scene-list {
+    gap: 48px;
+  }
+
+  .scene-meaning {
+    font-size: 19px;
+  }
+
+  .why-article {
+    padding-top: 48px;
+  }
+
+  .why-paragraph {
+    font-size: 16px;
+  }
+}
+
 /* Documentation shell */
 
 .docs-sidebar {
@@ -1262,6 +1619,14 @@ a {
   padding-left: 1.45rem;
 }
 
+.docs-prose ul {
+  list-style: disc;
+}
+
+.docs-prose ol {
+  list-style: decimal;
+}
+
 .docs-prose li {
   margin: 0.4rem 0;
   padding-left: 0.2rem;
@@ -1351,6 +1716,55 @@ a {
   color: inherit;
   font-size: inherit;
   font-weight: inherit;
+}
+
+/* Lesson programs and collapsed notes */
+
+.program-block {
+  margin: 1.55rem 0;
+}
+
+.program-block .display-frame {
+  margin: 0;
+}
+
+.program-block .display-scroll {
+  max-height: none;
+}
+
+.program-block .scene-whole {
+  margin-top: 10px;
+}
+
+.docs-aside {
+  margin: 1.1rem 0;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-subtle);
+}
+
+.docs-aside > summary {
+  cursor: pointer;
+  padding: 0.68rem 1rem;
+  color: var(--foreground);
+  font-size: 0.94rem;
+  font-weight: 620;
+}
+
+.docs-aside[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.docs-aside-body {
+  padding: 0.1rem 1rem 0.2rem;
+}
+
+.docs-aside-body > :first-child {
+  margin-top: 0.8rem;
+}
+
+.docs-aside-body > :last-child {
+  margin-bottom: 0.9rem;
 }
 
 /* Code and terminal */
@@ -1942,6 +2356,13 @@ a {
 @media (min-width: 1280px) {
   .docs-toc {
     display: block;
+  }
+
+  /* A page with no "On this page" list keeps the same left edge and also uses the list's space. */
+  .docs-article.docs-article-wide {
+    max-width: none;
+    margin-right: 0;
+    margin-left: max(0px, calc((100% - var(--toc-width) - 42px - 790px) / 2));
   }
 
   .site-header-inner {

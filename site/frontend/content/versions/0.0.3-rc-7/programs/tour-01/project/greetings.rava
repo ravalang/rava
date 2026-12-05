@@ -1,0 +1,4 @@
+domain Greetings
+
+public def welcome(for name of String) ret String =
+  return "Hello, ${name}."

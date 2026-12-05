@@ -1,0 +1,16 @@
+type Server has
+  name of String
+  and healthy of Bool
+
+def enough healthy(servers of List of Server) ret Bool =
+  return at least 3 of servers as server satisfy server.healthy
+
+def main() ret Bool =
+  return call enough healthy(
+    servers: [
+      Server { name: "api-1", healthy: true },
+      Server { name: "api-2", healthy: false },
+      Server { name: "worker-1", healthy: true },
+      Server { name: "cache-1", healthy: true }
+    ]
+  )

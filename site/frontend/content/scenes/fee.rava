@@ -1,0 +1,14 @@
+type Payment is either
+  Card
+  or Transfer
+  or Cash
+
+def fee(for payment of Payment) ret Number =
+  return when payment
+    is Payment.Card then
+      yield 0.30
+    is Payment.Transfer then
+      yield 0.10
+
+def main() ret Number =
+  return call fee(for: Payment.Cash)

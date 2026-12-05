@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, BookOpen, Braces, TerminalSquare } from "lucide-react"
+import { ArrowRight, Download, FileCode2, LayoutGrid } from "lucide-react"
 import { docsHref, getDocGroups, getDocsVersion } from "@/lib/docs-data"
 
 export function DocsOverview({ versionId }: { versionId: string }) {
@@ -11,41 +11,45 @@ export function DocsOverview({ versionId }: { versionId: string }) {
   return (
     <main className="docs-overview">
       <section className="docs-overview-hero">
-        <div className="docs-overview-kicker">Rava {version.languageVersion} · docs {version.label}</div>
+        <div className="docs-overview-kicker">Rava {version.languageVersion} · release {version.label}</div>
         <h1>Documentation</h1>
         <p>
-          Start with complete programs, then move into the language model, native tooling, services,
-          and the normative reference when you need exact rules.
+          For this release the documentation covers installing Rava, the first pages of Think in
+          Rava and of the tour, and the reference, which holds the exact rules of the language.
+        </p>
+        <p>
+          More chapters and pages follow, and until then Rava at a glance is the quickest way to
+          see how the language reads.
         </p>
       </section>
 
-      <section className="docs-overview-paths" aria-label="Recommended paths">
-        <Link href={docsHref("getting-started/introduction", versionId)} className="docs-path-card">
-          <BookOpen className="size-5" />
+      <section className="docs-overview-paths" aria-label="Where to start">
+        <Link href={docsHref("getting-started/install", versionId)} className="docs-path-card">
+          <Download className="size-5" />
           <div>
             <span className="docs-path-kicker">Start here</span>
-            <h2>Understand the language</h2>
-            <p>See how Rava expresses values, calls, decisions, effects, and native programs.</p>
+            <h2>Install Rava</h2>
+            <p>Download the release or build it from source, then run a first program.</p>
           </div>
           <ArrowRight className="docs-path-arrow" />
         </Link>
 
-        <Link href={docsHref("learn/first-program", versionId)} className="docs-path-card">
-          <Braces className="size-5" />
+        <Link href="/glance" className="docs-path-card">
+          <LayoutGrid className="size-5" />
           <div>
-            <span className="docs-path-kicker">Learn Rava</span>
-            <h2>Work through real programs</h2>
-            <p>Read small complete files that are checked and run by the Rava compiler.</p>
+            <span className="docs-path-kicker">Examples</span>
+            <h2>Rava at a glance</h2>
+            <p>Fifteen short programs, each with what it means and what Rava answers.</p>
           </div>
           <ArrowRight className="docs-path-arrow" />
         </Link>
 
-        <Link href={docsHref("getting-started/cli", versionId)} className="docs-path-card">
-          <TerminalSquare className="size-5" />
+        <Link href={docsHref("reference/specification", versionId)} className="docs-path-card">
+          <FileCode2 className="size-5" />
           <div>
-            <span className="docs-path-kicker">Tooling</span>
-            <h2>Use the compiler</h2>
-            <p>Check, run, build, format, inspect, and work with packages from the command line.</p>
+            <span className="docs-path-kicker">Reference</span>
+            <h2>The exact rules</h2>
+            <p>The specification, the standard library and the grammar.</p>
           </div>
           <ArrowRight className="docs-path-arrow" />
         </Link>
@@ -56,7 +60,9 @@ export function DocsOverview({ versionId }: { versionId: string }) {
           <section key={group.id} className="docs-overview-group">
             <div className="docs-overview-group-heading">
               <h2>{group.title}</h2>
-              <span>{group.entries.length} pages</span>
+              <span>
+                {group.entries.length} {group.entries.length === 1 ? "page" : "pages"}
+              </span>
             </div>
             <div className="docs-overview-list">
               {group.entries.map((entry) => (

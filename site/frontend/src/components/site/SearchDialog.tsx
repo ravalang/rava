@@ -140,13 +140,13 @@ export function SearchDialog() {
             ) : (
               <div className="px-4 py-14 text-center">
                 <p className="text-sm font-medium text-[var(--foreground)]">No matching documentation</p>
-                <p className="mt-1 text-xs text-[var(--muted)]">Try a language feature, command, type, or tool.</p>
+                <p className="mt-1 text-xs text-[var(--muted)]">Try install, specification, library or grammar.</p>
               </div>
             )}
           </div>
 
           <div className="search-footer">
-            <span>Rava {version.languageVersion} · docs {version.label}</span>
+            <span>Rava {version.languageVersion} · release {version.label}</span>
             <span>Esc to close</span>
           </div>
         </Dialog.Content>

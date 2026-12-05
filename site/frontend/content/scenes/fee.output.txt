@@ -1,0 +1,13 @@
+What should happen when `payment` is `Cash`?
+
+ 7    return when payment
+                  ^^^^^^^
+
+`payment` is Payment. Covered: Card, Transfer. Still needed: Cash.
+
+A branch that produces this result needs Number. It can also return from the function instead.
+
+    is Cash then
+      yield ⟨Number⟩
+
+fee.rava · line 7

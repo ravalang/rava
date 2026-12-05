@@ -1,0 +1,2 @@
+passed · Exercise.welcomes the named reader
+Tests: passed.

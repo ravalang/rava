@@ -1,0 +1,1 @@
+Report { expenses: [Expense { employee: "Lina", amount: 120.5, receipt: true }, Expense { employee: "Noor", amount: 2400, receipt: false }] }

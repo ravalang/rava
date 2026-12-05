@@ -1,0 +1,12 @@
+Expense has no field named `reciept`.
+
+ 17  ...nse { employee: "Lina", amount: 120.50, reciept: true },
+                                                ^^^^^^^
+
+Fields on Expense: `employee` of String, `amount` of Number, `receipt` of Bool.
+
+Did you mean `receipt`? It is Bool on Expense.
+
+    Expense { employee: "Lina", amount: 120.50, receipt: true },
+
+misspelled-field.rava · line 17

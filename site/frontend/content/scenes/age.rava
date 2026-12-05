@@ -1,0 +1,13 @@
+rule plausible age for Int =
+  it is at least 0 and is less than 130
+
+rule usable floor for Int =
+  it is greater than 0 and is not 13
+
+def main() ret List of Bool =
+  return [
+    42 satisfies plausible age,
+    150 satisfies plausible age,
+    13 satisfies usable floor,
+    12 satisfies usable floor
+  ]

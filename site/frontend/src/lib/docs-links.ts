@@ -3,27 +3,7 @@ import { getDocsForVersion } from "@/lib/docs-data"
 const publicSourceRoutes: Record<string, string> = {
   "specification.md": "reference/specification",
   "library.md": "reference/library",
-  "conformance.md": "reference/conformance",
-  "decisions.md": "reference/decisions",
   "grammar.lark": "reference/grammar",
-  "functional-core.md": "language/functional-core",
-  "narrative-collections.md": "language/narrative-collections",
-  "modules.md": "language/modules",
-  "runtime-resources.md": "language/runtime-resources",
-  "json.md": "data/json",
-  "text.md": "data/text",
-  "markup.md": "data/markup",
-  "audio-services.md": "services/audio",
-  "provider-transport.md": "services/provider-transport",
-  "intelligence-services.md": "services/intelligence",
-  "multi-provider-services.md": "services/providers",
-  "mail.md": "services/mail",
-  "service-workflows.md": "services/workflows",
-  "tasks.md": "services/tasks",
-  "editor.md": "tooling/editor",
-  "explain.md": "tooling/explain",
-  "native-workflow.md": "tooling/native-workflow",
-  "backends.md": "tooling/backends",
 }
 
 export type ResolvedHref = {
@@ -41,6 +21,7 @@ export function resolveDocumentationHref(rawHref: string | undefined, versionId:
   }
 
   if (rawHref === "/docs") return { href: `/docs/${versionId}` }
+  if (rawHref === "/why" || rawHref === "/glance") return { href: rawHref }
 
   if (rawHref.startsWith("/docs/")) {
     const rest = rawHref.slice("/docs/".length)

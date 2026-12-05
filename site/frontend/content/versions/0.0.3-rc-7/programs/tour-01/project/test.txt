@@ -1,0 +1,2 @@
+passed · Application.welcome keeps the name
+Tests: passed.

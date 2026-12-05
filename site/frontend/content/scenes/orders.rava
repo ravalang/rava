@@ -1,0 +1,17 @@
+type Order has
+  customer of String
+  and total of Number
+  and age_days of Nat
+
+def main() ret List of String =
+  let orders be [
+    Order { customer: "Lina", total: 120.0, age_days: 3 },
+    Order { customer: "Ada", total: 980.0, age_days: 40 },
+    Order { customer: "Noor", total: 450.0, age_days: 12 },
+    Order { customer: "Sam", total: 60.0, age_days: 1 }
+  ]
+  return from orders as order
+    keep those where order.age_days <= 30
+    then sort by order.total descending
+    then take first 2
+    then transform each to order.customer as name

@@ -8,7 +8,11 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "verify:docs": "node scripts/verify-docs.mjs",
-    "test:highlight": "node --test scripts/highlight.test.mjs"
+    "test:highlight": "node --test scripts/highlight.test.mjs",
+    "check:scenes": "node scripts/check-scenes.mjs",
+    "check:programs": "node scripts/check-programs.mjs",
+    "check:out": "node scripts/check-out.mjs",
+    "preview": "node scripts/serve-out.mjs --port 4403"
   },
   "dependencies": {
     "@mdx-js/react": "^3.1.1",

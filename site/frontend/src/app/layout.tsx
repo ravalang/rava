@@ -16,13 +16,13 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Rava Documentation",
-    template: "%s · Rava Documentation",
+    default: "Rava: code that speaks for itself",
+    template: "%s · Rava",
   },
   description:
-    "Official documentation for Rava, a general-purpose statically typed language with native ahead-of-time compilation.",
-  applicationName: "Rava Documentation",
-  keywords: ["Rava", "programming language", "language documentation", "native AOT", "static typing"],
+    "Rava is a programming language shaped like the way people state a rule, a decision or a process, and exact enough to run it.",
+  applicationName: "Rava",
+  keywords: ["Rava", "programming language", "rules", "exact numbers", "native compilation"],
   category: "technology",
 }
 

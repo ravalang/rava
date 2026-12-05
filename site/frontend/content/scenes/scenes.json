@@ -1,0 +1,152 @@
+{
+  "release": "0.0.3-rc-7",
+  "themes": [
+    { "id": "rules", "title": "Rules that read as rules" },
+    { "id": "money", "title": "Money that adds up" },
+    { "id": "data", "title": "Questions about data" },
+    { "id": "cases", "title": "Every case decided" },
+    { "id": "authority", "title": "Authority you can see" },
+    { "id": "documents", "title": "Documents that are checked" },
+    { "id": "language", "title": "A real language" }
+  ],
+  "scenes": [
+    {
+      "id": "every-member",
+      "theme": "rules",
+      "meaning": "Every member of the team is an administrator.",
+      "note": "Lina is an administrator and Ada is not, so Rava answers `false`.",
+      "parts": [
+        { "file": "content/scenes/team.rava", "from": "rule fully administered", "through": "return team satisfies", "command": "rava run team.rava", "output": "content/scenes/team.output.txt" }
+      ]
+    },
+    {
+      "id": "no-member",
+      "theme": "rules",
+      "meaning": "No member of the team is unverified.",
+      "note": "Lina and Ada are both verified, so the team is trusted.",
+      "parts": [
+        { "file": "content/scenes/verified.rava", "from": "rule trusted", "through": "return team satisfies", "command": "rava run verified.rava", "output": "content/scenes/verified.output.txt" }
+      ]
+    },
+    {
+      "id": "servers",
+      "theme": "rules",
+      "meaning": "At least three servers are healthy.",
+      "note": "Three of the four servers are healthy, which is enough.",
+      "parts": [
+        { "file": "content/scenes/servers.rava", "from": "def enough healthy", "through": "return at least 3", "command": "rava run servers.rava", "output": "content/scenes/servers.output.txt" }
+      ]
+    },
+    {
+      "id": "reviews",
+      "theme": "rules",
+      "meaning": "Most reviewers approved, at least 90% approved, and exactly one did not.",
+      "note": "Two of the three reviewers approved, which is most of them but less than 90%.",
+      "parts": [
+        { "file": "content/scenes/reviews.rava", "from": "let reviews be", "through": "]", "command": "rava run reviews.rava", "output": "content/scenes/reviews.output.txt" }
+      ]
+    },
+    {
+      "id": "valid-team",
+      "theme": "rules",
+      "meaning": "A valid team has at least two administrators, and a small team has fewer than four.",
+      "note": "Administrator 2 is listed twice and counts once, so the team has two administrators and meets both rules.",
+      "parts": [
+        { "file": "content/scenes/sentence.rava", "from": "noun team names Team", "through": "A small team must have", "command": "rava run sentence.rava", "output": "content/scenes/sentence.output.txt" }
+      ]
+    },
+    {
+      "id": "plausible-age",
+      "theme": "rules",
+      "meaning": "An age is plausible from 0 to under 130, and a usable floor is above 0 and is not 13.",
+      "note": "Rava checks 42 and 150 as ages, then 13 and 12 as floors.",
+      "parts": [
+        { "file": "content/scenes/age.rava", "from": "rule plausible age", "through": "it is greater than 0", "command": "rava run age.rava", "output": "content/scenes/age.output.txt" }
+      ]
+    },
+    {
+      "id": "loan",
+      "theme": "rules",
+      "meaning": "A loan must be affordable, and a missing employer is a concern rather than a reason to stop.",
+      "note": "The modest loan is approved, the bold one is refused with the part of the rule that failed, and its missing employer is recorded as one concern.",
+      "parts": [
+        { "file": "content/scenes/loan.rava", "from": "rule affordable", "through": "return call size", "command": "rava run loan.rava", "output": "content/scenes/loan.output.txt" }
+      ]
+    },
+    {
+      "id": "exact",
+      "theme": "money",
+      "meaning": "A tenth plus two tenths is three tenths.",
+      "note": "Numbers in Rava are exact, so the sum is `0.3` and a balance comes out right to the cent.",
+      "parts": [
+        { "file": "content/scenes/exact.rava", "from": "def main", "through": "return 0.1 + 0.2", "command": "rava run exact.rava", "output": "content/scenes/exact.output.txt" },
+        { "file": "content/scenes/money.rava", "from": "def main", "through": "return [call show", "command": "rava run money.rava", "output": "content/scenes/money.output.txt" }
+      ]
+    },
+    {
+      "id": "transfer",
+      "theme": "money",
+      "meaning": "Move 500 from savings to checking, unless savings cannot cover it.",
+      "note": "The transfer returns both new balances, and if savings could not cover it, the answer would be `NotEnoughMoney` with the shortfall.",
+      "parts": [
+        { "file": "content/scenes/transfer.rava", "from": "def transfer", "through": "return call transfer", "command": "rava run transfer.rava", "output": "content/scenes/transfer.output.txt" }
+      ]
+    },
+    {
+      "id": "orders",
+      "theme": "data",
+      "meaning": "Find the customers behind the two largest orders of the last 30 days.",
+      "note": "Ada placed the largest order, but it is 40 days old.",
+      "parts": [
+        { "file": "content/scenes/orders.rava", "from": "return from orders", "through": "then transform each", "command": "rava run orders.rava", "output": "content/scenes/orders.output.txt" }
+      ]
+    },
+    {
+      "id": "forgotten-case",
+      "theme": "cases",
+      "meaning": "Card payments cost 0.30 and transfers cost 0.10, but the writer forgot cash.",
+      "note": "Rava will not compile the program until cash has an answer, and it asks for one.",
+      "parts": [
+        { "file": "content/scenes/fee.rava", "from": "type Payment", "through": "yield 0.10", "command": "rava check fee.rava", "output": "content/scenes/fee.output.txt" }
+      ]
+    },
+    {
+      "id": "hidden-read",
+      "theme": "authority",
+      "meaning": "This greeting may write to the terminal and nothing else, but it tries to read a file.",
+      "note": "Rava refuses to compile it and names the permission the function does not have.",
+      "parts": [
+        { "file": "content/scenes/sneaky.rava", "from": "def greet", "through": "return call Terminal.print line", "command": "rava check sneaky.rava", "output": "content/scenes/sneaky.output.txt" }
+      ]
+    },
+    {
+      "id": "meeting-tool",
+      "theme": "authority",
+      "meaning": "The meeting tool may read its input folder, use a speech provider and a language provider, and write its output folder.",
+      "note": "`rava inspect` lists exactly those permissions before anything runs.",
+      "parts": [
+        { "file": "public/source/examples/services/meeting.rava", "from": "def main(", "through": "requires [FileRead, FileWrite, Network] =", "command": "rava inspect --permissions meeting.rava", "output": "content/scenes/meeting.permissions.txt" }
+      ]
+    },
+    {
+      "id": "greeting-page",
+      "theme": "documents",
+      "meaning": "A greeting page for Lina, with the name placed in the page safely.",
+      "note": "The angle brackets in the name come out escaped, and a heading closed with the wrong tag is refused with a question.",
+      "parts": [
+        { "file": "content/scenes/page.rava", "from": "def main", "through": "return call render html", "command": "rava run page.rava", "output": "content/scenes/page.output.txt" },
+        { "file": "content/scenes/badpage.rava", "from": "def main", "through": "return call render html", "command": "rava check badpage.rava", "output": "content/scenes/badpage.output.txt" }
+      ]
+    },
+    {
+      "id": "quicksort",
+      "theme": "language",
+      "meaning": "Sort a list of numbers.",
+      "note": "A quicksort takes a few lines, with a pattern that splits the list into its first value and the rest.",
+      "parts": [
+        { "file": "content/scenes/sort.rava", "from": "def sorted", "through": "return call sorted", "command": "rava run sort.rava", "output": "content/scenes/sort.output.txt" }
+      ]
+    }
+  ],
+  "home": ["every-member", "valid-team", "transfer", "forgotten-case", "hidden-read", "greeting-page", "meeting-tool", "quicksort"]
+}

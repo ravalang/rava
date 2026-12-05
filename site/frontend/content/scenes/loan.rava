@@ -1,0 +1,29 @@
+type Application has
+  income of Number
+  and amount of Number
+  and employer of Option of String
+
+rule affordable for Application =
+  it.amount is at most it.income times 4
+
+rule documented for Application =
+  it.employer is not absent
+
+def decide(application of Application) ret String =
+  return when application must satisfy affordable
+    is perfect with checked then
+      yield "approved"
+    is imperfect with violation then
+      yield call plain text(from: violation.explanation)
+
+def concerns(application of Application) ret Nat =
+  let review be application should satisfy documented
+  return call size(of: review.concerns)
+
+def main() ret Pair of (List of String) and Nat =
+  let modest be Application { income: 50000, amount: 120000, employer: present with "Acme" }
+  let bold be Application { income: 50000, amount: 400000, employer: absent }
+  return (
+    [call decide(application: modest), call decide(application: bold)],
+    call concerns(application: bold)
+  )

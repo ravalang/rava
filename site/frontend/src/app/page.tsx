@@ -1,88 +1,52 @@
 import Link from "next/link"
-import {
-  ArrowRight,
-  Braces,
-  CircleDot,
-  Cpu,
-  FileCode2,
-  Layers3,
-  LockKeyhole,
-  Sparkles,
-} from "lucide-react"
-import { CodeBlock } from "@/components/docs/CodeBlock"
-import { RavaMark } from "@/components/site/RavaMark"
+import { ArrowRight, BookOpenText, Download, FileCode2, LayoutGrid } from "lucide-react"
+import { TerminalBlock } from "@/components/docs/CodeBlock"
+import { SceneParts, SceneView } from "@/components/scenes/SceneView"
+import { InlineText } from "@/components/site/InlineText"
+import { SiteFooter } from "@/components/site/SiteFooter"
 import { CURRENT_DOCS_VERSION, docsHref } from "@/lib/docs-data"
+import { MANIFESTO } from "@/lib/manifesto"
+import { HOME_SCENES, SCENE_RELEASE } from "@/lib/scenes"
 
-const heroCode = `def volume total(quantity of Int, at unit_price of Int) ret Int =
-  return quantity times unit_price
+const release = CURRENT_DOCS_VERSION.label
+const archive = `rava-${release}-aarch64-apple-darwin`
 
-def main() ret Int =
-  return call volume total(quantity: 6, at: 7)`
+const installCommand = [
+  `curl -LO https://github.com/ravalang/rava/releases/download/v${release}/${archive}.tar.gz`,
+  `tar -xzf ${archive}.tar.gz`,
+  `export PATH="$PWD/${archive}/bin:$PATH"`,
+  "rava --version",
+].join("\n")
 
-const foundationCode = `def ticket fee(for age of Int, has vip_pass of Bool) ret Int =
-  let is_infant be age < 3
-  let is_child be age < 12
-  let is_senior be age >= 65
-  let base_fee be when is_infant then 0 otherwise (when is_child then 8 otherwise (when is_senior then 10 otherwise 25))
-  let final_fee be when vip_pass then (when base_fee >= 10 then base_fee - 5 otherwise base_fee) otherwise base_fee
-  return final_fee
-
-def main() ret Int =
-  let guest_a be call ticket fee(for: 70, has: true)
-  let guest_b be call ticket fee(for: 25, has: false)
-  return guest_a + guest_b`
-
-const principles = [
+const waysIn = [
   {
-    icon: Braces,
-    title: "Explicit by design",
-    description: "Calls name argument roles. Conditions are typed. Effects are declared. Source stays readable without giving up precision.",
+    icon: BookOpenText,
+    title: "Why Rava",
+    description: "The ideas behind the language, each one followed by a program that shows it.",
+    href: "/why",
   },
   {
-    icon: CircleDot,
-    title: "Exact where it matters",
-    description: "Integers are arbitrary precision and Number values are exact rationals. Approximation enters only when a program asks for it.",
+    icon: LayoutGrid,
+    title: "Rava at a glance",
+    description: "Fifteen short programs grouped by what they show, each with Rava's answer.",
+    href: "/glance",
   },
   {
-    icon: LockKeyhole,
-    title: "Authority is visible",
-    description: "Effects describe behavior while capability handles grant access to files, network, clocks, state, and services.",
-  },
-  {
-    icon: Cpu,
-    title: "Native execution",
-    description: "Rava compiles ahead of time to native executables and ships with a compiler, language server, formatter, and semantic tooling.",
-  },
-]
-
-const paths = [
-  {
-    icon: Sparkles,
-    eyebrow: "Learn",
-    title: "Build a mental model from complete programs",
-    description: "Start small, run every example, and learn how Rava connects names, values, decisions, records, and pipelines.",
-    href: docsHref("learn/first-program"),
-  },
-  {
-    icon: Layers3,
-    eyebrow: "Language",
-    title: "Explore the full programming model",
-    description: "Move through functions, outcomes, collections, modules, resources, documents, services, and concurrency.",
-    href: docsHref("language/functional-core"),
+    icon: Download,
+    title: "Install",
+    description: "Download the release or build Rava from source, then check and run a first program.",
+    href: docsHref("getting-started/install"),
   },
   {
     icon: FileCode2,
-    eyebrow: "Reference",
-    title: "Go directly to the contract",
-    description: "Use the specification, grammar, library contracts, conformance rules, and language decisions when exact behavior matters.",
+    title: "Reference",
+    description: "The specification, the standard library and the grammar of Rava 0.0.3.",
     href: docsHref("reference/specification"),
   },
 ]
 
-import { NarrativeDemo } from "@/components/docs/NarrativeDemo"
-
-export default function Home() {
-  const version = CURRENT_DOCS_VERSION
+export default async function Home() {
+  const [first, ...rest] = HOME_SCENES
 
   return (
     <main className="home-shell">
@@ -93,148 +57,118 @@ export default function Home() {
           <div className="home-hero-copy">
             <div className="home-kicker">
               <span className="home-kicker-dot" />
-              Rava {version.languageVersion}
-              <span className="home-kicker-separator">·</span>
-              native AOT
+              Rava {release}
             </div>
 
-            <h1>Code that keeps the meaning connected.</h1>
+            <h1>{MANIFESTO.title}</h1>
 
             <p className="home-hero-lead">
-              Rava is a statically typed, general-purpose programming language for expressing data,
-              decisions, operations, and effects as one coherent program.
+              <em>{MANIFESTO.sentence}</em>
             </p>
 
             <div className="home-hero-actions">
-              <Link href={docsHref("getting-started/introduction")} className="button-primary">
-                Start with Rava
+              <Link href={docsHref("getting-started/install")} className="button-primary">
+                Install Rava
                 <ArrowRight className="size-4" />
               </Link>
-              <Link href={docsHref("reference/specification")} className="button-secondary">
-                Language reference
+              <Link href="/why" className="button-secondary">
+                Why Rava
               </Link>
-            </div>
-
-            <div className="home-version-line">
-              <span>Docs {version.label}</span>
-              <span>{version.platforms.join(" · ")}</span>
             </div>
           </div>
 
           <div className="home-hero-visual">
-            <CodeBlock
-              code={heroCode}
-              language="rava"
-              filename="volume.rava"
-              command="rava run volume.rava"
-              output="42"
-              className="home-code"
-            />
+            <div className="hero-scene">
+              <p className="hero-scene-meaning">
+                <em>{first.meaning}</em>
+              </p>
+              <SceneParts scene={first} className="hero-scene-parts" frameClassName="home-code scene-frame" />
+              <p className="hero-scene-note">
+                <InlineText text={first.note} />
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="home-principles">
-        <div className="home-principles-intro">
-          <div className="home-section-heading">
-            <span>Language foundation</span>
-            <h2>Narrative source. Precise semantics.</h2>
-            <p>
-              Rava makes programs easier to read by making relationships visible in the language,
-              then keeps those relationships checked by the compiler.
-            </p>
-          </div>
-
-          <CodeBlock
-            code={foundationCode}
-            language="rava"
-            filename="decisions.rava"
-            className="home-foundation-code"
-          />
+      <section className="home-scenes" aria-labelledby="home-scenes-heading">
+        <div className="home-section-heading">
+          <span>Rava at a glance</span>
+          <h2 id="home-scenes-heading">What you mean, what you write and what Rava says</h2>
         </div>
 
-        <div className="principle-grid">
-          {principles.map(({ icon: Icon, title, description }) => (
-            <article key={title} className="principle-item">
-              <div className="principle-icon"><Icon className="size-[18px]" /></div>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </article>
+        <div className="scene-list">
+          {rest.map((scene) => (
+            <SceneView key={scene.id} scene={scene} />
           ))}
         </div>
-      </section>
 
-      <section className="home-paths">
-        <div className="home-paths-inner">
-          <div className="home-section-heading home-section-heading-light">
-            <span>Documentation</span>
-            <h2>Choose how deep you need to go.</h2>
-            <p>
-              Learn from working source, explore the programming model, or use the reference as the
-              exact contract for Rava {version.languageVersion}.
-            </p>
-          </div>
-
-          <div className="home-path-grid">
-            {paths.map(({ icon: Icon, eyebrow, title, description, href }) => (
-              <Link key={title} href={href} className="home-path-card">
-                <div className="home-path-top">
-                  <Icon className="size-5" />
-                  <span>{eyebrow}</span>
-                </div>
-                <h3>{title}</h3>
-                <p>{description}</p>
-                <span className="home-path-link">
-                  Open documentation
-                  <ArrowRight className="size-4" />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="home-tooling">
-        <div className="home-tooling-copy">
-          <span className="home-tooling-kicker">Tooling built around the language</span>
-          <h2>Check it. Explain it. Format it. Build it.</h2>
-          <p>
-            The Rava toolchain keeps language semantics and developer tooling connected. The same
-            source model drives diagnostics, formatting, semantic explanation, editor support, and
-            native builds.
-          </p>
-          <Link href={docsHref("getting-started/cli")} className="text-link">
-            Explore the CLI
+        <div className="home-scenes-close">
+          <p>Every program on this site ran on Rava {SCENE_RELEASE}.</p>
+          <Link href="/glance" className="text-link">
+            More examples
             <ArrowRight className="size-4" />
           </Link>
         </div>
+      </section>
 
-        <div className="home-command-list" aria-label="Core Rava commands">
-          {[
-            ["rava check", "Validate a program without running it"],
-            ["rava run", "Compile and run a program"],
-            ["rava explain", "Inspect checked language meaning"],
-            ["rava format", "Apply the shared source formatter"],
-            ["rava build", "Produce a native executable"],
-          ].map(([command, description]) => (
-            <div key={command} className="home-command-row">
-              <code>{command}</code>
-              <span>{description}</span>
-            </div>
-          ))}
+      <section className="home-install" aria-labelledby="home-install-heading">
+        <div className="home-section-heading">
+          <span>Install</span>
+          <h2 id="home-install-heading">Install Rava {release}</h2>
+          <p>The release runs on macOS with Apple silicon, and builds for Linux come next.</p>
+        </div>
+        <div className="home-install-command">
+          <TerminalBlock code={installCommand} />
+          <Link href={docsHref("getting-started/install")} className="text-link">
+            Verify the download, or build Rava from source
+            <ArrowRight className="size-4" />
+          </Link>
         </div>
       </section>
 
-      <footer className="home-footer">
-        <div className="home-footer-brand">
-          <RavaMark className="size-7" />
-          <span>Rava</span>
+      <section className="home-paths" aria-labelledby="home-paths-heading">
+        <div className="home-paths-inner">
+          <div className="home-section-heading home-section-heading-light">
+            <span>Ways in</span>
+            <h2 id="home-paths-heading">Where to go from here</h2>
+          </div>
+
+          <div className="home-path-grid home-path-grid-four">
+            {waysIn.map(({ icon: Icon, title, description, href }) => (
+              <Link key={title} href={href} className="home-path-card">
+                <div className="home-path-top">
+                  <Icon className="size-5" />
+                </div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </Link>
+            ))}
+          </div>
+
+          <p className="home-paths-next">
+            <Link href={docsHref("think/start-from-the-words")}>Think in Rava</Link> follows one
+            expense policy from its first words to a checked program, and{" "}
+            <Link href={docsHref("tour/first-project")}>the tour</Link> takes a programmer through
+            Rava page by page. Each has its first page now, and the rest follow.
+          </p>
         </div>
-        <div className="home-footer-meta">
-          <span>Language {version.languageVersion}</span>
-          <span>Docs {version.label}</span>
+      </section>
+
+      <section className="home-why" aria-labelledby="home-why-heading">
+        <div className="home-section-heading">
+          <span id="home-why-heading">Why Rava</span>
         </div>
-      </footer>
+        <p className="home-why-text">
+          <InlineText text={MANIFESTO.paragraphs[0]} />
+        </p>
+        <Link href="/why" className="text-link">
+          Read the whole text
+          <ArrowRight className="size-4" />
+        </Link>
+      </section>
+
+      <SiteFooter />
     </main>
   )
 }

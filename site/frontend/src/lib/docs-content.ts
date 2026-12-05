@@ -71,7 +71,7 @@ export async function getDocMarkdown(entry: DocEntry) {
   if (entry.source.endsWith(".lark")) {
     return `# Rava ${version.languageVersion} grammar
 
-This is the surface grammar for Rava ${version.languageVersion}. Use it together with the [language specification](/docs/${version.id}/reference/specification), which defines typing, evaluation, and the rest of the semantic contract.
+Read this grammar for Rava ${version.languageVersion} together with the [language specification](/docs/${version.id}/reference/specification), which says what each form means when a program is checked and run.
 
 \`\`\`lark
 ${raw.trimEnd()}

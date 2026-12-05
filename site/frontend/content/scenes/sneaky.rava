@@ -1,0 +1,15 @@
+import Rava.Console as Terminal
+
+def greet(using console of Console, notes of FileRead)
+    ret Outcome of Unit because Terminal.PrintFailure
+    requires [Console] =
+  let file be when call path(value: "secrets.txt")
+    is perfect with value then
+      yield value
+    is imperfect with _ then
+      return perfect with ()
+  let peek be call read file(from: file, using: notes)
+  return call Terminal.print line(value: "hello", using: console)
+
+def main() ret Bool =
+  return true

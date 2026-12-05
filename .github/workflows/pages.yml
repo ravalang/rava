@@ -52,10 +52,14 @@ jobs:
           pnpm test:highlight
           pnpm typecheck
           pnpm verify:docs
+          pnpm check:scenes
+          pnpm check:programs
       - name: Build
         env:
           RAVA_TREE_SITTER: ${{ github.workspace }}/target/verification-tools/tree-sitter
         run: pnpm build
+      - name: Check the built pages
+        run: pnpm check:out
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site/frontend/out

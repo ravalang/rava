@@ -1,0 +1,12 @@
+`read file` needs `FileRead`, which this function does not permit.
+
+ 11    let peek be call read file(from: file, using: notes)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Line 5:
+ 5      requires [Console] =
+        ^^^^^^^^^^^^^^^^^^ Available effects: [Console].
+
+If this function should perform the operation, include `FileRead` in its `requires` declaration. Its callers must permit those effects too.
+
+sneaky.rava · line 11

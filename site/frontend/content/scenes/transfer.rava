@@ -1,0 +1,23 @@
+type Account has
+  holder of String
+  and balance of Number
+
+type TransferIssue is either
+  NotEnoughMoney with Number
+  or SameAccount
+
+def transfer(amount of Number, from source of Account, into target of Account)
+    ret Outcome of (Pair of Account and Account) because TransferIssue =
+  return when source.balance >= amount
+    is true then
+      yield perfect with (
+        Account { holder: source.holder, balance: source.balance - amount },
+        Account { holder: target.holder, balance: target.balance + amount }
+      )
+    is false then
+      yield imperfect with TransferIssue.NotEnoughMoney with amount - source.balance
+
+def main() ret Outcome of (Pair of Account and Account) because TransferIssue =
+  let savings be Account { holder: "Lina", balance: 1200.50 }
+  let checking be Account { holder: "Lina", balance: 80.25 }
+  return call transfer(amount: 500, from: savings, into: checking)

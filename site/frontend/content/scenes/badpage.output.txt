@@ -1,0 +1,16 @@
+Did you mean `</h1>` to close `<h1>`?
+
+ 2    let page be html"""<section><h1>Hello</h2></section>"""
+                                           ^^^^^
+
+Line 2:
+ 2    let page be html"""<section><h1>Hello</h2></section>"""
+                                  ^^^ This element starts here.
+
+This closing tag currently names `<h2>`.
+
+Use the matching closing tag:
+
+    let page be html"""<section><h1>Hello</h1></section>"""
+
+badpage.rava · line 2

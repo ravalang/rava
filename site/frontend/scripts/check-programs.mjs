@@ -1,0 +1,151 @@
+// Checks the ```program blocks in the documentation (see src/lib/programs.ts).
+// Every block names files that exist under its version's programs/ folder. With a `rava`
+// compiler of the same release, each command runs again inside its folder and its answer must
+// equal the captured file. Rava prints the full path of a file it reads through a manifest, so
+// the folder's own path is removed before answers are compared or captured.
+// `--capture` writes the answers instead of comparing them.
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
+import { join, relative, resolve } from "node:path"
+import { spawnSync } from "node:child_process"
+
+const root = process.cwd()
+const capture = process.argv.includes("--capture")
+const versionsRoot = resolve(root, "content/versions")
+
+function fail(message) {
+  console.error("check:programs: " + message)
+  process.exitCode = 1
+}
+
+function filesUnder(dir) {
+  if (!existsSync(dir)) return []
+  const result = []
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) result.push(...filesUnder(path))
+    else result.push(path)
+  }
+  return result
+}
+
+function blocksIn(markdown) {
+  const blocks = []
+  let current
+  for (const line of markdown.split("\n")) {
+    if (current) {
+      if (line.trim() === "```") {
+        blocks.push(current.join("\n"))
+        current = undefined
+      } else {
+        current.push(line)
+      }
+    } else if (line.trim() === "```program") {
+      current = []
+    }
+  }
+  if (current) fail("a program block is never closed")
+  return blocks
+}
+
+function parse(text) {
+  const spec = { folder: "", show: [], more: [] }
+  for (const line of text.split("\n")) {
+    const match = /^\s*(in|show|more|run|answer):\s*(.+?)\s*$/.exec(line)
+    if (!match) {
+      if (line.trim()) fail("unreadable program line: " + line)
+      continue
+    }
+    const [, key, value] = match
+    if (key === "in") spec.folder = value
+    else if (key === "show" || key === "more") spec[key].push(value)
+    else spec[key] = value
+  }
+  return spec
+}
+
+const compiler = process.env.RAVA || "rava"
+const identity = (() => {
+  const result = spawnSync(compiler, ["--version"], { encoding: "utf8" })
+  return result.error || result.status !== 0 ? undefined : (result.stdout + result.stderr).trim()
+})()
+if (!identity) {
+  if (capture) fail("--capture needs a rava compiler")
+  console.log("SKIP no rava compiler; the captured answers were not rerun")
+}
+
+let blocks = 0
+let ran = 0
+for (const version of readdirSync(versionsRoot)) {
+  const versionRoot = join(versionsRoot, version)
+  if (!statSync(versionRoot).isDirectory()) continue
+  const programsRoot = join(versionRoot, "programs")
+  const mentioned = new Map()
+
+  for (const page of filesUnder(versionRoot).filter((path) => path.endsWith(".md"))) {
+    for (const text of blocksIn(readFileSync(page, "utf8"))) {
+      blocks++
+      const spec = parse(text)
+      const where = relative(root, page)
+      const folder = join(programsRoot, spec.folder)
+      if (!spec.folder || !existsSync(folder)) {
+        fail(where + " names a missing program folder " + spec.folder)
+        continue
+      }
+      const names = mentioned.get(folder) ?? new Set()
+      mentioned.set(folder, names)
+      for (const name of [...spec.show, ...spec.more, spec.answer].filter(Boolean)) {
+        names.add(name)
+        if (!capture || name !== spec.answer) {
+          if (!existsSync(join(folder, name))) fail(where + " names a missing file " + spec.folder + "/" + name)
+        }
+      }
+      if (Boolean(spec.run) !== Boolean(spec.answer)) fail(where + " has a command without an answer, or the reverse")
+      if (!spec.run) continue
+      for (const word of spec.run.split(" ")) names.add(word)
+
+      if (!identity) continue
+      if (!identity.startsWith("rava " + version + " ")) {
+        fail("the compiler is " + identity + ", but " + where + " belongs to " + version)
+        continue
+      }
+      const [command, ...args] = spec.run.split(" ")
+      if (command !== "rava") {
+        fail(where + " runs " + command + " instead of rava")
+        continue
+      }
+      const result = spawnSync(compiler, args, {
+        cwd: folder,
+        encoding: "utf8",
+        env: { ...process.env, NO_COLOR: "1" },
+        timeout: 120000,
+      })
+      // Trailing blank lines are dropped, so every answer ends with exactly one newline.
+      const answer = (result.stdout + result.stderr).replaceAll(folder + "/", "").replace(/\n+$/, "") + "\n"
+      const answerPath = join(folder, spec.answer)
+      if (capture) writeFileSync(answerPath, answer)
+      else if (readFileSync(answerPath, "utf8") !== answer) {
+        fail(where + ": `" + spec.run + "` in " + spec.folder + " no longer answers what " + spec.answer + " shows")
+      }
+      ran++
+    }
+  }
+
+  // Every file under programs/ is shown, run, or a module of a manifest in its folder.
+  for (const path of filesUnder(programsRoot)) {
+    const folder = resolve(path, "..")
+    const name = relative(folder, path)
+    const names = mentioned.get(folder) ?? new Set()
+    if (names.has(name)) continue
+    const manifests = readdirSync(folder).filter((file) => file.endsWith(".toml") && names.has(file))
+    const mapped = manifests.some((file) => readFileSync(join(folder, file), "utf8").includes('"' + name + '"'))
+    if (!mapped) fail("programs file belongs to no page: " + relative(root, path))
+  }
+  for (const path of filesUnder(programsRoot).filter((file) => file.endsWith(".txt"))) {
+    if (/\/Users\/|\/private\/|\/tmp\/|\/home\//.test(readFileSync(path, "utf8"))) {
+      fail(relative(root, path) + " contains a machine path")
+    }
+  }
+}
+
+if (process.exitCode) process.exit(process.exitCode)
+console.log("check:programs: " + blocks + " program blocks" + (identity ? ", " + ran + " commands rerun on " + identity : ""))

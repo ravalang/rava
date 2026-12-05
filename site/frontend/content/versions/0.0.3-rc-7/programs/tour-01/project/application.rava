@@ -1,0 +1,11 @@
+domain Application
+
+import Greetings as Greetings
+
+def main() ret String =
+  return call Greetings.welcome(for: "Lina")
+
+## @rava 1
+## @test
+def welcome keeps the name() ret Bool =
+  return call Greetings.welcome(for: "Lina") is "Hello, Lina."

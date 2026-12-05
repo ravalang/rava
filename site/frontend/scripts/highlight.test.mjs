@@ -54,7 +54,36 @@ test("highlights the existing documentation Rava blocks without changing their t
       count++
     }
   }
-  assert.equal(count, 70, "the 0.0.3-rc-7 documentation contains 70 fenced Rava examples")
+  assert.equal(count, 10, "the 0.0.3-rc-7 documentation contains 10 fenced Rava examples")
+})
+
+test("highlights every scene program without changing its text", () => {
+  const scenes = join(process.cwd(), "content/scenes")
+  let count = 0
+  for (const name of readdirSync(scenes).filter((name) => name.endsWith(".rava"))) {
+    const source = readFileSync(join(scenes, name), "utf8")
+    assert.equal(restore(highlighter.highlight(source)), source, name)
+    count++
+  }
+  assert.equal(count, 16, "the scenes use 16 programs of their own")
+})
+
+test("highlights every lesson program without changing its text", () => {
+  function files(dir) {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)])
+  }
+  const versions = join(process.cwd(), "content/versions")
+  let count = 0
+  for (const version of readdirSync(versions)) {
+    const programs = join(versions, version, "programs")
+    for (const file of files(programs).filter((file) => file.endsWith(".rava"))) {
+      const source = readFileSync(file, "utf8")
+      assert.equal(restore(highlighter.highlight(source)), source, file)
+      count++
+    }
+  }
+  assert.equal(count, 11, "the lessons use 11 programs")
 })
 
 test("HTML conversion keeps nested spans and decodes entities exactly once", () => {

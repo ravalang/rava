@@ -8,13 +8,14 @@ function terminalCopyValue(code: string) {
     .join("\n")
 }
 
-async function highlightedSection(
+export async function highlightedSection(
   label: DisplayBlockLabel,
   code: string,
   language: string,
   options: {
     meta?: string
     lineNumbers?: boolean
+    firstLine?: number
     prompt?: boolean
     wrappable?: boolean
   } = {},
@@ -27,6 +28,7 @@ async function highlightedSection(
     highlighted: await highlightCode(normalizedCode, language),
     meta: options.meta,
     lineNumbers: options.lineNumbers,
+    firstLine: options.firstLine,
     prompt: options.prompt,
     wrappable: options.wrappable ?? true,
   }
@@ -38,6 +40,7 @@ export interface CodeBlockProps {
   filename?: string
   output?: string
   command?: string
+  firstLine?: number
   className?: string
 }
 
@@ -47,12 +50,14 @@ export async function CodeBlock({
   filename,
   output,
   command,
+  firstLine,
   className,
 }: CodeBlockProps) {
   const sections: DisplaySection[] = [
     await highlightedSection("Code", code, language, {
       meta: filename ?? language,
       lineNumbers: true,
+      firstLine,
     }),
   ]
 

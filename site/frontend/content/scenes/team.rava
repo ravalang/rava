@@ -1,0 +1,18 @@
+type Member has
+  name of String
+  and administrator of Bool
+
+type Team has
+  members of List of Member
+
+rule fully administered for Team =
+  all it.members as member satisfy member.administrator
+
+def main() ret Bool =
+  let team be Team {
+    members: [
+      Member { name: "Lina", administrator: true },
+      Member { name: "Ada", administrator: false }
+    ]
+  }
+  return team satisfies fully administered

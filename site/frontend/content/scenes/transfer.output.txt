@@ -1,0 +1,1 @@
+perfect((Account { holder: "Lina", balance: 700.5 }, Account { holder: "Lina", balance: 580.25 }))

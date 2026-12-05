@@ -64,7 +64,7 @@ export function DesktopDocsNav() {
       <NavigationLinks />
       <div className="docs-version-note">
         <span>Rava {version.languageVersion}</span>
-        <span>Docs {version.label}</span>
+        <span>Release {version.label}</span>
       </div>
     </aside>
   )

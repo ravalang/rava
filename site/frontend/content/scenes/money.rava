@@ -1,0 +1,12 @@
+import Rava.String as Strings
+
+def show(amount of Number) ret String =
+  return when call Strings.render decimal(value: amount, places: 2)
+    is perfect with text then
+      yield text
+    is imperfect with _ then
+      yield "?"
+
+def main() ret List of String =
+  let balance be 1200.50 - 500
+  return [call show(amount: balance), call show(amount: 0.1 + 0.2)]

@@ -1,0 +1,5 @@
+failed · Exercise.welcomes the named reader
+Tests: failed.
+The test returned false.
+
+application.rava · lines 8–9

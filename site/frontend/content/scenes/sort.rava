@@ -1,0 +1,16 @@
+def sorted(values of List of Int) ret List of Int =
+  return when values
+    is empty then
+      yield []
+    has first as pivot and rest as others then
+      let smaller be from others as value
+        keep those where value < pivot
+      let larger be from others as value
+        keep those where value >= pivot
+      yield call concatenate lists(
+        left: call sorted(values: smaller),
+        right: call concatenate lists(left: [pivot], right: call sorted(values: larger))
+      )
+
+def main() ret List of Int =
+  return call sorted(values: [5, 3, 8, 1, 9, 2])

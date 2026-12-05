@@ -21,6 +21,7 @@ export type DisplaySection = {
   highlighted?: HighlightedCode
   meta?: string
   lineNumbers?: boolean
+  firstLine?: number
   prompt?: boolean
   wrappable?: boolean
 }
@@ -156,13 +157,14 @@ function SourceSection({
   wrapped: boolean
 }) {
   const lines = section.highlighted ?? []
+  const firstLine = section.firstLine ?? 1
 
   return (
     <div className={cn("display-scroll source-scroll", wrapped ? "display-wrap" : "display-nowrap")}>
       <div className="source-code" role="presentation">
         {lines.map((tokens, index) => (
           <div className="source-line" key={index}>
-            <span className="source-line-number" aria-hidden="true">{index + 1}</span>
+            <span className="source-line-number" aria-hidden="true">{firstLine + index}</span>
             <code className="source-line-code"><TokenLine tokens={tokens} /></code>
           </div>
         ))}

@@ -1,0 +1,3 @@
+def main() ret String =
+  let page be html"""<section><h1>Hello</h2></section>"""
+  return call render html(value: page)

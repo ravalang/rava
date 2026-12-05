@@ -1,0 +1,13 @@
+Language 0.0.3; entry `main`.
+
+input: file-read (FileRead), required
+  resources  file or folder
+  actions    read, inspect, list
+
+speech: provider (ProviderGrant), required
+
+language: provider (ProviderGrant), required
+
+output: file-write (FileWrite), required
+  resources  file or folder
+  actions    create, replace, rename, remove

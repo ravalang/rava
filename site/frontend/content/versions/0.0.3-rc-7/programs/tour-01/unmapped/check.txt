@@ -1,0 +1,8 @@
+`Greetings` is imported here but has no module mapping.
+
+ 3  import Greetings as Greetings
+           ^^^^^^^^^
+
+Add its file to [modules] in rava.toml, or use a mapped domain: `Application`.
+
+application.rava · line 3

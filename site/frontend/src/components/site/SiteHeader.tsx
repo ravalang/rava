@@ -3,7 +3,7 @@ import { VersionSelector } from "@/components/docs/VersionSelector"
 import { RavaMark } from "@/components/site/RavaMark"
 import { SearchDialog } from "@/components/site/SearchDialog"
 import { ThemeToggle } from "@/components/site/ThemeToggle"
-import { CURRENT_DOCS_VERSION, docsHref } from "@/lib/docs-data"
+import { docsHref } from "@/lib/docs-data"
 
 export function SiteHeader() {
   return (
@@ -15,8 +15,9 @@ export function SiteHeader() {
         </Link>
 
         <nav className="site-nav" aria-label="Primary navigation">
-          <Link href={`/docs/${CURRENT_DOCS_VERSION.id}`}>Docs</Link>
-          <Link href={docsHref("learn/first-program")}>Learn</Link>
+          <Link href="/why">Why Rava</Link>
+          <Link href="/glance">At a glance</Link>
+          <Link href={docsHref("getting-started/install")}>Install</Link>
           <Link href={docsHref("reference/specification")}>Reference</Link>
         </nav>
 

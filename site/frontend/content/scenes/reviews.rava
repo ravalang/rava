@@ -1,0 +1,10 @@
+type Review has
+  approved of Bool
+
+def main() ret List of Bool =
+  let reviews be [Review { approved: true }, Review { approved: true }, Review { approved: false }]
+  return [
+    most of reviews as review satisfy review.approved,
+    at least 90% of reviews as review satisfy review.approved,
+    exactly 1 of reviews as review satisfy not review.approved
+  ]

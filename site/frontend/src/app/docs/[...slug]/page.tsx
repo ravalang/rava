@@ -77,7 +77,7 @@ export async function generateMetadata({ params }: DocsPageProps): Promise<Metad
   if (resolved.kind === "overview") {
     return {
       title: `Documentation ${resolved.version.label}`,
-      description: `Rava ${resolved.version.languageVersion} documentation for compiler ${resolved.version.label}.`,
+      description: `How to install Rava ${resolved.version.label}, and the reference for Rava ${resolved.version.languageVersion}.`,
     }
   }
 
@@ -105,7 +105,7 @@ export default async function DocumentationPage({ params }: DocsPageProps) {
   return (
     <main className="docs-page">
       <article className="min-w-0 flex-1">
-        <div className="docs-article">
+        <div className={toc.length > 0 ? "docs-article" : "docs-article docs-article-wide"}>
           <nav className="docs-breadcrumb" aria-label="Breadcrumb">
             <Link href={`/docs/${version.id}`}>Docs</Link>
             <span aria-hidden="true">/</span>
@@ -116,7 +116,7 @@ export default async function DocumentationPage({ params }: DocsPageProps) {
             <div className="docs-document-meta">
               <span className="docs-tone">{toneLabels[entry.tone]}</span>
               <span>Rava {version.languageVersion}</span>
-              <span>Docs {version.label}</span>
+              <span>Release {version.label}</span>
             </div>
             <h1>{entry.title}</h1>
             <p>{entry.description}</p>

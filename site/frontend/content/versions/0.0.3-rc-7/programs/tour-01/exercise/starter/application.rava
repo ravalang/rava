@@ -1,0 +1,9 @@
+domain Exercise
+
+def welcome(for name of String) ret String =
+  return "Hello."
+
+## @rava 1
+## @test
+def welcomes the named reader() ret Bool =
+  return call welcome(for: "Noor") is "Hello, Noor."

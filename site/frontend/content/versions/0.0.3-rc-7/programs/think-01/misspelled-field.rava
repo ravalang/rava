@@ -1,0 +1,20 @@
+type Expense has
+  employee of String
+  and amount of Number
+  and receipt of Bool
+
+type Approval is either
+  Automatic
+  or Manager
+  or Director
+
+type Report has
+  expenses of List of Expense
+
+def main() ret Report =
+  return Report {
+    expenses: [
+      Expense { employee: "Lina", amount: 120.50, reciept: true },
+      Expense { employee: "Noor", amount: 2400, receipt: false }
+    ]
+  }

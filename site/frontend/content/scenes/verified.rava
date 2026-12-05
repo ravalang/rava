@@ -1,0 +1,15 @@
+type Member has
+  name of String
+  and verified of Bool
+
+type Team has
+  members of List of Member
+
+rule trusted for Team =
+  none it.members as member satisfy not member.verified
+
+def main() ret Bool =
+  let team be Team {
+    members: [Member { name: "Lina", verified: true }, Member { name: "Ada", verified: true }]
+  }
+  return team satisfies trusted

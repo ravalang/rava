@@ -1,0 +1,8 @@
+This Expense still needs its `receipt` field.
+
+ 18        Expense { employee: "Noor", amount: 2400 }
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Fields on Expense: `employee` of String, `amount` of Number, `receipt` of Bool.
+
+forgotten-field.rava · line 18
