@@ -1,0 +1,8 @@
+`${` starts a hole, which holds one binding name and closes with `}`.
+
+ 8    return "Hello, ${lina.name}."
+                     ^^^^^^^^^^^^
+
+Write a binding name, as in `"Hello, ${name}."`. Bind a field or a call with `let` first. Use `$$` for a dollar sign, or `literal"..."` to keep the whole String uninterpolated.
+
+hole.rava · line 8

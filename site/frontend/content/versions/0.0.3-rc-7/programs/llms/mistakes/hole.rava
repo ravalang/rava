@@ -1,0 +1,8 @@
+domain Mistakes
+
+type Guest has
+  name of String
+
+def main() ret String =
+  let lina be Guest { name: "Lina" }
+  return "Hello, ${lina.name}."

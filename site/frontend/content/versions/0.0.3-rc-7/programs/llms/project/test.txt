@@ -1,0 +1,3 @@
+passed · Application.a rate can be given
+passed · Application.the tip is ten percent by default
+Tests: passed.

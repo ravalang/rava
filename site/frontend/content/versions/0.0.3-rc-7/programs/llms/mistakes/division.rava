@@ -1,0 +1,4 @@
+domain Mistakes
+
+def main() ret Number =
+  return 12 / 4

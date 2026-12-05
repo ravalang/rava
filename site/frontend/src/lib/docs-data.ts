@@ -53,7 +53,7 @@ const rawGroups = [
         slug: "getting-started/install",
         title: "Install Rava",
         navTitle: "Install",
-        description: "Download the release for macOS on Apple silicon or build Rava from source, then check and run your first program.",
+        description: "Install Rava on macOS on Apple silicon with one command, by hand or from source, then check it and run your first program.",
         tone: "tooling",
         source: "getting-started/install.md",
         keywords: ["install", "setup", "download", "release", "macOS", "Rust", "Clang", "source build"],

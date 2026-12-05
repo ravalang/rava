@@ -1,0 +1,49 @@
+domain Payments
+
+type Expense has
+  employee of String
+  and amount of Number
+  and receipt of Bool
+
+type Report has
+  expenses of List of Expense
+
+rule complete for Report =
+  at least 90% of it.expenses as expense satisfy expense.receipt
+
+def large expenses(of report of Report) ret List of Expense =
+  return from report.expenses as expense
+    keep those where expense.amount is greater than 5000
+
+noun report names Report
+members large expenses of Report use large expenses
+A routine report must have at most 1 large expenses
+
+def payment(for checked of Validated of Report by complete) ret Number =
+  return from checked.value.expenses as expense
+    then calculate sum of expense.amount
+
+def settle(for report of Report) ret String =
+  return when report must satisfy complete
+    is perfect with checked then
+      let total be call payment(for: checked)
+      yield "paid ${total}"
+    is imperfect with violation then
+      let reason be call plain text(from: violation.explanation)
+      yield "not paid: ${reason}"
+
+def main() ret List of String =
+  let march be Report {
+    expenses: [
+      Expense { employee: "Lina", amount: 120.50, receipt: true },
+      Expense { employee: "Omar", amount: 9000, receipt: true }
+    ]
+  }
+  let april be Report {
+    expenses: [
+      Expense { employee: "Ada", amount: 7100, receipt: true },
+      Expense { employee: "Noor", amount: 300, receipt: false }
+    ]
+  }
+  let routine be march satisfies routine report
+  return ["${routine}", call settle(for: march), call settle(for: april)]

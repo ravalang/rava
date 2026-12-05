@@ -1,0 +1,5 @@
+domain Mistakes
+
+def main() ret Int =
+  let total = 3
+  return total

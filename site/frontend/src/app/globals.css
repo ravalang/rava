@@ -1522,6 +1522,18 @@ a {
   font-weight: 640;
 }
 
+.docs-llms {
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.docs-llms a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Documentation typography */
 
 .docs-prose {

@@ -1,0 +1,11 @@
+domain Cafe
+
+def bill(for cups of Int, at price of Number, tip of Number default 0) ret Number =
+  let subtotal be price * call as number(value: cups)
+  return subtotal + subtotal * tip
+
+def main() ret List of String =
+  let exact be 0.1 + 0.2 is 0.3
+  let lina be call bill(for: 3, at: 3.20)
+  let noor be call bill(for: 2, at: 4.50, tip: 0.10)
+  return ["${exact}", "Lina pays ${lina}.", "Noor pays ${noor}."]

@@ -1,0 +1,13 @@
+domain Numbers
+
+def pair with any Item(first of Item, second of Item) ret List of Item =
+  return [first, second]
+
+def largest first(of values of List of Int) ret List of Int =
+  return from values as value
+    keep those where value is at least 2
+    then sort by value descending
+    then transform each to value * 10 as tens
+
+def main() ret List of List of Int =
+  return [call pair(first: 7, second: 1), call largest first(of: [3, 1, 5, 2])]

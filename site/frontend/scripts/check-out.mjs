@@ -4,6 +4,7 @@
 // registered documentation pages may exist.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
+import { currentVersion } from "./site-version.mjs"
 
 const root = process.cwd()
 const out = resolve(root, "out")
@@ -95,6 +96,49 @@ for (const path of filesUnder(out).filter((file) => file.endsWith(".html"))) {
 }
 const robots = existsSync(join(out, "robots.txt")) ? readFileSync(join(out, "robots.txt"), "utf8") : ""
 if (!/^Sitemap: https?:\/\/\S+\/sitemap\.xml$/m.test(robots)) fail("robots.txt does not name the sitemap")
+
+// The installer is published unchanged, with the current release as the latest.
+const installer = join(out, "install.sh")
+if (!existsSync(installer)) fail("missing install.sh")
+else if (readFileSync(installer, "utf8") !== readFileSync(resolve(root, "../install/install.sh"), "utf8")) {
+  fail("install.sh differs from site/install/install.sh")
+}
+const latest = join(out, "install", "latest")
+if (!existsSync(latest)) fail("missing install/latest")
+else if (readFileSync(latest, "utf8") !== currentVersion(root) + "\n") fail("install/latest does not name " + currentVersion(root))
+
+// The files for language models: a Markdown copy of every page, each linked from
+// llms.txt, with no program or aside fence, relative link, machine path or long dash left in it,
+// and llms-full.txt holds every guide page and no reference page.
+const { CURRENT_DOCS_VERSION, getDocGroups } = await import("../src/lib/docs-data.ts")
+const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://ravalang.org").replace(/\/$/, "")
+const readOut = (name) => (existsSync(join(out, name)) ? readFileSync(join(out, name), "utf8") : (fail("missing " + name), ""))
+const llms = readOut("llms.txt")
+const full = readOut("llms-full.txt")
+function plain(name, text) {
+  if (/^\s*`{3,}(?:program|aside)\s*$/m.test(text)) fail(name + " still has a program or aside block")
+  if (/\]\((?!https?:|mailto:)/.test(text)) fail(name + " has a link that is not an absolute address")
+  if (/\/Users\/|\/private\/|\/home\//.test(text)) fail(name + " contains a machine path")
+  for (const [label, pattern] of reference.test(name) ? everywhere : [...everywhere, ...authored]) {
+    if (pattern.test(text)) fail(label + " appears in " + name)
+  }
+}
+plain("llms.txt", llms)
+plain("llms-full.txt", full)
+for (const group of getDocGroups(CURRENT_DOCS_VERSION.id)) {
+  for (const entry of group.entries) {
+    const name = "docs/" + CURRENT_DOCS_VERSION.id + "/" + entry.slug + ".md"
+    const address = site + "/" + name
+    if (!existsSync(join(out, name))) fail("no Markdown copy " + name)
+    else plain(name, readFileSync(join(out, name), "utf8"))
+    if (!llms.includes("](" + address + ")")) fail("llms.txt does not link " + address)
+    const copied = full.includes("This is the Markdown copy of " + address.replace(/\.md$/, "") + ",")
+    if (group.id === "reference" && copied) fail("llms-full.txt contains the reference page " + entry.slug)
+    if (group.id !== "reference" && (!copied || !full.includes("\n# " + entry.title + "\n"))) {
+      fail("llms-full.txt leaves out " + entry.slug)
+    }
+  }
+}
 
 if (process.exitCode) process.exit(process.exitCode)
 console.log("check:out: " + pages.length + " built files pass the writing and route checks")

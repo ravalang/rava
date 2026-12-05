@@ -1,0 +1,39 @@
+domain Expenses
+
+type Expense has
+  employee of String
+  and amount of Number
+  and receipt of Bool
+
+type Approval is either
+  Automatic
+  or Manager
+  or Refused with String
+
+def approval(for expense of Expense) ret Approval =
+  return when
+    expense.amount is greater than 10000 then
+      yield Approval.Refused with "over the limit"
+    not expense.receipt then
+      yield Approval.Manager
+    expense.amount is less than 500 then
+      yield Approval.Automatic
+    otherwise
+      yield Approval.Manager
+
+def wording(of decision of Approval) ret String =
+  return when decision
+    is Approval.Automatic then
+      yield "approved"
+    is Approval.Manager then
+      yield "needs a manager"
+    is Approval.Refused with reason then
+      yield "refused, ${reason}"
+
+def main() ret List of String =
+  let lina be Expense { employee: "Lina", amount: 120.50, receipt: true }
+  let omar be Expense { employee: "Omar", amount: 12000, receipt: true }
+  let name be lina.employee
+  let first be call wording(of: call approval(for: lina))
+  let second be call wording(of: call approval(for: omar))
+  return ["${name}: ${first}", "Omar: ${second}"]

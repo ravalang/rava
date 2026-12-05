@@ -1,0 +1,15 @@
+domain Hello
+import Rava.Console as Terminal
+
+def greet(name of String, using console of Console)
+    ret Outcome of Unit because Terminal.PrintFailure
+    requires [Console] =
+  perform call Terminal.print line(value: "Hello, ${name}.", using: console)?
+  return call Terminal.print line(value: "Goodbye.", using: console)
+
+def main(using console of Console) ret Terminal.ExitStatus requires [Console] =
+  return when call greet(name: "Lina", using: console)
+    is perfect with _ then
+      yield call Terminal.success()
+    is imperfect with _ then
+      yield call Terminal.failure()

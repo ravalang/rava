@@ -1,0 +1,16 @@
+domain Application
+
+import Tips as Tips
+
+def main() ret Number =
+  return call Tips.add tip(on: 40)
+
+## @rava 1
+## @test
+def the tip is ten percent by default() ret Bool =
+  return call Tips.add tip(on: 40) is 44
+
+## @rava 1
+## @test
+def a rate can be given() ret Bool =
+  return call Tips.add tip(on: 40, rate: 0.25) is 50

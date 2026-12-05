@@ -2,7 +2,25 @@
 
 Rava 0.0.3-rc-7 is on [GitHub Releases](https://github.com/ravalang/rava/releases/tag/v0.0.3-rc-7) for macOS on Apple silicon, and builds for Linux on x86_64 and arm64 come next, along with a way to use them on Windows through WSL 2. On a Mac you can also build Rava from its source.
 
-## Install the release
+## Install with one command
+
+```sh
+curl -fsSL https://ravalang.org/install.sh | sh
+```
+
+The script downloads the release and its checksum from GitHub, and stops without installing anything if they do not match. It unpacks Rava into `~/.local/share/rava/versions/0.0.3-rc-7`, checks every file against the list of checksums inside the release and runs the new `rava` once. Only then does it make that release the current one and put the `rava` and `rava-lsp` commands in `~/.local/bin`. It needs no administrator rights and changes none of your shell files, so if `~/.local/bin` is not on your `PATH` yet, it prints the line to add. You can run it again at any time, and it keeps the releases you installed before.
+
+To install a particular release instead of the latest, name it:
+
+```sh
+curl -fsSL https://ravalang.org/install.sh | sh -s -- --version 0.0.3-rc-7
+```
+
+Rava compiles programs with Clang, so if your Mac does not have Apple's command-line tools yet, the script says so, and you install them with `xcode-select --install`.
+
+The checksum comes from the same release as the archive, so it catches a download that broke or was changed on the way, but not a release that was replaced at its source. Signed releases come later, and the script will check their signatures.
+
+## Install by hand
 
 Download the archive and its checksum, check that they match, and unpack the archive:
 
@@ -28,12 +46,19 @@ rava 0.0.3-rc-7 (native AOT; formatter, semantic tooling, services and tasks)
 
 Keep the unpacked folder as it is, because the compiler in `bin` finds its runtime library next to it and the standard library in `share/rava/stdlib`.
 
-Rava compiles programs with Clang, so if your Mac does not have Apple's command-line tools yet, install them with `xcode-select --install`.
-
 The archive is not signed by Apple yet, which means that macOS quarantines it when you download it in a browser instead of with `curl`, and you can lift the quarantine with this command:
 
 ```sh
 xattr -dr com.apple.quarantine rava-0.0.3-rc-7-aarch64-apple-darwin
+```
+
+## Uninstall
+
+The script keeps everything in two places, so removing them removes Rava:
+
+```sh
+rm -rf ~/.local/share/rava
+rm -f ~/.local/bin/rava ~/.local/bin/rava-lsp
 ```
 
 ## Check and run a first program

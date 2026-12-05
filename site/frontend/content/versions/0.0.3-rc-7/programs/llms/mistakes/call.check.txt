@@ -1,0 +1,8 @@
+`double` reads as a call without `call`.
+
+ 7    return double(3)
+                   ^
+
+A call is written `call double(…)`.
+
+call.rava · line 7

@@ -1,0 +1,1 @@
+["true", "Lina pays 9.6.", "Noor pays 9.9."]

@@ -1,0 +1,7 @@
+domain Mistakes
+
+def double(value of Int) ret Int =
+  return value * 2
+
+def main() ret Int =
+  return double(3)

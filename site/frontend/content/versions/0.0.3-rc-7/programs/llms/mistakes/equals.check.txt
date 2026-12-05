@@ -1,0 +1,14 @@
+This part needs `be` before `=`.
+
+ 4    let total ⟨be⟩= 3
+
+equals.rava · line 4
+
+`total` is not defined here.
+
+ 5    return total
+             ^^^^^
+
+Check the spelling, or define this binding before using it.
+
+equals.rava · line 5

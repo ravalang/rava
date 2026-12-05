@@ -1,0 +1,4 @@
+domain Tips
+
+public def add tip(on amount of Number, rate of Number default 0.10) ret Number =
+  return amount + amount * rate

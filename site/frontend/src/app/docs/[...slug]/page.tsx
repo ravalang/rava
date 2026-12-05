@@ -124,6 +124,10 @@ export default async function DocumentationPage({ params }: DocsPageProps) {
 
           <MarkdownDocument markdown={body} version={version.id} />
           <DocPagination previous={previous} next={next} />
+          <p className="docs-llms">
+            For language models: <a href="/llms.txt">llms.txt</a>, and{" "}
+            <a href={`/docs/${version.id}/${entry.slug}.md`}>this page in Markdown</a>.
+          </p>
         </div>
       </article>
 

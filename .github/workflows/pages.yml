@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'site/frontend/**'
+      - 'site/install/**'
       - 'editors/tree-sitter-rava/**'
       - 'editors/zed-rava/languages/rava/highlights.scm'
       - 'tools/verification_tools.json'

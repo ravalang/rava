@@ -1,0 +1,10 @@
+`main` returns Number. This expression is Outcome of Number because ArithmeticIssue.
+
+ 4    return 12 / 4
+             ^^^^^^
+
+Line 3:
+ 3  def main() ret Number =
+                   ^^^^^^ `main` promises to return Number.
+
+division.rava · line 4

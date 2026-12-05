@@ -69,7 +69,7 @@ No key has been given, so `decide` answers `MissingCredential` and nothing is se
 Three parts of `rava.toml` make the call possible:
 
 - `[grants.decisions]` is the provider grant. It allows only the operation `decide`, it may reach only the address in `endpoints`, `credential_env` names the environment variable that holds the key, and `maximum_bytes` and `timeout_nanoseconds` limit the size and the length of each call.
-- `[adapters.decide]` chooses the code that speaks to the provider, and its version, and connects it to the grant by its name. `[adapters.decide.config]` names the model it asks, which you change to a model your account can use.
+- `[adapters.decide]` chooses the code that speaks to the provider, here `openai-decisions` at version 1.0.0 for OpenAI, and connects it to the grant by its name. `[adapters.decide.config]` names the model it asks, which you change to a model your account can use.
 - `[standard]` lists `Rava.Decisions`, because a project names every standard module it imports.
 
 When the program starts, `--grant using=decisions` gives the grant called `decisions` to the `using` argument of `main`. To ask a real model, put your key in the environment variable and run the same command:
