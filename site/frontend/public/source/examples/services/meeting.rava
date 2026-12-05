@@ -1,0 +1,105 @@
+domain MeetingExample
+
+type UnsavedReport has
+  transcript of Transcript
+  and summary of Summary
+  and issue of FileWriteIssue
+
+type MeetingIssue is either
+  TranscriptionProblem with SpeechIssue
+  or SummaryProblem with TextServiceIssue
+  or NotSaved with UnsavedReport
+
+type MeetingReport has
+  transcript of Transcript
+  and summary of Summary
+  and saved of WriteReceipt
+
+def prepare meeting report(
+    from audio of Audio,
+    using speech of SpeechProvider,
+    through language of TextProvider,
+    to destination of RelativePath,
+    via files of FileWrite
+)
+    ret Outcome of MeetingReport because MeetingIssue
+    requires [Network, FileWrite] =
+  let transcript be when call transcribe audio(from: audio, using: speech)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with TranscriptionProblem with reason
+  let summary be when call summarize text(from: transcript.content, using: language)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with SummaryProblem with reason
+  let content be call encode utf8(from: call plain text(from: summary.content))
+  let receipt be when call save file(content: content, to: destination, using: files)
+    is perfect with saved then
+      yield saved
+    is imperfect with reason then
+      return imperfect with NotSaved with UnsavedReport {
+        transcript: transcript,
+        summary: summary,
+        issue: reason
+      }
+  return perfect with MeetingReport { transcript: transcript, summary: summary, saved: receipt }
+
+type ReportAppIssue is either
+  SpeechConfiguration with InitializationIssue
+  or TextConfiguration with InitializationIssue
+  or Location with PathIssue
+  or Input with FileReadIssue
+  or Media with AudioIssue
+  or Preparation with MeetingIssue
+
+def main(
+    input reader of FileRead,
+    speech speech_grant of ProviderGrant,
+    language text_grant of ProviderGrant,
+    output writer of FileWrite
+)
+    ret Outcome of MeetingReport because ReportAppIssue
+    requires [FileRead, FileWrite, Network] =
+  let speech be when call configure speech(using: speech_grant)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with ReportAppIssue.SpeechConfiguration with issue
+  let language be when call configure text(using: text_grant)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with ReportAppIssue.TextConfiguration with issue
+  let location be when call path(value: "input.wav")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with ReportAppIssue.Location with issue
+  let destination be when call path(value: "report.txt")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with ReportAppIssue.Location with issue
+  let bytes be when call read file(from: location, using: reader)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with ReportAppIssue.Input with issue
+  let audio be when call decode audio(from: bytes)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with ReportAppIssue.Media with issue
+  return when call prepare meeting report(
+    from: audio,
+    using: speech,
+    through: language,
+    to: destination,
+    via: writer
+  )
+    is perfect with value then
+      yield perfect with value
+    is imperfect with issue then
+      yield imperfect with ReportAppIssue.Preparation with issue

@@ -1,0 +1,5 @@
+def main() ret Bool =
+  let document be html"""<p>Ready &amp; checked.</p>"""
+  let view be call ui from html(value: document)
+  let recovered be call ui to html(value: view)
+  return document is recovered

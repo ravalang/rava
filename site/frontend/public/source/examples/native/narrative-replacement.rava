@@ -1,0 +1,45 @@
+def main() ret Bool =
+  let input be DataTree {
+    root: DataNode.ObjectNode with (
+      a dictionary of String to DataNode with {
+        "users": (
+          DataNode.ListNode with [
+            DataNode.ObjectNode with (
+              a dictionary of String to DataNode with {
+                "name": (DataNode.StringNode with "Lina"),
+                "active": (DataNode.BoolNode with true)
+              }
+            ),
+            DataNode.ObjectNode with (
+              a dictionary of String to DataNode with {
+                "name": (DataNode.StringNode with "Ada"),
+                "active": (DataNode.BoolNode with false)
+              }
+            )
+          ]
+        ),
+        "metadata": (
+          DataNode.ObjectNode with (
+            a dictionary of String to DataNode with { "status": (
+              DataNode.StringNode with "ready"
+            ) }
+          )
+        )
+      }
+    )
+  }
+  return when call compile selector(source: "users[0] > name")
+    is perfect with selector then
+      yield when call replace one(
+        in: input,
+        using: selector,
+        with: DataNode.StringNode with "Updated"
+      )
+        is perfect with changed then
+          let first be call select one(in: input, using: selector)
+          let second be call select one(in: changed, using: selector)
+          yield first is second
+        is imperfect with issue then
+          yield true
+    is imperfect with issue then
+      yield true

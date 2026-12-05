@@ -1,0 +1,26 @@
+# Walk an immutable recursive tree, accumulating leaf order, count and total.
+type Tree is either
+  Leaf with Int
+  or Branch with Pair of Tree and Tree
+
+type Traversal has
+  leaves of List of Int
+  and count of Int
+  and total of Int
+
+def walk(tree of Tree, into accumulated of Traversal) ret Traversal =
+  when tree
+    is Leaf with value then
+      return Traversal {
+        leaves: call append(value: value, to: accumulated.leaves),
+        count: accumulated.count + 1,
+        total: accumulated.total + value
+      }
+    is Branch with children then
+      let left be call walk(tree: children.left, into: accumulated)
+      return call walk(tree: children.right, into: left)
+
+def main() ret Traversal =
+  let tree be Branch with ((Leaf with 2), (Branch with ((Leaf with 5), (Leaf with 7))))
+  let empty be Traversal { leaves: [], count: 0, total: 0 }
+  return call walk(tree: tree, into: empty)

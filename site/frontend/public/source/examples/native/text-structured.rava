@@ -1,0 +1,21 @@
+def main() ret Outcome of String because TextIssue =
+  let emphasis be TextInline.Span with TextSpan {
+    children: [TextInline.Literal with "ready"],
+    annotations: [TextAnnotation { name: "emphasis", value: "true" }]
+  }
+  let document be call make text(
+    content: [
+      TextBlock.Paragraph with [TextInline.Literal with "Your report is ", emphasis],
+      TextBlock.Paragraph with [TextInline.Literal with "Three sections checked."]
+    ],
+    language: "EN",
+    annotations: [TextAnnotation { name: "purpose", value: "review" }],
+    provenance: [
+      TextProvenance {
+        source: "meeting-notes",
+        operation: "compose",
+        reference: present with "report-42"
+      }
+    ]
+  )?
+  return perfect with call plain text(from: document)

@@ -1,0 +1,37 @@
+domain SpeechExample
+
+type SpeechAppIssue is either
+  Configuration with InitializationIssue
+  or Location with PathIssue
+  or Input with FileReadIssue
+  or Media with AudioIssue
+  or Transcription with SpeechIssue
+
+def main(input reader of FileRead, using grant of ProviderGrant)
+    ret Outcome of Transcript because SpeechAppIssue
+    requires [FileRead, Network] =
+  let provider be when call configure speech(using: grant)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with SpeechAppIssue.Configuration with issue
+  let location be when call path(value: "input.wav")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with SpeechAppIssue.Location with issue
+  let bytes be when call read file(from: location, using: reader)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with SpeechAppIssue.Input with issue
+  let audio be when call decode audio(from: bytes)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with SpeechAppIssue.Media with issue
+  return when call transcribe audio(from: audio, using: provider)
+    is perfect with value then
+      yield perfect with value
+    is imperfect with issue then
+      yield imperfect with SpeechAppIssue.Transcription with issue

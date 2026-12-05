@@ -1,0 +1,9 @@
+def accumulate(from remaining of Int, with amount of Number) ret Number =
+  return (
+    when remaining <= 0
+    then amount
+    otherwise (call accumulate(from: remaining - 1, with: amount + 0.1))
+  )
+
+def main() ret Number =
+  return call accumulate(from: 10000, with: 0.0)

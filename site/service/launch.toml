@@ -1,0 +1,23 @@
+schema = 2
+profile = "local-v1"
+[bindings]
+on = "server"
+from = "assets"
+[grants.assets]
+kind = "file-read"
+root = "./export"
+actions = ["read", "inspect", "list"]
+recursive = true
+limits = { maximum_buffered_read_bytes = 16777216 }
+[grants.server]
+kind = "http-server"
+listen = ["127.0.0.1:65409"]
+peers = ["loopback"]
+workers = 6
+maximum_connections = 64
+maximum_pending_requests = 64
+maximum_request_bytes = 65536
+maximum_response_bytes = 16777216
+maximum_in_flight_bytes = 67108864
+request_timeout_seconds = 15
+drain_seconds = 3

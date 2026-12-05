@@ -1,0 +1,11 @@
+def main() ret Outcome of String because FormatIssue =
+  let name be "Lina"
+  let document be markdown"""# Report
+
+Prepared for ${name}.
+
+- Collected
+- Reviewed
+"""
+  let rendered be call markdown to html(value: document)?
+  return perfect with call render html(value: rendered)

@@ -1,0 +1,62 @@
+domain Checks
+import Inventory as Inventory
+import Rava.HttpServer as Server
+import Rava.HttpClient as Client
+
+## @rava 1
+## @test
+def documentation redirect() ret Bool =
+  return call Inventory.documentation target(from: "prefix NEXT_REDIRECT;replace;/docs/0.1.0-rc.1;308;suffix") is (perfect with "/docs/0.1.0-rc.1")
+
+## @rava 1
+## @test
+def invalid documentation redirects() ret Bool =
+  let invalid be [
+    "", "NEXT_REDIRECT;replace;/docs/v1;307;", "NEXT_REDIRECT;push;/docs/v1;308;",
+    "NEXT_REDIRECT;replace;https://elsewhere.test;308;", "NEXT_REDIRECT;replace;//elsewhere.test;308;",
+    "NEXT_REDIRECT;replace;/docs/;308;", "NEXT_REDIRECT;replace;/docs/..;308;",
+    "NEXT_REDIRECT;replace;/docs/v1/extra;308;", "NEXT_REDIRECT;replace;/docs/%2e%2e;308;",
+    "NEXT_REDIRECT;replace;/docs/v1?q=x;308;", "NEXT_REDIRECT;replace;/docs/v1#fragment;308;",
+    "NEXT_REDIRECT;replace;/docs/v1;308; NEXT_REDIRECT;replace;/docs/v2;308;"
+  ]
+  for each source in invalid
+    when call Inventory.documentation target(from: source)
+      is perfect with _ then return false
+      is imperfect with _ then yield ()
+  return true
+
+## @rava 1
+## @test
+def media classification() ret Bool =
+  let names be call unique values(in: ["docs.html", "source/example.txt", "__next._full.txt"])
+  return (
+    call Inventory.media(for: "docs.txt", among: names) is "text/x-component; charset=utf-8"
+    and call Inventory.media(for: "__next._full.txt", among: names) is "text/x-component; charset=utf-8"
+    and call Inventory.media(for: "nested/__next._tree.txt", among: names) is "text/x-component; charset=utf-8"
+    and call Inventory.media(for: "source/example.txt", among: names) is "text/plain; charset=utf-8"
+    and call Inventory.media(for: "file.unfamiliar", among: names) is "application/octet-stream"
+    and call Inventory.media(for: "file.PNG", among: names) is "image/png"
+  )
+
+## @rava 1
+## @test
+def literal file urls() ret Bool =
+  return (
+    call Inventory.url(for: "folder/a b.txt") is "/folder/a%20b.txt"
+    and call Inventory.url(for: "café.txt") is "/caf%C3%A9.txt"
+    and call Inventory.url(for: "{name}%?.txt") is "/%7Bname%7D%25%3F.txt"
+  )
+
+## @rava 1
+## @test
+def duplicate route refused() ret Bool =
+  let first be Server.Route { method: Client.Method.Get, path: "/same", name: Inventory.Endpoint.Redirect with "/one" }
+  let second be Server.Route { method: Client.Method.Get, path: "/same", name: Inventory.Endpoint.Redirect with "/two" }
+  return when call Inventory.checked routes(from: [first, second])
+    is perfect with _ then yield false
+    is imperfect with issue then yield issue.path is "/same" and issue.reason is "DuplicateRoute"
+
+def inspect(from files of FileRead) ret Outcome of String because Inventory.Issue
+    requires [FileRead] =
+  let catalog be (call Inventory.discover(using: files))?
+  return perfect with "ready"

@@ -1,0 +1,11 @@
+def main() ret String =
+  let name be "Lina"
+  let active be true
+  let items be json"""[1, 2, 3]"""
+  let document be json"""{
+    "name": ${name},
+    "active": ${active},
+    "items": ${items},
+    "exact": 123456789012345678901234567890.125
+  }"""
+  return call render canonical json(value: document)

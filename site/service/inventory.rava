@@ -1,0 +1,279 @@
+domain Inventory
+import Rava.HttpServer as Server
+import Rava.HttpClient as Client
+import Rava.Files as Files
+import Rava.String as Strings
+import Rava.Url as Urls
+import Rava.Bytes as Bytes
+import Rava.Security as Security
+
+public type Issue has
+  reason of String
+  and path of String
+
+
+public type Asset has
+  name of String
+  and media of String
+  and digest of Security.Digest
+
+public type Endpoint is either
+  File with Asset
+  or Redirect with String
+
+public closed type Catalog has
+  table of Server.RouteTable of (Endpoint)
+  and not_found of Asset
+
+public def route table(from catalog of Catalog) ret Server.RouteTable of (Endpoint) =
+  return catalog.table
+
+public def fallback(from catalog of Catalog) ret Asset =
+  return catalog.not_found
+
+type Scan has
+  folders of List of RelativePath
+  and files of List of RelativePath
+
+def folder(at folder of RelativePath, using reads of FileRead)
+    ret Outcome of Scan because Issue
+    requires [FileRead] =
+  let entries be when call Files.list directory(at: folder, using: reads)
+    is perfect with value then yield value
+    is imperfect with _ then
+      return imperfect with Issue { reason: "Listing", path: call Files.render path(value: folder) }
+  return repeat with state be (entries, Scan { folders: [], files: [] })
+    when state.left
+      is empty then
+        finish with perfect with state.right
+      has first as entry and rest as rest then
+        let name be when entry.name
+          is Files.EntryName.Text with value then yield value
+          is Files.EntryName.Raw with _ then
+            return imperfect with Issue { reason: "UnsupportedEntry", path: call Files.render path(value: folder) }
+        let child be when call Files.child path(of: folder, name: name)
+          is perfect with value then yield value
+          is imperfect with _ then return imperfect with Issue { reason: "InvalidPath", path: name }
+        when entry.kind
+          is Files.EntryKind.File then
+            next with (rest, Scan { folders: state.right.folders, files: call concatenate lists(left: [child], right: state.right.files) })
+          is Files.EntryKind.Directory then
+            next with (rest, Scan { folders: call concatenate lists(left: [child], right: state.right.folders), files: state.right.files })
+          otherwise
+            return imperfect with Issue { reason: "UnsupportedEntry", path: call Files.render path(value: child) }
+
+def file paths(using reads of FileRead)
+    ret Outcome of (List of RelativePath) because Issue
+    requires [FileRead] =
+  return repeat with state be Scan { folders: [call Files.root path()], files: [] }
+    when state.folders
+      is empty then
+        finish with perfect with state.files
+      has first as directory and rest as rest then
+        let found be (call folder(at: directory, using: reads))?
+        next with Scan {
+          folders: call concatenate lists(left: found.folders, right: rest),
+          files: call concatenate lists(left: found.files, right: state.files)
+        }
+
+def extension(from name of String) ret String =
+  let parts be call Strings.split string(of: name, separator: ".")
+  return repeat with state be (parts, "")
+    when state.left
+      is empty then
+        finish with call Strings.lowercase string(from: state.right)
+      has first as part and rest as rest then
+        next with (rest, part)
+
+public def media(for name of String, among names of Set of String) ret String =
+  return when call extension(from: name)
+    is "html" then yield "text/html; charset=utf-8"
+    is "js" then yield "text/javascript; charset=utf-8"
+    is "css" then yield "text/css; charset=utf-8"
+    is "json" then yield "application/json; charset=utf-8"
+    is "svg" then yield "image/svg+xml; charset=utf-8"
+    is "png" then yield "image/png"
+    is "jpg" then yield "image/jpeg"
+    is "jpeg" then yield "image/jpeg"
+    is "webp" then yield "image/webp"
+    is "gif" then yield "image/gif"
+    is "ico" then yield "image/x-icon"
+    is "woff2" then yield "font/woff2"
+    is "woff" then yield "font/woff"
+    is "xml" then yield "application/xml"
+    is "md" then yield "text/markdown; charset=utf-8"
+    is "wav" then yield "audio/x-wav"
+    is "txt" then
+      let base be (call Strings.remove suffix(from: name, suffix: ".txt"))? otherwise name
+      yield when
+        call contains(value: base + ".html", in: names) or call Strings.has prefix(in: name, prefix: "__next.") or call Strings.contains substring(in: name, matching: "/__next.") then
+          yield "text/x-component; charset=utf-8"
+        otherwise yield "text/plain; charset=utf-8"
+    otherwise yield "application/octet-stream"
+
+public def url(for name of String) ret String =
+  let segments be call Strings.split string(of: name, separator: "/")
+  let encoded be from segments as segment
+    then transform each to call Urls.percent encode string(from: segment, set: Urls.EncodeSet.Component) as value
+  return "/" + call Strings.join strings(in: encoded, separator: "/")
+
+public def read asset(at file of RelativePath, among names of Set of String, using reads of FileRead)
+    ret Outcome of Asset because Issue
+    requires [FileRead] =
+  let name be call Files.render path(value: file)
+  let info be when call Files.file info(at: file, using: reads)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Issue { reason: "Inspecting", path: name }
+  when info.kind
+    is Files.EntryKind.File then yield ()
+    otherwise return imperfect with Issue { reason: "UnsupportedEntry", path: name }
+  when info.size > 16777216
+    is true then return imperfect with Issue { reason: "TooLarge", path: name }
+    is false then yield ()
+  let bytes be when call read file(from: file, using: reads)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Issue { reason: "Reading", path: name }
+  when call Bytes.byte count(of: bytes) is info.size
+    is true then yield ()
+    is false then return imperfect with Issue { reason: "Changed", path: name }
+  let digest be when call Security.digest bytes(from: bytes)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Issue { reason: "DigestFailed", path: name }
+  return perfect with Asset {
+    name: name, media: call media(for: name, among: names), digest: digest
+  }
+
+public def require asset(named name of String, in assets of List of Asset)
+    ret Outcome of Asset because Issue =
+  for each asset in assets
+    when asset.name is name
+      is true then return perfect with asset
+      is false then yield ()
+  return imperfect with Issue { reason: "Missing", path: name }
+
+def redirect field(from value of String)
+    ret Outcome of (Pair of String and String) because Issue =
+  return when call Strings.split string once(of: value, separator: ";")
+    is present with pair then yield perfect with pair
+    is absent then yield imperfect with Issue { reason: "InvalidRedirect", path: "docs.txt" }
+
+public def documentation target(from source of String) ret Outcome of String because Issue =
+  let parts be call Strings.split string(of: source, separator: "NEXT_REDIRECT;")
+  let payload be when parts
+    has first as _ and rest as candidates then
+      yield when candidates
+        has first as first and rest as others then
+          yield when others
+            is empty then yield first
+            otherwise return imperfect with Issue { reason: "InvalidRedirect", path: "docs.txt" }
+        otherwise return imperfect with Issue { reason: "InvalidRedirect", path: "docs.txt" }
+    otherwise return imperfect with Issue { reason: "InvalidRedirect", path: "docs.txt" }
+  let mode be (call redirect field(from: payload))?
+  let target be (call redirect field(from: mode.right))?
+  let status be (call redirect field(from: target.right))?
+  when mode.left is "replace" and status.left is "308"
+    is true then yield ()
+    is false then return imperfect with Issue { reason: "InvalidRedirect", path: "docs.txt" }
+  let version be when call Strings.remove prefix(from: target.left, prefix: "/docs/")
+    is present with value then yield value
+    is absent then return imperfect with Issue { reason: "InvalidRedirect", path: "docs.txt" }
+  when version is "" or version is "." or version is ".." or target.left is not call url(for: "docs/" + version)
+    is true then return imperfect with Issue { reason: "InvalidRedirect", path: "docs.txt" }
+    is false then yield ()
+  when call size(of: call Strings.split string(of: version, separator: "/")) is 1
+    is true then return perfect with target.left
+    is false then return imperfect with Issue { reason: "InvalidRedirect", path: "docs.txt" }
+
+def endpoint(at path of String, serving endpoint of Endpoint) ret Server.Route of (Endpoint) =
+  return Server.Route { method: Client.Method.Get, path: path, name: endpoint }
+
+public def asset routes(for asset of Asset, current current of String) ret List of (Server.Route of (Endpoint)) =
+  let url be call url(for: asset.name)
+  let direct be call endpoint(at: url, serving: Endpoint.File with asset)
+  return when call Strings.remove suffix(from: url, suffix: ".html")
+    is absent then yield [direct]
+    is present with base then
+      let page be when base is "/index" then "/" otherwise base
+      let selection be when page is "/docs" then (Endpoint.Redirect with current) otherwise (Endpoint.File with asset)
+      let routes be [direct, call endpoint(at: page, serving: selection)]
+      yield when page is "/"
+        is true then yield routes
+        is false then
+          let slash_target be when page is "/docs" then current otherwise page
+          let canonical be call append(value: call endpoint(at: page + "/", serving: Endpoint.Redirect with slash_target), to: routes)
+          yield when call Strings.remove prefix(from: page, prefix: current + "/")
+            is absent then yield canonical
+            is present with rest then
+              let legacy be "/docs/" + rest
+              yield call concatenate lists(left: canonical, right: [
+                call endpoint(at: legacy, serving: Endpoint.Redirect with page),
+                call endpoint(at: legacy + "/", serving: Endpoint.Redirect with page)
+              ])
+
+public def checked routes(from entries of List of (Server.Route of (Endpoint)))
+    ret Outcome of (Server.RouteTable of (Endpoint)) because Issue =
+  let keys be from entries as entry
+    then transform each to (entry.path, true) as key
+  when call checked dictionary(in: keys)
+    is perfect with _ then yield ()
+    is imperfect with duplicate then return imperfect with Issue { reason: "DuplicateRoute", path: duplicate.key }
+  return when call Server.routes(from: entries)
+    is perfect with value then yield perfect with value
+    is imperfect with _ then yield imperfect with Issue { reason: "Routes", path: "" }
+
+def read assets(from paths of List of RelativePath, among names of Set of String, using reads of FileRead)
+    ret Outcome of (List of Asset) because Issue
+    requires [FileRead] =
+  let empty_assets as List of Asset be []
+  return repeat with state be (paths, empty_assets)
+    when state.left
+      is empty then
+        finish with perfect with state.right
+      has first as file and rest as rest then
+        let asset be (call read asset(at: file, among: names, using: reads))?
+        next with (rest, call concatenate lists(left: [asset], right: state.right))
+
+def route entries(from assets of List of Asset, current current of String)
+    ret List of (Server.Route of (Endpoint)) =
+  let empty_routes as List of (Server.Route of (Endpoint)) be []
+  return repeat with state be (assets, empty_routes)
+    when state.left
+      is empty then
+        finish with state.right
+      has first as asset and rest as rest then
+        next with (rest, call concatenate lists(left: call asset routes(for: asset, current: current), right: state.right))
+
+def current docs(in assets of List of Asset, using reads of FileRead) ret Outcome of String because Issue
+    requires [FileRead] =
+  let docs be (call require asset(named: "docs.txt", in: assets))?
+  let docs_path be (call path(value: docs.name))? otherwise call Files.root path()
+  let bytes be when call read file(from: docs_path, using: reads)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Issue { reason: "Reading", path: docs.name }
+  let source be when call decode utf8(from: bytes)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Issue { reason: "InvalidRedirect", path: docs.name }
+  let digest be when call Security.digest bytes(from: bytes)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Issue { reason: "DigestFailed", path: docs.name }
+  when digest is docs.digest
+    is true then yield ()
+    is false then return imperfect with Issue { reason: "Changed", path: docs.name }
+  let current be (call documentation target(from: source))?
+  let overview_name be (call Strings.remove prefix(from: current, prefix: "/"))? otherwise ""
+  let overview be (call require asset(named: overview_name + ".html", in: assets))?
+  return perfect with current
+
+public def discover(using reads of FileRead) ret Outcome of Catalog because Issue
+    requires [FileRead] =
+  let paths be (call file paths(using: reads))?
+  let names be from paths as file
+    then transform each to call Files.render path(value: file) as name
+  let known be call unique values(in: names)
+  let assets be (call read assets(from: paths, among: known, using: reads))?
+  let home be (call require asset(named: "index.html", in: assets))?
+  let not_found be (call require asset(named: "404.html", in: assets))?
+  let current be (call current docs(in: assets, using: reads))?
+  let entries be call route entries(from: assets, current: current)
+  let table be (call checked routes(from: entries))?
+  return perfect with Catalog { table: table, not_found: not_found }

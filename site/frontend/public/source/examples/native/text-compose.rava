@@ -1,0 +1,19 @@
+def main() ret Outcome of String because TextIssue =
+  let left be call make text(
+    content: [TextBlock.Paragraph with [TextInline.Literal with "Olá"]],
+    language: "pt-AO",
+    annotations: [],
+    provenance: []
+  )?
+  let right be call make text(
+    content: [TextBlock.Paragraph with [TextInline.Literal with "Hello"]],
+    language: "en",
+    annotations: [],
+    provenance: []
+  )?
+  let combined be call compose text(
+    first: left,
+    second: right,
+    policy: TextLanguagePolicy.PreserveEach
+  )?
+  return perfect with call plain text(from: combined)

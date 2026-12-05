@@ -1,0 +1,11 @@
+type Address has
+  city of String
+  and postcode of Int
+
+type Customer has
+  name of String
+  and address of Address
+
+def main() ret Customer =
+  let address be Address { postcode: 42, city: "Luanda" }
+  return Customer { address: address, name: "Lina" }

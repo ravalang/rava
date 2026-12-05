@@ -1,0 +1,11 @@
+[project]
+name = "rava-site-checks"
+language = "0.0.3"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants]
+[standard]
+modules = ["Rava.HttpServer", "Rava.HttpClient", "Rava.Http", "Rava.String", "Rava.Files", "Rava.Bytes", "Rava.Security", "Rava.Url", "Rava.IO", "Rava.Arguments"]
+[modules]
+Inventory = "inventory.rava"
+Checks = "tests/checks.rava"

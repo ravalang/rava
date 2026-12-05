@@ -1,0 +1,28 @@
+# Set the explicit model before live execution. Credential values stay in the host.
+[project]
+name = "rava-deepgram-example"
+language = "0.0.3"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.reader]
+kind = "file-read"
+root = "./input"
+maximum_bytes = 20000000
+[grants.speech]
+kind = "provider"
+operations = ["transcribe"]
+endpoints = ["https://api.deepgram.com"]
+credential_env = "RAVA_DEEPGRAM_KEY"
+maximum_bytes = 24000000
+timeout_nanoseconds = 60000000000
+[adapters.speech]
+implementation = "deepgram-speech"
+version = "1.0.0"
+grant = "speech"
+[adapters.speech.config]
+model = "YOUR_DEEPGRAM_MODEL"
+language = "auto"
+timestamps = true
+diarization = true
+[modules]
+SpeechExample = "transcribe.rava"

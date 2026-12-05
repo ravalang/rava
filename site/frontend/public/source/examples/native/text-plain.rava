@@ -1,0 +1,3 @@
+def main() ret String =
+  let message be call make plain text(from: "Olá, Lina!")
+  return call plain text(from: message)

@@ -1,0 +1,43 @@
+def node string(node of DataNode) ret String =
+  return when node
+    is DataNode.StringNode with value then
+      yield value
+    otherwise
+      yield "other"
+def main() ret List of String =
+  let input be DataTree {
+    root: DataNode.ObjectNode with (
+      a dictionary of String to DataNode with {
+        "users": (
+          DataNode.ListNode with [
+            DataNode.ObjectNode with (
+              a dictionary of String to DataNode with {
+                "name": (DataNode.StringNode with "Lina"),
+                "active": (DataNode.BoolNode with true)
+              }
+            ),
+            DataNode.ObjectNode with (
+              a dictionary of String to DataNode with {
+                "name": (DataNode.StringNode with "Ada"),
+                "active": (DataNode.BoolNode with false)
+              }
+            )
+          ]
+        ),
+        "metadata": (
+          DataNode.ObjectNode with (
+            a dictionary of String to DataNode with { "status": (
+              DataNode.StringNode with "ready"
+            ) }
+          )
+        )
+      }
+    )
+  }
+  return when call compile selector(source: "users > * > name")
+    is perfect with selector then
+      let nodes be call select nodes(in: input, using: selector)
+      yield from nodes as node
+        then transform each to call node string(node: node) as text
+    is imperfect with issue then
+      yield []

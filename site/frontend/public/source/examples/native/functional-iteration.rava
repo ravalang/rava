@@ -1,0 +1,19 @@
+def sum values(in values of List of Int) ret Int =
+  return repeat with state be (values, 0)
+    when state.left
+      is empty then
+        finish with state.right
+      has first as head and rest as tail then
+        next with (tail, state.right + head)
+
+def first positive(in values of List of Int) ret Option of Int =
+  for each value in values
+    when value <= 0
+      is true then
+        skip
+      is false then
+        return present with value
+  return absent
+
+def main() ret Pair of Int and (Option of Int) =
+  return (call sum values(in: [10, 20, 12]), call first positive(in: [-1, 0, 42]))

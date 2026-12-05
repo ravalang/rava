@@ -1,0 +1,25 @@
+# Set the explicit model before live execution. Credential values stay in the host.
+[project]
+name = "rava-groq-example"
+language = "0.0.3"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.text]
+kind = "provider"
+operations = ["summarize"]
+endpoints = ["https://api.groq.com"]
+credential_env = "RAVA_GROQ_KEY"
+maximum_bytes = 24000000
+timeout_nanoseconds = 60000000000
+[adapters.text]
+implementation = "groq-text"
+version = "1.0.0"
+grant = "text"
+[adapters.text.config]
+model = "YOUR_GROQ_MODEL"
+language = "pt"
+maximum_output_tokens = 1024
+summary_policy = "complete"
+output_mode = "json-schema"
+[modules]
+SummaryExample = "summarize.rava"

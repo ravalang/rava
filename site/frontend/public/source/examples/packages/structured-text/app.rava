@@ -1,0 +1,5 @@
+domain App
+import Document as Document
+def main() ret String =
+  let document be call Document.greeting()
+  return call concatenate(left: document's language, right: call plain text(from: document))

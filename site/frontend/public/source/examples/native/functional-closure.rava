@@ -1,0 +1,9 @@
+def add offset(offset of Int) ret Function(value of Int) ret (Int) requires [] =
+  let stored be offset
+  let result be function(value of Int) ret Int =
+    return it plus stored
+  return result
+
+def main() ret Int =
+  let add be call add offset(offset: 4)
+  return call add(value: 8)

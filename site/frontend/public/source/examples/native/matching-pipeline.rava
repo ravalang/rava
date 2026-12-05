@@ -1,0 +1,12 @@
+def calculate(value of Int) ret Int =
+  return take value
+    then when it
+      is 0 then
+        return 0
+      otherwise
+        yield it times 7
+    then it plus 1
+    yield it
+
+def main() ret Int =
+  return call calculate(value: 6)

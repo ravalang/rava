@@ -1,0 +1,8 @@
+def greeting(for name of String) ret String =
+  return take name
+    then call concatenate(left: "Olá, ", right: it)
+    then call concatenate(right: "!", left: it)
+    yield it
+
+def main() ret String =
+  return call greeting(for: "Lina")

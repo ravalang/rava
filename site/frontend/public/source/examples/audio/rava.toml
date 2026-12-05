@@ -1,0 +1,11 @@
+[project]
+name = "audio-inspection"
+language = "0.0.3"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+[grants.reader]
+kind = "file-read"
+root = "../../crates/rava-media/tests/fixtures"
+maximum_bytes = 20000000
+[modules]
+AudioExample = "inspect.rava"

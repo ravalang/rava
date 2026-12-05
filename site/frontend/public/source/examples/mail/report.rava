@@ -1,0 +1,64 @@
+domain MailReport
+
+type UnsentEmail has
+  document of EmailDocument
+  and issue of MailIssue
+
+type MailAppIssue is either
+  Configuration with InitializationIssue
+  or InvalidMessage with MailIssue
+  or NotSent with UnsentEmail
+
+def prepare report(from content of Text)
+    ret Outcome of EmailDocument because MailIssue =
+  let page be html"""<article><h1>Meeting report</h1><p>${content}</p></article>"""
+  let attachment be call mail attachment(
+    name: "report.txt",
+    content: call encode utf8(from: call plain text(from: content)),
+    type: "text/plain"
+  )?
+  return call make email(
+    subject: "Meeting report",
+    body: content,
+    html: present with page,
+    attachments: [attachment]
+  )
+
+def deliver prepared(
+    content document of EmailDocument,
+    to recipients of List of Recipient,
+    using provider of MailProvider
+)
+    ret Outcome of DeliveryReport because UnsentEmail
+    requires [Network] =
+  return when call send message(to: recipients, content: document, using: provider)
+    is perfect with report then
+      yield perfect with report
+    is imperfect with issue then
+      yield imperfect with UnsentEmail { document: document, issue: issue }
+
+def main(using grant of ProviderGrant)
+    ret Outcome of DeliveryReport because MailAppIssue
+    requires [Network] =
+  let provider be when call configure mail(using: grant)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with MailAppIssue.Configuration with issue
+  let recipient be when call recipient(from: "recipient@example.test")
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with MailAppIssue.InvalidMessage with issue
+  let document be when call prepare report(
+    from: text"The team reviewed the release tests and agreed on the next steps."
+  )
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with MailAppIssue.InvalidMessage with issue
+  return when call deliver prepared(content: document, to: [recipient], using: provider)
+    is perfect with report then
+      yield perfect with report
+    is imperfect with unsent then
+      yield imperfect with MailAppIssue.NotSent with unsent

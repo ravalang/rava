@@ -1,0 +1,20 @@
+def first matching with any Item(
+    in items of List of Item,
+    where predicate of Function(item of Item) ret (Bool) requires []
+)
+    ret Option of Item =
+  when items
+    is empty then
+      return absent
+    has first as head and rest as tail then
+      return (
+        when call predicate(item: head)
+        then (present with head)
+        otherwise (call first matching(in: tail, where: predicate))
+      )
+
+def large(item of Int) ret Bool =
+  return item >= 10
+
+def main() ret Option of Int =
+  return call first matching(in: [2, 14, 3], where: function large)

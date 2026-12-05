@@ -1,0 +1,7 @@
+def main() ret Int =
+  return repeat with remaining be 100000
+    when remaining
+      is 0 then
+        finish with 42
+      otherwise
+        next with remaining minus 1

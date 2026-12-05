@@ -1,0 +1,23 @@
+def main() ret Outcome of Int because String requires [State, FileRead] =
+  let source be SourceAdapter { items: [40, 2] }
+  let opened be call open stream(using: source)
+  return when opened
+    is perfect with stream then
+      let first be call next item(from: stream)
+      let closed be call close stream(stream: stream)
+      let result be when first
+        is perfect with item then
+          yield when item
+            is present with value then
+              yield value
+            is absent then
+              yield 0
+        is imperfect with reason then
+          yield -1
+      yield when closed
+        is perfect with acknowledgement then
+          yield perfect with result
+        is imperfect with reason then
+          yield imperfect with "close failed"
+    is imperfect with reason then
+      yield imperfect with "open failed"

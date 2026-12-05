@@ -1,0 +1,11 @@
+[project]
+name = "module-example"
+language = "0.0.3"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[modules]
+"Models" = "models.rava"
+"Application" = "application.rava"

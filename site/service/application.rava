@@ -1,0 +1,101 @@
+domain Site
+import Rava.HttpServer as Server
+import Rava.Http as Http
+import Rava.Files as Files
+import Rava.Security as Security
+import Rava.String as Strings
+import Inventory as Inventory
+
+public type Issue is either
+  Discovery with Inventory.Issue
+  or Authority with Files.FilesIssue
+  or Serving with Server.ServerIssue
+
+closed type Context has
+  routes of Server.RouteTable of (Inventory.Endpoint)
+  and not_found of Inventory.Asset
+  and files of FileRead
+
+def header(item pair of Pair of String and String)
+    ret Outcome of Http.Header because Server.ServerIssue =
+  let checked_name be when call Http.header name(from: pair.left)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Server.ServerIssue.InvalidResponse
+  let checked_value be when call Http.header value(from: pair.right)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Server.ServerIssue.InvalidResponse
+  return perfect with Http.Header { name: checked_name, value: checked_value }
+
+def headers(cache cache of String) ret Outcome of (List of Http.Header) because Server.ServerIssue =
+  let pairs be [
+    ("cache-control", cache),
+    ("x-content-type-options", "nosniff"),
+    ("referrer-policy", "strict-origin-when-cross-origin"),
+    ("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'")
+  ]
+  return when call collect perfect(in: call map outcomes(in: pairs, using: function header))
+    is perfect with values then yield perfect with values
+    is imperfect with _ then yield imperfect with Server.ServerIssue.InvalidResponse
+
+public def deliver(asset asset of Inventory.Asset, status status of Nat, using files of FileRead)
+    ret Outcome of Server.Response because Server.ServerIssue
+    requires [FileRead] =
+  let file be when call path(value: asset.name)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Server.ServerIssue.Unavailable
+  let bytes be when call read file(from: file, using: files)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Server.ServerIssue.Unavailable
+  let digest be when call Security.digest bytes(from: bytes)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with Server.ServerIssue.Unavailable
+  when digest is asset.digest
+    is true then yield ()
+    is false then return imperfect with Server.ServerIssue.Unavailable
+  let response be (call Server.bytes response(content: bytes, status: status, media: asset.media))?
+  let cache be when call Strings.has prefix(in: asset.name, prefix: "_next/static/") then "public, max-age=31536000, immutable" otherwise "no-cache"
+  return perfect with call Server.response headers(headers: (call headers(cache: cache))?, on: response)
+
+def redirect(to destination of String) ret Outcome of Server.Response because Server.ServerIssue =
+  let location be (call header(item: ("location", destination)))?
+  let headers be (call headers(cache: "no-cache"))?
+  return perfect with call Server.response headers(
+    headers: call concatenate lists(left: headers, right: [location]),
+    on: call Server.empty response(status: 308)
+  )
+
+def answer(request request of Server.Request, with context of Context)
+    ret Server.Response
+    requires [FileRead] =
+  return when call Server.route(of: request, in: context.routes)
+    is imperfect with _ then
+      yield call Server.text response(content: "Invalid request", status: 400)
+    is perfect with selected then
+      yield when selected
+        is Server.Routed.Respond with response then
+          yield when response.status is 404
+            is true then
+              yield (call deliver(asset: context.not_found, status: 404, using: context.files))? otherwise call Server.text response(content: "Site asset unavailable", status: 503)
+            is false then yield response
+        is Server.Routed.Matched with matched then
+          yield when matched.name
+            is Inventory.Endpoint.File with asset then
+              yield (call deliver(asset: asset, status: 200, using: context.files))? otherwise call Server.text response(content: "Site asset unavailable", status: 503)
+            is Inventory.Endpoint.Redirect with destination then
+              yield (call redirect(to: destination))? otherwise call Server.text response(content: "Redirect unavailable", status: 503)
+
+def prepare(from files of FileRead) ret Outcome of Context because Issue
+    requires [FileRead] =
+  let catalog be (call Inventory.discover(using: files))? because Discovery
+  let read_only be (call Files.restrict file read(to: [Files.FileReadAction.Read], from: files))? because Authority
+  return perfect with Context { routes: call Inventory.route table(from: catalog), not_found: call Inventory.fallback(from: catalog), files: read_only }
+
+def main(on listener of Server.HttpListener, from files of FileRead)
+    ret Outcome of Server.ServeReport because Issue
+    requires [Network, FileRead] =
+  let context be (call prepare(from: files))?
+  return perfect with (call Server.serve(
+    on: listener,
+    with: context,
+    handling: function answer
+  ))? because Serving

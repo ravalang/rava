@@ -1,0 +1,18 @@
+domain TaskExample
+
+def main(using workers of TaskAuthority)
+    ret Bool
+    requires [
+      FileRead, FileWrite, Network, Clock, Random, Console, State, Task
+    ] =
+  let first be function() ret Outcome of Int because String =
+    return perfect with 21
+  let second be function() ret Outcome of Int because String =
+    return imperfect with "review"
+  let third be function() ret Outcome of Int because String =
+    return perfect with 42
+  return when call run tasks(in: [first, second, third], maximum: 3, using: workers)
+    is perfect with values then
+      yield values is [perfect with 21, imperfect with "review", perfect with 42]
+    is imperfect with issue then
+      yield false

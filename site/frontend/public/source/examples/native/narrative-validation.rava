@@ -1,0 +1,8 @@
+rule positive for Int =
+  it > 0
+def main() ret Int =
+  return when 42 must satisfy positive
+    is perfect with checked then
+      yield checked.value
+    is imperfect with reason then
+      yield 0

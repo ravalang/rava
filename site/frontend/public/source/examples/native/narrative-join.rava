@@ -1,0 +1,25 @@
+type Customer has
+  id of Int
+  and name of String
+
+type Order has
+  customer_id of Int
+  and amount of Int
+
+def orders by customer(customers of List of Customer, orders of List of Order)
+    ret List of (Pair of Customer and Order) =
+  let related be from customers as customer
+    then join with orders as order on customer.id == order.customer_id into pair
+  return related
+
+def including unmatched(customers of List of Customer, orders of List of Order)
+    ret List of (Pair of Customer and (Option of Order)) =
+  let related be from customers as customer
+    then left join with orders as order on customer.id == order.customer_id into pair
+  return related
+
+def main() ret List of (Pair of Customer and (Option of Order)) =
+  return call including unmatched(
+    customers: [Customer { id: 1, name: "Lina" }, Customer { id: 2, name: "Ada" }],
+    orders: [Order { customer_id: 1, amount: 10 }, Order { customer_id: 1, amount: 20 }]
+  )

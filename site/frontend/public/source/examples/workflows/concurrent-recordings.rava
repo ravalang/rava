@@ -1,0 +1,197 @@
+type UnsavedReport has
+  transcript of Transcript
+  and summary of Summary
+  and issue of FileWriteIssue
+
+type MeetingIssue is either
+  TranscriptionProblem with SpeechIssue
+  or SummaryProblem with TextServiceIssue
+  or NotSaved with UnsavedReport
+
+type MeetingReport has
+  transcript of Transcript
+  and summary of Summary
+  and saved of WriteReceipt
+
+def prepare meeting report(
+    from audio of Audio,
+    using speech of SpeechProvider,
+    through language of TextProvider,
+    to destination of RelativePath,
+    via files of FileWrite
+)
+    ret Outcome of MeetingReport because MeetingIssue
+    requires [Network, FileWrite] =
+  let transcript be when call transcribe audio(from: audio, using: speech)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with TranscriptionProblem with reason
+  let summary be when call summarize text(from: transcript.content, using: language)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return imperfect with SummaryProblem with reason
+  let content be call encode utf8(from: call plain text(from: summary.content))
+  let receipt be when call save file(content: content, to: destination, using: files)
+    is perfect with saved then
+      yield saved
+    is imperfect with reason then
+      return imperfect with NotSaved with UnsavedReport {
+        transcript: transcript,
+        summary: summary,
+        issue: reason
+      }
+  return perfect with MeetingReport { transcript: transcript, summary: summary, saved: receipt }
+
+def report status(
+    for result of Outcome of MeetingReport because MeetingIssue,
+    at destination of RelativePath
+)
+    ret Int =
+  return when result
+    is perfect with report then
+      yield (
+        when (
+          report.saved.path is destination
+          and report.saved.persistence is Persistence.Durable
+          and report.saved.atomic
+          and call plain text(from: report.transcript.content) is "A equipa reviu os testes."
+          and call plain text(from: report.summary.content) is "Conteúdo preservado."
+        )
+        then 0
+        otherwise 9
+      )
+    is imperfect with issue then
+      yield when issue
+        is NotSaved with retained then
+          yield (
+            when (
+              retained.issue is FileWriteIssue.AlreadyExists
+              and call plain text(from: retained.transcript.content) is "A equipa reviu os testes."
+              and call plain text(from: retained.summary.content) is "Conteúdo preservado."
+            )
+            then 1
+            otherwise 9
+          )
+        is TranscriptionProblem with reason then
+          yield when reason
+            is SpeechIssue.Denied then
+              yield 2
+            otherwise
+              yield 9
+        otherwise
+          yield 9
+
+def main(
+    input reader of FileRead,
+    speech speech_grant of ProviderGrant,
+    language text_grant of ProviderGrant,
+    output writer of FileWrite,
+    using workers of TaskAuthority
+)
+    ret Bool
+    requires [
+      FileRead, FileWrite, Network, Clock, Random, Console, State, Task
+    ] =
+  let failure_mode be "none"
+  let speech be when call configure speech(using: speech_grant)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let language be when call configure text(using: text_grant)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let input be when call path(value: "input.wav")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let bytes be when call read file(from: input, using: reader)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let audio be when call decode audio(from: bytes)
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let first_path be when call path(value: "first.txt")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let first be function(
+  ) ret Outcome of MeetingReport because MeetingIssue requires [Network, FileWrite] =
+    return call prepare meeting report(
+      from: audio,
+      using: speech,
+      through: language,
+      to: first_path,
+      via: writer
+    )
+  let second_path be when call path(value: "second.txt")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let second be function(
+  ) ret Outcome of MeetingReport because MeetingIssue requires [Network, FileWrite] =
+    return call prepare meeting report(
+      from: audio,
+      using: speech,
+      through: language,
+      to: second_path,
+      via: writer
+    )
+  let third_path be when call path(value: "third.txt")
+    is perfect with value then
+      yield value
+    is imperfect with reason then
+      return false
+  let third be function(
+  ) ret Outcome of MeetingReport because MeetingIssue requires [Network, FileWrite] =
+    return call prepare meeting report(
+      from: audio,
+      using: speech,
+      through: language,
+      to: third_path,
+      via: writer
+    )
+  return when call run tasks(in: [first, second, third], maximum: 3, using: workers)
+    is perfect with values then
+      yield when values
+        has first as first_result and rest as tail then
+          let one be call report status(for: first_result, at: first_path)
+          yield when tail
+            has first as second_result and rest as remaining then
+              let two be call report status(for: second_result, at: second_path)
+              yield when remaining
+                has first as third_result and rest as end then
+                  let three be call report status(for: third_result, at: third_path)
+                  yield (
+                    call size(of: end) is 0
+                    and (
+                      (failure_mode is "none" and one is 0 and two is 0 and three is 0)
+                      or (failure_mode is "collision" and one is 0 and two is 1 and three is 0)
+                      or (
+                        failure_mode is "speech"
+                        and (one is 0 or one is 2)
+                        and (two is 0 or two is 2)
+                        and (three is 0 or three is 2)
+                        and one + two + three is 2
+                      )
+                    )
+                  )
+                is empty then
+                  yield false
+            is empty then
+              yield false
+        is empty then
+          yield false
+    is imperfect with issue then
+      yield false

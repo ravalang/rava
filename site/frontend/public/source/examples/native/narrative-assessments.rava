@@ -1,0 +1,10 @@
+rule positive for Int =
+  it > 0
+def main() ret Nat =
+  let first be 0 should satisfy positive
+  let second be 0 should satisfy positive
+  return when call combine assessments(first: first, second: second)
+    is perfect with review then
+      yield call size(of: review.concerns)
+    is imperfect with reason then
+      yield call size(of: [1])

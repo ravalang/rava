@@ -1,0 +1,11 @@
+[project]
+name = "structured-text"
+language = "0.0.3"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+[grants]
+
+[modules]
+Document = "document.rava"
+App = "app.rava"

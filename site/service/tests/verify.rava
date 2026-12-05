@@ -1,0 +1,110 @@
+domain Verify
+import Rava.HttpClient as Client
+import Rava.Http as Http
+import Rava.IO as IO
+import Rava.Url as Url
+import Rava.Json as Json
+import Rava.Security as Security
+import Rava.Binary as Binary
+import Rava.Arguments as Args
+
+def field(named name of String, in object of DataNode) ret Outcome of DataNode because String =
+  return when object
+    is DataNode.ObjectNode with fields then
+      yield when extract value for name from fields
+        is present with value then yield perfect with value
+        is absent then yield imperfect with "Missing fixture field: " + name
+    otherwise yield imperfect with "Expected a fixture object"
+
+def text(named name of String, in object of DataNode) ret Outcome of String because String =
+  let value be (call field(named: name, in: object))?
+  return when value
+    is DataNode.StringNode with text then yield perfect with text
+    otherwise yield imperfect with "Expected text: " + name
+
+def header(named name of String, in response of Client.Response) ret String =
+  for each header in response.headers
+    when call Http.header name text(value: header.name) is name
+      is true then return (call decode utf8(from: header.value))? otherwise ""
+      is false then yield ()
+  return ""
+
+def request(url target of String, method method of Client.Method, using web of Client.HttpGrant)
+    ret Outcome of Client.Response because String requires [Network] =
+  let url be when call Url.parse url(from: target)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with "Invalid verification URL: " + target
+  return when call Client.send request(
+    request: Client.Request { method: method, url: url, headers: [], body: call encode utf8(from: "") },
+    using: web, wait: IO.Wait.Unbounded
+  )
+    is perfect with response then yield perfect with response
+    is imperfect with _ then yield imperfect with "HTTP request failed: " + target
+
+def verify route(at path of String, expected expected of DataNode, base base of String, using web of Client.HttpGrant)
+    ret Outcome of Unit because String requires [Network] =
+  let response be (call request(url: base + path, method: Client.Method.Get, using: web))?
+  let destination be (call text(named: "redirect", in: expected))?
+  when destination is ""
+    is true then
+      when response.status is 200
+        is true then yield ()
+        is false then return imperfect with "Wrong status: " + path
+      let digest be when call Security.digest bytes(from: response.body)
+        is perfect with value then yield value
+        is imperfect with _ then return imperfect with "Digest failed: " + path
+      let hex be call Binary.encode hex(from: call Security.digest content(value: digest), lettercase: Binary.HexCase.Lower)
+      when hex is (call text(named: "sha256", in: expected))?
+        is true then yield ()
+        is false then return imperfect with "Body changed: " + path
+      when call header(named: "content-type", in: response) is (call text(named: "media", in: expected))?
+        is true then yield ()
+        is false then return imperfect with "Wrong content type: " + path
+      when call header(named: "cache-control", in: response) is (call text(named: "cache", in: expected))?
+        is true then yield ()
+        is false then return imperfect with "Wrong cache policy: " + path
+      yield ()
+    is false then
+      when response.status is 308 and call header(named: "location", in: response) is destination
+        is true then yield ()
+        is false then return imperfect with "Wrong redirect: " + path
+      yield ()
+  when call header(named: "x-content-type-options", in: response) is "nosniff"
+    is true then yield ()
+    is false then return imperfect with "Missing security header: " + path
+  return perfect with ()
+
+def main(received args of Args.Arguments, using web of Client.HttpGrant, from fixture of FileRead)
+    ret Outcome of Nat because String requires [FileRead, Network] =
+  let arguments be (call Args.argument strings(from: args))? otherwise []
+  let base be when arguments
+    has first as value and rest as tail then
+      yield when tail
+        is empty then yield value
+        otherwise return imperfect with "Supply one origin, without a trailing slash"
+    otherwise return imperfect with "Supply one origin, without a trailing slash"
+  let file be when call path(value: "inventory.json")
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with "Invalid fixture path"
+  let bytes be when call read file(from: file, using: fixture)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with "Fixture read failed"
+  let source be when call decode utf8(from: bytes)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with "Fixture encoding failed"
+  let json be when call parse json(from: source)
+    is perfect with value then yield value
+    is imperfect with _ then return imperfect with "Fixture JSON failed"
+  let tree be call Json.json tree(from: json)
+  let routes be when (call field(named: "routes", in: tree.root))?
+    is DataNode.ObjectNode with entries then yield call ordered entries(in: entries)
+    otherwise return imperfect with "Expected fixture routes"
+  for each route in routes
+    let verified be (call verify route(at: route.left, expected: route.right, base: base, using: web))?
+  let head be (call request(url: base + "/", method: Client.Method.Head, using: web))?
+  let options be (call request(url: base + "/", method: Client.Method.Options, using: web))?
+  let post be (call request(url: base + "/", method: Client.Method.Post, using: web))?
+  let missing be (call request(url: base + "/not-a-site-route", method: Client.Method.Get, using: web))?
+  when head.status is 200 and head.body is call encode utf8(from: "") and options.status is 204 and post.status is 405 and missing.status is 404
+    is true then return perfect with call size(of: routes)
+    is false then return imperfect with "HEAD/OPTIONS/POST/missing-route check failed"

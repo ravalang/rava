@@ -1,0 +1,12 @@
+domain Cards
+public type CardProperties has
+  title of String
+public def card(properties of CardProperties, children of List of Ui) ret Ui =
+  let title be properties.title
+  let body be call ui fragment(children: children)
+  return jsx"""
+    <section>
+      <h2>${title}</h2>
+      ${body}
+    </section>
+  """

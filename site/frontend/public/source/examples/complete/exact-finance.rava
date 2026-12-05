@@ -1,0 +1,35 @@
+# Prices, tax and division stay exact. Rounding happens at the payment boundary.
+type Line has
+  price of Number
+  and quantity of Int
+
+type Invoice has
+  subtotal of Number
+  and tax of Number
+  and total of Number
+  and installment of RoundingReceipt
+
+def invoice(
+    for lines of List of Line,
+    tax rate of Number,
+    installments count of Int
+)
+    ret Outcome of Invoice because ArithmeticIssue =
+  let subtotal be from lines as line
+    then calculate sum of line.price * call as number(value: line.quantity)
+  let tax be (subtotal * rate / 100.0)?
+  let total be subtotal + tax
+  let portion be (total / call as number(value: count))?
+  let payment be call round with receipt(
+    value: portion,
+    places: 2,
+    mode: RoundingMode.NearestTiesEven
+  )
+  return perfect with Invoice { subtotal: subtotal, tax: tax, total: total, installment: payment }
+
+def main() ret Outcome of Invoice because ArithmeticIssue =
+  return call invoice(
+    for: [Line { price: 19.99, quantity: 3 }, Line { price: 4.50, quantity: 2 }],
+    tax: 7.5,
+    installments: 3
+  )

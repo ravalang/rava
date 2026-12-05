@@ -1,0 +1,20 @@
+domain SummaryExample
+
+type SummaryAppIssue is either
+  Configuration with InitializationIssue
+  or Summarization with TextServiceIssue
+
+def main(using grant of ProviderGrant)
+    ret Outcome of Summary because SummaryAppIssue
+    requires [Network] =
+  let provider be when call configure text(using: grant)
+    is perfect with value then
+      yield value
+    is imperfect with issue then
+      return imperfect with SummaryAppIssue.Configuration with issue
+  let notes be text"The team agreed to review the release tests. The next meeting will examine the results."
+  return when call summarize text(from: notes, using: provider)
+    is perfect with value then
+      yield perfect with value
+    is imperfect with issue then
+      yield imperfect with SummaryAppIssue.Summarization with issue
