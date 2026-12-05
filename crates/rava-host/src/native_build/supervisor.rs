@@ -12,7 +12,8 @@
 //!
 //! OS boundary: `setrlimit` runs between fork and exec (async-signal-safe);
 //! `proc_listpids`, `proc_pidinfo`, `killpg`, `getrusage` and
-//! `mach_timebase_info` receive owned, initialized buffers sized for them.
+//! `mach_timebase_info` receive owned, initialized buffers sized for them. On
+//! Linux the members, CPU times and resident memory come from `/proc`.
 #![allow(unsafe_code)]
 use super::staging::tree_size;
 use rava_source::native::{NativeError, NativeReason};
@@ -30,8 +31,6 @@ use std::{
 const SAMPLE: Duration = Duration::from_millis(100);
 const TERM_GRACE: Duration = Duration::from_secs(2);
 const SETTLE_LIMIT: Duration = Duration::from_secs(5);
-const PROC_PGRP_ONLY: u32 = 2;
-const MAX_MEMBERS: usize = 4096;
 
 pub struct StepCommand {
     pub key: String,
@@ -86,69 +85,133 @@ fn host(detail: impl Into<String>) -> NativeError {
     NativeError::new(NativeReason::BuildFailed, detail)
 }
 
-#[repr(C)]
-struct Timebase {
-    numer: u32,
-    denom: u32,
-}
-unsafe extern "C" {
-    fn mach_timebase_info(info: *mut Timebase) -> libc::c_int;
-}
+use platform::{members, task, timebase};
 
-/// Nanoseconds per Mach absolute-time unit, for task CPU times.
-fn timebase() -> f64 {
-    let mut info = Timebase { numer: 0, denom: 0 };
-    // The struct is owned and initialized; the call only writes it.
-    let status = unsafe { mach_timebase_info(&mut info) };
-    if status != 0 || info.denom == 0 {
-        1.0
-    } else {
-        info.numer as f64 / info.denom as f64
+/// macOS: `proc_listpids`, `proc_pidinfo` and `mach_timebase_info`.
+#[cfg(target_os = "macos")]
+mod platform {
+    const PROC_PGRP_ONLY: u32 = 2;
+    const MAX_MEMBERS: usize = 4096;
+
+    #[repr(C)]
+    struct Timebase {
+        numer: u32,
+        denom: u32,
+    }
+    unsafe extern "C" {
+        fn mach_timebase_info(info: *mut Timebase) -> libc::c_int;
+    }
+
+    /// Nanoseconds per Mach absolute-time unit, for task CPU times.
+    pub(super) fn timebase() -> f64 {
+        let mut info = Timebase { numer: 0, denom: 0 };
+        // The struct is owned and initialized; the call only writes it.
+        let status = unsafe { mach_timebase_info(&mut info) };
+        if status != 0 || info.denom == 0 {
+            1.0
+        } else {
+            info.numer as f64 / info.denom as f64
+        }
+    }
+
+    /// The live members of a process group.
+    pub(super) fn members(group: i32) -> Vec<i32> {
+        let mut pids = vec![0i32; MAX_MEMBERS];
+        let bytes = (pids.len() * std::mem::size_of::<i32>()) as libc::c_int;
+        // proc_listpids writes at most `bytes` into the owned buffer.
+        let written = unsafe {
+            libc::proc_listpids(
+                PROC_PGRP_ONLY,
+                group as u32,
+                pids.as_mut_ptr().cast(),
+                bytes,
+            )
+        };
+        if written <= 0 {
+            return vec![];
+        }
+        pids.truncate(written as usize / std::mem::size_of::<i32>());
+        pids.retain(|pid| *pid > 0);
+        pids
+    }
+
+    /// Resident bytes and CPU seconds of one process, if it still exists.
+    pub(super) fn task(pid: i32, nanoseconds_per_unit: f64) -> Option<(u64, f64)> {
+        let mut info: libc::proc_taskinfo = unsafe { std::mem::zeroed() };
+        let size = std::mem::size_of::<libc::proc_taskinfo>() as libc::c_int;
+        // The owned, zeroed struct is exactly the size passed.
+        let written = unsafe {
+            libc::proc_pidinfo(
+                pid,
+                libc::PROC_PIDTASKINFO,
+                0,
+                (&mut info as *mut libc::proc_taskinfo).cast(),
+                size,
+            )
+        };
+        (written == size).then(|| {
+            let units = info.pti_total_user.saturating_add(info.pti_total_system);
+            (
+                info.pti_resident_size,
+                units as f64 * nanoseconds_per_unit / 1e9,
+            )
+        })
     }
 }
 
-/// The live members of a process group.
-fn members(group: i32) -> Vec<i32> {
-    let mut pids = vec![0i32; MAX_MEMBERS];
-    let bytes = (pids.len() * std::mem::size_of::<i32>()) as libc::c_int;
-    // proc_listpids writes at most `bytes` into the owned buffer.
-    let written = unsafe {
-        libc::proc_listpids(
-            PROC_PGRP_ONLY,
-            group as u32,
-            pids.as_mut_ptr().cast(),
-            bytes,
-        )
-    };
-    if written <= 0 {
-        return vec![];
+/// Linux: the same facts from `/proc/<pid>/stat`, whose CPU times are in clock ticks.
+#[cfg(target_os = "linux")]
+mod platform {
+    /// The fields of `/proc/<pid>/stat` after the command name, which may itself hold spaces
+    /// and parentheses, so the line is split after its last `)`.
+    fn stat(pid: i32) -> Option<Vec<String>> {
+        let line = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        let rest = &line[line.rfind(')')? + 1..];
+        Some(rest.split_whitespace().map(str::to_owned).collect())
     }
-    pids.truncate(written as usize / std::mem::size_of::<i32>());
-    pids.retain(|pid| *pid > 0);
-    pids
-}
 
-/// Resident bytes and CPU seconds of one process, if it still exists.
-fn task(pid: i32, nanoseconds_per_unit: f64) -> Option<(u64, f64)> {
-    let mut info: libc::proc_taskinfo = unsafe { std::mem::zeroed() };
-    let size = std::mem::size_of::<libc::proc_taskinfo>() as libc::c_int;
-    // The owned, zeroed struct is exactly the size passed.
-    let written = unsafe {
-        libc::proc_pidinfo(
-            pid,
-            libc::PROC_PIDTASKINFO,
-            0,
-            (&mut info as *mut libc::proc_taskinfo).cast(),
-            size,
-        )
-    };
-    (written == size).then(|| {
-        let units = info.pti_total_user.saturating_add(info.pti_total_system);
-        (
-            info.pti_resident_size,
-            units as f64 * nanoseconds_per_unit / 1e9,
-        )
-    })
+    /// Nanoseconds per clock tick, for task CPU times.
+    pub(super) fn timebase() -> f64 {
+        // sysconf only reads a configuration value.
+        let ticks = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
+        if ticks <= 0 { 1e7 } else { 1e9 / ticks as f64 }
+    }
+
+    /// The live members of a process group: every process whose group is `group`, leaving out
+    /// zombies, which have exited and only wait to be reaped.
+    pub(super) fn members(group: i32) -> Vec<i32> {
+        let Ok(entries) = std::fs::read_dir("/proc") else {
+            return vec![];
+        };
+        entries
+            .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse::<i32>().ok())
+            .filter(|pid| {
+                // After the name: state, parent, process group.
+                stat(*pid).is_some_and(|fields| {
+                    fields.first().map(String::as_str) != Some("Z")
+                        && fields.get(2).and_then(|g| g.parse::<i32>().ok()) == Some(group)
+                })
+            })
+            .collect()
+    }
+
+    /// Resident bytes and CPU seconds of one process, if it still exists and has not exited.
+    pub(super) fn task(pid: i32, nanoseconds_per_unit: f64) -> Option<(u64, f64)> {
+        let fields = stat(pid)?;
+        if fields.first().map(String::as_str) == Some("Z") {
+            return None;
+        }
+        // After the name, user and system time are fields 12 and 13, resident pages field 22.
+        let user: u64 = fields.get(11)?.parse().ok()?;
+        let system: u64 = fields.get(12)?.parse().ok()?;
+        let pages: u64 = fields.get(21)?.parse().ok()?;
+        // sysconf only reads a configuration value.
+        let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) }.max(4096) as u64;
+        Some((
+            pages.saturating_mul(page),
+            user.saturating_add(system) as f64 * nanoseconds_per_unit / 1e9,
+        ))
+    }
 }
 
 /// Reap `pid` if it has exited, returning its wait status and the CPU seconds

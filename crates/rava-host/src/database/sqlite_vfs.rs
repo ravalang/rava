@@ -359,11 +359,16 @@ static METHODS: ffi::sqlite3_io_methods = ffi::sqlite3_io_methods {
 };
 
 /// Make a directory entry durable: `F_FULLFSYNC` reaches the drive's own cache on macOS, and
-/// plain `fsync` is the fallback where the file system refuses it.
+/// plain `fsync` is the fallback where the file system refuses it and the call elsewhere.
 fn sync_directory(context: &Context) -> bool {
     let dir = context.root.dir.as_raw_fd();
+    #[cfg(target_os = "macos")]
     // SAFETY: the folder descriptor is open for the context's lifetime.
-    unsafe { libc::fcntl(dir, libc::F_FULLFSYNC) == 0 || libc::fsync(dir) == 0 }
+    if unsafe { libc::fcntl(dir, libc::F_FULLFSYNC) } == 0 {
+        return true;
+    }
+    // SAFETY: the folder descriptor is open for the context's lifetime.
+    unsafe { libc::fsync(dir) == 0 }
 }
 
 unsafe extern "C" fn open(

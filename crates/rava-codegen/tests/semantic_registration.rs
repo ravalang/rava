@@ -144,10 +144,15 @@ fn pure_concept_program_requires_the_paired_native_semantics_identity() {
     let error = rava_codegen::build(&program, &unpublished, &toolchain).unwrap_err();
     assert_eq!(error.code, "E_TOOLCHAIN");
     let explanation = error.diagnostic().explanation.unwrap();
-    assert!(explanation.facts.iter().any(|fact| matches!(
-        &fact.value,
-        rava_source::diagnostic::FactValue::External { operation, detail }
-            if operation == "link native executable" && detail.contains(registration::SYMBOL)
-    )));
+    assert!(
+        explanation.facts.iter().any(|fact| matches!(
+            &fact.value,
+            rava_source::diagnostic::FactValue::External { operation, detail }
+                if operation == "link native executable" && detail.contains(registration::SYMBOL)
+        )),
+        "the link failure names {}; the facts were {:#?}",
+        registration::SYMBOL,
+        explanation.facts
+    );
     assert!(!unpublished.exists());
 }
