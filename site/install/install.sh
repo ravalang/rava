@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install a Rava release (https://ravalang.org/docs/latest/getting-started/install).
+# Install a Rava release (https://ravalang.org/docs, under Install).
 #
 #   curl -fsSL https://ravalang.org/install.sh | sh
 #   curl -fsSL https://ravalang.org/install.sh | sh -s -- --version 0.0.3-rc-7

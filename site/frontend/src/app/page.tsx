@@ -45,6 +45,12 @@ const waysIn = [
   },
 ]
 
+const appPoints = [
+  "The policy is written as rules, and when one does not hold, the refusal people see is Rava's own explanation.",
+  "Money stays exact from the form to the payment, and every answer is canonical JSON you can watch on the wire.",
+  "`rava plan` lists everything the server may touch, and nothing in that list lets it reach the network.",
+]
+
 export default async function Home() {
   const [first, ...rest] = HOME_SCENES
 
@@ -110,6 +116,57 @@ export default async function Home() {
             <ArrowRight className="size-4" />
           </Link>
         </div>
+      </section>
+
+      <section className="home-app" aria-labelledby="home-app-heading">
+        <div className="home-app-copy">
+          <div className="home-section-heading">
+            <span>A real application</span>
+            <h2 id="home-app-heading">Expense Desk</h2>
+            <p>
+              People file their expenses each month with receipts, managers approve what the policy
+              sends them, and finance pays the reports that are complete. It is about 4,000 lines of
+              Rava with a Basis UI interface, and it runs on your own machine.
+            </p>
+          </div>
+          <ul className="home-app-points">
+            {appPoints.map((point) => (
+              <li key={point}>
+                <InlineText text={point} />
+              </li>
+            ))}
+          </ul>
+          <div className="home-app-links">
+            <a href="https://github.com/ravalang/expense-desk" className="text-link">
+              Expense Desk on GitHub
+              <ArrowRight className="size-4" />
+            </a>
+            <Link href={docsHref("think/start-from-the-words")} className="text-link">
+              The policy it grew from, in Think in Rava
+              <ArrowRight className="size-4" />
+            </Link>
+          </div>
+        </div>
+        <figure className="home-app-shot">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="dark:hidden"
+            src="/expense-desk/approvals-light.png"
+            alt="Expense Desk's approvals screen, with the raw JSON of each request and answer shown beside it"
+            width={2880}
+            height={1800}
+            loading="lazy"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="hidden dark:block"
+            src="/expense-desk/approvals-dark.png"
+            alt="Expense Desk's approvals screen, with the raw JSON of each request and answer shown beside it"
+            width={2880}
+            height={1800}
+            loading="lazy"
+          />
+        </figure>
       </section>
 
       <section className="home-install" aria-labelledby="home-install-heading">
