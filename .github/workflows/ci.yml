@@ -7,7 +7,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # Linux returns with the Linux port. Until then configuration accepts only
+        # aarch64 targets, and the hosted Linux runner is x86_64.
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
