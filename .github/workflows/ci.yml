@@ -10,6 +10,11 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    env:
+      # One macOS version for the runtime's C objects and for every link. Without it the runner's
+      # newer SDK builds objects for a later macOS than the link targets, and the linker's warnings
+      # about them crowd the real error out of the first 4 KiB a link failure keeps.
+      MACOSX_DEPLOYMENT_TARGET: '26.0'
     steps:
       - uses: actions/checkout@v7
         with:
