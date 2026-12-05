@@ -1,0 +1,12 @@
+domain Values
+
+def main() ret String =
+  let name be "Lina"
+  let kept be literal"Hello, ${name}."
+  let escaped be "Hello, $${name}."
+  let filled be "Hello, ${name}."
+  return """
+    ${kept}
+    ${escaped}
+    ${filled}
+    """

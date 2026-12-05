@@ -1,0 +1,10 @@
+`Expense.employee` needs String, but this value is Outcome of String because ReportIssue.
+
+ 37  ...return perfect with Expense { employee: employee, amount: amount, receipt: receipt }
+                                                ^^^^^^^^
+
+Line 4:
+ 4    employee of String
+      ^^^^^^^^ The `employee` field of Expense needs String.
+
+no-question-mark.rava · line 37

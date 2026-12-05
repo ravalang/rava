@@ -1,0 +1,63 @@
+domain Triage
+import Rava.Decisions as Decisions
+
+type Route is either
+  Department with String
+  or Review with String
+
+def route(for answer of Decisions.Answer) ret Route =
+  return when answer
+    is Decisions.Answer.Chosen with chosen then
+      yield when chosen.confidence is at least 0.98
+        is true then
+          yield Route.Department with chosen.choice
+        is false then
+          yield Route.Review with "the model is not sure"
+    is Decisions.Answer.Declined with _ then
+      yield Route.Review with "the model did not answer"
+    is anything then
+      yield Route.Review with "the answer is not a choice"
+
+def chosen(department of String, confidence of Number) ret Decisions.Answer =
+  let other be when department
+    is "billing" then
+      yield "technical"
+    otherwise
+      yield "billing"
+  return Decisions.Answer.Chosen with Decisions.ChoiceAnswer {
+    name: "department",
+    choice: department,
+    probabilities: [
+      Decisions.Likelihood { value: department, probability: confidence },
+      Decisions.Likelihood { value: other, probability: 1 - confidence }
+    ],
+    confidence: confidence
+  }
+
+def main() ret List of Route =
+  return [
+    call route(for: call chosen(department: "billing", confidence: 0.97)),
+    call route(for: call chosen(department: "technical", confidence: 0.55)),
+    call route(for: Decisions.Answer.Declined with "department")
+  ]
+
+## @rava 1
+## @test
+def a sure answer goes to its department() ret Bool =
+  return call route(
+    for: call chosen(department: "billing", confidence: 0.98)
+  ) == (Route.Department with "billing")
+
+## @rava 1
+## @test
+def an unsure answer goes to review() ret Bool =
+  return call route(
+    for: call chosen(department: "billing", confidence: 0.97)
+  ) == (Route.Review with "the model is not sure")
+
+## @rava 1
+## @test
+def a declined answer is never a no() ret Bool =
+  return call route(
+    for: Decisions.Answer.Declined with "department"
+  ) == (Route.Review with "the model did not answer")

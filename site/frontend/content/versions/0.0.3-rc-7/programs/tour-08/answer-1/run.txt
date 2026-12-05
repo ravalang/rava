@@ -1,0 +1,3 @@
+the whole grant lists: 2 files
+the read-only grant lists: refused
+the read-only grant cannot get list back

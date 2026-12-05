@@ -1,0 +1,12 @@
+`about:` is not an argument of this call.
+
+ 32    return call wording(of: call approval(about: expense))
+                                             ^^^^^
+
+Line 11:
+ 11  ...ef approval(for expense of Expense) ret Approval =
+                                                ^^^^^^^^ The function's declared result.
+
+The call accepts: approval(for: Expense) ret Approval.
+
+wrong-label.rava · line 32

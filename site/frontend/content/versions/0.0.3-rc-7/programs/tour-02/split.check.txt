@@ -1,0 +1,8 @@
+The hole `${share}` holds Outcome of Number because ArithmeticIssue, which has no text form.
+
+ 6    return "Each of you pays ${share}."
+                               ^^^^^^^^
+
+A hole takes a String, a Text, an Int, a Nat, a Number or a Bool. Bind the part you want to show with `let` first, such as one field of a record.
+
+split.rava · line 6

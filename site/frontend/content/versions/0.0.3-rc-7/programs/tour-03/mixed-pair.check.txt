@@ -1,0 +1,10 @@
+`second:` needs String. This argument is Number.
+
+ 7  ...mes be call pair(first: "Lina", second: 3.20)
+                                               ^^^^
+
+Line 3:
+ 3  ... with any Item(first of Item, second of Item) ret List of Item =
+                                               ^^^^ The `second:` argument of `pair` needs String.
+
+mixed-pair.rava · line 7

@@ -1,0 +1,215 @@
+domain Expenses
+import Rava.Console as Terminal
+import Rava.Csv as Csv
+import Rava.String as Strings
+
+# 1. Start from the words
+
+type Expense has
+  employee of String
+  and amount of Number
+  and receipt of Bool
+
+type Approval is either
+  Automatic
+  or Manager
+  or Director
+
+type Report has
+  expenses of List of Expense
+
+type ReportIssue is either
+  BadName with PathIssue
+  or Unreadable with FileReadIssue
+  or NotText with DecodeIssue
+  or NotCsv with Csv.CsvIssue
+  or BadRow with Nat
+
+# 2. Decide every case
+
+def approval(for expense of Expense) ret Approval =
+  return when
+    not expense.receipt then
+      yield Approval.Manager
+    expense.amount is less than 500 then
+      yield Approval.Automatic
+    expense.amount is at most 5000 then
+      yield Approval.Manager
+    otherwise
+      yield Approval.Director
+
+def wording(of decision of Approval) ret String =
+  return when decision
+    is Approval.Automatic then
+      yield "approved automatically"
+    is Approval.Manager then
+      yield "needs a manager"
+    is Approval.Director then
+      yield "needs the finance director"
+
+# 3. Write rules as rules
+
+def needs the director(expense of Expense) ret Bool =
+  return when call approval(for: expense)
+    is Approval.Director then
+      yield true
+    otherwise
+      yield false
+
+def director expenses(of report of Report) ret List of Expense =
+  return from report.expenses as expense
+    keep those where call needs the director(expense: expense)
+
+rule complete for Report =
+  at least 90% of it.expenses as expense satisfy expense.receipt
+
+noun report names Report
+members director expenses of Report use director expenses
+A routine report must have at most 2 director expenses
+
+# 4. Make the check part of the type
+
+def payment(for checked of Validated of Report by complete) ret Number =
+  return from checked.value.expenses as expense
+    then calculate sum of expense.amount
+
+# 5. Carry failures to where they are decided
+
+def field(number place of Nat, in row of List of String, line of Nat)
+    ret Outcome of String because ReportIssue =
+  let position be call index(value: place)
+  return when extract item at position from row
+    is present with text then
+      yield perfect with text
+    is absent then
+      yield imperfect with ReportIssue.BadRow with line
+
+def expense(from row of List of String, line of Nat)
+    ret Outcome of Expense because ReportIssue =
+  let employee be (call field(number: 0, in: row, line: line))?
+  let written be (call field(number: 1, in: row, line: line))?
+  let mark be (call field(number: 2, in: row, line: line))?
+  let amount be when call Strings.parse number(from: written)
+    is perfect with value then
+      yield value
+    is imperfect with _ then
+      return imperfect with ReportIssue.BadRow with line
+  let receipt be when mark
+    is "yes" then
+      yield true
+    is "no" then
+      yield false
+    otherwise
+      return imperfect with ReportIssue.BadRow with line
+  return perfect with Expense { employee: employee, amount: amount, receipt: receipt }
+
+def expenses(from rows of List of (List of String), line of Nat)
+    ret Outcome of (List of Expense) because ReportIssue =
+  return when rows
+    is empty then
+      yield perfect with []
+    has first as row and rest as others then
+      let head be (call expense(from: row, line: line))?
+      let later be (call expenses(from: others, line: line + 1))?
+      yield perfect with call concatenate lists(left: [head], right: later)
+
+# 6. Ask for authority, never assume it
+
+def read report(named name of String, using reports of FileRead)
+    ret Outcome of Report because ReportIssue
+    requires [FileRead] =
+  let file be (call path(value: name))? because BadName
+  let bytes be (call read file(from: file, using: reports))? because Unreadable
+  let text be (call decode utf8(from: bytes))? because NotText
+  let rows be (call Csv.parse csv(from: text))? because NotCsv
+  return when rows
+    is empty then
+      yield perfect with Report { expenses: [] }
+    has first as header and rest as data then
+      let found be (call expenses(from: data, line: 2))?
+      yield perfect with Report { expenses: found }
+
+# 7. Keep numbers exact, and say what happened
+
+def money(amount of Number) ret String =
+  return when call Strings.render decimal(value: amount, places: 2)
+    is perfect with text then
+      yield text
+    is imperfect with _ then
+      yield call Strings.render fraction(value: amount)
+
+def expense line(for expense of Expense) ret String =
+  return call Strings.join strings(
+    in: [
+      "  ",
+      expense.employee,
+      " ",
+      call money(amount: expense.amount),
+      ": ",
+      call wording(of: call approval(for: expense))
+    ],
+    separator: ""
+  )
+
+def payment line(for report of Report) ret String =
+  return when report must satisfy complete
+    is perfect with checked then
+      yield call concatenate(left: "  paid ", right: call money(amount: call payment(for: checked)))
+    is imperfect with violation then
+      yield call concatenate(
+        left: "  not paid: ",
+        right: call plain text(from: violation.explanation)
+      )
+
+def audit line(for report of Report) ret String =
+  let review be report should satisfy routine report
+  return when review.concerns
+    is empty then
+      yield "  routine"
+    otherwise
+      yield "  flagged for audit"
+
+def issue line(for issue of ReportIssue) ret String =
+  return when issue
+    is ReportIssue.BadName with _ then
+      yield "  the name is not a file name"
+    is ReportIssue.Unreadable with _ then
+      yield "  the file cannot be read"
+    is ReportIssue.NotText with _ then
+      yield "  the file is not text"
+    is ReportIssue.NotCsv with _ then
+      yield "  the file is not CSV"
+    is ReportIssue.BadRow with line then
+      yield call concatenate(
+        left: "  line ",
+        right: call concatenate(
+          left: call Strings.render natural(value: line, base: Strings.NumberBase.Decimal),
+          right: " is not an expense"
+        )
+      )
+
+def review(named name of String, using console of Console, reports of FileRead)
+    ret Outcome of Unit because Terminal.PrintFailure
+    requires [Console, FileRead] =
+  perform (call Terminal.print line(value: name, using: console))?
+  return when call read report(named: name, using: reports)
+    is perfect with report then
+      for each expense in report.expenses
+        perform (call Terminal.print line(value: call expense line(for: expense), using: console))?
+      perform (call Terminal.print line(value: call payment line(for: report), using: console))?
+      perform (call Terminal.print line(value: call audit line(for: report), using: console))?
+      yield perfect with ()
+    is imperfect with issue then
+      perform (call Terminal.print line(value: call issue line(for: issue), using: console))?
+      yield perfect with ()
+
+def main(using console of Console, reports of FileRead)
+    ret Terminal.ExitStatus
+    requires [Console, FileRead] =
+  for each name in ["march.csv", "april.csv", "may.csv"]
+    when call review(named: name, using: console, reports: reports)
+      is perfect with _ then
+        yield ()
+      is imperfect with _ then
+        return call Terminal.failure()
+  return call Terminal.success()

@@ -1,0 +1,89 @@
+import Rava.Csv as Csv
+import Rava.String as Strings
+
+type Expense has
+  employee of String
+  and amount of Number
+  and receipt of Bool
+
+type Report has
+  expenses of List of Expense
+
+type ReportIssue is either
+  BadName with PathIssue
+  or Unreadable with FileReadIssue
+  or NotText with DecodeIssue
+  or NotCsv with Csv.CsvIssue
+  or BadRow with Nat
+
+def field(number place of Nat, in row of List of String, line of Nat)
+    ret Outcome of String because ReportIssue =
+  let position be call index(value: place)
+  return when extract item at position from row
+    is present with text then
+      yield perfect with text
+    is absent then
+      yield imperfect with ReportIssue.BadRow with line
+
+def expense(from row of List of String, line of Nat)
+    ret Outcome of Expense because ReportIssue =
+  let employee be (call field(number: 0, in: row, line: line))?
+  let written be (call field(number: 1, in: row, line: line))?
+  let mark be (call field(number: 2, in: row, line: line))?
+  let amount be when call Strings.parse number(from: written)
+    is perfect with value then
+      yield value
+    is imperfect with _ then
+      return imperfect with ReportIssue.BadRow with line
+  let receipt be when mark
+    is "yes" then
+      yield true
+    is "no" then
+      yield false
+    otherwise
+      return imperfect with ReportIssue.BadRow with line
+  return perfect with Expense { employee: employee, amount: amount, receipt: receipt }
+
+def expenses(from rows of List of (List of String), line of Nat)
+    ret Outcome of (List of Expense) because ReportIssue =
+  return when rows
+    is empty then
+      yield perfect with []
+    has first as row and rest as others then
+      let head be (call expense(from: row, line: line))?
+      let later be (call expenses(from: others, line: line + 1))?
+      yield perfect with call concatenate lists(left: [head], right: later)
+
+def read report(named name of String, using reports of FileRead)
+    ret Outcome of Report because ReportIssue
+    requires [FileRead] =
+  let file be (call path(value: name))? because BadName
+  let bytes be (call read file(from: file, using: reports))? because Unreadable
+  let text be (call decode utf8(from: bytes))? because NotText
+  let rows be (call Csv.parse csv(from: text))? because NotCsv
+  return when rows
+    is empty then
+      yield perfect with Report { expenses: [] }
+    has first as header and rest as data then
+      let found be (call expenses(from: data, line: 2))?
+      yield perfect with Report { expenses: found }
+
+def summary(named name of String, using reports of FileRead)
+    ret String
+    requires [FileRead] =
+  return when call read report(named: name, using: reports)
+    is perfect with report then
+      let count be call size(of: report.expenses)
+      yield "${name}: ${count} expenses"
+    is imperfect with ReportIssue.BadRow with line then
+      yield "${name}: line ${line} is not an expense"
+    is imperfect with _ then
+      yield "${name}: cannot be read"
+
+def main(reports of FileRead) ret List of String requires [FileRead] =
+  return [
+    call summary(named: "march.csv", using: reports),
+    call summary(named: "april.csv", using: reports),
+    call summary(named: "may.csv", using: reports),
+    call summary(named: "../policy.toml", using: reports)
+  ]

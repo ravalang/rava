@@ -1,0 +1,20 @@
+`result` is still unhandled on a path that can return from the function.
+
+ 4    let result be 12 / 0
+          ^^^^^^
+
+Line 5:
+ 5    return true
+             ^^^^ The result is still pending on this exit.
+
+`result` has type Outcome of Number because ArithmeticIssue. Inspect it with `when`, pass it to a consumer, or return it from a function with a compatible result.
+
+Handle both possibilities:
+
+    when result
+      is perfect with value then
+        ⟨handle Number⟩
+      is imperfect with reason then
+        ⟨handle ArithmeticIssue⟩
+
+wrong.rava · line 4

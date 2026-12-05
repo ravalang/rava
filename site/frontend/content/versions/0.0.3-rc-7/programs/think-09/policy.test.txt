@@ -1,0 +1,10 @@
+passed · Expenses.an empty report is not complete
+passed · Expenses.eight receipts of ten is not complete
+passed · Expenses.just over the director limit needs the director
+passed · Expenses.just under the manager limit is automatic
+passed · Expenses.nine receipts of ten is complete
+passed · Expenses.no receipt comes first
+passed · Expenses.the director limit itself needs a manager
+passed · Expenses.the manager limit itself needs a manager
+passed · Expenses.three director expenses are not routine
+Tests: passed.

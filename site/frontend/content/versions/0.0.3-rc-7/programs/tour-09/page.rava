@@ -1,0 +1,6 @@
+domain Page
+
+def main() ret String =
+  let name be "Lina <admin>"
+  let page be html"""<h1>Hello, ${name}!</h1>"""
+  return call render html(value: page)

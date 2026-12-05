@@ -1,0 +1,105 @@
+domain CafeOrders
+import Rava.Database as Database
+import Rava.HttpClient as Client
+import Rava.HttpServer as Server
+import Rava.IO as IO
+import Rava.Json as Json
+import Rava.Mathematics as Math
+
+type StartIssue is either
+  NoDatabase with Database.DatabaseFailure
+  or NotServing with Server.ServerIssue
+
+type OrderIssue is either
+  NotAnObject
+  or NoQuantity
+  or NotWhole
+  or OutOfRange
+
+def quantity(from document of Json) ret Outcome of Int because OrderIssue =
+  let tree be call Json.json tree(from: document)
+  let fields be when tree.root
+    is DataNode.ObjectNode with fields then
+      yield fields
+    is anything then
+      return imperfect with OrderIssue.NotAnObject
+  let node be when extract value for "quantity" from fields
+    is present with value then
+      yield value
+    is absent then
+      return imperfect with OrderIssue.NoQuantity
+  let number be when node
+    is DataNode.NumberNode with value then
+      yield value.value
+    is anything then
+      return imperfect with OrderIssue.NotWhole
+  let whole be call Math.round to integer(value: number, mode: RoundingMode.NearestTiesEven)
+  return when call as number(value: whole) is number
+    is false then
+      yield imperfect with OrderIssue.NotWhole
+    is true then
+      yield when whole is at least 1 and whole is at most 10
+        is true then
+          yield perfect with whole
+        is false then
+          yield imperfect with OrderIssue.OutOfRange
+
+def save(quantity of Int, using store of Database.DatabaseGrant)
+    ret Outcome of Unit because Database.DatabaseFailure
+    requires [FileRead, FileWrite, Network, State] =
+  let lease be (call Database.lease database(using: store, wait: IO.Wait.Unbounded))?
+  let statement be Database.Statement {
+    sql: "INSERT INTO orders (quantity) VALUES (?1)",
+    parameters: [Database.Parameter.Integer with quantity]
+  }
+  let written be (
+    call Database.execute statement(value: statement, in: lease, wait: IO.Wait.Unbounded)
+  )?
+  let released be (call Database.release database(in: written.lease, wait: IO.Wait.Unbounded))?
+  return perfect with ()
+
+def text(content of String, status of Nat) ret Server.Response =
+  return call Server.text response(content: content, status: status)
+
+def answer(
+    request request of Server.Request,
+    with store of Database.DatabaseGrant
+)
+    ret Server.Response
+    requires [FileRead, FileWrite, Network, State] =
+  when request.path is "/orders"
+    is false then
+      return call text(content: "Not found", status: 404)
+    is true then
+      yield ()
+  return when request.method
+    is Client.Method.Post then
+      let document be when call Server.json body(of: request)
+        is perfect with value then
+          yield value
+        is imperfect with _ then
+          return call text(content: "Send the order as JSON", status: 400)
+      let cups be when call quantity(from: document)
+        is perfect with value then
+          yield value
+        is imperfect with _ then
+          return call text(content: "Order from 1 to 10 cups", status: 422)
+      yield when call save(quantity: cups, using: store)
+        is perfect with _ then
+          yield call text(content: "Order saved", status: 201)
+        is imperfect with _ then
+          yield call text(content: "The order was not saved", status: 503)
+
+def main(
+    on listener of Server.HttpListener,
+    store store of Database.DatabaseGrant
+)
+    ret Outcome of Server.ServeReport because StartIssue
+    requires [FileRead, FileWrite, Network, State] =
+  let database be (
+    call Database.select database(named: "cafe.db", create: false, from: store)
+  )? because NoDatabase
+  let report be (
+    call Server.serve(on: listener, with: database, handling: function answer)
+  )? because NotServing
+  return perfect with report

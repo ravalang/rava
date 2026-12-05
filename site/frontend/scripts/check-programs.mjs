@@ -11,6 +11,9 @@ import { spawnSync } from "node:child_process"
 
 const root = process.cwd()
 const capture = process.argv.includes("--capture")
+// `--only tour/values.md` checks one page (or every page under a folder) and the program folders it uses.
+const onlyAt = process.argv.indexOf("--only")
+const only = onlyAt >= 0 ? process.argv[onlyAt + 1] : undefined
 const versionsRoot = resolve(root, "content/versions")
 
 function fail(message) {
@@ -89,8 +92,10 @@ for (const version of readdirSync(versionsRoot)) {
   if (!statSync(versionRoot).isDirectory()) continue
   const programsRoot = join(versionRoot, "programs")
   const mentioned = new Map()
+  const tops = new Set()
 
-  for (const page of filesUnder(versionRoot).filter((path) => path.endsWith(".md"))) {
+  const pages = filesUnder(versionRoot).filter((path) => path.endsWith(".md"))
+  for (const page of pages.filter((path) => !only || relative(versionRoot, path).startsWith(only))) {
     for (const text of blocksIn(readFileSync(page, "utf8"))) {
       blocks++
       const spec = parse(text)
@@ -100,6 +105,7 @@ for (const version of readdirSync(versionsRoot)) {
         fail(where + " names a missing program folder " + spec.folder)
         continue
       }
+      tops.add(join(programsRoot, spec.folder.split("/")[0]))
       const names = mentioned.get(folder) ?? new Set()
       mentioned.set(folder, names)
       for (const [name, from, through] of spec.ranges) {
@@ -146,17 +152,28 @@ for (const version of readdirSync(versionsRoot)) {
     }
   }
 
-  // Every file under programs/ is shown, run, or a module of a manifest in its folder.
-  for (const path of filesUnder(programsRoot)) {
-    const folder = resolve(path, "..")
-    const name = relative(folder, path)
-    const names = mentioned.get(folder) ?? new Set()
+  // Every file under programs/ is shown, run, a module of a manifest in its folder, or inside a
+  // folder that a launch policy used by a command grants (`root = "reports"`).
+  const checked = only ? [...tops].flatMap((top) => filesUnder(top)) : filesUnder(programsRoot)
+  for (const path of checked) {
+    const owner = [...mentioned.keys()]
+      .filter((folder) => path.startsWith(folder + "/"))
+      .sort((a, b) => b.length - a.length)[0]
+    if (!owner) {
+      fail("programs file belongs to no page: " + relative(root, path))
+      continue
+    }
+    const name = relative(owner, path)
+    const names = mentioned.get(owner)
     if (names.has(name)) continue
-    const manifests = readdirSync(folder).filter((file) => file.endsWith(".toml") && names.has(file))
-    const mapped = manifests.some((file) => readFileSync(join(folder, file), "utf8").includes('"' + name + '"'))
-    if (!mapped) fail("programs file belongs to no page: " + relative(root, path))
+    const tomls = readdirSync(owner).filter((file) => file.endsWith(".toml") && names.has(file))
+    const texts = tomls.map((file) => readFileSync(join(owner, file), "utf8"))
+    const mapped = texts.some((text) => text.includes('"' + name + '"'))
+    const granted = texts.some((text) =>
+      [...text.matchAll(/^root\s*=\s*"([^"]+)"/gm)].some((match) => name.startsWith(match[1].replace(/^\.\//, "") + "/")))
+    if (!mapped && !granted) fail("programs file belongs to no page: " + relative(root, path))
   }
-  for (const path of filesUnder(programsRoot).filter((file) => file.endsWith(".txt"))) {
+  for (const path of checked.filter((file) => file.endsWith(".txt"))) {
     if (/\/Users\/|\/private\/|\/tmp\/|\/home\//.test(readFileSync(path, "utf8"))) {
       fail(relative(root, path) + " contains a machine path")
     }

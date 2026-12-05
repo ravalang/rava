@@ -1,0 +1,1 @@
+[perfect(Expense { employee: "Lina", amount: 120.5, receipt: true }), imperfect(ReportIssue.BadRow(3)), imperfect(ReportIssue.BadRow(4)), imperfect(ReportIssue.BadRow(5)), imperfect(ReportIssue.BadRow(6))]

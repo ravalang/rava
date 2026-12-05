@@ -1,0 +1,8 @@
+This HTML content cannot insert Number directly.
+
+ 36    return html"""<li>${name}: ${amount}</li>"""
+                                    ^^^^^^
+
+Accepted values: `String`, `Text`, `Html`. Convert or select the intended representation before inserting it.
+
+raw-number.rava · line 36

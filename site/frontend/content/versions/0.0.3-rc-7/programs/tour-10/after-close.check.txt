@@ -1,0 +1,12 @@
+`reader` has already been transferred.
+
+ 33  ...be when call Files.read from file(from: reader, maximum: 16, wait: IO.Wait.Unbounded)
+                                                ^^^^^^
+
+Line 28:
+ 28    let closed be when call Files.close file reader(reader: reader)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `reader` is transferred here by `Rava.Files.close file reader(reader:)`
+
+Move this use before the transfer, or pass ownership back explicitly before using it again.
+
+after-close.rava · line 33

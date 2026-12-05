@@ -1,0 +1,9 @@
+Language 0.0.3; entry `main`.
+
+on: http-server (Rava.HttpServer.HttpListener), required
+  resources  listen or peers
+  actions    listen, respond
+
+store: database (Rava.Database.DatabaseGrant), required
+  resources  database or any database
+  actions    read, write, create, migrate

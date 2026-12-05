@@ -1,0 +1,2 @@
+Lina orders 3 coffees at 3.2 each.
+The total is 9.6, and the change from 10 is 0.4.

@@ -1,0 +1,6 @@
+domain Values
+
+def main() ret String =
+  let total be 9.60
+  let share be total / 3
+  return "Each of you pays ${share}."

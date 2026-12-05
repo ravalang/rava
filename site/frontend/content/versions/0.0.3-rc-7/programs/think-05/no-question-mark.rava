@@ -1,0 +1,45 @@
+import Rava.String as Strings
+
+type Expense has
+  employee of String
+  and amount of Number
+  and receipt of Bool
+
+type ReportIssue is either
+  BadRow with Nat
+
+def field(number place of Nat, in row of List of String, line of Nat)
+    ret Outcome of String because ReportIssue =
+  let position be call index(value: place)
+  return when extract item at position from row
+    is present with text then
+      yield perfect with text
+    is absent then
+      yield imperfect with ReportIssue.BadRow with line
+
+def expense(from row of List of String, line of Nat)
+    ret Outcome of Expense because ReportIssue =
+  let employee be call field(number: 0, in: row, line: line)
+  let written be (call field(number: 1, in: row, line: line))?
+  let mark be (call field(number: 2, in: row, line: line))?
+  let amount be when call Strings.parse number(from: written)
+    is perfect with value then
+      yield value
+    is imperfect with _ then
+      return imperfect with ReportIssue.BadRow with line
+  let receipt be when mark
+    is "yes" then
+      yield true
+    is "no" then
+      yield false
+    otherwise
+      return imperfect with ReportIssue.BadRow with line
+  return perfect with Expense { employee: employee, amount: amount, receipt: receipt }
+
+def main() ret List of (Outcome of Expense because ReportIssue) =
+  return [
+    call expense(from: ["Lina", "120.50", "yes"], line: 2),
+    call expense(from: ["Noor", "12O.00", "yes"], line: 3),
+    call expense(from: ["Ada", "80.00", "maybe"], line: 4),
+    call expense(from: ["Omar", "9000.00"], line: 5)
+  ]

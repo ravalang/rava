@@ -1,0 +1,10 @@
+There is no members phrase named `directors expenses` here.
+
+ 41  A routine report must have at most 2 directors expenses
+                                          ^^^^^^^^^^^^^^^^^^
+
+Did you mean `director expenses` of type Report.
+
+    A routine report must have at most 2 director expenses
+
+unknown-phrase.rava · line 41

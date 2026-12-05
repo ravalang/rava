@@ -1,0 +1,105 @@
+domain Expenses
+
+type Expense has
+  employee of String
+  and amount of Number
+  and receipt of Bool
+
+type Approval is either
+  Automatic
+  or Manager
+  or Director
+
+type Report has
+  expenses of List of Expense
+
+def approval(for expense of Expense) ret Approval =
+  return when
+    expense.amount is less than 500 then
+      yield Approval.Automatic
+    expense.amount is at most 5000 then
+      yield Approval.Manager
+    not expense.receipt then
+      yield Approval.Manager
+    otherwise
+      yield Approval.Director
+
+def needs the director(expense of Expense) ret Bool =
+  return when call approval(for: expense)
+    is Approval.Director then
+      yield true
+    otherwise
+      yield false
+
+def director expenses(of report of Report) ret List of Expense =
+  return from report.expenses as expense
+    keep those where call needs the director(expense: expense)
+
+rule complete for Report =
+  at least 90% of it.expenses as expense satisfy expense.receipt
+
+noun report names Report
+members director expenses of Report use director expenses
+A routine report must have at most 2 director expenses
+
+def spent(amount of Number, receipt of Bool) ret Expense =
+  return Expense { employee: "Lina", amount: amount, receipt: receipt }
+
+## @rava 1
+## @test
+def just under the manager limit is automatic() ret Bool =
+  return call approval(for: call spent(amount: 499.99, receipt: true)) == Approval.Automatic
+
+## @rava 1
+## @test
+def the manager limit itself needs a manager() ret Bool =
+  return call approval(for: call spent(amount: 500, receipt: true)) == Approval.Manager
+
+## @rava 1
+## @test
+def the director limit itself needs a manager() ret Bool =
+  return call approval(for: call spent(amount: 5000, receipt: true)) == Approval.Manager
+
+## @rava 1
+## @test
+def just over the director limit needs the director() ret Bool =
+  return call approval(for: call spent(amount: 5000.01, receipt: true)) == Approval.Director
+
+## @rava 1
+## @test
+def no receipt comes first() ret Bool =
+  return call approval(for: call spent(amount: 9000, receipt: false)) == Approval.Manager
+
+## @rava 1
+## @test
+def nine receipts of ten is complete() ret Bool =
+  let kept be call spent(amount: 20, receipt: true)
+  let lost be call spent(amount: 20, receipt: false)
+  let report be Report { expenses: [kept, kept, kept, kept, kept, kept, kept, kept, kept, lost] }
+  return report satisfies complete
+
+## @rava 1
+## @test
+def eight receipts of ten is not complete() ret Bool =
+  let kept be call spent(amount: 20, receipt: true)
+  let lost be call spent(amount: 20, receipt: false)
+  let report be Report { expenses: [kept, kept, kept, kept, kept, kept, kept, kept, lost, lost] }
+  return not (report satisfies complete)
+
+## @rava 1
+## @test
+def an empty report is not complete() ret Bool =
+  let report be Report { expenses: [] }
+  return not (report satisfies complete)
+
+## @rava 1
+## @test
+def three director expenses are not routine() ret Bool =
+  let large be call spent(amount: 9000, receipt: true)
+  let report be Report { expenses: [large, large, large] }
+  return not (report satisfies routine report)
+
+## @rava 1
+## @test
+def a small expense without a receipt needs a manager() ret Bool =
+  return call approval(for: call spent(amount: 120, receipt: false)) == Approval.Manager

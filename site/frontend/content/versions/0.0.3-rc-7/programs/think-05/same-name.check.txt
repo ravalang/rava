@@ -1,0 +1,12 @@
+`written` already names a binding in this scope.
+
+ 24    let written be (call field(number: 2, in: row, line: line))?
+           ^^^^^^^
+
+Line 23:
+ 23    let written be (call field(number: 1, in: row, line: line))?
+           ^^^^^^^ The earlier declaration is here.
+
+Choose a distinct name, or use the existing declaration.
+
+same-name.rava · line 24

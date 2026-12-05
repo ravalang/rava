@@ -1,0 +1,5 @@
+Language 0.0.3; entry `main`.
+
+reports: file-read (FileRead), required
+  resources  file or folder
+  actions    read, inspect, list

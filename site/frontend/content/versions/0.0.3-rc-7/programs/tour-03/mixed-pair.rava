@@ -1,0 +1,8 @@
+domain Cafe
+
+def pair with any Item(first of Item, second of Item) ret List of Item =
+  return [first, second]
+
+def main() ret List of String =
+  let names be call pair(first: "Lina", second: 3.20)
+  return names

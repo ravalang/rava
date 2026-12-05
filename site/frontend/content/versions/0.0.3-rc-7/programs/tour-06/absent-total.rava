@@ -1,0 +1,36 @@
+domain Sales
+
+type Sale has
+  region of String
+  and amount of Int
+
+type RegionalTotal has
+  region of String
+  and total of Int
+
+type Region has
+  name of String
+
+def summarize(group of Group of (String, Sale)) ret RegionalTotal =
+  let sum be from group.items as sale
+    then calculate sum of sale.amount
+  return RegionalTotal { region: group.key, total: sum }
+
+def line(for pair of Pair of Region and (Option of RegionalTotal)) ret String =
+  let name be pair.left.name
+  let total be pair.right.total
+  return "${name}: ${total}"
+
+def main() ret List of String =
+  let sales be [
+    Sale { region: "West", amount: 10 },
+    Sale { region: "East", amount: 3 },
+    Sale { region: "West", amount: 2 }
+  ]
+  let totals be from sales as sale
+    then group by sale.region as group
+    then transform each to call summarize(group: group) as total
+  let regions be [Region { name: "East" }, Region { name: "West" }, Region { name: "South" }]
+  return from regions as region
+    then left join with totals as total on region.name is total.region into pair
+    then transform each to call line(for: pair) as text

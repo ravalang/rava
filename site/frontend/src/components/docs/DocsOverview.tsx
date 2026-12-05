@@ -14,13 +14,11 @@ export function DocsOverview({ versionId }: { versionId: string }) {
         <div className="docs-overview-kicker">Rava {version.languageVersion} · release {version.label}</div>
         <h1>Documentation</h1>
         <p>
-          For this release the documentation covers installing Rava, the first pages of Think in
-          Rava and of the tour, and the reference, which holds the exact rules of the language.
+          For this release the documentation covers installing Rava, the nine chapters of Think in
+          Rava, the twelve pages of the tour, and the reference, which holds the exact rules of the
+          language.
         </p>
-        <p>
-          More chapters and pages follow, and until then Rava at a glance is the quickest way to
-          see how the language reads.
-        </p>
+        <p>Rava at a glance is the quickest way to see how the language reads.</p>
       </section>
 
       <section className="docs-overview-paths" aria-label="Where to start">

@@ -1,0 +1,5 @@
+The entry argument `reports:` needs FileRead.
+
+Available here: using: Console, reports: FileRead.
+
+Bind this label to a grant in the launch policy, or give it with `--read LABEL=PATH` or `--write LABEL=PATH`.

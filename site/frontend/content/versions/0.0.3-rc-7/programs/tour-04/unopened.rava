@@ -1,0 +1,47 @@
+domain Stock
+
+type Availability is either
+  Ready with Nat
+  or Waiting
+  or Discontinued
+
+type Product has
+  name of String
+  and availability of Availability
+
+def describe(product of Product) ret String =
+  let name be product.name
+  return when product.availability
+    is Availability.Ready with count then
+      yield "${name}: ${count} available"
+    is Availability.Waiting then
+      yield "${name}: waiting for stock"
+    is Availability.Discontinued then
+      yield "${name}: no longer sold"
+
+def find(named name of String, in products of List of Product)
+    ret Option of Product =
+  return when products
+    is empty then
+      yield absent
+    has first as product and rest as others then
+      yield when product.name == name
+        is true then
+          yield present with product
+        is false then
+          yield call find(named: name, in: others)
+
+def answer(for name of String, in products of List of Product) ret String =
+  let product be call find(named: name, in: products)
+  return call describe(product: product)
+
+def main() ret List of String =
+  let products be [
+    Product { name: "Coffee", availability: Availability.Ready with 12 },
+    Product { name: "Tea", availability: Availability.Waiting }
+  ]
+  return [
+    call answer(for: "Coffee", in: products),
+    call answer(for: "Tea", in: products),
+    call answer(for: "Cocoa", in: products)
+  ]

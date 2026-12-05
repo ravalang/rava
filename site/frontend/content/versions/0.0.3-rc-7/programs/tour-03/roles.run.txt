@@ -1,0 +1,1 @@
+["Hello, Lina!", "Hello, Noor.", "The bill is 9.6."]

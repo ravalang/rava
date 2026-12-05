@@ -1,0 +1,1 @@
+["Coffee: 12 available", "Tea: waiting for stock", "Cocoa: not on the menu"]

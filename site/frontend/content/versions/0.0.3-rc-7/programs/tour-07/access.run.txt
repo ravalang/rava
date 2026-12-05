@@ -1,0 +1,1 @@
+["access granted", "access granted, with 2 things to review", "resilient team: a resilient team must have at least 2 administrators; it has 1 (distinct values)."]

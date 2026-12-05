@@ -1,0 +1,1 @@
+["12 available", "waiting for stock", "no longer sold"]

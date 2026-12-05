@@ -1,0 +1,37 @@
+domain Folder
+import Rava.Console as Terminal
+import Rava.Files as Files
+import Rava.String as Strings
+
+def listing(using reads of FileRead) ret String requires [FileRead] =
+  return when call Files.list directory(at: call Files.root path(), using: reads)
+    is perfect with entries then
+      let count be call Strings.render natural(
+        value: call size(of: entries),
+        base: Strings.NumberBase.Decimal
+      )
+      yield "${count} files"
+    is imperfect with Files.FilesIssue.Denied then
+      yield "refused"
+    is imperfect with _ then
+      yield "failed"
+
+def main(using console of Console, reports of FileRead)
+    ret Terminal.ExitStatus
+    requires [Console, FileRead] =
+  let narrow be when call Files.restrict file read(to: [Files.FileReadAction.Read], from: reports)
+    is perfect with smaller then
+      yield smaller
+    is imperfect with _ then
+      return call Terminal.failure()
+  let lines be [
+    call concatenate(left: "the whole grant lists: ", right: call listing(using: reports)),
+    call concatenate(left: "the read-only grant lists: ", right: call listing(using: narrow))
+  ]
+  for each line in lines
+    when call Terminal.print line(value: line, using: console)
+      is perfect with _ then
+        yield ()
+      is imperfect with _ then
+        return call Terminal.failure()
+  return call Terminal.success()

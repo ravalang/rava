@@ -1,0 +1,12 @@
+`name:` is not an argument of this call.
+
+ 12    return [call greeting(name: "Lina"), call greeting(for: "Noor", ending: "."), line]
+                             ^^^^
+
+Line 6:
+ 6  ...ring, ending of String default "!") ret String =
+                                               ^^^^^^ The function's declared result.
+
+The call accepts: greeting(for: String, ending: String) ret String.
+
+wrong-label.rava · line 12

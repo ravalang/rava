@@ -1,0 +1,42 @@
+type Expense has
+  employee of String
+  and amount of Number
+  and receipt of Bool
+
+type Approval is either
+  Automatic
+  or Manager
+  or Director
+
+def approval(for expense of Expense) ret Approval =
+  return when
+    not expense.receipt then
+      yield Approval.Manager
+    expense.amount is less than 500 then
+      yield Approval.Automatic
+    expense.amount is at most 5000 then
+      yield Approval.Manager
+    otherwise
+      yield Approval.Director
+
+def wording(of decision of Approval) ret String =
+  return when decision
+    is Approval.Automatic then
+      yield "approved automatically"
+    is Approval.Manager then
+      yield "needs a manager"
+    is Approval.Director then
+      yield "needs the finance director"
+
+def decide(for expense of Expense) ret String =
+  return call wording(of: call approval(for: expense))
+
+def main() ret List of String =
+  return [
+    call decide(for: Expense { employee: "Lina", amount: 499.99, receipt: true }),
+    call decide(for: Expense { employee: "Noor", amount: 500, receipt: true }),
+    call decide(for: Expense { employee: "Ada", amount: 5000, receipt: true }),
+    call decide(for: Expense { employee: "Omar", amount: 5000.01, receipt: true }),
+    call decide(for: Expense { employee: "Lina", amount: 9000, receipt: false }),
+    call decide(for: Expense { employee: "Ada", amount: 120, receipt: false })
+  ]

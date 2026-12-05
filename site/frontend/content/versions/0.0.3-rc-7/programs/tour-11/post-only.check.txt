@@ -1,0 +1,19 @@
+What should happen when this value is `Get` or `Head` or `Put` or `Patch` or `Delete` or `Options`?
+
+ 75    return when request.method
+                   ^^^^^^^^^^^^^^
+
+this value is Rava.HttpClient.Method. Covered: Post. Still needed: Get, Head, Put, Patch, Delete, Options.
+
+A branch that produces this result needs Rava.HttpServer.Response. It can also return from the function instead.
+
+    is Get then
+      yield ⟨Rava.HttpServer.Response⟩
+
+    is Head then
+      yield ⟨Rava.HttpServer.Response⟩
+
+    is Put then
+      yield ⟨Rava.HttpServer.Response⟩
+
+post-only.rava · line 75

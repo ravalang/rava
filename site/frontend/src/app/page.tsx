@@ -150,7 +150,7 @@ export default async function Home() {
             <Link href={docsHref("think/start-from-the-words")}>Think in Rava</Link> follows one
             expense policy from its first words to a checked program, and{" "}
             <Link href={docsHref("tour/first-project")}>the tour</Link> takes a programmer through
-            Rava page by page. Each has its first page now, and the rest follow.
+            Rava page by page, from a first project to services and model answers.
           </p>
         </div>
       </section>

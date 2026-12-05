@@ -1,0 +1,3 @@
+job 1: finished with 13984
+job 2: stopped, receipts are missing
+job 3: never started

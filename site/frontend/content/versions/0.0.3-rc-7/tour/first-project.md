@@ -41,6 +41,28 @@ answer: run.txt
 
 Run it from inside the `first-project` folder.
 
+## What is in the folder
+
+After the change, the project holds three files and nothing else:
+
+```text
+first-project/
+├── rava.toml           the manifest
+├── application.rava    the Application module, which has main
+└── greetings.rava      the Greetings module, which has welcome
+```
+
+- `rava.toml` is the first file Rava reads. It names the project, says which version of the language the code is written for, lists what the program may touch under `[grants]`, and maps every module to the file that holds it under `[modules]`. A file that is not listed there is not part of the project, even when it sits in the same folder.
+- `application.rava` is where the program starts. `rava run` looks for the one `main` function among the listed modules and runs it, so the program's answer is whatever `main` returns. If two modules both have a `main`, Rava asks you to choose one with `--entry Application.main`.
+- `greetings.rava` holds code that other modules use. It could just as well be called anything else, because the module name comes from its `domain` line and the manifest, not from the file name.
+
+`rava run` and `rava test` leave the folder as it is, since they keep what they build outside the project. To get a program you can hand to someone else, `rava build` writes a native executable that runs on its own on the same kind of computer, without Rava installed:
+
+```bash
+rava build -o first-project --manifest rava.toml
+./first-project
+```
+
 ## Reading it
 
 - Each file starts by naming its module with `domain`.

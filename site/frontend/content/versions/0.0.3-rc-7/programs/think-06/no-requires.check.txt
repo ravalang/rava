@@ -1,0 +1,12 @@
+`read file` needs `FileRead`, which this function does not permit.
+
+ 60    let bytes be (call read file(from: file, using: reports))? because Unreadable
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Line 58:
+ 58      ret Outcome of Report because ReportIssue =
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Available effects: [].
+
+If this function should perform the operation, include `FileRead` in its `requires` declaration. Its callers must permit those effects too.
+
+no-requires.rava · line 60

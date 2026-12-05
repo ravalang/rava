@@ -1,0 +1,1 @@
+["access granted", "access granted | small team: a small team must have at most 3 people; it has 4. | careful team: a careful team must have at least 100% verified people; 3 of 4 do (75%). Position 3 does not.", "resilient team: a resilient team must have at least 2 administrators; it has 1 (distinct values)."]

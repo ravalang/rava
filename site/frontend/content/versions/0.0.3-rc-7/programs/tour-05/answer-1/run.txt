@@ -1,0 +1,1 @@
+["Each person pays 22.5.", "A bill cannot be shared among nobody.", "-3 is not a number of people."]

@@ -1,0 +1,18 @@
+domain Teams
+
+type Team has
+  administrators of List of Int
+
+noun team names Team
+members administrators of Team use its administrators
+A resilient team must have at least 2 administrators
+
+def main() ret List of Bool =
+  let two be Team { administrators: [1, 2] }
+  let one be Team { administrators: [1] }
+  let twice be Team { administrators: [1, 1] }
+  return [
+    two satisfies resilient team,
+    one satisfies resilient team,
+    twice satisfies resilient team
+  ]

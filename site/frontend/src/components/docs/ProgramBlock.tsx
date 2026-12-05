@@ -7,6 +7,9 @@ async function fileSection(file: ProgramFile): Promise<DisplaySection> {
   if (file.name.endsWith(".toml")) {
     return highlightedSection("Config", file.text, "toml", { meta: file.name })
   }
+  if (!file.name.endsWith(".rava")) {
+    return highlightedSection("Text", file.text, "text", { meta: file.name, lineNumbers: true, focus: file.focus })
+  }
   return highlightedSection("Code", file.text, "rava", {
     meta: file.name,
     lineNumbers: true,

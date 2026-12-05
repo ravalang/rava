@@ -1,0 +1,44 @@
+domain Jobs
+import Rava.Console as Terminal
+import Rava.String as Strings
+
+def number(at place of Index) ret String =
+  return call Strings.render natural(value: place.value + 1, base: Strings.NumberBase.Decimal)
+
+def settled line(for job of Indexed of (Outcome of Int because String))
+    ret String =
+  let place be call number(at: job.index)
+  return when job.value
+    is perfect with total then
+      let written be call Strings.render integer(value: total, base: Strings.NumberBase.Decimal)
+      yield "job ${place}: finished with ${written}"
+    is imperfect with reason then
+      yield "job ${place}: stopped, ${reason}"
+
+def unstarted line(at place of Index) ret String =
+  let written be call number(at: place)
+  return "job ${written}: never started"
+
+def main(using console of Console, workers of TaskAuthority)
+    ret Terminal.ExitStatus
+    requires [
+      FileRead, FileWrite, Network, Clock, Random, Console, State, Task
+    ] =
+  let march be function() ret Outcome of Int because String =
+    return perfect with 13984
+  let april be function() ret Outcome of Int because String =
+    return imperfect with "receipts are missing"
+  let may be function() ret Outcome of Int because String =
+    return perfect with 95
+  let report be call run until imperfect(in: [march, april, may], maximum: 1, using: workers)
+  let finished be from report.progress.settled as job
+    then transform each to call settled line(for: job) as line
+  let waiting be from report.progress.unstarted as place
+    then transform each to call unstarted line(at: place) as line
+  for each line in call concatenate lists(left: finished, right: waiting)
+    when call Terminal.print line(value: line, using: console)
+      is perfect with _ then
+        yield ()
+      is imperfect with _ then
+        return call Terminal.failure()
+  return call Terminal.success()

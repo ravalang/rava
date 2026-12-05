@@ -1,0 +1,21 @@
+domain Bill
+
+type Issue is either
+  Arithmetic with ArithmeticIssue
+
+def share(of total of Number, among people of Number)
+    ret Outcome of Number because Issue =
+  let each be (total / people)? because Issue.Arithmetic
+  return perfect with each
+
+def describe(result of Outcome of Number because Issue) ret String =
+  return when result
+    is perfect with amount then
+      yield "Each person pays ${amount}."
+    is imperfect with Issue.Arithmetic with ArithmeticIssue.DivisionByZero then
+      yield "A bill cannot be shared among nobody."
+
+def main() ret List of String =
+  let dinner be call share(of: 90, among: 4)
+  let nobody be call share(of: 90, among: 0)
+  return [call describe(result: dinner), call describe(result: nobody)]

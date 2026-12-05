@@ -1,0 +1,8 @@
+passed · CafeOrders.a list is not an order
+passed · CafeOrders.an order needs a quantity
+passed · CafeOrders.eleven cups are too many
+passed · CafeOrders.half a cup is not whole
+passed · CafeOrders.ten cups are the most
+passed · CafeOrders.two cups are an order
+passed · CafeOrders.zero cups are not an order
+Tests: passed.

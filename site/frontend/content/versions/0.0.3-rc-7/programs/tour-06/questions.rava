@@ -1,0 +1,18 @@
+domain Sales
+
+type Sale has
+  region of String
+  and amount of Int
+
+def main() ret List of Bool =
+  let sales be [
+    Sale { region: "West", amount: 10 },
+    Sale { region: "East", amount: 3 },
+    Sale { region: "West", amount: 2 }
+  ]
+  return [
+    all sales as sale satisfy sale.amount is greater than 0,
+    any sales as sale satisfy sale.region == "South",
+    at least 2 of sales as sale satisfy sale.region == "West",
+    most of sales as sale satisfy sale.amount is at least 5
+  ]

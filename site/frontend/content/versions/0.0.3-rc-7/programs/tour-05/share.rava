@@ -1,0 +1,11 @@
+domain Portions
+
+def describe(result of Outcome of Number because ArithmeticIssue) ret String =
+  return when result
+    is perfect with amount then
+      yield "Each person gets ${amount}."
+    is imperfect with ArithmeticIssue.DivisionByZero then
+      yield "Choose at least one person."
+
+def main() ret List of String =
+  return [call describe(result: 12 / 3), call describe(result: 12 / 0)]

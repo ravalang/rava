@@ -1,0 +1,16 @@
+Did you mean `</li>` to close `<li>`?
+
+ 36    return html"""<li>${name}: ${amount}</p>"""
+                                           ^^^^
+
+Line 36:
+ 36    return html"""<li>${name}: ${amount}</p>"""
+                     ^^^ This element starts here.
+
+This closing tag currently names `<p>`.
+
+Use the matching closing tag:
+
+    return html"""<li>${name}: ${amount}</li>"""
+
+wrong-tag.rava · line 36

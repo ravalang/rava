@@ -1,0 +1,1 @@
+<section><h1>Expense review</h1><ul><li>Lina: 120.50</li><li>Noor &amp; Partners: 2400.00</li><li>Omar &lt;script&gt;alert(1)&lt;/script&gt;: 9000.00</li></ul><p>Paid 11520.50</p></section>

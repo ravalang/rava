@@ -1,0 +1,23 @@
+march.csv
+  Lina 120.50: approved automatically
+  Noor 2400.00: needs a manager
+  Ada 80.00: needs a manager
+  Omar 9000.00: needs the finance director
+  Lina 45.20: approved automatically
+  Noor 310.00: approved automatically
+  Ada 1250.00: needs a manager
+  Omar 60.00: approved automatically
+  Lina 700.00: needs a manager
+  Noor 18.90: approved automatically
+  paid 13984.60
+  routine
+april.csv
+  Omar 6200.00: needs the finance director
+  Lina 7400.00: needs the finance director
+  Noor 5100.00: needs a manager
+  Ada 30.00: needs a manager
+  Omar 8800.00: needs the finance director
+  not paid: complete: at least 90% of `it.expenses` must satisfy `expense.receipt`; 3 of 5 do (60%). Positions 3 and 4 do not.
+  flagged for audit
+may.csv
+  line 3 is not an expense

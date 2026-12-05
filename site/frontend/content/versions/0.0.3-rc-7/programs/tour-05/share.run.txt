@@ -1,0 +1,1 @@
+["Each person gets 4.", "Choose at least one person."]

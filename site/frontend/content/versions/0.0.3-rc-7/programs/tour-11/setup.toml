@@ -1,0 +1,13 @@
+# setup.rava may create the orders database and add its table, and nothing else.
+schema = 2
+profile = "local-v1"
+
+[bindings]
+store = "orders"
+
+[grants.orders]
+kind = "database"
+driver = "sqlite-v1"
+root = "data"
+databases = ["cafe.db"]
+actions = ["read", "write", "create", "migrate"]

@@ -1,0 +1,4 @@
+Language 0.0.3; entry `main`.
+
+using: console (Console), required
+  actions    read, write

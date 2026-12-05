@@ -1,0 +1,10 @@
+This List needs String elements, but this element is Number.
+
+ 147        expense.amount,
+            ^^^^^^^^^^^^^^
+
+Line 144:
+ 144        "  ",
+            ^^^^ All elements of this List need the same type, String.
+
+raw-amount.rava · line 147

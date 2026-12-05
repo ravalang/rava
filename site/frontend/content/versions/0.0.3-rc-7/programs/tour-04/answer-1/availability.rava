@@ -1,0 +1,26 @@
+domain Stock
+
+type Availability is either
+  Ready with Nat
+  or Waiting
+  or Discontinued
+  or Seasonal
+
+def describe(state of Availability) ret String =
+  return when state
+    is Availability.Ready with count then
+      yield "${count} available"
+    is Availability.Waiting then
+      yield "waiting for stock"
+    is Availability.Discontinued then
+      yield "no longer sold"
+    is Availability.Seasonal then
+      yield "back next season"
+
+def main() ret List of String =
+  return [
+    call describe(state: Availability.Ready with 12),
+    call describe(state: Availability.Waiting),
+    call describe(state: Availability.Discontinued),
+    call describe(state: Availability.Seasonal)
+  ]

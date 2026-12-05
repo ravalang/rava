@@ -1,0 +1,9 @@
+Profile local-v1 (2810fa7fb60d): verified-language execution; the runtime and native closure are trusted.
+
+reports: file-read grant `reports`, from policy.toml line 8
+  resource  reports (folder entries)
+  actions   read
+  limits    maximum_read_bytes: no total (profile)
+            maximum_buffered_read_bytes: 8388608 (profile)
+            maximum_entries: 65536 (profile)
+  lifetime  launch session

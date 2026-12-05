@@ -1,0 +1,26 @@
+`reader` still owns a Reader at this return.
+
+ 30    return "read ${written} bytes, ${closed}"
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Line 14:
+ 14    let reader be when call Files.open file reader(from: file, using: reports)
+           ^^^^^^ `reader` becomes available here as Rava.IO.Reader of (FileReadIssue, CloseIssue)
+
+Line 10:
+ 10      is perfect with found then
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^ when this arm is selected
+     ...
+ 12      is imperfect with _ then
+     ^^^^
+
+Line 15:
+ 15      is perfect with opened then
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^ when this arm is selected
+     ...
+ 17      is imperfect with _ then
+     ^^^^
+
+Close the remaining Reader and handle the close Outcome, or return it to the caller that will own it.
+
+reader.rava · line 30

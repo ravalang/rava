@@ -1,0 +1,6 @@
+Profile local-v1 (2810fa7fb60d): verified-language execution; the runtime and native closure are trusted.
+
+using: console grant `terminal`, from terminal.toml line 8
+  actions   write
+  limits    maximum_write_bytes: no total (profile)
+  lifetime  launch session

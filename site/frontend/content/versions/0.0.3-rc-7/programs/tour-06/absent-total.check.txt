@@ -1,0 +1,6 @@
+Option of RegionalTotal has no record fields to select.
+
+ 21    let total be pair.right.total
+                               ^^^^^
+
+absent-total.rava · line 21

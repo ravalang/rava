@@ -1,0 +1,3 @@
+This entry needs grants for its capabilities.
+
+Pass `--grants POLICY` or launch flags such as `--read LABEL=PATH`, or the legacy `--manifest PATH` with `--grant LABEL=NAME`.

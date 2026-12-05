@@ -83,7 +83,7 @@ test("highlights every lesson program without changing its text", () => {
       count++
     }
   }
-  assert.equal(count, 11, "the lessons use 11 programs")
+  assert.equal(count, 93, "the lessons use 93 programs")
 })
 
 test("HTML conversion keeps nested spans and decodes entities exactly once", () => {

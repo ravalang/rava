@@ -1,0 +1,16 @@
+Profile local-v1 (2810fa7fb60d): verified-language execution; the runtime and native closure are trusted.
+
+store: database grant `orders`, from setup.toml line 8
+  resource  data
+  actions   read, write, create, migrate
+  driver    sqlite-v1
+  databases cafe.db
+  limits    maximum_live_leases: 8 (profile)
+            maximum_waiters: 32 (profile)
+            maximum_native_bytes: 67108864 (profile)
+            maximum_storage_bytes: no total (profile)
+            maximum_operations: no total (profile)
+            maximum_work: no total (profile)
+            maximum_rows: no total (profile)
+            maximum_result_bytes: no total (profile)
+  lifetime  launch session

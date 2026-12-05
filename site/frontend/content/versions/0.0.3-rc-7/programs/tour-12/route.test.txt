@@ -1,0 +1,4 @@
+passed · Triage.a declined answer is never a no
+passed · Triage.a sure answer goes to its department
+passed · Triage.an unsure answer goes to review
+Tests: passed.

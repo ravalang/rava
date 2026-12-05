@@ -1,0 +1,12 @@
+domain Cafe
+
+def bill(for cups of Int, at price of Number) ret Number =
+  return price * call as number(value: cups)
+
+def greeting(for name of String, ending of String default "!") ret String =
+  return "Hello, ${name}${ending}"
+
+def main() ret List of String =
+  let amount be call bill(for: 3, at: 3.20)
+  let line be "The bill is ${amount}."
+  return [call greeting(name: "Lina"), call greeting(for: "Noor", ending: "."), line]

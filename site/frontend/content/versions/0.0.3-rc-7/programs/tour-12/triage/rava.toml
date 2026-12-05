@@ -1,0 +1,29 @@
+[project]
+name = "triage"
+language = "0.0.3"
+unicode = "16.0.0"
+markdown = "commonmark-0.31.2-safe"
+
+# The grant: which operation, which provider, and where the key comes from.
+[grants.decisions]
+kind = "provider"
+operations = ["decide"]
+endpoints = ["https://api.openai.com"]
+credential_env = "TRIAGE_DECISIONS_KEY"
+maximum_bytes = 24000000
+timeout_nanoseconds = 60000000000
+
+# The adapter: the code that speaks to the provider, and the model it asks.
+[adapters.decide]
+implementation = "openai-decisions"
+version = "1.0.0"
+grant = "decisions"
+
+[adapters.decide.config]
+model = "gpt-6-luna"
+
+[standard]
+modules = ["Rava.Decisions"]
+
+[modules]
+Triage = "triage.rava"

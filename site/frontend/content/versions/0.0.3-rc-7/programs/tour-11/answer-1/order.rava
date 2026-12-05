@@ -1,0 +1,79 @@
+domain CafeOrders
+import Rava.Json as Json
+import Rava.Mathematics as Math
+
+type OrderIssue is either
+  NotAnObject
+  or NoQuantity
+  or NotWhole
+  or OutOfRange
+
+def quantity(from document of Json) ret Outcome of Int because OrderIssue =
+  let tree be call Json.json tree(from: document)
+  let fields be when tree.root
+    is DataNode.ObjectNode with fields then
+      yield fields
+    is anything then
+      return imperfect with OrderIssue.NotAnObject
+  let node be when extract value for "quantity" from fields
+    is present with value then
+      yield value
+    is absent then
+      return imperfect with OrderIssue.NoQuantity
+  let number be when node
+    is DataNode.NumberNode with value then
+      yield value.value
+    is anything then
+      return imperfect with OrderIssue.NotWhole
+  let whole be call Math.round to integer(value: number, mode: RoundingMode.NearestTiesEven)
+  return when call as number(value: whole) is number
+    is false then
+      yield imperfect with OrderIssue.NotWhole
+    is true then
+      yield when whole is at least 1 and whole is at most 10
+        is true then
+          yield perfect with whole
+        is false then
+          yield imperfect with OrderIssue.OutOfRange
+
+def refused(document of Json, because expected of OrderIssue) ret Bool =
+  return when call quantity(from: document)
+    is perfect with _ then
+      yield false
+    is imperfect with issue then
+      yield issue == expected
+
+## @rava 1
+## @test
+def two cups are an order() ret Bool =
+  return call quantity(from: json"""{"quantity": 2}""") == (perfect with 2)
+
+## @rava 1
+## @test
+def ten cups are the most() ret Bool =
+  return call quantity(from: json"""{"quantity": 10}""") == (perfect with 10)
+
+## @rava 1
+## @test
+def eleven cups are too many() ret Bool =
+  return call refused(document: json"""{"quantity": 11}""", because: OrderIssue.OutOfRange)
+
+## @rava 1
+## @test
+def half a cup is not whole() ret Bool =
+  return call refused(document: json"""{"quantity": 1.5}""", because: OrderIssue.NotWhole)
+
+## @rava 1
+## @test
+def a list is not an order() ret Bool =
+  return call refused(document: json"""[2]""", because: OrderIssue.NotAnObject)
+
+## @rava 1
+## @test
+def an order needs a quantity() ret Bool =
+  return call refused(document: json"""{"cups": 2}""", because: OrderIssue.NoQuantity)
+
+## @rava 1
+## @test
+def zero cups are not an order() ret Bool =
+  return call refused(document: json"""{"quantity": 0}""", because: OrderIssue.OutOfRange)

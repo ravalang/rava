@@ -1,0 +1,4 @@
+{"amount":120.5,"name":"Okafor, Lina <admin>"}
+<p>Okafor, Lina &lt;admin&gt; spent 120.50</p>
+**Okafor&#44;&#32;Lina&#32;&#60;admin&#62;** spent&#32;120&#46;50
+name | amount / Okafor, Lina <admin> | 120.50

@@ -1,0 +1,17 @@
+# folder.rava may write to the terminal, and read and list the files in the reports folder.
+schema = 2
+profile = "local-v1"
+
+[bindings]
+using = "terminal"
+reports = "reports"
+
+[grants.terminal]
+kind = "console"
+actions = ["write"]
+
+[grants.reports]
+kind = "file-read"
+root = "reports"
+actions = ["read", "list"]
+recursive = false

@@ -1,0 +1,13 @@
+domain Values
+
+def main() ret String =
+  let name be "Lina"
+  let cups be 3
+  let price be 3.20
+  let total be price * cups
+  let paid be 10.00
+  let change be paid - total
+  return """
+    ${name} orders ${cups} coffees at ${price} each.
+    The total is ${total}, and the change from ${paid} is ${change}.
+    """

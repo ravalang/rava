@@ -1,0 +1,7 @@
+domain Numbers
+
+def main() ret List of Int =
+  return from [3, 1, 5, 2] as value
+    keep those where value is at least 3
+    then sort by value descending
+    then transform each to value * 2 as doubled

@@ -1,0 +1,13 @@
+What should happen when `state` is `Discontinued`?
+
+ 9    return when state
+                  ^^^^^
+
+`state` is Availability. Covered: Ready, Waiting. Still needed: Discontinued.
+
+A branch that produces this result needs String. It can also return from the function instead.
+
+    is Discontinued then
+      yield ⟨String⟩
+
+missing-case.rava · line 9

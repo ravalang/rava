@@ -1,0 +1,27 @@
+# cafe.rava may answer requests from this computer on one port, and read and write the orders.
+schema = 2
+profile = "local-v1"
+
+[bindings]
+on = "web"
+store = "orders"
+
+[grants.web]
+kind = "http-server"
+listen = ["127.0.0.1:31834"]
+peers = ["loopback"]
+workers = 3
+maximum_connections = 8
+maximum_pending_requests = 8
+maximum_request_bytes = 65536
+maximum_response_bytes = 4096
+maximum_in_flight_bytes = 8388608
+request_timeout_seconds = 5
+drain_seconds = 1
+
+[grants.orders]
+kind = "database"
+driver = "sqlite-v1"
+root = "data"
+databases = ["cafe.db"]
+actions = ["read", "write"]

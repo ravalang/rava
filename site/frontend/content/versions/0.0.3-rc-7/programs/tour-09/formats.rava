@@ -1,0 +1,51 @@
+domain Formats
+import Rava.Console as Terminal
+import Rava.Csv as Csv
+import Rava.String as Strings
+
+def as json(name of String, amount of Number) ret String =
+  return when call finite decimal(value: amount)
+    is perfect with decimal then
+      yield call render canonical json(value: json"""{"name": ${name}, "amount": ${decimal}}""")
+    is imperfect with _ then
+      yield "the amount has no exact decimal form"
+
+def as html(name of String, amount of String) ret String =
+  return call render html(value: html"""<p>${name} spent ${amount}</p>""")
+
+def as markdown(name of String, amount of String) ret String =
+  return call render markdown(value: markdown"""**${name}** spent ${amount}""")
+
+def read back(from text of String) ret String =
+  return when call Csv.parse csv(from: text)
+    is perfect with rows then
+      let lines be from rows as row
+        then transform each to call Strings.join strings(in: row, separator: " | ") as line
+      yield call Strings.join strings(in: lines, separator: " / ")
+    is imperfect with _ then
+      yield "this is not CSV"
+
+def as csv(name of String, amount of String) ret String =
+  return when call Csv.render csv(rows: [["name", "amount"], [name, amount]])
+    is perfect with text then
+      yield call read back(from: text)
+    is imperfect with _ then
+      yield "these rows cannot be written as CSV"
+
+def main(using console of Console) ret Terminal.ExitStatus requires [Console] =
+  let name be "Okafor, Lina <admin>"
+  let amount be 120.5
+  let written be "120.50"
+  let lines be [
+    call as json(name: name, amount: amount),
+    call as html(name: name, amount: written),
+    call as markdown(name: name, amount: written),
+    call as csv(name: name, amount: written)
+  ]
+  for each line in lines
+    when call Terminal.print line(value: line, using: console)
+      is perfect with _ then
+        yield ()
+      is imperfect with _ then
+        return call Terminal.failure()
+  return call Terminal.success()

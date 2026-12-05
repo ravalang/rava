@@ -1,0 +1,64 @@
+type Expense has
+  employee of String
+  and amount of Number
+  and receipt of Bool
+
+type Approval is either
+  Automatic
+  or Manager
+  or Director
+
+type Report has
+  expenses of List of Expense
+
+def approval(for expense of Expense) ret Approval =
+  return when
+    not expense.receipt then
+      yield Approval.Manager
+    expense.amount is less than 500 then
+      yield Approval.Automatic
+    expense.amount is at most 5000 then
+      yield Approval.Manager
+    otherwise
+      yield Approval.Director
+
+def needs the director(expense of Expense) ret Bool =
+  return when call approval(for: expense)
+    is Approval.Director then
+      yield true
+    otherwise
+      yield false
+
+def director expenses(of report of Report) ret List of Expense =
+  return from report.expenses as expense
+    keep those where call needs the director(expense: expense)
+
+rule complete for Report =
+  at least 90% of it.expenses as expense satisfy expense.receipt
+
+noun report names Report
+members director expenses of Report use director expenses
+A routine report must have at most 2 directors expenses
+
+def main() ret List of Bool =
+  let march be Report {
+    expenses: [
+      Expense { employee: "Lina", amount: 120.50, receipt: true },
+      Expense { employee: "Noor", amount: 2400, receipt: true },
+      Expense { employee: "Omar", amount: 9000, receipt: true }
+    ]
+  }
+  let april be Report {
+    expenses: [
+      Expense { employee: "Omar", amount: 6200, receipt: true },
+      Expense { employee: "Ada", amount: 7100, receipt: true },
+      Expense { employee: "Lina", amount: 8000, receipt: true },
+      Expense { employee: "Noor", amount: 300, receipt: false }
+    ]
+  }
+  return [
+    march satisfies complete,
+    march satisfies routine report,
+    april satisfies complete,
+    april satisfies routine report
+  ]

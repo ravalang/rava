@@ -1,0 +1,13 @@
+What should happen when `decision` is `Director`?
+
+ 23    return when decision
+                   ^^^^^^^^
+
+`decision` is Approval. Covered: Automatic, Manager. Still needed: Director.
+
+A branch that produces this result needs String. It can also return from the function instead.
+
+    is Director then
+      yield ⟨String⟩
+
+missing-case.rava · line 23

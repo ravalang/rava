@@ -1,0 +1,16 @@
+domain Numbers
+
+def added up(values of List of Int) ret Int =
+  return repeat with state be (values, 0)
+    when state.left
+      is empty then
+        finish with state.right
+      has first as value and rest as remaining then
+        next with (remaining, state.right + value)
+
+def main() ret List of Int =
+  return [
+    call added up(values: [10, 3, 2]),
+    call added up(values: [4, -6]),
+    call added up(values: [])
+  ]

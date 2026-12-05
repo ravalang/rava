@@ -1,0 +1,50 @@
+domain Teams
+
+type Member has
+  name of String
+  and verified of Bool
+
+type Team has
+  administrators of Set of Int
+  and people of List of Member
+
+rule verified for Member =
+  it.verified
+
+noun team names Team
+members administrators of Team use its administrators
+members people of Team use its people
+A resilient team must have at least 2 administrators
+A small team must have at most 3 people
+A careful team must have at least 100% verified people
+
+def grant access(to checked of Validated of Team by resilient team) ret String =
+  let sizing be checked.value should satisfy small team
+  let trust be checked.value should satisfy careful team
+  let concerns be call concatenate lists(left: sizing.concerns, right: trust.concerns)
+  return when concerns
+    is empty then
+      yield "access granted"
+    otherwise
+      let count be call size(of: concerns)
+      yield "access granted, with ${count} things to review"
+
+def decide(for team of Team) ret String =
+  return when team must satisfy resilient team
+    is perfect with checked then
+      yield call grant access(to: team)
+    is imperfect with violation then
+      yield call plain text(from: violation.explanation)
+
+def main() ret List of String =
+  let lina be Member { name: "Lina", verified: true }
+  let omar be Member { name: "Omar", verified: true }
+  let noor be Member { name: "Noor", verified: false }
+  let ada be Member { name: "Ada", verified: true }
+  return [
+    call decide(for: Team { administrators: a set of Int with [1, 2], people: [lina, omar] }),
+    call decide(
+      for: Team { administrators: a set of Int with [1, 2], people: [lina, omar, noor, ada] }
+    ),
+    call decide(for: Team { administrators: a set of Int with [1], people: [lina] })
+  ]

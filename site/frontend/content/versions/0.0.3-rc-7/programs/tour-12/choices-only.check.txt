@@ -1,0 +1,19 @@
+What should happen when `answer` is `Probability` or `Scored` or `Declined`?
+
+ 9    return when answer
+                  ^^^^^^
+
+`answer` is Rava.Decisions.Answer. Covered: Chosen. Still needed: Probability, Scored, Declined.
+
+A branch that produces this result needs Route. It can also return from the function instead.
+
+    is Probability with detail then
+      yield ⟨Route⟩
+
+    is Scored with detail then
+      yield ⟨Route⟩
+
+    is Declined with detail then
+      yield ⟨Route⟩
+
+choices-only.rava · line 9

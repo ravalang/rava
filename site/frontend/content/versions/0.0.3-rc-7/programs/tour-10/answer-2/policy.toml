@@ -1,0 +1,15 @@
+# jobs.rava may write to the terminal and run up to three tasks.
+schema = 2
+profile = "local-v1"
+
+[bindings]
+using = "terminal"
+workers = "tasks"
+
+[grants.terminal]
+kind = "console"
+actions = ["write"]
+
+[grants.tasks]
+kind = "task"
+limits = { maximum_tasks = 3 }

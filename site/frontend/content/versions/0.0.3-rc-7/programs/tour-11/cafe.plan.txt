@@ -1,0 +1,39 @@
+Profile local-v1 (2810fa7fb60d): verified-language execution; the runtime and native closure are trusted.
+
+on: http-server grant `web`, from service.toml line 9
+  resource  127.0.0.1:31834
+  actions   listen, respond
+  peers     loopback
+  tls       plain HTTP
+  compressiontrue
+  limits    workers: 3 (policy)
+            maximum_connections: 8 (policy)
+            maximum_pending_requests: 8 (policy)
+            maximum_request_bytes: 65536 (policy)
+            maximum_response_bytes: 4096 (policy)
+            maximum_header_bytes: 65536 (profile)
+            maximum_in_flight_bytes: 8388608 (policy)
+            maximum_header_fields: 256 (profile)
+            maximum_h2_streams: 128 (profile)
+            header_timeout_seconds: 10 (profile)
+            body_timeout_seconds: 30 (profile)
+            request_timeout_seconds: 5 (policy)
+            idle_timeout_seconds: 60 (profile)
+            drain_seconds: 1 (policy)
+            maximum_requests: no total (profile)
+  lifetime  launch session
+
+store: database grant `orders`, from service.toml line 22
+  resource  data
+  actions   read, write
+  driver    sqlite-v1
+  databases cafe.db
+  limits    maximum_live_leases: 8 (profile)
+            maximum_waiters: 32 (profile)
+            maximum_native_bytes: 67108864 (profile)
+            maximum_storage_bytes: no total (profile)
+            maximum_operations: no total (profile)
+            maximum_work: no total (profile)
+            maximum_rows: no total (profile)
+            maximum_result_bytes: no total (profile)
+  lifetime  launch session

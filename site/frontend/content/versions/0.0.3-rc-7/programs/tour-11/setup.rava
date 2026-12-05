@@ -1,0 +1,25 @@
+domain PrepareCafe
+import Rava.Database as Database
+import Rava.IO as IO
+
+type SetupIssue is either
+  NoDatabase with Database.DatabaseFailure
+  or NotMigrated with Database.MigrationFailure
+
+def main(store store of Database.DatabaseGrant)
+    ret Outcome of Database.MigrationReport because SetupIssue
+    requires [FileRead, FileWrite, Network, State] =
+  let database be (
+    call Database.select database(named: "cafe.db", create: true, from: store)
+  )? because NoDatabase
+  let orders be Database.Migration {
+    id: "orders",
+    statements: [
+      "CREATE TABLE orders (id INTEGER PRIMARY KEY, quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10))"
+    ]
+  }
+  let plan be Database.MigrationPlan { namespace: "cafe", steps: [orders] }
+  let report be (
+    call Database.apply migrations(in: plan, using: database, wait: IO.Wait.Unbounded)
+  )? because NotMigrated
+  return perfect with report

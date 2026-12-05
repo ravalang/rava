@@ -1,0 +1,45 @@
+domain Triage
+import Rava.Decisions as Decisions
+
+type Route is either
+  Department with String
+  or Review with String
+
+def route(for answer of Decisions.Answer) ret Route =
+  return when answer
+    is Decisions.Answer.Chosen with chosen then
+      yield when chosen.confidence is at least 0.8
+        is true then
+          yield Route.Department with chosen.choice
+        is false then
+          yield Route.Review with "the model is not sure"
+    is Decisions.Answer.Declined with _ then
+      yield Route.Review with "the model did not answer"
+    is anything then
+      yield Route.Review with "the answer is not a choice"
+
+def main(using provider of ProviderGrant)
+    ret Outcome of Route because Decisions.DecisionIssue
+    requires [Network] =
+  let department be Decisions.Question.Choice with Decisions.ChoiceQuestion {
+    name: "department",
+    ask: "Which department should answer this message?",
+    choices: [
+      Decisions.Choice { value: "billing", meaning: "Invoices, charges and payments" },
+      Decisions.Choice { value: "technical", meaning: "Faults and help with the product" }
+    ],
+    image: absent
+  }
+  let message be text"I was charged twice for the same invoice. Please check the second charge."
+  let result be (
+    call Decisions.decide(
+      questions: [department],
+      from: [Decisions.Evidence.Words with message],
+      using: provider
+    )
+  )?
+  return when result.answers
+    has first as answer and rest as _ then
+      yield perfect with call route(for: answer)
+    is empty then
+      yield perfect with Route.Review with "the model gave no answer"

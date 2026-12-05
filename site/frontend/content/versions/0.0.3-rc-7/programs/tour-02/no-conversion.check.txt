@@ -1,0 +1,10 @@
+`*` cannot combine Number with Int.
+
+ 7    let total be price * cups
+                           ^^^^
+
+Line 7:
+ 7    let total be price * cups
+                   ^^^^^ `*` needs compatible operands; the other value has type Number.
+
+no-conversion.rava · line 7

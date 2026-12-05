@@ -1,0 +1,48 @@
+domain Reader
+import Rava.Bytes as Bytes
+import Rava.Console as Terminal
+import Rava.Files as Files
+import Rava.IO as IO
+import Rava.String as Strings
+
+def count bytes(using reports of FileRead) ret String requires [FileRead] =
+  let file be when call path(value: "march.csv")
+    is perfect with found then
+      yield found
+    is imperfect with _ then
+      return "the name is not a file name"
+  let reader be when call Files.open file reader(from: file, using: reports)
+    is perfect with opened then
+      yield opened
+    is imperfect with _ then
+      return "the file cannot be opened"
+  let zero as Nat be 0
+  let total be repeat with done be zero
+    when call Files.read from file(from: reader, maximum: 16, wait: IO.Wait.Unbounded)
+      is perfect with present with chunk then
+        next with done + call Bytes.byte count(of: chunk)
+      is perfect with absent then
+        finish with done
+      is imperfect with failure then
+        finish with done + call Bytes.byte count(of: failure.content)
+  let closed be when call Files.close file reader(reader: reader)
+    is perfect with _ then
+      yield "closed"
+    is imperfect with _ then
+      yield "not closed cleanly"
+  let again be when call Files.read from file(from: reader, maximum: 16, wait: IO.Wait.Unbounded)
+    is perfect with _ then
+      yield "read again"
+    is imperfect with _ then
+      yield "could not read again"
+  let written be call Strings.render natural(value: total, base: Strings.NumberBase.Decimal)
+  return "read ${written} bytes, ${closed}, ${again}"
+
+def main(using console of Console, reports of FileRead)
+    ret Terminal.ExitStatus
+    requires [Console, FileRead] =
+  return when call Terminal.print line(value: call count bytes(using: reports), using: console)
+    is perfect with _ then
+      yield call Terminal.success()
+    is imperfect with _ then
+      yield call Terminal.failure()

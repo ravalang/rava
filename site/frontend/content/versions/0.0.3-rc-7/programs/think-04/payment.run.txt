@@ -1,0 +1,1 @@
+["paid 11520.5", "not paid: complete: at least 90% of `it.expenses` must satisfy `expense.receipt`; 3 of 4 do (75%). Position 4 does not."]

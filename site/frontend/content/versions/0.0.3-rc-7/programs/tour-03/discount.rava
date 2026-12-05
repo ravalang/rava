@@ -1,0 +1,11 @@
+domain Cafe
+
+def discount(of rate of Number)
+    ret Function(price of Number) ret (Number)
+    requires [] =
+  return function(price of Number) ret Number =
+    return price - price * rate
+
+def main() ret Number =
+  let members be call discount(of: 0.10)
+  return call members(price: 9.60)

@@ -1,0 +1,10 @@
+`for:` needs Validated of (Report) by complete. This argument is Report.
+
+ 44    return call payment(for: report)
+                                ^^^^^^
+
+Line 39:
+ 39  def payment(for checked of Validated of Report by complete) ret Number =
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ The `for:` argument of `payment` needs Validated of (Report) by complete.
+
+unchecked.rava · line 44
