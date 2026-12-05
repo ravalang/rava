@@ -46,6 +46,11 @@ jobs:
         run: cargo fetch --locked --manifest-path site/server/Cargo.toml
       - name: Build the toolchain
         run: cargo build --workspace --locked --release
+      - name: Standard library beside the toolchain
+        # A build looks for share/rava/stdlib next to its bin folder, as in a release archive.
+        run: |
+          mkdir -p target/share/rava
+          target/release/rava-stdlib-payload --write target/share/rava/stdlib
       - name: Python tests of the site tools
         run: python3 -B -m unittest discover -s tools -p 'test_site_*.py'
       - name: Server tests

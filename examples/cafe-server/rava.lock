@@ -1,13 +1,13 @@
 {
   "adapters": null,
   "compiler_profile": "M06-04-tasks",
-  "graph_hash": "2ea1ad17f4e614d050bf242bceadb9de7d5a844c18ba57f6148e7686bb2139ff",
+  "graph_hash": "781a23cb4907ef9119511502e0891e1c9c04eb760285d8b341f0c94c50e43c52",
   "language": "0.0.3",
   "lock_version": 2,
   "manifest_hash": "1317a1be249614038f237e03509a8f353d5c6af2539628556e2e2ddb7f6918e5",
   "modules": {
     "Cafe": {
-      "dependency_hash": "c14ae66731fa786a1860c2b9e809c70fcfbb36d968fadb25468b0001c5151c1d",
+      "dependency_hash": "b6ba8fbd86545afc76923a83fe2d86b5dc052466b3451962139aed604d6fa846",
       "imports": {
         "Client": "Rava.HttpClient",
         "Server": "Rava.HttpServer"
@@ -17,70 +17,70 @@
       "source_hash": "7bbcaf47ecdc987dde833ee051c940c8f7204f5e2235b60cf1fa99562cd1d237"
     },
     "Rava.Failure": {
-      "dependency_hash": "b73f3259def2631cc67f3ef82c6920919d735b3a1efc487c5a25c52ea3036ad3",
+      "dependency_hash": "779f420bbed1987a09d01beb3d0e9813390c75ff7f212e6818c8816a30ef7e8f",
       "imports": {},
-      "interface_hash": "37fe8140cd1712c8110e50ec886e821e6fe4d69db221ced98ddac1fcf34537ba",
+      "interface_hash": "7166048d7ce12ef3c56e11a3e6efcf02974ff27b68f15ed014e09609b4bc4a09",
       "origin": "standard",
       "path": "Rava/Failure.rava",
       "source_hash": "b0419ea4388c1e681d706213ade8d4fa202a2af3870f0a5a7655d34986b7445c"
     },
     "Rava.Http": {
-      "dependency_hash": "268a374773c40fa094c2186359ee8c546636f57236b26933ba056699474cf0d3",
+      "dependency_hash": "c143a50331cbc269f6d94d30cb7f02748beec721de61b0a85ec02a7e90bc5a78",
       "imports": {
         "Strings": "Rava.String"
       },
-      "interface_hash": "3bc849c9b9a6d30cf15304c86da84046e521e0587048b23cb303d070b73e3fe7",
+      "interface_hash": "729ee602cfb572c0dd96ae9c0974d427ee97d1aba7739c704a6b0eda2de699f8",
       "origin": "standard",
       "path": "Rava/Http.rava",
       "source_hash": "95b5f42588c2d1e64d02c43c03934f1f862b5c4429c49d7b0be603cfd0b96eb3"
     },
     "Rava.HttpClient": {
-      "dependency_hash": "d8a1e69d6d177d66e75d474f1a71c009ec0e5ddbfe2c04375edd9d45fd3dcdac",
+      "dependency_hash": "da4827f5833d3eef0dde169f427656e06da0b85ae31a0cc170e0b0144fe2b7bf",
       "imports": {
         "Failures": "Rava.Failure",
         "Http": "Rava.Http",
         "IO": "Rava.IO",
         "Url": "Rava.Url"
       },
-      "interface_hash": "2506165d557a68372d809b06b332e643af4ec9b0699cee99555c68928ceeca66",
+      "interface_hash": "7f7e5e0f75d8ea15607fd9bd311513b9fa059dfc15067ce39917fab31c35a5b4",
       "origin": "standard",
       "path": "Rava/HttpClient.rava",
       "source_hash": "e3a5d5420de42159353ac6e12a6733230dace804041f38c0d3b48ec63601af83"
     },
     "Rava.HttpServer": {
-      "dependency_hash": "67fc8636c571fa1c08949f43e64f49ef1d9248a960388c977f827d3ace559c8e",
+      "dependency_hash": "831403f82477cb92cd2b18a92e4c5b597d64e5141616c921221b5f82ce0d249c",
       "imports": {
         "Client": "Rava.HttpClient",
         "Http": "Rava.Http",
         "IO": "Rava.IO"
       },
-      "interface_hash": "64665cce5f4abc5f03633c26e397542d6323fbf2bdfaf2b034c581cb2933739b",
+      "interface_hash": "a3881e318ab31a1214632a8894b65438b15b80f0c757d37837ece838945bc959",
       "origin": "standard",
       "path": "Rava/HttpServer.rava",
       "source_hash": "77629808fce30c9acc134e8eac1f337fc87ffab54a0c0cf86176c33b2bc0579c"
     },
     "Rava.IO": {
-      "dependency_hash": "2a76fefd1d677271cea0718e20b1b8dc8d3fa04aa583017cd6ea4c92d8dd99f3",
+      "dependency_hash": "20042e57575ff91b781461170d12f562020e662e4115f2d5ea873330725c1f6c",
       "imports": {},
-      "interface_hash": "5a17f4efb8b9c0af8bb73e3fa4320d76e134ad6cdfcc1aed9c3421fb1f927ad9",
+      "interface_hash": "bcbe3d3a8cf0dab7a3580ceddfca2e4dcf73338ac77f811cf4fe8061f093a970",
       "origin": "standard",
       "path": "Rava/IO.rava",
       "source_hash": "9e41e79f24030d22898b3f5a44177ccfbe814dce768023de92c03c467e15a685"
     },
     "Rava.String": {
-      "dependency_hash": "90ed212754416c09ecd3f951a222056e60be4bd553112480365141680470c3a5",
+      "dependency_hash": "c5a3b54763374fb2dcc7a8aefbaf93025a2f26d7c4bbf8881396c46d2777b415",
       "imports": {},
-      "interface_hash": "9126499eb78dc313b334d216a3e28e8a533eb602593d0f4d97dbdba55f826a9a",
+      "interface_hash": "0370f43369710e9846ab90f05e0f807450dca81c3dca7b89f7566ffb74e12549",
       "origin": "standard",
       "path": "Rava/String.rava",
       "source_hash": "143d6f0df8da1de143908c8fdea8d2749f4f748347f1e590752a90bd7f76f32d"
     },
     "Rava.Url": {
-      "dependency_hash": "c967714a0ab93350d10ff1920ce7de6f2bf30e34d2352ad283cb9f5798344f74",
+      "dependency_hash": "a7066d7a36b7505775b100fafa0fe6984df47f6d1d3f0d681e0a8b3c8031faa2",
       "imports": {
         "Strings": "Rava.String"
       },
-      "interface_hash": "771e9938c63c3e92e27e6787076bca711c44093454d2ea8d208ffa889a91ffbc",
+      "interface_hash": "fdbab0cd8231be1d6dbcbfa74d98cdd1dc85c2c9443a5df22afcdc1fbc425785",
       "origin": "standard",
       "path": "Rava/Url.rava",
       "source_hash": "f4160bc8c166daa914f4be4f0eaaf590dd5d860d88739c5348b3b94f4af91196"
@@ -100,8 +100,8 @@
     "url": "url-2.5.8"
   },
   "standard": {
-    "bridge_digest": "e245e862df5ccb38c3695cc61f00211ba6e4bfb0804df5a952a31d8e23746e41",
-    "bundle_digest": "b0461902c3d69a6f10ba3e776c8c80adf2be5b823bd376908936c218ab679a3b",
+    "bridge_digest": "2500c20b6e0b8fc4bb31441dd1f9e8b3afd7a7478883396cd07a404b383bda33",
+    "bundle_digest": "01be39ccca4bde2f278fec0855aca3a44ac1af468e7471ae84c6d3d57219a0a6",
     "selected": [
       "Rava.HttpClient",
       "Rava.HttpServer"

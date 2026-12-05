@@ -1,13 +1,13 @@
 {
   "adapters": null,
   "compiler_profile": "M06-04-tasks",
-  "graph_hash": "aa81fa290576f2c04fb278e2175e0b253d052e1500853ff007d3ce82ab734e3f",
+  "graph_hash": "ce9e1087c98d8e9a73b36f77d61b8d0618b88e30c01a33736f12e5bec17f4dd0",
   "language": "0.0.3",
   "lock_version": 2,
   "manifest_hash": "7927d75024c40e528967e5d9e06ca7656b9065cfc8c24b96a179b75c42c29eef",
   "modules": {
     "Joining": {
-      "dependency_hash": "a217bbe9a344346dcb34f5bf6d31211134a49846e9f957cdee83731d1c81e693",
+      "dependency_hash": "ee34630de4b05acc92687e67c1d1c89d9ecc96d873fdad6f325675e93310ef19",
       "imports": {
         "Texts": "Rava.Text"
       },
@@ -16,9 +16,9 @@
       "source_hash": "0b8e6a994d4228738ccc4cc4bfc1741dcc8a054bbff5b879ef4f00c3d2024da5"
     },
     "Rava.Text": {
-      "dependency_hash": "727ef37357ce1e71aa03815ee2b44e3d8b0395a0838a59912ce8624f048e1866",
+      "dependency_hash": "f8574073d3266837ea6ec1fb7cc8486bb29aa393a2ca75ce7adc28116d5657e0",
       "imports": {},
-      "interface_hash": "064deca6ebbbf8408650844c211fe412ce8e46b659474207b5e6694325f2d68e",
+      "interface_hash": "5f66ca1f2d211ee91def3b844896152e477f3b529829b0e2656e9489f8189ee7",
       "origin": "standard",
       "path": "Rava/Text.rava",
       "source_hash": "c37d3980b83b56e6b60cfbb2ba8a492a665b92d20837ad862d0d41d52aff5cc9"
@@ -38,8 +38,8 @@
     "url": "url-2.5.8"
   },
   "standard": {
-    "bridge_digest": "e245e862df5ccb38c3695cc61f00211ba6e4bfb0804df5a952a31d8e23746e41",
-    "bundle_digest": "b0461902c3d69a6f10ba3e776c8c80adf2be5b823bd376908936c218ab679a3b",
+    "bridge_digest": "2500c20b6e0b8fc4bb31441dd1f9e8b3afd7a7478883396cd07a404b383bda33",
+    "bundle_digest": "01be39ccca4bde2f278fec0855aca3a44ac1af468e7471ae84c6d3d57219a0a6",
     "selected": [
       "Rava.Text"
     ],
