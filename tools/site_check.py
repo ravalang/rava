@@ -213,10 +213,16 @@ def run(command, **options):
     subprocess.run(command, check=True, **options)
 
 
+def program(name):
+    """A program named by a path, such as target/release/rava, made absolute so it still runs from
+    the site folder and from scratch folders; a bare name such as rava is left for PATH to find."""
+    return str(Path(name).resolve()) if os.sep in name or '/' in name else name
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--rava', default='rava', help='the toolchain whose release the pages show')
-    parser.add_argument('--tree-sitter', help='the pinned tree-sitter binary (default: RAVA_TREE_SITTER or target/verification-tools)')
+    parser.add_argument('--rava', default='rava', type=program, help='the toolchain whose release the pages show')
+    parser.add_argument('--tree-sitter', type=program, help='the pinned tree-sitter binary (default: RAVA_TREE_SITTER or target/verification-tools)')
     parser.add_argument('--server', type=Path, help='the site-server binary (default: built from site/server)')
     parser.add_argument('--online', action='store_true', help='let npm download packages (CI); otherwise only the local cache is used')
     parser.add_argument('--skip-build', action='store_true', help='check the existing site/out')

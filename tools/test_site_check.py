@@ -105,6 +105,12 @@ class Helpers(unittest.TestCase):
     def test_visible_text_drops_scripts_styles_and_tags(self):
         self.assertEqual(check.visible_text('<style>a{}</style><p>One &amp; <b>two</b></p><script>x()</script>'), 'One & two')
 
+    def test_a_program_named_by_a_relative_path_runs_from_any_folder(self):
+        self.assertEqual(check.program('target/release/rava'), str(Path('target/release/rava').resolve()))
+        self.assertTrue(Path(check.program('target/release/rava')).is_absolute())
+        self.assertEqual(check.program('/opt/rava/bin/rava'), '/opt/rava/bin/rava')
+        self.assertEqual(check.program('rava'), 'rava')
+
     def test_urls_map_to_exported_pages(self):
         out = Path('/o')
         self.assertEqual(check.page_for(out, '/'), out / 'index.html')
